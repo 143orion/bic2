@@ -1525,6 +1525,13 @@ void ExpressionGetStructElement(struct ParseState *Parser,
 }
 
 /* parse an expression with operator precedence */
+
+/* BIC2 : fin du membre droit sauté : on réduit d'abord ce membre en mode saut,
+   puis on repasse en mode exécution pour évaluer l'opérateur && / || lui-même. */
+#define BIC_UNSKIP(P) do { if (SkipPrecedence >= 0 && (P) <= SkipPrecedence) { \
+    ExpressionStackCollapse(Parser, &StackTop, SkipPrecedence + 1, &IgnorePrecedence); \
+    Parser->Mode = RunModeRun; SkipPrecedence = -1; } } while (0)
+
 int ExpressionParse(struct ParseState *Parser, struct Value **Result)
 {
     int PrefixState = true;
@@ -1533,6 +1540,9 @@ int ExpressionParse(struct ParseState *Parser, struct Value **Result)
     int LocalPrecedence;
     int Precedence = 0;
     int IgnorePrecedence = DEEP_PRECEDENCE;
+    /* BIC2 : membre droit d'un && / || déjà décidé, analysé en mode « saut »
+       (p != NULL && p->x ne déréférence plus NULL). SkipPrecedence = précédence de l'opérateur. */
+    int SkipPrecedence = -1;
     int TernaryDepth = 0;
     struct Value *LexValue;
     struct ExpressionStack *StackTop = NULL;
@@ -1578,6 +1588,7 @@ int ExpressionParse(struct ParseState *Parser, struct Value **Result)
                         Precedence = BracketPrecedence +
                             OperatorPrecedence[(int)TokenCast].PrefixPrecedence;
 
+                        BIC_UNSKIP(Precedence+1);
                         ExpressionStackCollapse(Parser, &StackTop, Precedence+1,
                             &IgnorePrecedence);
                         CastTypeValue = VariableAllocValueFromType(Parser->pc,
@@ -1610,6 +1621,7 @@ int ExpressionParse(struct ParseState *Parser, struct Value **Result)
                             TempPrecedenceBoost = -1;
                     }
 
+                    BIC_UNSKIP(Precedence);
                     ExpressionStackCollapse(Parser, &StackTop, Precedence,
                         &IgnorePrecedence);
                     ExpressionStackPushOperator(Parser, &StackTop, OrderPrefix,
@@ -1628,6 +1640,7 @@ int ExpressionParse(struct ParseState *Parser, struct Value **Result)
                             Done = true;
                         } else {
                             /* collapse to the bracket precedence */
+                            BIC_UNSKIP(BracketPrecedence);
                             ExpressionStackCollapse(Parser, &StackTop,
                                 BracketPrecedence, &IgnorePrecedence);
                             BracketPrecedence -= BRACKET_PRECEDENCE;
@@ -1638,6 +1651,7 @@ int ExpressionParse(struct ParseState *Parser, struct Value **Result)
                             this operator, then push */
                         Precedence = BracketPrecedence +
                             OperatorPrecedence[(int)Token].PostfixPrecedence;
+                        BIC_UNSKIP(Precedence);
                         ExpressionStackCollapse(Parser, &StackTop, Precedence,
                             &IgnorePrecedence);
                         ExpressionStackPushOperator(Parser, &StackTop,
@@ -1653,12 +1667,15 @@ int ExpressionParse(struct ParseState *Parser, struct Value **Result)
                         higher precedence so we evaluate it in reverse order */
                     /* for left to right order, collapse down to this precedence
                         so we evaluate it in forward order */
-                    if (IS_LEFT_TO_RIGHT(OperatorPrecedence[(int)Token].InfixPrecedence))
+                    if (IS_LEFT_TO_RIGHT(OperatorPrecedence[(int)Token].InfixPrecedence)) {
+                        BIC_UNSKIP(Precedence);
                         ExpressionStackCollapse(Parser, &StackTop, Precedence,
                             &IgnorePrecedence);
-                    else
+                    } else {
+                        BIC_UNSKIP(Precedence+1);
                         ExpressionStackCollapse(Parser, &StackTop, Precedence+1,
                             &IgnorePrecedence);
+                    }
 
                     if (Token == TokenDot || Token == TokenArrow) {
                         /* this operator is followed by a struct element so
@@ -1672,8 +1689,13 @@ int ExpressionParse(struct ParseState *Parser, struct Value **Result)
                             long LHSInt = ExpressionCoerceInteger(StackTop->Val);
                             if (((Token == TokenLogicalOr && LHSInt) ||
                                     (Token == TokenLogicalAnd && !LHSInt)) &&
-                                 (IgnorePrecedence > Precedence) )
+                                 (IgnorePrecedence > Precedence) ) {
                                 IgnorePrecedence = Precedence;
+                                if (Parser->Mode == RunModeRun && SkipPrecedence < 0) {
+                                    Parser->Mode = RunModeSkip;
+                                    SkipPrecedence = Precedence;
+                                }
+                            }
                         }
 
                         /* push the operator on the stack */
@@ -1785,6 +1807,7 @@ int ExpressionParse(struct ParseState *Parser, struct Value **Result)
         ProgramFail(Parser, "brackets not closed");
 
     /* scan and collapse the stack to precedence 0 */
+    BIC_UNSKIP(0);
     ExpressionStackCollapse(Parser, &StackTop, 0, &IgnorePrecedence);
 
     /* fix up the stack and return the result if we're in run mode */

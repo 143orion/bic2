@@ -427,6 +427,38 @@ int StdioBasePrintf(struct ParseState *Parser, FILE *Stream, char *StrOut,
     return SOStream.CharCount;
 }
 
+/* BIC2 : dans PicoC, float est stocké comme un double (8 octets). On réécrit donc
+   %f / %e / %g / %a sans modificateur en %lf… pour que scanf("%f", &x) remplisse
+   bien un float. Les autres conversions et %[...] sont recopiées telles quelles. */
+static const char *BicScanfFormat(const char *In, char *Out, int Size)
+{
+    int o = 0;
+    const char *p = In;
+    while (*p != '\0') {
+        if (o >= Size - 3) return In;
+        if (*p != '%') { Out[o++] = *p++; continue; }
+        Out[o++] = *p++;
+        if (*p == '%') { Out[o++] = *p++; continue; }
+        if (*p == '*') Out[o++] = *p++;
+        while (*p >= '0' && *p <= '9') { if (o >= Size - 3) return In; Out[o++] = *p++; }
+        int Mod = 0;
+        while (*p == 'h' || *p == 'l' || *p == 'L' || *p == 'j' || *p == 'z' || *p == 't' || *p == 'q') { Mod = 1; if (o >= Size - 3) return In; Out[o++] = *p++; }
+        if (*p == '[') {
+            Out[o++] = *p++;
+            if (*p == '^') { if (o >= Size - 3) return In; Out[o++] = *p++; }
+            if (*p == ']') { if (o >= Size - 3) return In; Out[o++] = *p++; }
+            while (*p != '\0' && *p != ']') { if (o >= Size - 3) return In; Out[o++] = *p++; }
+            if (*p == ']') Out[o++] = *p++;
+            continue;
+        }
+        if (!Mod && (*p == 'f' || *p == 'e' || *p == 'E' || *p == 'g' || *p == 'G' || *p == 'a' || *p == 'F' || *p == 'A'))
+            Out[o++] = 'l';
+        if (*p != '\0') Out[o++] = *p++;
+    }
+    Out[o] = '\0';
+    return Out;
+}
+
 /* internal do-anything v[s][n]scanf() formatting system with input
     from strings or FILE * */
 int StdioBaseScanf(struct ParseState *Parser, FILE *Stream, char *StrIn,
@@ -453,6 +485,9 @@ int StdioBaseScanf(struct ParseState *Parser, FILE *Stream, char *StrIn,
                 "non-pointer argument to scanf() - argument %d after format",
                 ArgCount+1);
     }
+
+    char BicFormat[512];
+    Format = (char *)BicScanfFormat(Format, BicFormat, sizeof(BicFormat));
 
     if (Stream != NULL)
         return fscanf(Stream, Format, ScanfArg[0], ScanfArg[1], ScanfArg[2],
