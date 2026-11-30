@@ -1,0 +1,816 @@
+{
+ "id": "sdd-0-rappels",
+ "module": "sdd-c",
+ "titre": "Rappels C",
+ "ordre": 0,
+ "sources": [
+  "Prérequis du TD applicatif (pointeurs, malloc / free, struct, compilation séparée)"
+ ],
+ "tldr": [
+  "`&x` adresse de x · `int *p = &x;` · `*p` valeur pointée · tester `p != NULL` avant `*p`.",
+  "Variable de structure : `a.x` · pointeur de structure : `p->x` = `(*p).x`.",
+  "`T *p = malloc(sizeof(T));` → tester `NULL` → utiliser → `free(p); p = NULL;` · un malloc = un free.",
+  "`.h` = types + prototypes (garde `#ifndef`) · `.c` = code · `#include \"list.h\"`."
+ ],
+ "notions": [
+  {
+   "id": "0.1",
+   "titre": "Pointeurs : &, * et NULL",
+   "corps": "Une variable vit à une **adresse** en mémoire. Un **pointeur** est une variable qui contient une adresse.\n\n| Écriture | Sens |\n|---|---|\n| `&x` | l'adresse de `x` |\n| `int *p` | `p` contient l'adresse d'un `int` |\n| `*p` | la valeur rangée à l'adresse contenue dans `p` |\n| `NULL` | adresse spéciale : « ne pointe sur rien » |\n\n```c\nint x = 5;\nint *p = &x;   // p pointe sur x\n*p = 8;        // écrit dans x : x vaut 8\nint *q = NULL; // ne pointe sur rien\nif (q != NULL) {\n    printf(\"%d\\n\", *q);   // jamais exécuté\n}\n```\n\nToute la suite du module repose là-dessus : un maillon de liste ne connaît le suivant **que par son adresse**.\n\n> **Piège** : `*q` avec `q == NULL` fait planter le programme (segmentation fault). On teste toujours `q != NULL` avant de déréférencer.",
+   "rec": "Une variable = une case mémoire avec une adresse. `&` donne l'adresse, `*` suit l'adresse pour lire ou écrire la case.",
+   "alt": "Un pointeur, c'est un post-it sur lequel on a noté un numéro de casier. `&x` : noter le numéro du casier de `x`. `*p` : aller ouvrir le casier noté. `NULL` : post-it vide.",
+   "pre": [],
+   "ecrans": [
+    {
+     "titre": "Une adresse",
+     "texte": "Chaque variable occupe une case de la mémoire, repérée par son **adresse**. `&x` donne l'adresse de `x`."
+    },
+    {
+     "titre": "Ranger une adresse",
+     "texte": "```c\nint x = 5;\nint *p = &x;\n```\n`p` est un **pointeur sur int** : il contient l'adresse de `x`. On dit que `p` pointe sur `x`."
+    },
+    {
+     "titre": "Suivre l'adresse",
+     "texte": "```c\n*p = 8;\n```\n`*p` désigne la case pointée : écrire dans `*p`, c'est écrire dans `x`. Maintenant `x` vaut 8."
+    },
+    {
+     "titre": "NULL",
+     "texte": "```c\nint *q = NULL;\nif (q != NULL) { ... }\n```\n`NULL` veut dire « ne pointe sur rien ». Déréférencer `NULL` plante le programme : on teste avant."
+    }
+   ],
+   "check": {
+    "enonce": "Après `int x = 3; int *p = &x; *p = 10;`, que vaut `x` ?",
+    "choix": [
+     "10",
+     "3",
+     "l'adresse de p",
+     "le programme plante"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "`*p` est la case de `x` : écrire 10 dans `*p` met `x` à 10."
+   }
+  },
+  {
+   "id": "0.2",
+   "titre": "struct, typedef et ->",
+   "corps": "Une **structure** regroupe plusieurs champs sous un seul nom. `typedef` lui donne un nom court.\n\n```c\ntypedef struct {\n    int x;\n    int y;\n} Point;\n\nPoint a;\na.x = 3;          // variable : on utilise le point\nPoint *pa = &a;\npa->y = 4;        // pointeur : on utilise la flèche\n```\n\n| On a… | Accès au champ |\n|---|---|\n| une variable `a` | `a.x` |\n| un pointeur `pa` | `pa->x`, qui veut dire `(*pa).x` |\n\nDans ce module, on manipule presque toujours des **pointeurs** de structure (`Node*`, `List*`) : la flèche `->` est partout.\n\n> **À retenir** : une structure peut contenir un pointeur vers une structure **du même type**. C'est exactement ce qui permet de chaîner des maillons ({{1.2}}).",
+   "rec": "Un `typedef` crée un alias de type. Les champs d'une structure s'atteignent avec `.` sur une variable, `->` sur un pointeur ({{0.1}}).",
+   "alt": "Une structure, c'est une fiche avec plusieurs cases (nom, âge…). Si tu as la fiche en main, tu lis la case avec `.` ; si tu n'as que son adresse, tu y vas avec `->`.",
+   "pre": [
+    "0.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "Regrouper des champs",
+     "texte": "```c\ntypedef struct {\n    int x;\n    int y;\n} Point;\n```\nUn `Point` contient deux entiers. Grâce à `typedef`, on écrit `Point` au lieu de `struct ...`."
+    },
+    {
+     "titre": "Le point",
+     "texte": "```c\nPoint a;\na.x = 3;\n```\nSur une **variable** de type structure, on atteint un champ avec un point."
+    },
+    {
+     "titre": "La flèche",
+     "texte": "```c\nPoint *pa = &a;\npa->y = 4;   // = (*pa).y = 4\n```\nSur un **pointeur**, on utilise `->`. C'est un raccourci pour `(*pa).y`."
+    }
+   ],
+   "check": {
+    "enonce": "`n` est un `Node*`. Comment lire son champ `value` ?",
+    "choix": [
+     "n->value",
+     "n.value",
+     "*n->value",
+     "&n.value"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Sur un pointeur de structure, on utilise la flèche : `n->value`, c'est-à-dire `(*n).value`."
+   }
+  },
+  {
+   "id": "0.3",
+   "titre": "malloc, free et vérification",
+   "corps": "Une liste grandit pendant l'exécution : chaque maillon est réservé **un par un** avec `malloc` (dans `stdlib.h`).\n\n```c\nPoint *p = malloc(sizeof(Point));   // un Point sur le tas\nif (p == NULL) {                     // toujours vérifier\n    fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n    exit(EXIT_FAILURE);\n}\np->x = 1;\np->y = 2;\nfree(p);       // on rend la mémoire\np = NULL;      // plus de pointeur pendant\n```\n\n| Règle | Pourquoi |\n|---|---|\n| `malloc(sizeof(Type))` | la taille exacte, en octets |\n| tester `NULL` | `malloc` échoue quand la mémoire manque |\n| un `malloc` = un `free` | sinon **fuite mémoire** |\n| `p = NULL` après `free` | `p` pointerait sur une zone rendue (**pointeur pendant**) |\n\n> **Piège** : utiliser `p->x` **après** `free(p)` est un comportement indéfini : parfois ça « marche », parfois ça plante.",
+   "rec": "`malloc` renvoie l'adresse d'un bloc réservé, ou `NULL`. Le bloc reste réservé jusqu'au `free` ({{0.1}}, {{0.2}}).",
+   "alt": "`malloc`, c'est louer un casier : on reçoit son numéro (l'adresse). `free`, c'est rendre la clé. Si on garde le numéro après l'avoir rendu, on risque d'ouvrir le casier de quelqu'un d'autre.",
+   "pre": [
+    "0.1",
+    "0.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Réserver",
+     "texte": "```c\nPoint *p = malloc(sizeof(Point));\n```\n`malloc` réserve `sizeof(Point)` octets sur le **tas** et renvoie leur adresse."
+    },
+    {
+     "titre": "Vérifier",
+     "texte": "```c\nif (p == NULL) {\n    exit(EXIT_FAILURE);\n}\n```\nSi la mémoire manque, `malloc` renvoie `NULL`. On le teste **avant** d'utiliser `p`."
+    },
+    {
+     "titre": "Rendre",
+     "texte": "```c\nfree(p);\np = NULL;\n```\nChaque `malloc` a son `free`. Remettre `p` à `NULL` évite de réutiliser une zone rendue."
+    }
+   ],
+   "check": {
+    "enonce": "Que renvoie `malloc` quand la mémoire manque ?",
+    "choix": [
+     "NULL",
+     "0 octet réservé mais une adresse valide",
+     "-1",
+     "le programme s'arrête toujours"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "`malloc` renvoie `NULL` en cas d'échec : c'est pour ça qu'on teste son résultat."
+   }
+  },
+  {
+   "id": "0.4",
+   "titre": "Modules .h et .c",
+   "corps": "Dans un vrai projet (comme le TD), le code est découpé en **modules** :\n\n| Fichier | Contient |\n|---|---|\n| `list.h` | les **types** (`Node`, `List`) et les **prototypes** des fonctions |\n| `list.c` | le **code** des fonctions (`#include \"list.h\"`) |\n| `main.c` | le programme principal, qui inclut `list.h` |\n\n```c\n/* list.h */\n#ifndef LIST_H\n#define LIST_H\n\ntypedef struct Node {\n    int value;\n    struct Node *next;\n} Node;\n\nvoid list_push_back(List *list, int value);\n\n#endif\n```\n\nLe trio `#ifndef / #define / #endif` (**garde d'inclusion**) empêche que le même `.h` soit inclus deux fois. On compile tous les `.c` ensemble : `gcc main.c list.c -o prog` (le TD fournit un `Makefile` et un `CMakeLists.txt` qui le font).\n\n> **Remarque** : dans les exos du site, tout est dans **un seul fichier** (l'éditeur n'en gère qu'un) ; l'organisation reste la même : types, puis fonctions, puis `main`.",
+   "rec": "Un prototype annonce une fonction (nom, paramètres, retour) sans son code ; il suffit pour l'appeler ({{0.2}}).",
+   "alt": "Le `.h`, c'est le menu du restaurant : ce qu'on peut commander. Le `.c`, c'est la cuisine : comment c'est préparé. `main.c` lit le menu et commande.",
+   "pre": [
+    "0.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le .h",
+     "texte": "Le fichier d'en-tête **déclare** : types et prototypes. Il dit *ce qui existe*."
+    },
+    {
+     "titre": "Le .c",
+     "texte": "Le fichier du même nom **implémente** les fonctions déclarées. Il commence par `#include \"list.h\"`."
+    },
+    {
+     "titre": "Garde d'inclusion",
+     "texte": "```c\n#ifndef LIST_H\n#define LIST_H\n...\n#endif\n```\nSi `list.h` est inclus deux fois, la 2e fois tout est sauté : pas de type défini deux fois."
+    }
+   ],
+   "check": {
+    "enonce": "Où écrit-on le **code** de `list_push_back` ?",
+    "choix": [
+     "dans list.c",
+     "dans list.h",
+     "dans le Makefile",
+     "dans main.c obligatoirement"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Le `.h` déclare (prototype), le `.c` du même nom implémente."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "s0-001",
+   "type": "saisie",
+   "notion": "0.1",
+   "origine": "cours",
+   "enonce": "Que vaut `x` à la fin ?\n```c\nint x = [[A]];\nint *p = &x;\n*p = *p * [[B]];\n```",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "`p` pointe sur `x`, donc `*p` **est** `x` : [[A]] × [[B]] = **[[R]]**.",
+   "vals": {
+    "A": "12",
+    "B": "3",
+    "R": "36"
+   },
+   "variantes": [
+    {
+     "A": "12",
+     "B": "3",
+     "R": "36"
+    },
+    {
+     "A": "9",
+     "B": "2",
+     "R": "18"
+    },
+    {
+     "A": "2",
+     "B": "4",
+     "R": "8"
+    },
+    {
+     "A": "4",
+     "B": "2",
+     "R": "8"
+    },
+    {
+     "A": "3",
+     "B": "5",
+     "R": "15"
+    },
+    {
+     "A": "11",
+     "B": "3",
+     "R": "33"
+    }
+   ]
+  },
+  {
+   "id": "s0-002",
+   "type": "qcm",
+   "notion": "0.1",
+   "origine": "cours",
+   "enonce": "Que contient `p` après `int *p = &x;` ?",
+   "choix": [
+    "l'adresse de x",
+    "la valeur de x",
+    "une copie de x",
+    "NULL"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     "l'adresse de x"
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`&x` est l'adresse de `x` : `p` la contient, il « pointe sur » `x`."
+  },
+  {
+   "id": "s0-003",
+   "type": "saisie",
+   "notion": "0.1",
+   "origine": "cours",
+   "enonce": "Écris la déclaration d'un pointeur sur `int` nommé `p`, initialisé pour ne pointer sur rien.",
+   "verif": {
+    "mode": "regex",
+    "motif": "int\\s*\\*\\s*p\\s*=\\s*(NULL|0)\\s*;",
+    "exemple": "int *p = NULL;"
+   },
+   "duree": 0.67,
+   "explication": "`NULL` est l'adresse « vide » : `int *p = NULL;`.",
+   "indices": [
+    "L'adresse « rien » s'écrit `NULL`.",
+    "`int *p = NULL;`"
+   ]
+  },
+  {
+   "id": "s0-004",
+   "type": "qcm",
+   "notion": "0.1",
+   "origine": "cours",
+   "enonce": "Que se passe-t-il ici ?\n```c\nint *q = NULL;\nprintf(\"%d\\n\", *q);\n```",
+   "choix": [
+    "le programme plante (on suit une adresse invalide)",
+    "affiche 0",
+    "affiche NULL",
+    "erreur de compilation"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Déréférencer `NULL` est interdit : en pratique, *segmentation fault*. Il faut tester `q != NULL` avant."
+  },
+  {
+   "id": "s0-005",
+   "type": "trous",
+   "notion": "0.2",
+   "origine": "cours",
+   "enonce": "Point a;\nPoint *pa = [_]a;\npa[_]x = 3;   // modifie a.x",
+   "fragments": [
+    "&",
+    "*",
+    "->",
+    "."
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "&",
+     "->"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "`pa` reçoit l'adresse de `a` (`&a`) ; sur un pointeur, on atteint le champ avec `->`."
+  },
+  {
+   "id": "s0-006",
+   "type": "saisie",
+   "notion": "0.2",
+   "origine": "cours",
+   "enonce": "`n` est un pointeur sur une structure qui a un champ `next`. Écris l'expression qui désigne ce champ (sans `;`).",
+   "verif": {
+    "mode": "regex",
+    "motif": "n\\s*->\\s*next|\\(\\s*\\*\\s*n\\s*\\)\\s*\\.\\s*next",
+    "exemple": "n->next"
+   },
+   "duree": 0.67,
+   "explication": "Sur un pointeur : `n->next`, qui est un raccourci pour `(*n).next`.",
+   "indices": [
+    "Pointeur → flèche.",
+    "`n->next`"
+   ]
+  },
+  {
+   "id": "s0-007",
+   "type": "qcm",
+   "notion": "0.2",
+   "origine": "cours",
+   "enonce": "`pa->x` est un raccourci pour…",
+   "choix": [
+    "(*pa).x",
+    "*pa.x",
+    "&pa.x",
+    "pa.*x"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`*pa.x` se lirait `*(pa.x)` à cause des priorités : il faut des parenthèses, `(*pa).x`, d'où le raccourci `->`."
+  },
+  {
+   "id": "s0-008",
+   "type": "trous",
+   "notion": "0.3",
+   "origine": "cours",
+   "enonce": "Point *p = [_](sizeof(Point));\nif (p [_] NULL) {\n    exit(EXIT_FAILURE);\n}\n[_](p);",
+   "fragments": [
+    "malloc",
+    "free",
+    "==",
+    "!=",
+    "sizeof"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "malloc",
+     "==",
+     "free"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "On réserve avec `malloc`, on teste l'échec (`== NULL`), on rend avec `free`."
+  },
+  {
+   "id": "s0-009",
+   "type": "qcm",
+   "notion": "0.3",
+   "origine": "cours",
+   "enonce": "Après `free(p);`, que vaut `p` ?",
+   "choix": [
+    "toujours l'ancienne adresse, devenue invalide",
+    "NULL automatiquement",
+    "0 octet",
+    "une nouvelle adresse"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`free` rend la mémoire mais **ne modifie pas** `p` : c'est un pointeur pendant. D'où `p = NULL;` juste après."
+  },
+  {
+   "id": "s0-010",
+   "type": "qcm",
+   "notion": "0.3",
+   "origine": "cours",
+   "enonce": "Un programme fait 3 `malloc` et 2 `free`. Que se passe-t-il ?",
+   "choix": [
+    "un bloc n'est jamais rendu : fuite mémoire",
+    "le programme refuse de compiler",
+    "le 3e bloc est libéré automatiquement à la fin de la fonction",
+    "rien, c'est normal"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "La mémoire du tas n'est jamais rendue toute seule pendant l'exécution : un `malloc` sans `free` est une **fuite**."
+  },
+  {
+   "id": "s0-011",
+   "type": "qcm",
+   "notion": "0.4",
+   "origine": "cours",
+   "enonce": "Que met-on dans `list.h` ?",
+   "choix": [
+    "les types et les prototypes",
+    "le code des fonctions",
+    "le main",
+    "les données du CSV"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Le `.h` déclare ; le `.c` du même nom implémente."
+  },
+  {
+   "id": "s0-012",
+   "type": "qcm",
+   "notion": "0.4",
+   "origine": "cours",
+   "enonce": "À quoi sert `#ifndef LIST_H / #define LIST_H / #endif` ?",
+   "choix": [
+    "éviter d'inclure deux fois le même en-tête",
+    "accélérer le programme",
+    "déclarer une constante LIST_H utilisée par main",
+    "compiler list.c automatiquement"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "C'est une garde d'inclusion : la 2e inclusion est ignorée, aucun type n'est défini deux fois."
+  },
+  {
+   "id": "s0-013",
+   "type": "saisie",
+   "notion": "0.4",
+   "origine": "cours",
+   "enonce": "Écris la ligne qui inclut l'en-tête de ton propre module `list.h` (les guillemets comptent).",
+   "verif": {
+    "mode": "regex",
+    "motif": "#\\s*include\\s*\"list\\.h\"",
+    "exemple": "#include \"list.h\""
+   },
+   "duree": 0.67,
+   "explication": "Un en-tête du projet s'inclut entre guillemets : `#include \"list.h\"` (les chevrons `< >` sont pour la bibliothèque standard).",
+   "indices": [
+    "Guillemets, pas chevrons.",
+    "`#include \"list.h\"`"
+   ]
+  },
+  {
+   "id": "s0-101",
+   "type": "exo",
+   "notion": "0.1",
+   "origine": "cours",
+   "titre": "Échanger deux entiers",
+   "enonce": "Le but : modifier deux variables de `main` **depuis une fonction**, en lui passant leurs adresses.\n\n**La fonction** à écrire :\n```c\nvoid swap(int *a, int *b);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. deux entiers, rangés dans `x` et `y`.\n\n**Ce qu'il fait** :\n1. appelle `swap(&x, &y)` ;\n2. `swap` échange les deux valeurs pointées.\n\n**Ce qu'il affiche** : `x` puis `y`, séparés par un espace.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "guidage": "**Plan** : 1. sauvegarder `*a` dans une variable `tmp` → 2. `*a` reçoit `*b` → 3. `*b` reçoit `tmp`.",
+   "duree": 4,
+   "etapes": [
+    {
+     "consigne": "Dans `swap`, `a` contient l'adresse de `x`. Écris l'expression qui désigne **la valeur** de `x` à travers `a`.",
+     "question": "Valeur pointée par `a` ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\*\\s*a",
+      "exemple": "*a"
+     },
+     "corrige": "`*a` suit l'adresse : c'est `x` lui-même.",
+     "indices": [
+      "L'étoile suit une adresse.",
+      "`*a`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Sans variable temporaire, `*a = *b;` écraserait l'ancienne valeur. Écris la déclaration qui la sauvegarde dans un `int tmp`.",
+     "question": "Sauvegarde ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "int\\s+tmp\\s*=\\s*\\*\\s*a\\s*;",
+      "exemple": "int tmp = *a;"
+     },
+     "corrige": "`int tmp = *a;` garde l'ancienne valeur avant d'écraser `*a`.",
+     "indices": [
+      "`tmp` reçoit la valeur pointée par `a`.",
+      "`int tmp = *a;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `swap` :\n1. `int tmp = *a;` ;\n2. `*a = *b;` ;\n3. `*b = tmp;`.\nNe touche pas à `main`.",
+     "question": "Écris `swap`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nvoid swap(int *a, int *b) {\n    int tmp = *a;\n    *a = *b;\n    *b = tmp;\n}\n\nint main(void) {\n    int x, y;\n    scanf(\"%d %d\", &x, &y);\n    swap(&x, &y);\n    printf(\"%d %d\\n\", x, y);\n    return 0;\n}"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nvoid swap(int *a, int *b) {\n    int tmp = *a;\n    *a = *b;\n    *b = tmp;\n}\n\nint main(void) {\n    int x, y;\n    scanf(\"%d %d\", &x, &y);\n    swap(&x, &y);\n    printf(\"%d %d\\n\", x, y);\n    return 0;\n}\n```",
+     "indices": [
+      "Trois affectations, avec `tmp` au milieu.",
+      "`int tmp = *a; *a = *b; *b = tmp;`"
+     ],
+     "duree": 3,
+     "depart": "#include <stdio.h>\n\nvoid swap(int *a, int *b) {\n    // à compléter\n}\n\nint main(void) {\n    int x, y;\n    scanf(\"%d %d\", &x, &y);\n    swap(&x, &y);\n    printf(\"%d %d\\n\", x, y);\n    return 0;\n}"
+    }
+   ],
+   "vals": {
+    "E0": "1 26",
+    "E1": "-9 -20",
+    "S2_0": "26 1",
+    "S2_1": "-20 -9"
+   },
+   "variantes": [
+    {
+     "E0": "1 26",
+     "E1": "-9 -20",
+     "S2_0": "26 1",
+     "S2_1": "-20 -9"
+    },
+    {
+     "E0": "-13 8",
+     "E1": "-14 21",
+     "S2_0": "8 -13",
+     "S2_1": "21 -14"
+    },
+    {
+     "E0": "-3 -14",
+     "E1": "-16 -3",
+     "S2_0": "-14 -3",
+     "S2_1": "-3 -16"
+    },
+    {
+     "E0": "26 -11",
+     "E1": "12 50",
+     "S2_0": "-11 26",
+     "S2_1": "50 12"
+    },
+    {
+     "E0": "31 42",
+     "E1": "19 14",
+     "S2_0": "42 31",
+     "S2_1": "14 19"
+    },
+    {
+     "E0": "-16 46",
+     "E1": "-8 25",
+     "S2_0": "46 -16",
+     "S2_1": "25 -8"
+    }
+   ]
+  },
+  {
+   "id": "s0-102",
+   "type": "exo",
+   "notion": "0.3",
+   "origine": "cours",
+   "titre": "Un point sur le tas",
+   "enonce": "Le but : réserver une structure avec `malloc`, la remplir à travers son pointeur, puis la rendre avec `free`.\n\n**Le type** (fourni) : `typedef struct { int x; int y; } Point;`\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. l'abscisse `x` ;\n2. l'ordonnée `y`.\n\n**Ce qu'il fait** :\n1. réserve un `Point` avec `malloc` et vérifie que ça a marché ;\n2. range `x` et `y` dans ses champs (avec `->`) ;\n3. affiche le point puis la somme `x + y` ;\n4. libère le point.\n\n**Ce qu'il affiche** : `(x, y) somme = s` sur une ligne.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "guidage": "**Plan** : 1. `Point *p = malloc(sizeof(Point));` → 2. tester `NULL` → 3. `scanf(\"%d %d\", &p->x, &p->y);` → 4. afficher → 5. `free(p);`.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "`malloc` attend une taille en octets ; pour un seul `Point`, c'est `sizeof(Point)`. Écris la ligne qui déclare `Point *p` et lui réserve un `Point`.",
+     "question": "Réservation ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "Point\\s*\\*\\s*p\\s*=\\s*(\\(\\s*Point\\s*\\*\\s*\\)\\s*)?malloc\\s*\\(\\s*sizeof\\s*\\(\\s*(Point|\\*\\s*p)\\s*\\)\\s*\\)\\s*;",
+      "exemple": "Point *p = malloc(sizeof(Point));"
+     },
+     "corrige": "`Point *p = malloc(sizeof(Point));`",
+     "indices": [
+      "`malloc(sizeof(Type))`.",
+      "`Point *p = malloc(sizeof(Point));`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "`scanf` a besoin de l'**adresse** du champ. Écris l'argument qui donne l'adresse du champ `x` du point pointé par `p`.",
+     "question": "Adresse du champ `x` ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "&\\s*p\\s*->\\s*x|&\\s*\\(\\s*\\*\\s*p\\s*\\)\\s*\\.\\s*x",
+      "exemple": "&p->x"
+     },
+     "corrige": "`&p->x` : l'adresse du champ `x` (la flèche passe avant le `&`).",
+     "indices": [
+      "`&` devant le champ.",
+      "`&p->x`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le `main` :\n1. réserve `p` et quitte avec `return 1;` si `p == NULL` ;\n2. lis `x` et `y` dans `p->x` et `p->y` ;\n3. affiche `printf(\"(%d, %d) somme = %d\\n\", ...)` ;\n4. `free(p);` puis `return 0;`.",
+     "question": "Écris le programme complet.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct {\n    int x;\n    int y;\n} Point;\n\nint main(void) {\n    Point *p = malloc(sizeof(Point));\n    if (p == NULL) return 1;\n    scanf(\"%d %d\", &p->x, &p->y);\n    printf(\"(%d, %d) somme = %d\\n\", p->x, p->y, p->x + p->y);\n    free(p);\n    p = NULL;\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "\\bmalloc\\s*\\(",
+        "msg": "Réserve le point avec malloc."
+       },
+       {
+        "motif": "\\bfree\\s*\\(",
+        "msg": "Libère le point avec free."
+       },
+       {
+        "motif": "->",
+        "msg": "Atteins les champs à travers le pointeur, avec ->."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct {\n    int x;\n    int y;\n} Point;\n\nint main(void) {\n    Point *p = malloc(sizeof(Point));\n    if (p == NULL) return 1;\n    scanf(\"%d %d\", &p->x, &p->y);\n    printf(\"(%d, %d) somme = %d\\n\", p->x, p->y, p->x + p->y);\n    free(p);\n    p = NULL;\n    return 0;\n}\n```",
+     "indices": [
+      "Après le `malloc`, `if (p == NULL) return 1;`.",
+      "`scanf(\"%d %d\", &p->x, &p->y);` puis `printf` et `free(p);`."
+     ],
+     "duree": 3.5,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct {\n    int x;\n    int y;\n} Point;\n\nint main(void) {\n    // à compléter\n    return 0;\n}"
+    }
+   ],
+   "vals": {
+    "E0": "-9 21",
+    "E1": "29 -14",
+    "S2_0": "(-9, 21) somme = 12",
+    "S2_1": "(29, -14) somme = 15"
+   },
+   "variantes": [
+    {
+     "E0": "-9 21",
+     "E1": "29 -14",
+     "S2_0": "(-9, 21) somme = 12",
+     "S2_1": "(29, -14) somme = 15"
+    },
+    {
+     "E0": "-8 -2",
+     "E1": "-45 -23",
+     "S2_0": "(-8, -2) somme = -10",
+     "S2_1": "(-45, -23) somme = -68"
+    },
+    {
+     "E0": "22 5",
+     "E1": "9 15",
+     "S2_0": "(22, 5) somme = 27",
+     "S2_1": "(9, 15) somme = 24"
+    },
+    {
+     "E0": "12 -7",
+     "E1": "-28 1",
+     "S2_0": "(12, -7) somme = 5",
+     "S2_1": "(-28, 1) somme = -27"
+    },
+    {
+     "E0": "1 9",
+     "E1": "-16 -2",
+     "S2_0": "(1, 9) somme = 10",
+     "S2_1": "(-16, -2) somme = -18"
+    },
+    {
+     "E0": "10 23",
+     "E1": "-41 25",
+     "S2_0": "(10, 23) somme = 33",
+     "S2_1": "(-41, 25) somme = -16"
+    }
+   ]
+  },
+  {
+   "id": "s0-103",
+   "type": "exo",
+   "notion": "0.2",
+   "origine": "cours",
+   "titre": "Agrandir un rectangle",
+   "enonce": "Le but : modifier une structure de `main` depuis une fonction qui reçoit **son adresse**, avec la flèche `->`.\n\n**Le type** (fourni) : `typedef struct { int largeur; int hauteur; } Rect;`\n\n**La fonction** à écrire :\n```c\nvoid agrandir(Rect *r, int k);   // multiplie les deux côtés par k\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. la largeur, la hauteur ;\n2. le facteur `k`.\n\n**Ce qu'il fait** :\n1. appelle `agrandir(&rect, k)` ;\n2. affiche les nouveaux côtés et l'aire.\n\n**Ce qu'il affiche** : `L x H, aire A`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S1_0]]\n```",
+   "guidage": "**Plan** : dans `agrandir`, `r->largeur = r->largeur * k;` et pareil pour la hauteur. Le `main` est fourni.",
+   "duree": 4,
+   "etapes": [
+    {
+     "consigne": "`r` est un **pointeur** de structure. Écris l'instruction qui multiplie sa largeur par `k`.",
+     "question": "Largeur × k ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "r\\s*->\\s*largeur\\s*(\\*=\\s*k|=\\s*(r\\s*->\\s*largeur\\s*\\*\\s*k|k\\s*\\*\\s*r\\s*->\\s*largeur))\\s*;",
+      "exemple": "r->largeur = r->largeur * k;"
+     },
+     "corrige": "`r->largeur = r->largeur * k;` (ou `r->largeur *= k;`).",
+     "indices": [
+      "Pointeur → `->`.",
+      "`r->largeur *= k;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `agrandir` : multiplie `r->largeur` et `r->hauteur` par `k`.",
+     "question": "Écris `agrandir`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S1_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ntypedef struct {\n    int largeur;\n    int hauteur;\n} Rect;\n\nvoid agrandir(Rect *r, int k) {\n    r->largeur = r->largeur * k;\n    r->hauteur = r->hauteur * k;\n}\n\nint main(void) {\n    Rect rect;\n    int k;\n    scanf(\"%d %d %d\", &rect.largeur, &rect.hauteur, &k);\n    agrandir(&rect, k);\n    printf(\"%d x %d, aire %d\\n\", rect.largeur, rect.hauteur, rect.largeur * rect.hauteur);\n    return 0;\n}"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ntypedef struct {\n    int largeur;\n    int hauteur;\n} Rect;\n\nvoid agrandir(Rect *r, int k) {\n    r->largeur = r->largeur * k;\n    r->hauteur = r->hauteur * k;\n}\n\nint main(void) {\n    Rect rect;\n    int k;\n    scanf(\"%d %d %d\", &rect.largeur, &rect.hauteur, &k);\n    agrandir(&rect, k);\n    printf(\"%d x %d, aire %d\\n\", rect.largeur, rect.hauteur, rect.largeur * rect.hauteur);\n    return 0;\n}\n```",
+     "indices": [
+      "Deux lignes, une par champ.",
+      "`r->largeur *= k; r->hauteur *= k;`"
+     ],
+     "duree": 2.5,
+     "depart": "#include <stdio.h>\n\ntypedef struct {\n    int largeur;\n    int hauteur;\n} Rect;\n\nvoid agrandir(Rect *r, int k) {\n    // à compléter\n}\n\nint main(void) {\n    Rect rect;\n    int k;\n    scanf(\"%d %d %d\", &rect.largeur, &rect.hauteur, &k);\n    agrandir(&rect, k);\n    printf(\"%d x %d, aire %d\\n\", rect.largeur, rect.hauteur, rect.largeur * rect.hauteur);\n    return 0;\n}"
+    }
+   ],
+   "vals": {
+    "E0": "7 8 4",
+    "E1": "1 7 3",
+    "S1_0": "28 x 32, aire 896",
+    "S1_1": "3 x 21, aire 63"
+   },
+   "variantes": [
+    {
+     "E0": "7 8 4",
+     "E1": "1 7 3",
+     "S1_0": "28 x 32, aire 896",
+     "S1_1": "3 x 21, aire 63"
+    },
+    {
+     "E0": "7 2 2",
+     "E1": "14 20 5",
+     "S1_0": "14 x 4, aire 56",
+     "S1_1": "70 x 100, aire 7000"
+    },
+    {
+     "E0": "4 4 2",
+     "E1": "12 5 3",
+     "S1_0": "8 x 8, aire 64",
+     "S1_1": "36 x 15, aire 540"
+    },
+    {
+     "E0": "9 8 4",
+     "E1": "16 19 2",
+     "S1_0": "36 x 32, aire 1152",
+     "S1_1": "32 x 38, aire 1216"
+    },
+    {
+     "E0": "2 3 2",
+     "E1": "18 2 4",
+     "S1_0": "4 x 6, aire 24",
+     "S1_1": "72 x 8, aire 576"
+    },
+    {
+     "E0": "4 8 2",
+     "E1": "9 5 5",
+     "S1_0": "8 x 16, aire 128",
+     "S1_1": "45 x 25, aire 1125"
+    }
+   ]
+  }
+ ]
+}

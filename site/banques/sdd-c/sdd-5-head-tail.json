@@ -1,0 +1,1926 @@
+{
+ "id": "sdd-5-head-tail",
+ "module": "sdd-c",
+ "titre": "Liste head/tail et liste triée",
+ "ordre": 5,
+ "sources": [
+  "TD applicatif : Structures de données appliquées au Big Data & Machine Learning (S. Chendeb), parties 1 à 3"
+ ],
+ "tldr": [
+  "`List { Node *head; Node *tail; int size; }` · `list_push_back` en $O(1)$ : vide → head **et** tail ; sinon `tail->next = node` ; puis `tail = node; size++`.",
+  "Nettoyage : `prev` / `curr` comme {{4.4}} **+** `if (curr == list->tail) list->tail = prev;` **+** `size--`.",
+  "Stats : 1er parcours min / max / somme, 2e parcours $\\sum (x - \\bar{x})^2$, $\\sigma = \\sqrt{\\cdot / n}$ · compter : `counts[species]++`.",
+  "Split : `i % 5 == 4` → test (20 %), sinon train ; bonus : déplacer les maillons, zéro `malloc`.",
+  "Liste triée limitée à $k$ : insertion triée puis coupe (aller au $k$-ième, `free(last->next)`) · KNN : distance euclidienne, votes, argmax, `neighbors_free`.",
+  "Exactitude sur le **test** ; sur le train avec $k = 1$ : 100 % trompeur (surapprentissage)."
+ ],
+ "notions": [
+  {
+   "id": "5.1",
+   "titre": "tail et size : ajout en fin en O(1)",
+   "corps": "Charger un fichier (l'**ingestion**, en data) demande d'ajouter chaque ligne **en fin** pour garder l'ordre. Avec `add_at_tail` ({{3.2}}), chaque ajout parcourt toute la liste : $\\frac{n(n-1)}{2}$ étapes au total ({{1.3}}).\n\nLa solution : garder dans la structure un pointeur sur le **dernier** maillon, `tail`, et la taille `size`.\n\n```c\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si la liste est vide) */\n    Node *tail;     /* dernier noeud (NULL si la liste est vide) */\n    int size;       /* nombre de noeuds */\n} List;\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;          /* copie de la fleur */\n    node->next = NULL;\n    if (list->tail == NULL)    /* liste vide : head ET tail */\n        list->head = node;\n    else                       /* sinon : derrière tail */\n        list->tail->next = node;\n    list->tail = node;         /* dans les deux cas, nouveau tail */\n    list->size++;\n    return 1;\n}\n```\n\n| Opération | Sans `tail` | Avec `tail` |\n|---|---|---|\n| ajout en fin | $O(n)$ | $O(1)$ |\n| charger 150 lignes | 11 175 étapes de parcours | 0 |\n| connaître la taille | $O(n)$ | $O(1)$ (`size`) |\n\n> **À retenir** : `tail` et `size` sont des **invariants** : chaque fonction qui modifie la liste doit les tenir à jour, sinon ils mentent ({{5.2}}).\n\n> **Remarque** : dans le TD, un maillon contient une **fleur** (`Flower`) au lieu d'un `int` : la logique des pointeurs est identique. `malloc(sizeof *node)` réserve la taille de ce que pointe `node`.",
+   "rec": "Ajout en fin sans `tail` : {{3.2}}. La vision « structure `List` » permet d'ajouter des champs sans changer les appels ({{2.2}}).",
+   "alt": "Dans une file d'attente, la dernière personne arrivée lève la main : le nouveau venu va directement derrière elle, sans remonter toute la file. `tail`, c'est cette main levée.",
+   "pre": [
+    "3.2"
+   ],
+   "labo": "maillons-tail",
+   "ecrans": [
+    {
+     "titre": "Le problème",
+     "texte": "Sans pointeur de fin, chaque ajout en fin parcourt toute la liste : charger $n$ lignes coûte $\\frac{n(n-1)}{2}$ étapes."
+    },
+    {
+     "titre": "La structure",
+     "texte": "```c\ntypedef struct {\n    Node *head;\n    Node *tail;\n    int size;\n} List;\n```\n`tail` pointe sur le dernier maillon ; `size` compte les maillons."
+    },
+    {
+     "titre": "Liste vide",
+     "texte": "```c\nif (list->tail == NULL)\n    list->head = node;\n```\nLe nouveau maillon devient head **et** tail."
+    },
+    {
+     "titre": "Liste non vide",
+     "texte": "```c\nelse\n    list->tail->next = node;\n```\nOn accroche derrière `tail`, sans parcours."
+    },
+    {
+     "titre": "Toujours",
+     "texte": "```c\nlist->tail = node;\nlist->size++;\n```\nSans oublier `node->next = NULL`."
+    }
+   ],
+   "check": {
+    "enonce": "Dans `list_push_back`, que faut-il faire quand la liste est **vide** ?",
+    "choix": [
+     "le nouveau maillon devient head et tail",
+     "le nouveau maillon devient seulement tail",
+     "rien, on ne peut pas ajouter",
+     "parcourir jusqu'à NULL"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Un maillon seul est à la fois le premier et le dernier."
+   }
+  },
+  {
+   "id": "5.2",
+   "titre": "Garder tail juste quand on supprime",
+   "corps": "Avant d'analyser, un data scientist **nettoie** : il retire les lignes abîmées. Dans le TD, une fleur est valide si ses 4 mesures sont dans $]0 ; 30]$ et son espèce vaut 0, 1 ou 2 (une mesure manquante est codée `-1`).\n\nLe nettoyage, c'est la suppression de tous les maillons invalides ({{4.4}}), **plus** la mise à jour de `tail` et `size` :\n\n```c\nNode *prev = NULL;\nNode *curr = list->head;\nwhile (curr != NULL) {\n    if (!flower_is_valid(&curr->flower)) {\n        Node *to_delete = curr;\n        if (prev == NULL) list->head = curr->next;   /* 1. raccrocher */\n        else prev->next = curr->next;\n        if (curr == list->tail) list->tail = prev;   /* 2. tail recule */\n        curr = curr->next;                            /* 3. avancer… */\n        free(to_delete);\n        list->size--;\n        removed++;                                    /*    prev ne bouge pas */\n    } else {\n        prev = curr;\n        curr = curr->next;\n    }\n}\n```\n\n| Cas piège du fichier | Ce qui casse si on l'oublie |\n|---|---|\n| invalide **en tête** | `head` pointe sur un maillon libéré |\n| deux invalides **à la suite** | le second est sauté (`prev` a avancé) |\n| invalide **en dernier** | `tail` pointe sur un maillon libéré : le prochain `push_back` écrit dans de la mémoire rendue |\n\n> **Piège** : si on retire le dernier maillon et qu'il ne reste rien, `prev` vaut `NULL` : `tail = prev` remet bien `tail` à `NULL`.",
+   "rec": "Suppression avec `prev` / `curr`, `prev` qui ne bouge pas : {{4.4}}. Les invariants `tail` et `size` : {{5.1}}.",
+   "alt": "Tu retires des wagons abîmés d'un train. Si tu enlèves le dernier, il faut aussi prévenir l'aiguilleur (`tail`) que le train finit maintenant au wagon d'avant, sinon le prochain wagon sera attelé… dans le vide.",
+   "pre": [
+    "5.1",
+    "4.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "Valide ?",
+     "texte": "Une fleur est valide si ses 4 mesures sont dans $]0 ; 30]$ et si son espèce vaut 0, 1 ou 2."
+    },
+    {
+     "titre": "Comme remove_all",
+     "texte": "Même boucle `prev` / `curr` qu'en {{4.4}} : raccrocher, avancer `curr`, libérer, et `prev` ne bouge pas."
+    },
+    {
+     "titre": "tail recule",
+     "texte": "```c\nif (curr == list->tail) list->tail = prev;\n```\nOn vient de retirer le dernier : le nouveau dernier est `prev` (ou `NULL`)."
+    },
+    {
+     "titre": "size",
+     "texte": "```c\nlist->size--;\n```\nÀ chaque maillon retiré."
+    }
+   ],
+   "check": {
+    "enonce": "On retire le **dernier** maillon (celui pointé par `tail`). Que doit devenir `tail` ?",
+    "choix": [
+     "prev, le maillon d'avant",
+     "NULL dans tous les cas",
+     "head",
+     "il ne change pas"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Le nouveau dernier est le maillon d'avant, `prev` ; si la liste devient vide, `prev` vaut justement `NULL`."
+   }
+  },
+  {
+   "id": "5.3",
+   "titre": "Statistiques par parcours",
+   "corps": "Une fois les données propres, on les résume, comme `df.describe()` en pandas : minimum, maximum, moyenne, écart-type d'une colonne. Tout se fait en **parcourant** la liste ({{2.5}}).\n\n$$\\bar{x} = \\frac{1}{n}\\sum_{i=1}^{n} x_i \\qquad \\sigma = \\sqrt{\\frac{1}{n}\\sum_{i=1}^{n} (x_i - \\bar{x})^2}$$\n\n```c\n/* 1er parcours : min, max, somme */\nfloat min = list->head->flower.features[column], max = min, sum = 0;\nNode *curr = list->head;\nwhile (curr != NULL) {\n    float x = curr->flower.features[column];\n    if (x < min) min = x;\n    if (x > max) max = x;\n    sum += x;\n    curr = curr->next;\n}\nfloat mean = sum / list->size;\n\n/* 2e parcours : écart-type (il faut la moyenne d'abord) */\nfloat sum2 = 0;\ncurr = list->head;\nwhile (curr != NULL) {\n    float d = curr->flower.features[column] - mean;\n    sum2 += d * d;\n    curr = curr->next;\n}\nfloat std_dev = sqrt(sum2 / list->size);\n```\n\nCompter les espèces se fait en un parcours avec un tableau de compteurs : `counts[curr->flower.species]++;` (après `counts[k] = 0` pour chaque `k`).\n\n> **À retenir** : l'écart-type a besoin de la moyenne : deux parcours. Un jeu de données est **équilibré** si chaque classe a à peu près le même effectif.",
+   "rec": "Parcours avec accumulateur, maximum initialisé sur la première valeur : {{2.5}}. `size` donne $n$ sans recompter ({{5.1}}).",
+   "alt": "Pour connaître l'écart à la moyenne d'une classe, il faut d'abord connaître la moyenne : on fait un premier tour de table pour additionner les notes, puis un second pour mesurer l'écart de chacun.",
+   "pre": [
+    "2.5",
+    "5.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "Un tour pour min, max, somme",
+     "texte": "On part de la première valeur pour `min` et `max`, de 0 pour la somme. Moyenne = somme / `size`."
+    },
+    {
+     "titre": "Un tour pour l'écart-type",
+     "texte": "$$\\sigma = \\sqrt{\\frac{1}{n}\\sum (x_i - \\bar{x})^2}$$\nOn accumule les carrés des écarts à la moyenne, puis on prend la racine (`sqrt`, dans `math.h`)."
+    },
+    {
+     "titre": "Compter par classe",
+     "texte": "```c\nint counts[NB_SPECIES] = {0};\ncounts[curr->flower.species]++;\n```"
+    }
+   ],
+   "check": {
+    "enonce": "Pourquoi l'écart-type demande-t-il un **second** parcours ?",
+    "choix": [
+     "il faut connaître la moyenne avant de calculer les écarts",
+     "le premier parcours a modifié la liste",
+     "pour trouver le maximum",
+     "sqrt ne marche que dans une boucle"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Les écarts $x_i - \\bar{x}$ utilisent la moyenne, connue seulement à la fin du premier parcours."
+   }
+  },
+  {
+   "id": "5.4",
+   "titre": "Découper en train et test",
+   "corps": "Pour évaluer honnêtement un modèle, on le teste sur des données **qu'il n'a jamais vues**. On coupe le jeu en deux :\n\n| Partie | Part | Rôle |\n|---|---|---|\n| **train** | 80 % | le modèle y cherche ses réponses |\n| **test** | 20 % | on y mesure ses erreurs |\n\nDans le TD, la fleur numéro $i$ (en partant de 0) va dans le test si `i % 5 == 4`, sinon dans le train. On utilise `list_push_back` pour **garder l'ordre** :\n\n```c\nint i = 0;\nNode *curr = source->head;\nwhile (curr != NULL) {\n    if (i % 5 == 4) list_push_back(test, curr->flower);\n    else list_push_back(train, curr->flower);\n    i++;\n    curr = curr->next;\n}\n```\n\nAvec 143 fleurs : les indices 4, 9, …, 139 vont dans le test, soit **28** fleurs, et 115 dans le train.\n\n### Bonus : découper sans copier\nLa version ci-dessus **copie** chaque fleur (un `malloc` par fleur). On peut aussi **déplacer** les maillons : détacher chaque maillon de la source et l'accrocher derrière le `tail` de `train` ou de `test`, en ne modifiant que des pointeurs. Zéro `malloc`, et la source devient vide.\n\n> **Piège** : en déplaçant un maillon, il faut lire `curr->next` **avant** de l'accrocher ailleurs (où son `next` sera remis à `NULL`).",
+   "rec": "`list_push_back` en $O(1)$ : {{5.1}}. `i % 5 == 4` est vrai une fois sur 5.",
+   "alt": "Un prof qui prépare un contrôle garde 1 exercice sur 5 de côté : les élèves s'entraînent sur les 4 autres (train) et le contrôle porte sur ceux qu'ils n'ont jamais vus (test).",
+   "pre": [
+    "5.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "Pourquoi couper",
+     "texte": "Tester un modèle sur les données qui l'ont construit, c'est comme corriger un élève sur un exercice dont il a vu la correction."
+    },
+    {
+     "titre": "La règle du TD",
+     "texte": "```c\nif (i % 5 == 4) list_push_back(test, curr->flower);\nelse list_push_back(train, curr->flower);\n```\nUne fleur sur cinq va dans le test."
+    },
+    {
+     "titre": "Bonus : sans copie",
+     "texte": "On peut déplacer les maillons d'une liste à l'autre en changeant seulement des pointeurs : aucun `malloc`."
+    }
+   ],
+   "check": {
+    "enonce": "Avec la règle `i % 5 == 4` (i à partir de 0), combien de fleurs sur **10** vont dans le test ?",
+    "choix": [
+     "2",
+     "5",
+     "1",
+     "8"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Les indices 4 et 9 : deux fleurs."
+   }
+  },
+  {
+   "id": "5.5",
+   "titre": "Liste triée limitée à k éléments",
+   "corps": "Le classifieur KNN ({{5.6}}) a besoin des $k$ fleurs **les plus proches**. Plutôt que de trier toutes les distances, on maintient une liste **triée par distance croissante** qui ne garde que les $k$ meilleures :\n\n```c\ntypedef struct NeighborNode {\n    float distance;\n    int species;\n    struct NeighborNode *next;\n} NeighborNode;\n\ntypedef struct {\n    NeighborNode *head;\n    int size;\n} NeighborList;\n```\n\nInsertion triée ({{3.4}}), puis **coupe** :\n\n```c\nif (nl->head == NULL || distance < nl->head->distance) {\n    node->next = nl->head;             /* insertion en tête */\n    nl->head = node;\n} else {\n    NeighborNode *prev = nl->head;\n    while (prev->next != NULL && prev->next->distance <= distance)\n        prev = prev->next;\n    node->next = prev->next;           /* juste après prev */\n    prev->next = node;\n}\nnl->size++;\nif (nl->size > k) {                    /* on garde les k premiers */\n    NeighborNode *last = nl->head;\n    for (int i = 1; i < k; i++) last = last->next;   /* k-ième noeud */\n    free(last->next);                  /* le (k+1)-ième */\n    last->next = NULL;\n    nl->size = k;\n}\n```\n\n| Distance reçue ($k = 3$) | Après insertion | Après coupe |\n|---|---|---|\n| 2.1 | 2.1 | 2.1 |\n| 0.8 | 0.8 → 2.1 | 0.8 → 2.1 |\n| 1.5 | 0.8 → 1.5 → 2.1 | 0.8 → 1.5 → 2.1 |\n| 0.3 | 0.3 → 0.8 → 1.5 → 2.1 | 0.3 → 0.8 → 1.5 |\n| 1.9 | 0.3 → 0.8 → 1.5 → 1.9 | 0.3 → 0.8 → 1.5 |\n\n> **Astuce** : la liste ne dépasse jamais $k + 1$ maillons : chaque insertion coûte au plus $O(k)$, et la mémoire reste petite même avec un million de fleurs.",
+   "rec": "Insertion triée avec `prev` : {{3.4}}. Retirer la fin d'une liste : {{4.2}}.",
+   "alt": "Un jury garde seulement le top 3 : à chaque nouveau candidat, on le classe parmi les finalistes, et celui qui se retrouve 4e est éliminé.",
+   "pre": [
+    "3.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "Garder les k meilleurs",
+     "texte": "On ne trie pas toutes les distances : on garde une liste triée des $k$ plus petites."
+    },
+    {
+     "titre": "Insérer à sa place",
+     "texte": "Même insertion triée qu'en {{3.4}}, sur le champ `distance`."
+    },
+    {
+     "titre": "Couper",
+     "texte": "```c\nif (nl->size > k) {\n    /* aller sur le k-ième, libérer son next */\n}\n```"
+    },
+    {
+     "titre": "Exemple",
+     "texte": "$k = 3$, on reçoit 2.1, 0.8, 1.5, 0.3, 1.9 : il reste `0.3 → 0.8 → 1.5`."
+    }
+   ],
+   "check": {
+    "enonce": "Liste des voisins (k = 3) : `0.4 → 0.9 → 1.6`. On reçoit 1.2. Que devient la liste ?",
+    "choix": [
+     "0.4 → 0.9 → 1.2",
+     "0.4 → 0.9 → 1.6",
+     "0.4 → 0.9 → 1.2 → 1.6",
+     "1.2 → 0.4 → 0.9"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "1.2 s'insère entre 0.9 et 1.6, puis la coupe à 3 élimine 1.6."
+   }
+  },
+  {
+   "id": "5.6",
+   "titre": "Le classifieur KNN",
+   "corps": "Les **k plus proches voisins** (*k-nearest neighbors*) : pour deviner l'espèce d'une fleur inconnue, on cherche les $k$ fleurs du train qui lui ressemblent le plus, et on prend l'espèce **majoritaire** parmi elles.\n\n**Ressemblance** = distance euclidienne entre les 4 mesures :\n\n$$d(a, b) = \\sqrt{\\sum_{i=0}^{3} (a_i - b_i)^2}$$\n\n```c\nint knn_predict(const List *train, const Flower *f, int k) {\n    NeighborList nl;\n    neighbors_init(&nl);\n    Node *curr = train->head;\n    while (curr != NULL) {                               /* 1. les k plus proches */\n        neighbors_insert_sorted(&nl, flower_distance(f, &curr->flower),\n                                curr->flower.species, k);\n        curr = curr->next;\n    }\n    int votes[NB_SPECIES] = {0};                          /* 2. les votes */\n    NeighborNode *v = nl.head;\n    while (v != NULL) {\n        votes[v->species]++;\n        v = v->next;\n    }\n    neighbors_free(&nl);                                  /* 3. libérer */\n    int best = 0;\n    for (int s = 1; s < NB_SPECIES; s++)\n        if (votes[s] > votes[best]) best = s;\n    return best;\n}\n```\n\n### Évaluer\nOn prédit chaque fleur du **test** et on compte les bonnes réponses : l'**exactitude** (*accuracy*). La **matrice de confusion** croise espèce vraie (lignes) et espèce prédite (colonnes) : tout ce qui sort de la diagonale est une erreur. Dans le TD, setosa n'est jamais confondue ; versicolor et virginica se ressemblent.\n\n> **Piège** : évaluer sur le **train** avec $k = 1$ donne 100 % : chaque fleur est sa propre plus proche voisine (distance 0). Ce chiffre ne dit rien de la capacité à **généraliser** : c'est le **surapprentissage**.",
+   "rec": "Liste triée limitée à $k$ : {{5.5}}. Découpe train / test : {{5.4}}. Compter par classe avec un tableau : {{5.3}}.",
+   "alt": "Pour deviner le métier de quelqu'un, tu regardes ses 5 voisins de palier qui lui ressemblent le plus : si 3 sont infirmiers, tu paries sur infirmier.",
+   "pre": [
+    "5.5",
+    "5.3",
+    "5.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "L'idée",
+     "texte": "Une fleur inconnue a probablement l'espèce des fleurs connues qui lui ressemblent le plus."
+    },
+    {
+     "titre": "La distance",
+     "texte": "$$d(a, b) = \\sqrt{\\sum_{i=0}^{3} (a_i - b_i)^2}$$\nPlus elle est petite, plus les fleurs se ressemblent."
+    },
+    {
+     "titre": "Les voisins",
+     "texte": "On parcourt tout le train et on insère chaque distance dans la liste triée limitée à $k$ ({{5.5}})."
+    },
+    {
+     "titre": "Le vote",
+     "texte": "```c\nvotes[v->species]++;\n```\nL'espèce la plus votée l'emporte."
+    },
+    {
+     "titre": "Surapprentissage",
+     "texte": "Sur le train avec $k = 1$ : 100 %, mais trompeur. On mesure toujours sur le test."
+    }
+   ],
+   "check": {
+    "enonce": "Les 5 plus proches voisins ont les espèces 1, 2, 1, 1, 2. Que prédit le KNN avec k = 5 ?",
+    "choix": [
+     "1",
+     "2",
+     "0",
+     "égalité, pas de prédiction"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Trois votes pour 1, deux pour 2 : l'espèce 1 l'emporte."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "s5-001",
+   "type": "trous",
+   "notion": "5.1",
+   "origine": "cours",
+   "enonce": "node->next = NULL;\nif (list->tail == NULL)\n    list->head = node;\nelse\n    [_] = node;\nlist->tail = [_];\nlist->size[_];",
+   "fragments": [
+    "list->tail->next",
+    "list->head->next",
+    "node",
+    "list->head",
+    "++",
+    "--"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "list->tail->next",
+     "node",
+     "++"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "On accroche derrière `tail`, le nouveau maillon devient `tail`, et la taille augmente."
+  },
+  {
+   "id": "s5-002",
+   "type": "qcm",
+   "notion": "5.1",
+   "origine": "cours",
+   "enonce": "Pourquoi `list_push_back` est-elle en $O(1)$ ?",
+   "choix": [
+    "tail donne directement le dernier maillon",
+    "la liste est triée",
+    "size évite de compter",
+    "malloc est en O(1)"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Pas besoin de parcourir pour trouver le dernier : `list->tail` le désigne."
+  },
+  {
+   "id": "s5-003",
+   "type": "qcm",
+   "notion": "5.1",
+   "origine": "cours",
+   "enonce": "On oublie `node->next = NULL;` dans `list_push_back`. Que risque-t-on ?",
+   "choix": [
+    "le dernier maillon a un next quelconque : le parcours part dans le décor",
+    "rien, malloc met tout à zéro",
+    "la taille est fausse",
+    "head devient NULL"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`malloc` ne met **pas** la mémoire à zéro : `next` contient une adresse au hasard."
+  },
+  {
+   "id": "s5-004",
+   "type": "saisie",
+   "notion": "5.1",
+   "origine": "cours",
+   "enonce": "Liste vide (`head`, `tail` à `NULL`, `size` à 0). On fait **[[N]]** appels à `list_push_back`. Combien d'étapes de parcours au total ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": 0
+   },
+   "duree": 0.67,
+   "explication": "Aucune : grâce à `tail`, chaque ajout est direct. (Sans `tail` : $\\frac{[[N]] \\times [[N1]]}{2}$.)",
+   "vals": {
+    "N": "1000",
+    "N1": "999"
+   },
+   "variantes": [
+    {
+     "N": "1000",
+     "N1": "999"
+    },
+    {
+     "N": "50",
+     "N1": "49"
+    },
+    {
+     "N": "150",
+     "N1": "149"
+    },
+    {
+     "N": "10",
+     "N1": "9"
+    }
+   ]
+  },
+  {
+   "id": "s5-005",
+   "type": "qcm-multi",
+   "notion": "5.2",
+   "origine": "cours",
+   "enonce": "Lesquelles de ces fleurs sont **invalides** (mesures dans $]0 ; 30]$, espèce 0, 1 ou 2) ?",
+   "choix": [
+    "5.5 2.8 -1.0 1.7, espèce 1",
+    "7.5 2.8 6.2 2.0, espèce 2",
+    "5.1 3.3 1.4 0.2, espèce 3",
+    "4.9 0.0 1.4 0.2, espèce 0",
+    "6.0 2.2 4.0 1.0, espèce 1"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     "5.5 2.8 -1.0 1.7, espèce 1",
+     "5.1 3.3 1.4 0.2, espèce 3",
+     "4.9 0.0 1.4 0.2, espèce 0"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "-1.0 (mesure manquante), espèce 3 (inexistante) et 0.0 (hors de $]0 ; 30]$, borne exclue) sont invalides."
+  },
+  {
+   "id": "s5-006",
+   "type": "qcm",
+   "notion": "5.2",
+   "origine": "cours",
+   "enonce": "Le nettoyage supprime la **dernière** fleur mais ne met pas `tail` à jour. Que se passe-t-il au prochain `list_push_back` ?",
+   "choix": [
+    "il écrit dans un maillon libéré : la nouvelle fleur n'est pas atteignable depuis head",
+    "il marche normalement",
+    "il ajoute en tête",
+    "size devient négatif"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`tail` pointe sur la zone rendue : `tail->next = node` y écrit, et la vraie fin de la liste ne pointe pas vers le nouveau maillon."
+  },
+  {
+   "id": "s5-007",
+   "type": "saisie",
+   "notion": "5.2",
+   "origine": "cours",
+   "enonce": "Une liste de **[[N]]** fleurs en contient **[[K]]** invalides, dont deux qui se suivent. Un camarade obtient « [[F]] lignes invalides supprimées ». Combien de maillons invalides son code a-t-il **oubliés** ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "Il en manque **[[R]]** : son `prev` avance après une suppression, et le second invalide d'une paire consécutive est sauté.",
+   "vals": {
+    "N": "93",
+    "K": "6",
+    "F": "5",
+    "R": "1"
+   },
+   "variantes": [
+    {
+     "N": "93",
+     "K": "6",
+     "F": "5",
+     "R": "1"
+    },
+    {
+     "N": "129",
+     "K": "6",
+     "F": "5",
+     "R": "1"
+    },
+    {
+     "N": "87",
+     "K": "8",
+     "F": "7",
+     "R": "1"
+    },
+    {
+     "N": "112",
+     "K": "7",
+     "F": "6",
+     "R": "1"
+    },
+    {
+     "N": "59",
+     "K": "5",
+     "F": "4",
+     "R": "1"
+    },
+    {
+     "N": "112",
+     "K": "6",
+     "F": "5",
+     "R": "1"
+    }
+   ]
+  },
+  {
+   "id": "s5-008",
+   "type": "saisie",
+   "notion": "5.3",
+   "origine": "cours",
+   "enonce": "Une colonne contient les valeurs [[V]]. Quelle est la moyenne ? (2 décimales)",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[M]]",
+    "tol": 0.01
+   },
+   "duree": 0.67,
+   "explication": "Somme / nombre de valeurs = **[[M]]**.",
+   "vals": {
+    "V": "3.7, 3.4, 3.0, 5.5",
+    "M": "3.90"
+   },
+   "variantes": [
+    {
+     "V": "3.7, 3.4, 3.0, 5.5",
+     "M": "3.90"
+    },
+    {
+     "V": "1.5, 4.7, 6.4, 1.7",
+     "M": "3.58"
+    },
+    {
+     "V": "2.1, 6.3, 2.8, 5.2",
+     "M": "4.10"
+    },
+    {
+     "V": "3.8, 2.6, 4.5, 6.6",
+     "M": "4.38"
+    },
+    {
+     "V": "5.8, 2.7, 1.4, 1.0",
+     "M": "2.73"
+    },
+    {
+     "V": "5.8, 5.7, 1.9, 1.2",
+     "M": "3.65"
+    }
+   ]
+  },
+  {
+   "id": "s5-009",
+   "type": "saisie",
+   "notion": "5.3",
+   "origine": "cours",
+   "enonce": "Les valeurs sont [[V]] (moyenne [[M]]). Quel est l'écart-type $\\sigma = \\sqrt{\\frac{1}{n}\\sum (x_i - \\bar{x})^2}$ ? (2 décimales)",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[S]]",
+    "tol": 0.01
+   },
+   "duree": 0.67,
+   "explication": "Écarts : [[D]] ; moyenne de leurs carrés puis racine : **[[S]]**.",
+   "indices": [
+    "Calcule chaque $x_i - \\bar{x}$ puis son carré.",
+    "$\\sigma = \\sqrt{\\text{moyenne des carrés}}$"
+   ],
+   "vals": {
+    "V": "3, 5, 3, 5",
+    "M": "4.00",
+    "D": "-1, 1, -1, 1",
+    "S": "1.00"
+   },
+   "variantes": [
+    {
+     "V": "3, 5, 3, 5",
+     "M": "4.00",
+     "D": "-1, 1, -1, 1",
+     "S": "1.00"
+    },
+    {
+     "V": "2, 6, 2, 6",
+     "M": "4.00",
+     "D": "-2, 2, -2, 2",
+     "S": "2.00"
+    },
+    {
+     "V": "3, 7, 5, 9",
+     "M": "6.00",
+     "D": "-3, 1, -1, 3",
+     "S": "2.24"
+    },
+    {
+     "V": "1, 5, 3, 7",
+     "M": "4.00",
+     "D": "-3, 1, -1, 3",
+     "S": "2.24"
+    },
+    {
+     "V": "4, 8, 4, 8",
+     "M": "6.00",
+     "D": "-2, 2, -2, 2",
+     "S": "2.00"
+    },
+    {
+     "V": "3, 7, 3, 7",
+     "M": "5.00",
+     "D": "-2, 2, -2, 2",
+     "S": "2.00"
+    }
+   ]
+  },
+  {
+   "id": "s5-010",
+   "type": "qcm",
+   "notion": "5.3",
+   "origine": "cours",
+   "enonce": "Le TD trouve setosa 49, versicolor 48, virginica 46. Le jeu est-il équilibré ?",
+   "choix": [
+    "oui : les trois classes ont presque le même effectif",
+    "non : setosa domine",
+    "non : il faudrait exactement 33 %",
+    "on ne peut pas le savoir"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Les effectifs sont proches : aucune classe n'écrase les autres, le classifieur ne sera pas biaisé vers l'une d'elles."
+  },
+  {
+   "id": "s5-011",
+   "type": "saisie",
+   "notion": "5.4",
+   "origine": "cours",
+   "enonce": "On découpe **[[N]]** fleurs avec la règle `i % 5 == 4` (i à partir de 0). Combien vont dans le **test** ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "Indices 4, 9, 14… jusqu'à [[L]] : **[[R]]** fleurs (les autres, [[T]], vont dans le train).",
+   "indices": [
+    "Compte les multiples de 5 moins 1 inférieurs à n.",
+    "$\\lfloor (n + 1) / 5 \\rfloor$"
+   ],
+   "vals": {
+    "N": "20",
+    "R": "4",
+    "T": "16",
+    "L": "19"
+   },
+   "variantes": [
+    {
+     "N": "20",
+     "R": "4",
+     "T": "16",
+     "L": "19"
+    },
+    {
+     "N": "99",
+     "R": "20",
+     "T": "79",
+     "L": "99"
+    },
+    {
+     "N": "37",
+     "R": "7",
+     "T": "30",
+     "L": "34"
+    },
+    {
+     "N": "150",
+     "R": "30",
+     "T": "120",
+     "L": "149"
+    },
+    {
+     "N": "143",
+     "R": "28",
+     "T": "115",
+     "L": "139"
+    },
+    {
+     "N": "23",
+     "R": "4",
+     "T": "19",
+     "L": "19"
+    }
+   ]
+  },
+  {
+   "id": "s5-012",
+   "type": "qcm",
+   "notion": "5.4",
+   "origine": "cours",
+   "enonce": "Dans le bonus « split sans copie », combien de `malloc` fait-on ?",
+   "choix": [
+    "aucun : on déplace les maillons existants",
+    "un par fleur",
+    "deux par fleur (train et test)",
+    "un seul pour tout"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "On détache chaque maillon de la source et on l'accroche derrière `tail` de train ou de test : seuls des pointeurs changent."
+  },
+  {
+   "id": "s5-013",
+   "type": "saisie",
+   "notion": "5.5",
+   "origine": "cours",
+   "enonce": "Liste des voisins vide, $k$ = [[K]]. On reçoit dans l'ordre les distances [[D]]. Écris la liste finale (forme `0.3 -> 0.8 -> ...`).",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[R]]",
+    "exemple": "[[RE]]"
+   },
+   "duree": 0.67,
+   "explication": "On garde les [[K]] plus petites, triées : **[[RE]]**.",
+   "vals": {
+    "K": "2",
+    "D": "0.6, 3.1, 2.3, 0.9, 1.0, 3.7",
+    "RE": "0.6 -> 0.9",
+    "R": "0\\.6\\s*->\\s*0\\.9"
+   },
+   "variantes": [
+    {
+     "K": "2",
+     "D": "0.6, 3.1, 2.3, 0.9, 1.0, 3.7",
+     "RE": "0.6 -> 0.9",
+     "R": "0\\.6\\s*->\\s*0\\.9"
+    },
+    {
+     "K": "3",
+     "D": "3.1, 1.1, 2.7, 3.5, 0.4, 2.5",
+     "RE": "0.4 -> 1.1 -> 2.5",
+     "R": "0\\.4\\s*->\\s*1\\.1\\s*->\\s*2\\.5"
+    },
+    {
+     "K": "2",
+     "D": "2.5, 3.7, 3.2, 2.7, 1.5, 3.8",
+     "RE": "1.5 -> 2.5",
+     "R": "1\\.5\\s*->\\s*2\\.5"
+    },
+    {
+     "K": "4",
+     "D": "3.9, 1.8, 0.1, 0.8, 1.7, 2.6",
+     "RE": "0.1 -> 0.8 -> 1.7 -> 1.8",
+     "R": "0\\.1\\s*->\\s*0\\.8\\s*->\\s*1\\.7\\s*->\\s*1\\.8"
+    },
+    {
+     "K": "4",
+     "D": "0.2, 2.7, 0.8, 3.5, 1.9, 2.9",
+     "RE": "0.2 -> 0.8 -> 1.9 -> 2.7",
+     "R": "0\\.2\\s*->\\s*0\\.8\\s*->\\s*1\\.9\\s*->\\s*2\\.7"
+    },
+    {
+     "K": "3",
+     "D": "1.0, 2.7, 3.9, 0.8, 1.9, 3.5",
+     "RE": "0.8 -> 1.0 -> 1.9",
+     "R": "0\\.8\\s*->\\s*1\\.0\\s*->\\s*1\\.9"
+    }
+   ]
+  },
+  {
+   "id": "s5-014",
+   "type": "qcm",
+   "notion": "5.5",
+   "origine": "cours",
+   "enonce": "Pourquoi garder une liste limitée à $k$ plutôt que trier toutes les distances ?",
+   "choix": [
+    "mémoire minuscule et chaque insertion coûte au plus O(k)",
+    "c'est obligatoire en C",
+    "le tri est impossible sur une liste",
+    "pour avoir toutes les distances triées"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Avec $n$ fleurs et $k$ petit, on garde $k$ maillons au lieu de $n$, et chaque distance coûte au plus $k$ comparaisons."
+  },
+  {
+   "id": "s5-015",
+   "type": "qcm",
+   "notion": "5.5",
+   "origine": "cours",
+   "enonce": "Dans la coupe, on avance `last` de la tête jusqu'au **k-ième** maillon. Que libère-t-on ?",
+   "choix": [
+    "last->next, le (k+1)-ième",
+    "last",
+    "la tête",
+    "toute la liste"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "La liste a $k + 1$ maillons : on libère celui d'après le $k$-ième et on met `last->next = NULL`."
+  },
+  {
+   "id": "s5-016",
+   "type": "saisie",
+   "notion": "5.6",
+   "origine": "cours",
+   "enonce": "Distance euclidienne entre $a = ([[A]])$ et $b = ([[B]])$ (4 mesures) ? (2 décimales)",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[R]]",
+    "tol": 0.01
+   },
+   "duree": 0.67,
+   "explication": "$\\sqrt{[[C]]} \\approx$ **[[R]]**.",
+   "indices": [
+    "Somme des carrés des différences, puis racine.",
+    "$d = \\sqrt{\\sum (a_i - b_i)^2}$"
+   ],
+   "vals": {
+    "A": "8, 8, 1, 2",
+    "B": "9, 8, -1, 1",
+    "C": "(8 - 9)^2 + (8 - 8)^2 + (1 + 1)^2 + (2 - 1)^2",
+    "R": "2.45"
+   },
+   "variantes": [
+    {
+     "A": "8, 8, 1, 2",
+     "B": "9, 8, -1, 1",
+     "C": "(8 - 9)^2 + (8 - 8)^2 + (1 + 1)^2 + (2 - 1)^2",
+     "R": "2.45"
+    },
+    {
+     "A": "1, 3, 1, 1",
+     "B": "2, 3, 0, -1",
+     "C": "(1 - 2)^2 + (3 - 3)^2 + (1 - 0)^2 + (1 + 1)^2",
+     "R": "2.45"
+    },
+    {
+     "A": "3, 7, 3, 2",
+     "B": "2, 6, 2, 0",
+     "C": "(3 - 2)^2 + (7 - 6)^2 + (3 - 2)^2 + (2 - 0)^2",
+     "R": "2.65"
+    },
+    {
+     "A": "4, 4, 7, 1",
+     "B": "2, 4, 8, 0",
+     "C": "(4 - 2)^2 + (4 - 4)^2 + (7 - 8)^2 + (1 - 0)^2",
+     "R": "2.45"
+    },
+    {
+     "A": "8, 3, 6, 5",
+     "B": "6, 5, 4, 5",
+     "C": "(8 - 6)^2 + (3 - 5)^2 + (6 - 4)^2 + (5 - 5)^2",
+     "R": "3.46"
+    },
+    {
+     "A": "1, 1, 8, 5",
+     "B": "-1, 3, 6, 3",
+     "C": "(1 + 1)^2 + (1 - 3)^2 + (8 - 6)^2 + (5 - 3)^2",
+     "R": "4.00"
+    }
+   ]
+  },
+  {
+   "id": "s5-017",
+   "type": "qcm",
+   "notion": "5.6",
+   "origine": "cours",
+   "enonce": "On évalue le KNN **sur le train** avec $k = 1$. Quelle exactitude obtient-on ?",
+   "choix": [
+    "100 %, mais ça ne prouve rien (surapprentissage)",
+    "0 %",
+    "la même que sur le test",
+    "environ 33 %"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Chaque fleur du train est sa propre plus proche voisine (distance 0) : 100 %. Le modèle « récite », il ne généralise pas."
+  },
+  {
+   "id": "s5-018",
+   "type": "qcm",
+   "notion": "5.6",
+   "origine": "cours",
+   "enonce": "Matrice de confusion (k = 5) : ligne versicolor = `0 11 1`. Que signifie le 1 ?",
+   "choix": [
+    "une versicolor a été prédite virginica",
+    "une virginica a été prédite versicolor",
+    "une setosa a été mal classée",
+    "11 erreurs"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Lignes = vraie espèce, colonnes = prédiction : une versicolor prédite dans la colonne virginica."
+  },
+  {
+   "id": "s5-019",
+   "type": "qcm",
+   "notion": "5.6",
+   "origine": "cours",
+   "enonce": "Dans `knn_predict`, pourquoi appelle-t-on `neighbors_free` ?",
+   "choix": [
+    "chaque appel crée jusqu'à k+1 maillons : sans free, fuite à chaque prédiction",
+    "pour remettre le train à zéro",
+    "pour trier les votes",
+    "ce n'est pas nécessaire"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "La liste des voisins est réservée avec `malloc` : on la rend après le vote, sinon on fuit à chaque fleur du test."
+  },
+  {
+   "id": "s5-101",
+   "type": "exo",
+   "notion": "5.1",
+   "origine": "td",
+   "titre": "TD Q1.1 : list_push_back",
+   "enonce": "Le but : charger un jeu de fleurs dans une liste **head / tail** en conservant l'ordre, avec un ajout en fin en $O(1)$ (partie 1 du TD, l'ingestion).\n\n**La fonction** à écrire :\n```c\nint list_push_back(List *list, Flower f);   /* 1 si l'ajout a réussi, 0 si malloc échoue */\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de fleurs `n` (0 possible) ;\n2. `n` lignes : 4 mesures puis l'espèce (0, 1 ou 2).\n\n**Ce qu'il fait** :\n1. ajoute chaque fleur en fin de liste avec `list_push_back` ;\n2. affiche la taille, les 3 premières lignes et `tail` (fonction `list_preview` fournie).\n\n**Ce qu'il affiche** : le nombre de fleurs chargées et `size`, puis l'aperçu.\n\n**Exemple**\n```text\nEntrée :\n[[E1]]\nSortie :\n[[S3_0]]\n```",
+   "guidage": "**Plan** : 1. `Node *node = malloc(sizeof *node);` (0 si `NULL`) → 2. `node->flower = f; node->next = NULL;` → 3. vide (`tail == NULL`) : head ; sinon `list->tail->next = node;` → 4. `list->tail = node; list->size++; return 1;`.",
+   "duree": 6,
+   "etapes": [
+    {
+     "consigne": "Écris la condition (sans `if`) qui reconnaît une liste vide **à partir de `tail`**.",
+     "question": "Liste vide ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\(?\\s*list\\s*->\\s*tail\\s*==\\s*NULL\\s*\\)?|\\(?\\s*!\\s*list\\s*->\\s*tail\\s*\\)?",
+      "exemple": "list->tail == NULL"
+     },
+     "corrige": "`list->tail == NULL`",
+     "indices": [
+      "`tail` vaut `NULL` quand il n'y a aucun maillon.",
+      "`list->tail == NULL`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Liste non vide : écris l'instruction qui accroche `node` derrière le dernier maillon.",
+     "question": "Accrocher derrière tail ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "list\\s*->\\s*tail\\s*->\\s*next\\s*=\\s*node\\s*;",
+      "exemple": "list->tail->next = node;"
+     },
+     "corrige": "`list->tail->next = node;` : pas de parcours.",
+     "indices": [
+      "Le dernier maillon est `list->tail`.",
+      "`list->tail->next = node;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Combien d'étapes de parcours pour charger les 150 lignes de `flowers.csv` **sans** `tail` (TD Q1.2) ?",
+     "question": "Coût sans tail ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 11175
+     },
+     "corrige": "$\\frac{150 \\times 149}{2} = 11\\,175$ ; avec `tail` : 0.",
+     "indices": [
+      "$\\frac{n(n-1)}{2}$",
+      "11175"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `list_push_back` : allocation (renvoie 0 si échec), copie de la fleur, `next = NULL`, les deux cas, puis `tail` et `size`.",
+     "question": "Écris `list_push_back`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "1\n5.1 3.5 1.4 0.2 0",
+        "sortie": "[[S3_2]]"
+       },
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nvoid list_preview(List *list, int n) {\n    int i = 0;\n    Node *curr = list->head;\n    while (curr != NULL && i < n) {\n        printf(\"  ligne %d : \", i + 1);\n        flower_print(&curr->flower);\n        curr = curr->next;\n        i++;\n    }\n    if (list->tail != NULL) {\n        printf(\"  tail     : \");\n        flower_print(&list->tail->flower);\n    }\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n\n/* ---------- à écrire ---------- */\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\nint main() {\n    List list;\n    list_init(&list);\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(&list, read_flower());\n    printf(\"  %d fleurs chargees, taille de la liste = %d\\n\", n, list.size);\n    list_preview(&list, 3);\n    list_free(&list);\n    return 0;\n}\n"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nvoid list_preview(List *list, int n) {\n    int i = 0;\n    Node *curr = list->head;\n    while (curr != NULL && i < n) {\n        printf(\"  ligne %d : \", i + 1);\n        flower_print(&curr->flower);\n        curr = curr->next;\n        i++;\n    }\n    if (list->tail != NULL) {\n        printf(\"  tail     : \");\n        flower_print(&list->tail->flower);\n    }\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n\n/* ---------- à écrire ---------- */\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\nint main() {\n    List list;\n    list_init(&list);\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(&list, read_flower());\n    printf(\"  %d fleurs chargees, taille de la liste = %d\\n\", n, list.size);\n    list_preview(&list, 3);\n    list_free(&list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Deux cas selon `list->tail == NULL`, puis deux lignes communes.",
+      "Communes : `list->tail = node; list->size++;`"
+     ],
+     "duree": 3.5,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nvoid list_preview(List *list, int n) {\n    int i = 0;\n    Node *curr = list->head;\n    while (curr != NULL && i < n) {\n        printf(\"  ligne %d : \", i + 1);\n        flower_print(&curr->flower);\n        curr = curr->next;\n        i++;\n    }\n    if (list->tail != NULL) {\n        printf(\"  tail     : \");\n        flower_print(&list->tail->flower);\n    }\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n\n/* ---------- à écrire ---------- */\nint list_push_back(List *list, Flower f) {\n    (void)list; (void)f;    /* a supprimer quand vous ecrivez la fonction */\n    return 0;\n}\n\nint main() {\n    List list;\n    list_init(&list);\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(&list, read_flower());\n    printf(\"  %d fleurs chargees, taille de la liste = %d\\n\", n, list.size);\n    list_preview(&list, 3);\n    list_free(&list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "8\n6.8 2.9 5.7 1.9 7\n5.0 3.8 1.6 0.2 0\n6.1 3.0 4.6 1.3 1\n5.6 31.5 4.0 1.4 1\n6.1 2.5 4.1 1.0 3\n6.4 2.7 6.0 1.9 2\n5.5 3.1 4.6 1.0 1\n4.9 3.1 31.5 0.4 0",
+    "E1": "6\n6.1 2.7 4.3 1.4 1\n5.1 3.3 1.7 0.1 0\n5.8 2.6 3.9 1.5 1\n5.7 3.0 4.4 1.1 1\n6.5 2.8 5.9 2.2 2\n5.2 3.0 1.7 0.1 0",
+    "E2": "3\n4.8 31.5 1.2 0.5 0\n5.1 3.1 1.7 -0.1 -1\n5.7 3.0 31.5 1.2 1",
+    "E3": "4\n6.7 2.7 5.7 1.9 2\n5.3 3.2 1.3 31.5 0\n5.1 3.8 1.4 0.1 0\n5.7 3.1 4.4 1.5 7",
+    "S3_0": "  6 fleurs chargees, taille de la liste = 6\n  ligne 1 : [  6.1  2.7  4.3  1.4] versicolor\n  ligne 2 : [  5.1  3.3  1.7  0.1] setosa\n  ligne 3 : [  5.8  2.6  3.9  1.5] versicolor\n  tail     : [  5.2  3.0  1.7  0.1] setosa",
+    "S3_1": "  0 fleurs chargees, taille de la liste = 0",
+    "S3_2": "  1 fleurs chargees, taille de la liste = 1\n  ligne 1 : [  5.1  3.5  1.4  0.2] setosa\n  tail     : [  5.1  3.5  1.4  0.2] setosa",
+    "S3_3": "  8 fleurs chargees, taille de la liste = 8\n  ligne 1 : [  6.8  2.9  5.7  1.9] espece 7\n  ligne 2 : [  5.0  3.8  1.6  0.2] setosa\n  ligne 3 : [  6.1  3.0  4.6  1.3] versicolor\n  tail     : [  4.9  3.1 31.5  0.4] setosa"
+   },
+   "variantes": [
+    {
+     "E0": "8\n6.8 2.9 5.7 1.9 7\n5.0 3.8 1.6 0.2 0\n6.1 3.0 4.6 1.3 1\n5.6 31.5 4.0 1.4 1\n6.1 2.5 4.1 1.0 3\n6.4 2.7 6.0 1.9 2\n5.5 3.1 4.6 1.0 1\n4.9 3.1 31.5 0.4 0",
+     "E1": "6\n6.1 2.7 4.3 1.4 1\n5.1 3.3 1.7 0.1 0\n5.8 2.6 3.9 1.5 1\n5.7 3.0 4.4 1.1 1\n6.5 2.8 5.9 2.2 2\n5.2 3.0 1.7 0.1 0",
+     "E2": "3\n4.8 31.5 1.2 0.5 0\n5.1 3.1 1.7 -0.1 -1\n5.7 3.0 31.5 1.2 1",
+     "E3": "4\n6.7 2.7 5.7 1.9 2\n5.3 3.2 1.3 31.5 0\n5.1 3.8 1.4 0.1 0\n5.7 3.1 4.4 1.5 7",
+     "S3_0": "  6 fleurs chargees, taille de la liste = 6\n  ligne 1 : [  6.1  2.7  4.3  1.4] versicolor\n  ligne 2 : [  5.1  3.3  1.7  0.1] setosa\n  ligne 3 : [  5.8  2.6  3.9  1.5] versicolor\n  tail     : [  5.2  3.0  1.7  0.1] setosa",
+     "S3_1": "  0 fleurs chargees, taille de la liste = 0",
+     "S3_2": "  1 fleurs chargees, taille de la liste = 1\n  ligne 1 : [  5.1  3.5  1.4  0.2] setosa\n  tail     : [  5.1  3.5  1.4  0.2] setosa",
+     "S3_3": "  8 fleurs chargees, taille de la liste = 8\n  ligne 1 : [  6.8  2.9  5.7  1.9] espece 7\n  ligne 2 : [  5.0  3.8  1.6  0.2] setosa\n  ligne 3 : [  6.1  3.0  4.6  1.3] versicolor\n  tail     : [  4.9  3.1 31.5  0.4] setosa"
+    },
+    {
+     "E0": "8\n6.2 31.5 4.4 1.1 1\n4.7 3.0 1.1 0.1 0\n6.1 3.1 4.2 1.4 1\n0.0 3.4 1.8 0.1 0\n6.1 3.1 4.2 -1.0 1\n6.5 3.4 5.3 1.6 2\n5.8 2.6 3.9 1.0 1\n6.9 3.2 5.6 -1.0 2",
+     "E1": "6\n7.0 2.9 5.8 2.4 2\n6.4 2.8 5.4 2.3 2\n5.4 3.3 1.7 0.6 0\n5.3 3.7 1.1 0.1 0\n4.9 3.1 1.2 0.5 0\n6.8 3.0 5.7 1.9 2",
+     "E2": "3\n6.9 3.2 5.6 1.9 -1\n31.5 3.0 5.4 1.7 2\n5.2 3.5 31.5 -0.1 0",
+     "E3": "4\n6.8 3.0 5.6 2.0 2\n6.0 31.5 4.5 1.1 1\n4.6 3.1 1.6 0.5 0\n6.6 2.7 5.5 2.2 -1",
+     "S3_0": "  6 fleurs chargees, taille de la liste = 6\n  ligne 1 : [  7.0  2.9  5.8  2.4] virginica\n  ligne 2 : [  6.4  2.8  5.4  2.3] virginica\n  ligne 3 : [  5.4  3.3  1.7  0.6] setosa\n  tail     : [  6.8  3.0  5.7  1.9] virginica",
+     "S3_1": "  0 fleurs chargees, taille de la liste = 0",
+     "S3_2": "  1 fleurs chargees, taille de la liste = 1\n  ligne 1 : [  5.1  3.5  1.4  0.2] setosa\n  tail     : [  5.1  3.5  1.4  0.2] setosa",
+     "S3_3": "  8 fleurs chargees, taille de la liste = 8\n  ligne 1 : [  6.2 31.5  4.4  1.1] versicolor\n  ligne 2 : [  4.7  3.0  1.1  0.1] setosa\n  ligne 3 : [  6.1  3.1  4.2  1.4] versicolor\n  tail     : [  6.9  3.2  5.6 -1.0] virginica"
+    },
+    {
+     "E0": "8\n4.9 0.0 1.5 0.0 0\n5.2 3.3 1.2 0.1 0\n5.6 3.1 3.9 1.5 1\n5.2 3.7 -1.0 0.4 0\n5.0 3.6 1.5 0.4 -1\n6.4 3.4 5.5 1.9 2\n5.7 2.6 4.7 1.5 1\n6.2 2.6 4.1 1.2 -1",
+     "E1": "6\n4.8 3.0 1.8 0.6 0\n6.6 2.6 5.2 2.4 2\n5.2 3.0 1.3 0.4 0\n6.7 3.1 5.7 2.0 2\n6.2 3.1 5.3 1.6 2\n5.5 2.5 4.7 1.0 1",
+     "E2": "3\n4.7 3.5 1.2 31.5 0\n6.7 3.3 5.3 0.0 2\n4.9 3.3 1.4 0.0 7",
+     "E3": "4\n6.8 3.3 5.7 1.6 2\n6.7 31.5 5.8 1.9 2\n4.6 3.0 1.1 0.5 0\n6.2 2.6 31.5 1.2 1",
+     "S3_0": "  6 fleurs chargees, taille de la liste = 6\n  ligne 1 : [  4.8  3.0  1.8  0.6] setosa\n  ligne 2 : [  6.6  2.6  5.2  2.4] virginica\n  ligne 3 : [  5.2  3.0  1.3  0.4] setosa\n  tail     : [  5.5  2.5  4.7  1.0] versicolor",
+     "S3_1": "  0 fleurs chargees, taille de la liste = 0",
+     "S3_2": "  1 fleurs chargees, taille de la liste = 1\n  ligne 1 : [  5.1  3.5  1.4  0.2] setosa\n  tail     : [  5.1  3.5  1.4  0.2] setosa",
+     "S3_3": "  8 fleurs chargees, taille de la liste = 8\n  ligne 1 : [  4.9  0.0  1.5  0.0] setosa\n  ligne 2 : [  5.2  3.3  1.2  0.1] setosa\n  ligne 3 : [  5.6  3.1  3.9  1.5] versicolor\n  tail     : [  6.2  2.6  4.1  1.2] espece -1"
+    },
+    {
+     "E0": "8\n31.5 2.6 4.0 1.1 1\n5.4 3.6 1.8 0.2 0\n5.7 3.0 3.9 1.2 1\n5.7 2.7 -1.0 1.2 1\n31.5 3.1 1.5 0.4 0\n7.0 2.9 5.2 1.9 2\n5.7 2.4 4.7 1.0 1\n6.4 3.0 5.9 0.0 2",
+     "E1": "6\n5.9 2.8 4.2 1.4 1\n6.9 3.0 5.9 1.7 2\n6.7 3.2 5.7 2.2 2\n5.3 3.1 1.9 0.6 0\n7.0 2.9 5.7 2.3 2\n6.6 2.9 5.7 2.2 2",
+     "E2": "3\n0.0 2.8 4.2 1.1 1\n6.7 3.1 -1.0 2.0 2\n6.8 2.7 5.6 1.7 7",
+     "E3": "4\n6.2 3.1 5.3 2.4 2\n6.4 2.7 5.5 0.0 2\n5.0 3.8 1.3 0.3 0\n31.5 3.0 5.4 1.9 2",
+     "S3_0": "  6 fleurs chargees, taille de la liste = 6\n  ligne 1 : [  5.9  2.8  4.2  1.4] versicolor\n  ligne 2 : [  6.9  3.0  5.9  1.7] virginica\n  ligne 3 : [  6.7  3.2  5.7  2.2] virginica\n  tail     : [  6.6  2.9  5.7  2.2] virginica",
+     "S3_1": "  0 fleurs chargees, taille de la liste = 0",
+     "S3_2": "  1 fleurs chargees, taille de la liste = 1\n  ligne 1 : [  5.1  3.5  1.4  0.2] setosa\n  tail     : [  5.1  3.5  1.4  0.2] setosa",
+     "S3_3": "  8 fleurs chargees, taille de la liste = 8\n  ligne 1 : [ 31.5  2.6  4.0  1.1] versicolor\n  ligne 2 : [  5.4  3.6  1.8  0.2] setosa\n  ligne 3 : [  5.7  3.0  3.9  1.2] versicolor\n  tail     : [  6.4  3.0  5.9  0.0] virginica"
+    },
+    {
+     "E0": "8\n5.3 3.4 1.3 -1.0 0\n4.6 3.3 1.8 0.4 0\n5.9 2.9 4.5 1.0 1\n6.8 0.0 5.6 2.0 2\n5.6 3.1 -1.0 1.4 1\n6.5 2.9 5.4 1.9 2\n6.0 2.8 4.2 0.9 1\n5.9 2.6 4.0 1.6 -1",
+     "E1": "6\n6.6 2.8 5.9 2.3 2\n6.9 3.2 6.0 2.0 2\n5.5 3.0 4.3 1.5 1\n6.9 3.2 5.3 1.7 2\n6.8 3.0 5.4 1.9 2\n6.2 2.9 4.3 1.2 1",
+     "E2": "3\n4.9 3.1 31.5 -0.1 0\n5.7 2.5 4.6 1.6 -1\n6.9 3.0 5.3 0.0 2",
+     "E3": "4\n6.4 3.3 5.8 1.6 2\n5.8 3.1 4.5 -1.0 1\n4.7 3.1 1.1 0.4 0\n5.6 3.0 4.0 1.2 -1",
+     "S3_0": "  6 fleurs chargees, taille de la liste = 6\n  ligne 1 : [  6.6  2.8  5.9  2.3] virginica\n  ligne 2 : [  6.9  3.2  6.0  2.0] virginica\n  ligne 3 : [  5.5  3.0  4.3  1.5] versicolor\n  tail     : [  6.2  2.9  4.3  1.2] versicolor",
+     "S3_1": "  0 fleurs chargees, taille de la liste = 0",
+     "S3_2": "  1 fleurs chargees, taille de la liste = 1\n  ligne 1 : [  5.1  3.5  1.4  0.2] setosa\n  tail     : [  5.1  3.5  1.4  0.2] setosa",
+     "S3_3": "  8 fleurs chargees, taille de la liste = 8\n  ligne 1 : [  5.3  3.4  1.3 -1.0] setosa\n  ligne 2 : [  4.6  3.3  1.8  0.4] setosa\n  ligne 3 : [  5.9  2.9  4.5  1.0] versicolor\n  tail     : [  5.9  2.6  4.0  1.6] espece -1"
+    },
+    {
+     "E0": "8\n-1.0 3.7 1.7 0.5 0\n5.2 3.8 1.2 0.1 0\n5.7 3.0 4.0 1.6 1\n6.4 2.9 5.6 1.7 7\n6.2 31.5 4.6 1.0 1\n6.8 2.9 5.4 2.0 2\n6.3 2.9 4.4 1.5 1\n5.1 3.1 1.4 0.3 7",
+     "E1": "6\n6.5 3.1 5.3 1.9 2\n5.1 3.0 1.2 0.5 0\n6.6 2.8 5.7 2.1 2\n5.4 3.3 1.4 0.1 0\n5.5 2.5 4.5 1.4 1\n7.0 3.0 5.8 2.2 2",
+     "E2": "3\n5.2 3.5 1.5 0.0 3\n4.8 0.0 1.3 -0.1 0\n5.6 0.0 4.4 1.1 1",
+     "E3": "4\n6.9 3.0 5.5 2.4 2\n0.0 3.1 5.5 1.7 2\n4.7 3.8 1.6 0.1 0\n4.9 -1.0 1.8 0.3 0",
+     "S3_0": "  6 fleurs chargees, taille de la liste = 6\n  ligne 1 : [  6.5  3.1  5.3  1.9] virginica\n  ligne 2 : [  5.1  3.0  1.2  0.5] setosa\n  ligne 3 : [  6.6  2.8  5.7  2.1] virginica\n  tail     : [  7.0  3.0  5.8  2.2] virginica",
+     "S3_1": "  0 fleurs chargees, taille de la liste = 0",
+     "S3_2": "  1 fleurs chargees, taille de la liste = 1\n  ligne 1 : [  5.1  3.5  1.4  0.2] setosa\n  tail     : [  5.1  3.5  1.4  0.2] setosa",
+     "S3_3": "  8 fleurs chargees, taille de la liste = 8\n  ligne 1 : [ -1.0  3.7  1.7  0.5] setosa\n  ligne 2 : [  5.2  3.8  1.2  0.1] setosa\n  ligne 3 : [  5.7  3.0  4.0  1.6] versicolor\n  tail     : [  5.1  3.1  1.4  0.3] espece 7"
+    }
+   ]
+  },
+  {
+   "id": "s5-102",
+   "type": "exo",
+   "notion": "5.2",
+   "origine": "td",
+   "titre": "TD Q2.1-2.2 : nettoyer le dataset",
+   "enonce": "Le but : retirer et libérer toutes les fleurs invalides d'une liste head / tail, **en gardant `tail` et `size` justes** (partie 2 du TD).\n\n**La fonction** à écrire :\n```c\nint flower_is_valid(Flower *f);          /* 4 mesures dans ]0 ; 30], espece 0, 1 ou 2 */\nint dataset_remove_invalid(List *list);  /* renvoie le nombre de fleurs retirees */\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de fleurs `n` ;\n2. `n` lignes : 4 mesures puis l'espèce.\n\n**Ce qu'il fait** :\n1. retire toutes les fleurs invalides (le jeu contient les pièges du TD : invalide en tête, deux à la suite, invalide en dernier) ;\n2. le `main` vérifie ensuite `tail` : il ajoute une fleur et compte les nœuds atteints depuis `head`.\n\n**Ce qu'il affiche** : le nombre de lignes supprimées et restantes, l'aperçu, puis le contrôle après ajout.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "guidage": "**Plan** : 1. `flower_is_valid` : une boucle sur les 4 mesures (`<= 0` ou `> 30` → 0), puis le test de l'espèce → 2. nettoyage avec `prev = NULL` / `curr` : raccrocher, **tail recule si `curr == list->tail`**, avancer `curr`, `free`, `size--` ; `prev` ne bouge pas.",
+   "duree": 12,
+   "etapes": [
+    {
+     "consigne": "Écris la condition qui rend une **mesure** `f->features[i]` invalide (sans `if`).",
+     "question": "Mesure invalide ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\(?\\s*f\\s*->\\s*features\\s*\\[\\s*i\\s*\\]\\s*<=\\s*0(\\.0)?\\s*\\|\\|\\s*f\\s*->\\s*features\\s*\\[\\s*i\\s*\\]\\s*>\\s*30(\\.0)?\\s*\\)?",
+      "exemple": "f->features[i] <= 0 || f->features[i] > 30"
+     },
+     "corrige": "`f->features[i] <= 0 || f->features[i] > 30` : l'intervalle $]0 ; 30]$ exclut 0 et inclut 30.",
+     "indices": [
+      "Hors de $]0 ; 30]$ : trop petit **ou** trop grand.",
+      "`f->features[i] <= 0 || f->features[i] > 30`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "On vient de retirer `curr`. Écris l'instruction (un `if` sur une ligne) qui recule `tail` si `curr` était le dernier.",
+     "question": "Mise à jour de tail ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "if\\s*\\(\\s*(curr\\s*==\\s*list\\s*->\\s*tail|list\\s*->\\s*tail\\s*==\\s*curr|curr\\s*->\\s*next\\s*==\\s*NULL)\\s*\\)\\s*\\{?\\s*list\\s*->\\s*tail\\s*=\\s*prev\\s*;\\s*\\}?",
+      "exemple": "if (curr == list->tail) list->tail = prev;"
+     },
+     "corrige": "`if (curr == list->tail) list->tail = prev;` (`prev` vaut `NULL` si la liste devient vide).",
+     "indices": [
+      "Le nouveau dernier est `prev`.",
+      "`if (curr == list->tail) list->tail = prev;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Premier jalon : écris seulement `flower_is_valid`. Le `main` de ce jalon affiche `valide` / `invalide` pour chaque fleur.",
+     "question": "Écris `flower_is_valid`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E3]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n\n/* ---------- à écrire ---------- */\nint flower_is_valid(Flower *f) {\n    for (int i = 0; i < NB_FEATURES; i++) {\n        if (f->features[i] <= 0 || f->features[i] > 30) return 0;\n    }\n    return f->species >= 0 && f->species < NB_SPECIES;\n}\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        Flower f = read_flower();\n        printf(\"fleur %d : %s\\n\", i + 1, flower_is_valid(&f) ? \"valide\" : \"invalide\");\n    }\n    return 0;\n}\n"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n\n/* ---------- à écrire ---------- */\nint flower_is_valid(Flower *f) {\n    for (int i = 0; i < NB_FEATURES; i++) {\n        if (f->features[i] <= 0 || f->features[i] > 30) return 0;\n    }\n    return f->species >= 0 && f->species < NB_SPECIES;\n}\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        Flower f = read_flower();\n        printf(\"fleur %d : %s\\n\", i + 1, flower_is_valid(&f) ? \"valide\" : \"invalide\");\n    }\n    return 0;\n}\n\n```",
+     "indices": [
+      "Une boucle `for` sur les 4 mesures avec `return 0;` dès qu'une est hors intervalle.",
+      "Fin : `return f->species >= 0 && f->species < NB_SPECIES;`"
+     ],
+     "duree": 3,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n\n/* ---------- à écrire ---------- */\nint flower_is_valid(Flower *f) {\n    // jalon : 4 mesures dans ]0 ; 30], espece 0, 1 ou 2\n    return 1;\n}\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        Flower f = read_flower();\n        printf(\"fleur %d : %s\\n\", i + 1, flower_is_valid(&f) ? \"valide\" : \"invalide\");\n    }\n    return 0;\n}\n",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris `flower_is_valid` puis `dataset_remove_invalid` :\n1. `int removed = 0; Node *prev = NULL; Node *curr = list->head;` ;\n2. fleur invalide : `to_delete = curr`, raccrocher (`head` si `prev == NULL`, sinon `prev->next`), `if (curr == list->tail) list->tail = prev;`, `curr = curr->next;`, `free(to_delete);`, `list->size--; removed++;` ;\n3. fleur valide : `prev = curr; curr = curr->next;` ;\n4. `return removed;`.",
+     "question": "Écris les deux fonctions.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S3_2]]"
+       },
+       {
+        "entree": "[[E3]]",
+        "sortie": "[[S3_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nvoid list_preview(List *list, int n) {\n    int i = 0;\n    Node *curr = list->head;\n    while (curr != NULL && i < n) {\n        printf(\"  ligne %d : \", i + 1);\n        flower_print(&curr->flower);\n        curr = curr->next;\n        i++;\n    }\n    if (list->tail != NULL) {\n        printf(\"  tail     : \");\n        flower_print(&list->tail->flower);\n    }\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\n/* ---------- à écrire ---------- */\nint flower_is_valid(Flower *f) {\n    for (int i = 0; i < NB_FEATURES; i++) {\n        if (f->features[i] <= 0 || f->features[i] > 30) return 0;\n    }\n    return f->species >= 0 && f->species < NB_SPECIES;\n}\n\nint dataset_remove_invalid(List *list) {\n    int removed = 0;\n    Node *prev = NULL;\n    Node *curr = list->head;\n    while (curr != NULL) {\n        if (!flower_is_valid(&curr->flower)) {\n            Node *to_delete = curr;\n            if (prev == NULL) list->head = curr->next;\n            else prev->next = curr->next;\n            if (curr == list->tail) list->tail = prev;\n            curr = curr->next;\n            free(to_delete);\n            list->size--;\n            removed++;\n        } else {\n            prev = curr;\n            curr = curr->next;\n        }\n    }\n    return removed;\n}\n\nint main() {\n    List list;\n    list_init(&list);\n    read_dataset(&list);\n    int r = dataset_remove_invalid(&list);\n    printf(\"  %d lignes invalides supprimees, il reste %d fleurs\\n\", r, list.size);\n    list_preview(&list, 2);\n    /* tail doit etre juste : on ajoute une fleur et on reparcourt tout */\n    Flower g;\n    for (int j = 0; j < NB_FEATURES; j++) g.features[j] = 9.9;\n    g.species = 0;\n    list_push_back(&list, g);\n    int n = 0;\n    Node *c = list.head;\n    while (c != NULL) { n++; c = c->next; }\n    printf(\"  apres ajout : %d noeuds atteints, size = %d\\n\", n, list.size);\n    list_free(&list);\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "\\bfree\\s*\\(",
+        "msg": "Libère chaque fleur retirée avec free."
+       },
+       {
+        "motif": "->\\s*tail\\s*=",
+        "msg": "Mets tail à jour quand tu retires le dernier maillon."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nvoid list_preview(List *list, int n) {\n    int i = 0;\n    Node *curr = list->head;\n    while (curr != NULL && i < n) {\n        printf(\"  ligne %d : \", i + 1);\n        flower_print(&curr->flower);\n        curr = curr->next;\n        i++;\n    }\n    if (list->tail != NULL) {\n        printf(\"  tail     : \");\n        flower_print(&list->tail->flower);\n    }\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\n/* ---------- à écrire ---------- */\nint flower_is_valid(Flower *f) {\n    for (int i = 0; i < NB_FEATURES; i++) {\n        if (f->features[i] <= 0 || f->features[i] > 30) return 0;\n    }\n    return f->species >= 0 && f->species < NB_SPECIES;\n}\n\nint dataset_remove_invalid(List *list) {\n    int removed = 0;\n    Node *prev = NULL;\n    Node *curr = list->head;\n    while (curr != NULL) {\n        if (!flower_is_valid(&curr->flower)) {\n            Node *to_delete = curr;\n            if (prev == NULL) list->head = curr->next;\n            else prev->next = curr->next;\n            if (curr == list->tail) list->tail = prev;\n            curr = curr->next;\n            free(to_delete);\n            list->size--;\n            removed++;\n        } else {\n            prev = curr;\n            curr = curr->next;\n        }\n    }\n    return removed;\n}\n\nint main() {\n    List list;\n    list_init(&list);\n    read_dataset(&list);\n    int r = dataset_remove_invalid(&list);\n    printf(\"  %d lignes invalides supprimees, il reste %d fleurs\\n\", r, list.size);\n    list_preview(&list, 2);\n    /* tail doit etre juste : on ajoute une fleur et on reparcourt tout */\n    Flower g;\n    for (int j = 0; j < NB_FEATURES; j++) g.features[j] = 9.9;\n    g.species = 0;\n    list_push_back(&list, g);\n    int n = 0;\n    Node *c = list.head;\n    while (c != NULL) { n++; c = c->next; }\n    printf(\"  apres ajout : %d noeuds atteints, size = %d\\n\", n, list.size);\n    list_free(&list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Si tu trouves une suppression de moins qu'attendu : `prev` ne doit pas avancer après une suppression.",
+      "Si « apres ajout » compte un nœud de moins que `size` : `tail` n'a pas reculé."
+     ],
+     "duree": 6,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nvoid list_preview(List *list, int n) {\n    int i = 0;\n    Node *curr = list->head;\n    while (curr != NULL && i < n) {\n        printf(\"  ligne %d : \", i + 1);\n        flower_print(&curr->flower);\n        curr = curr->next;\n        i++;\n    }\n    if (list->tail != NULL) {\n        printf(\"  tail     : \");\n        flower_print(&list->tail->flower);\n    }\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\n/* ---------- à écrire ---------- */\nint flower_is_valid(Flower *f) {\n    // à compléter\n    return 1;\n}\n\nint dataset_remove_invalid(List *list) {\n    // à compléter\n    return 0;\n}\n\nint main() {\n    List list;\n    list_init(&list);\n    read_dataset(&list);\n    int r = dataset_remove_invalid(&list);\n    printf(\"  %d lignes invalides supprimees, il reste %d fleurs\\n\", r, list.size);\n    list_preview(&list, 2);\n    /* tail doit etre juste : on ajoute une fleur et on reparcourt tout */\n    Flower g;\n    for (int j = 0; j < NB_FEATURES; j++) g.features[j] = 9.9;\n    g.species = 0;\n    list_push_back(&list, g);\n    int n = 0;\n    Node *c = list.head;\n    while (c != NULL) { n++; c = c->next; }\n    printf(\"  apres ajout : %d noeuds atteints, size = %d\\n\", n, list.size);\n    list_free(&list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "8\n4.7 3.6 0.0 0.3 0\n5.4 3.3 1.9 0.2 0\n5.6 3.1 4.4 1.2 1\n6.6 0.0 5.6 2.0 2\n5.7 2.8 4.4 -1.0 1\n6.4 2.8 5.2 1.6 2\n6.1 3.2 4.5 1.5 1\n5.2 3.7 1.4 0.5 -1",
+    "E1": "6\n6.3 3.2 4.4 0.9 1\n6.4 2.7 5.9 1.7 2\n4.9 3.2 1.3 0.6 0\n6.9 2.7 5.7 2.1 2\n5.9 2.5 4.1 0.9 1\n5.6 3.0 4.0 0.9 1",
+    "E2": "3\n4.9 3.4 31.5 -0.1 0\n6.1 2.6 4.3 1.2 3\n6.6 2.9 -1.0 2.1 2",
+    "E3": "4\n6.2 3.4 5.4 1.8 2\n5.1 0.0 1.7 0.1 0\n5.0 3.5 1.7 0.5 0\n5.6 2.6 4.4 1.0 -1",
+    "S2_0": "fleur 1 : invalide\nfleur 2 : valide\nfleur 3 : valide\nfleur 4 : invalide\nfleur 5 : invalide\nfleur 6 : valide\nfleur 7 : valide\nfleur 8 : invalide",
+    "S2_1": "fleur 1 : valide\nfleur 2 : invalide\nfleur 3 : valide\nfleur 4 : invalide",
+    "S3_0": "  4 lignes invalides supprimees, il reste 4 fleurs\n  ligne 1 : [  5.4  3.3  1.9  0.2] setosa\n  ligne 2 : [  5.6  3.1  4.4  1.2] versicolor\n  tail     : [  6.1  3.2  4.5  1.5] versicolor\n  apres ajout : 5 noeuds atteints, size = 5",
+    "S3_1": "  0 lignes invalides supprimees, il reste 6 fleurs\n  ligne 1 : [  6.3  3.2  4.4  0.9] versicolor\n  ligne 2 : [  6.4  2.7  5.9  1.7] virginica\n  tail     : [  5.6  3.0  4.0  0.9] versicolor\n  apres ajout : 7 noeuds atteints, size = 7",
+    "S3_2": "  3 lignes invalides supprimees, il reste 0 fleurs\n  apres ajout : 1 noeuds atteints, size = 1",
+    "S3_3": "  2 lignes invalides supprimees, il reste 2 fleurs\n  ligne 1 : [  6.2  3.4  5.4  1.8] virginica\n  ligne 2 : [  5.0  3.5  1.7  0.5] setosa\n  tail     : [  5.0  3.5  1.7  0.5] setosa\n  apres ajout : 3 noeuds atteints, size = 3"
+   },
+   "variantes": [
+    {
+     "E0": "8\n4.7 3.6 0.0 0.3 0\n5.4 3.3 1.9 0.2 0\n5.6 3.1 4.4 1.2 1\n6.6 0.0 5.6 2.0 2\n5.7 2.8 4.4 -1.0 1\n6.4 2.8 5.2 1.6 2\n6.1 3.2 4.5 1.5 1\n5.2 3.7 1.4 0.5 -1",
+     "E1": "6\n6.3 3.2 4.4 0.9 1\n6.4 2.7 5.9 1.7 2\n4.9 3.2 1.3 0.6 0\n6.9 2.7 5.7 2.1 2\n5.9 2.5 4.1 0.9 1\n5.6 3.0 4.0 0.9 1",
+     "E2": "3\n4.9 3.4 31.5 -0.1 0\n6.1 2.6 4.3 1.2 3\n6.6 2.9 -1.0 2.1 2",
+     "E3": "4\n6.2 3.4 5.4 1.8 2\n5.1 0.0 1.7 0.1 0\n5.0 3.5 1.7 0.5 0\n5.6 2.6 4.4 1.0 -1",
+     "S2_0": "fleur 1 : invalide\nfleur 2 : valide\nfleur 3 : valide\nfleur 4 : invalide\nfleur 5 : invalide\nfleur 6 : valide\nfleur 7 : valide\nfleur 8 : invalide",
+     "S2_1": "fleur 1 : valide\nfleur 2 : invalide\nfleur 3 : valide\nfleur 4 : invalide",
+     "S3_0": "  4 lignes invalides supprimees, il reste 4 fleurs\n  ligne 1 : [  5.4  3.3  1.9  0.2] setosa\n  ligne 2 : [  5.6  3.1  4.4  1.2] versicolor\n  tail     : [  6.1  3.2  4.5  1.5] versicolor\n  apres ajout : 5 noeuds atteints, size = 5",
+     "S3_1": "  0 lignes invalides supprimees, il reste 6 fleurs\n  ligne 1 : [  6.3  3.2  4.4  0.9] versicolor\n  ligne 2 : [  6.4  2.7  5.9  1.7] virginica\n  tail     : [  5.6  3.0  4.0  0.9] versicolor\n  apres ajout : 7 noeuds atteints, size = 7",
+     "S3_2": "  3 lignes invalides supprimees, il reste 0 fleurs\n  apres ajout : 1 noeuds atteints, size = 1",
+     "S3_3": "  2 lignes invalides supprimees, il reste 2 fleurs\n  ligne 1 : [  6.2  3.4  5.4  1.8] virginica\n  ligne 2 : [  5.0  3.5  1.7  0.5] setosa\n  tail     : [  5.0  3.5  1.7  0.5] setosa\n  apres ajout : 3 noeuds atteints, size = 3"
+    },
+    {
+     "E0": "8\n5.3 3.4 1.4 -0.1 -1\n5.1 3.1 1.4 0.1 0\n5.6 3.0 4.6 1.4 1\n5.8 3.1 4.3 -1.0 1\n6.6 2.7 0.0 2.0 2\n6.9 3.0 6.0 1.9 2\n5.8 2.5 4.2 1.0 1\n6.7 3.2 0.0 2.0 2",
+     "E1": "6\n4.8 3.8 1.7 0.1 0\n5.9 2.4 4.3 1.2 1\n4.7 3.3 1.5 0.1 0\n6.3 2.7 6.0 2.4 2\n5.6 3.1 4.5 1.4 1\n5.7 2.6 4.1 1.3 1",
+     "E2": "3\n6.5 3.2 5.4 1.7 3\n6.3 3.0 5.9 0.0 2\n6.5 2.7 5.3 2.2 3",
+     "E3": "4\n6.6 3.4 6.0 2.0 2\n5.2 3.5 1.2 -1.0 0\n4.8 3.0 1.7 0.1 0\n6.5 3.3 5.7 -1.0 2",
+     "S2_0": "fleur 1 : invalide\nfleur 2 : valide\nfleur 3 : valide\nfleur 4 : invalide\nfleur 5 : invalide\nfleur 6 : valide\nfleur 7 : valide\nfleur 8 : invalide",
+     "S2_1": "fleur 1 : valide\nfleur 2 : invalide\nfleur 3 : valide\nfleur 4 : invalide",
+     "S3_0": "  4 lignes invalides supprimees, il reste 4 fleurs\n  ligne 1 : [  5.1  3.1  1.4  0.1] setosa\n  ligne 2 : [  5.6  3.0  4.6  1.4] versicolor\n  tail     : [  5.8  2.5  4.2  1.0] versicolor\n  apres ajout : 5 noeuds atteints, size = 5",
+     "S3_1": "  0 lignes invalides supprimees, il reste 6 fleurs\n  ligne 1 : [  4.8  3.8  1.7  0.1] setosa\n  ligne 2 : [  5.9  2.4  4.3  1.2] versicolor\n  tail     : [  5.7  2.6  4.1  1.3] versicolor\n  apres ajout : 7 noeuds atteints, size = 7",
+     "S3_2": "  3 lignes invalides supprimees, il reste 0 fleurs\n  apres ajout : 1 noeuds atteints, size = 1",
+     "S3_3": "  2 lignes invalides supprimees, il reste 2 fleurs\n  ligne 1 : [  6.6  3.4  6.0  2.0] virginica\n  ligne 2 : [  4.8  3.0  1.7  0.1] setosa\n  tail     : [  4.8  3.0  1.7  0.1] setosa\n  apres ajout : 3 noeuds atteints, size = 3"
+    },
+    {
+     "E0": "8\n0.0 2.8 4.2 1.3 1\n5.3 3.4 1.1 0.2 0\n6.0 2.8 4.1 1.7 1\n4.7 3.3 1.2 0.0 3\n-1.0 2.6 4.4 1.1 1\n6.3 3.2 6.0 2.3 2\n5.5 2.7 4.5 1.2 1\n6.7 3.2 5.8 0.0 2",
+     "E1": "6\n6.0 3.1 3.9 1.2 1\n6.2 3.1 5.5 1.7 2\n6.0 3.1 4.2 1.2 1\n5.8 2.6 4.6 1.4 1\n5.5 3.0 4.7 1.2 1\n6.1 2.8 4.4 1.2 1",
+     "E2": "3\n6.3 2.7 31.5 2.2 2\n6.1 2.9 4.4 -1.0 1\n5.9 31.5 4.0 1.0 1",
+     "E3": "4\n6.3 2.8 5.3 2.2 2\n5.6 3.1 -1.0 1.3 1\n4.9 3.3 1.7 0.3 0\n6.0 2.8 0.0 1.4 1",
+     "S2_0": "fleur 1 : invalide\nfleur 2 : valide\nfleur 3 : valide\nfleur 4 : invalide\nfleur 5 : invalide\nfleur 6 : valide\nfleur 7 : valide\nfleur 8 : invalide",
+     "S2_1": "fleur 1 : valide\nfleur 2 : invalide\nfleur 3 : valide\nfleur 4 : invalide",
+     "S3_0": "  4 lignes invalides supprimees, il reste 4 fleurs\n  ligne 1 : [  5.3  3.4  1.1  0.2] setosa\n  ligne 2 : [  6.0  2.8  4.1  1.7] versicolor\n  tail     : [  5.5  2.7  4.5  1.2] versicolor\n  apres ajout : 5 noeuds atteints, size = 5",
+     "S3_1": "  0 lignes invalides supprimees, il reste 6 fleurs\n  ligne 1 : [  6.0  3.1  3.9  1.2] versicolor\n  ligne 2 : [  6.2  3.1  5.5  1.7] virginica\n  tail     : [  6.1  2.8  4.4  1.2] versicolor\n  apres ajout : 7 noeuds atteints, size = 7",
+     "S3_2": "  3 lignes invalides supprimees, il reste 0 fleurs\n  apres ajout : 1 noeuds atteints, size = 1",
+     "S3_3": "  2 lignes invalides supprimees, il reste 2 fleurs\n  ligne 1 : [  6.3  2.8  5.3  2.2] virginica\n  ligne 2 : [  4.9  3.3  1.7  0.3] setosa\n  tail     : [  4.9  3.3  1.7  0.3] setosa\n  apres ajout : 3 noeuds atteints, size = 3"
+    },
+    {
+     "E0": "8\n5.9 2.8 4.0 -1.0 1\n4.9 3.4 1.8 0.6 0\n6.3 3.0 4.0 1.3 1\n5.3 3.2 1.5 0.1 7\n5.6 2.6 0.0 1.2 1\n6.7 3.1 5.3 1.9 2\n5.9 3.2 4.6 0.9 1\n-1.0 2.5 4.2 1.5 1",
+     "E1": "6\n6.5 2.9 5.2 1.8 2\n5.8 2.5 4.0 1.7 1\n5.0 3.7 1.9 0.2 0\n5.6 2.9 4.7 1.5 1\n7.0 2.7 5.5 1.8 2\n6.3 2.8 4.3 1.0 1",
+     "E2": "3\n-1.0 3.0 5.8 2.0 2\n5.0 3.6 1.4 0.4 3\n5.0 3.1 0.0 0.2 0",
+     "E3": "4\n6.6 3.2 5.8 2.0 2\n5.8 3.1 4.1 1.0 -1\n5.0 3.8 1.1 0.1 0\n4.8 3.5 -1.0 0.3 0",
+     "S2_0": "fleur 1 : invalide\nfleur 2 : valide\nfleur 3 : valide\nfleur 4 : invalide\nfleur 5 : invalide\nfleur 6 : valide\nfleur 7 : valide\nfleur 8 : invalide",
+     "S2_1": "fleur 1 : valide\nfleur 2 : invalide\nfleur 3 : valide\nfleur 4 : invalide",
+     "S3_0": "  4 lignes invalides supprimees, il reste 4 fleurs\n  ligne 1 : [  4.9  3.4  1.8  0.6] setosa\n  ligne 2 : [  6.3  3.0  4.0  1.3] versicolor\n  tail     : [  5.9  3.2  4.6  0.9] versicolor\n  apres ajout : 5 noeuds atteints, size = 5",
+     "S3_1": "  0 lignes invalides supprimees, il reste 6 fleurs\n  ligne 1 : [  6.5  2.9  5.2  1.8] virginica\n  ligne 2 : [  5.8  2.5  4.0  1.7] versicolor\n  tail     : [  6.3  2.8  4.3  1.0] versicolor\n  apres ajout : 7 noeuds atteints, size = 7",
+     "S3_2": "  3 lignes invalides supprimees, il reste 0 fleurs\n  apres ajout : 1 noeuds atteints, size = 1",
+     "S3_3": "  2 lignes invalides supprimees, il reste 2 fleurs\n  ligne 1 : [  6.6  3.2  5.8  2.0] virginica\n  ligne 2 : [  5.0  3.8  1.1  0.1] setosa\n  tail     : [  5.0  3.8  1.1  0.1] setosa\n  apres ajout : 3 noeuds atteints, size = 3"
+    },
+    {
+     "E0": "8\n4.8 3.4 1.7 0.0 0\n4.9 3.7 1.4 0.6 0\n5.9 2.5 4.2 1.2 1\n5.8 3.0 4.3 -1.0 1\n0.0 3.7 1.7 0.0 0\n6.6 3.4 5.7 2.0 2\n5.7 2.5 4.3 0.9 1\n-1.0 3.1 5.6 1.9 2",
+     "E1": "6\n5.7 2.7 4.2 1.0 1\n4.8 3.8 1.9 0.1 0\n5.8 3.1 4.6 1.0 1\n6.7 2.9 5.8 2.1 2\n5.4 3.5 1.6 0.5 0\n4.9 3.7 1.7 0.1 0",
+     "E2": "3\n-1.0 3.1 1.3 0.0 0\n6.5 3.1 5.5 1.7 3\n6.6 0.0 5.4 2.2 2",
+     "E3": "4\n6.4 3.1 6.0 2.4 2\n5.3 3.4 1.5 -0.1 3\n5.0 3.1 1.1 0.1 0\n6.7 2.9 0.0 2.3 2",
+     "S2_0": "fleur 1 : invalide\nfleur 2 : valide\nfleur 3 : valide\nfleur 4 : invalide\nfleur 5 : invalide\nfleur 6 : valide\nfleur 7 : valide\nfleur 8 : invalide",
+     "S2_1": "fleur 1 : valide\nfleur 2 : invalide\nfleur 3 : valide\nfleur 4 : invalide",
+     "S3_0": "  4 lignes invalides supprimees, il reste 4 fleurs\n  ligne 1 : [  4.9  3.7  1.4  0.6] setosa\n  ligne 2 : [  5.9  2.5  4.2  1.2] versicolor\n  tail     : [  5.7  2.5  4.3  0.9] versicolor\n  apres ajout : 5 noeuds atteints, size = 5",
+     "S3_1": "  0 lignes invalides supprimees, il reste 6 fleurs\n  ligne 1 : [  5.7  2.7  4.2  1.0] versicolor\n  ligne 2 : [  4.8  3.8  1.9  0.1] setosa\n  tail     : [  4.9  3.7  1.7  0.1] setosa\n  apres ajout : 7 noeuds atteints, size = 7",
+     "S3_2": "  3 lignes invalides supprimees, il reste 0 fleurs\n  apres ajout : 1 noeuds atteints, size = 1",
+     "S3_3": "  2 lignes invalides supprimees, il reste 2 fleurs\n  ligne 1 : [  6.4  3.1  6.0  2.4] virginica\n  ligne 2 : [  5.0  3.1  1.1  0.1] setosa\n  tail     : [  5.0  3.1  1.1  0.1] setosa\n  apres ajout : 3 noeuds atteints, size = 3"
+    },
+    {
+     "E0": "8\n6.5 0.0 5.3 2.3 2\n5.1 3.0 1.5 0.2 0\n5.9 3.2 4.3 1.3 1\n6.2 0.0 4.5 1.4 1\n6.7 3.3 31.5 1.7 2\n6.8 3.4 5.7 1.6 2\n6.1 2.8 4.1 1.3 1\n6.0 2.6 4.5 31.5 1",
+     "E1": "6\n4.6 3.6 1.3 0.1 0\n5.8 2.9 4.5 1.5 1\n4.7 3.2 1.5 0.1 0\n6.4 3.0 5.9 2.0 2\n5.9 3.0 4.6 0.9 1\n5.6 2.8 3.9 1.2 1",
+     "E2": "3\n6.0 0.0 4.6 1.4 1\n6.4 3.2 5.7 0.0 2\n5.8 0.0 4.6 1.5 1",
+     "E3": "4\n6.6 3.4 5.6 2.1 2\n5.2 3.6 1.7 -1.0 0\n5.0 3.0 1.1 0.2 0\n6.8 3.2 5.8 0.0 2",
+     "S2_0": "fleur 1 : invalide\nfleur 2 : valide\nfleur 3 : valide\nfleur 4 : invalide\nfleur 5 : invalide\nfleur 6 : valide\nfleur 7 : valide\nfleur 8 : invalide",
+     "S2_1": "fleur 1 : valide\nfleur 2 : invalide\nfleur 3 : valide\nfleur 4 : invalide",
+     "S3_0": "  4 lignes invalides supprimees, il reste 4 fleurs\n  ligne 1 : [  5.1  3.0  1.5  0.2] setosa\n  ligne 2 : [  5.9  3.2  4.3  1.3] versicolor\n  tail     : [  6.1  2.8  4.1  1.3] versicolor\n  apres ajout : 5 noeuds atteints, size = 5",
+     "S3_1": "  0 lignes invalides supprimees, il reste 6 fleurs\n  ligne 1 : [  4.6  3.6  1.3  0.1] setosa\n  ligne 2 : [  5.8  2.9  4.5  1.5] versicolor\n  tail     : [  5.6  2.8  3.9  1.2] versicolor\n  apres ajout : 7 noeuds atteints, size = 7",
+     "S3_2": "  3 lignes invalides supprimees, il reste 0 fleurs\n  apres ajout : 1 noeuds atteints, size = 1",
+     "S3_3": "  2 lignes invalides supprimees, il reste 2 fleurs\n  ligne 1 : [  6.6  3.4  5.6  2.1] virginica\n  ligne 2 : [  5.0  3.0  1.1  0.2] setosa\n  tail     : [  5.0  3.0  1.1  0.2] setosa\n  apres ajout : 3 noeuds atteints, size = 3"
+    }
+   ]
+  },
+  {
+   "id": "s5-103",
+   "type": "exo",
+   "notion": "5.3",
+   "origine": "td",
+   "titre": "TD Q2.3 : statistiques d'une colonne",
+   "enonce": "Le but : calculer le minimum, le maximum, la moyenne et l'écart-type d'une colonne, l'équivalent de `df.describe()` (partie 2 du TD).\n\n**Le type** (fourni) : `Stats`, avec quatre champs `float` : `min`, `max`, `mean`, `std_dev`.\n\n**La fonction** à écrire :\n```c\nvoid dataset_compute_stats(List *list, int column, Stats *s);   /* liste non vide */\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de fleurs `n` (au moins 1) puis les `n` fleurs ;\n2. le numéro de colonne (0 à 3).\n\n**Ce qu'il fait** :\n1. 1er parcours : min, max et somme ;\n2. 2e parcours : somme des carrés des écarts à la moyenne ; $\\sigma = \\sqrt{\\frac{1}{n}\\sum (x_i - \\bar{x})^2}$.\n\n**Ce qu'il affiche** : `min … max … moyenne … ecart-type …` avec 2 décimales.\n\n**Exemple**\n```text\nEntrée :\n[[E1]]\n[[C]]\nSortie :\n[[S2_0]]\n```",
+   "guidage": "**Plan** : 1. `min` et `max` initialisés sur la **première** valeur → 2. boucle : comparer, sommer → 3. `mean = sum / list->size;` → 4. second parcours : `d = x - mean; sum2 += d * d;` → 5. `std_dev = sqrt(sum2 / list->size);`.",
+   "duree": 9,
+   "etapes": [
+    {
+     "consigne": "Écris l'expression qui donne la mesure de la colonne `column` du maillon `curr` (sans `;`).",
+     "question": "Valeur de la colonne ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "curr\\s*->\\s*flower\\s*\\.\\s*features\\s*\\[\\s*column\\s*\\]",
+      "exemple": "curr->flower.features[column]"
+     },
+     "corrige": "`curr->flower.features[column]` : flèche vers la fleur (pointeur), point vers le tableau (structure).",
+     "indices": [
+      "`curr` est un pointeur, `flower` une structure.",
+      "`curr->flower.features[column]`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Dans le second parcours, `d` est l'écart à la moyenne. Écris l'instruction qui l'accumule dans `sum2`.",
+     "question": "Accumuler le carré ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "sum2\\s*(\\+=\\s*d\\s*\\*\\s*d|=\\s*sum2\\s*\\+\\s*d\\s*\\*\\s*d)\\s*;",
+      "exemple": "sum2 += d * d;"
+     },
+     "corrige": "`sum2 += d * d;`",
+     "indices": [
+      "On additionne le **carré** de l'écart.",
+      "`sum2 += d * d;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `dataset_compute_stats` avec ses deux parcours et remplis `s->min`, `s->max`, `s->mean`, `s->std_dev`.",
+     "question": "Écris `dataset_compute_stats`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E1]]\n[[C]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]\n[[C2]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "1\n5.0 3.0 1.5 0.2 0\n0",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\ntypedef struct {\n    float min;\n    float max;\n    float mean;\n    float std_dev;\n} Stats;\n\n/* ---------- à écrire ---------- */\nvoid dataset_compute_stats(List *list, int column, Stats *s) {\n    float x = list->head->flower.features[column];\n    s->min = x;\n    s->max = x;\n    float sum = 0;\n    Node *curr = list->head;\n    while (curr != NULL) {\n        x = curr->flower.features[column];\n        if (x < s->min) s->min = x;\n        if (x > s->max) s->max = x;\n        sum += x;\n        curr = curr->next;\n    }\n    s->mean = sum / list->size;\n    float sum2 = 0;\n    curr = list->head;\n    while (curr != NULL) {\n        float d = curr->flower.features[column] - s->mean;\n        sum2 += d * d;\n        curr = curr->next;\n    }\n    s->std_dev = sqrt(sum2 / list->size);\n}\n\nint main() {\n    List list;\n    list_init(&list);\n    read_dataset(&list);\n    int column;\n    scanf(\"%d\", &column);\n    Stats s;\n    dataset_compute_stats(&list, column, &s);\n    printf(\"min %.2f max %.2f moyenne %.2f ecart-type %.2f\\n\", s.min, s.max, s.mean, s.std_dev);\n    list_free(&list);\n    return 0;\n}\n",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "\\bsqrt\\s*\\(",
+        "msg": "L'écart-type est une racine carrée : sqrt."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\ntypedef struct {\n    float min;\n    float max;\n    float mean;\n    float std_dev;\n} Stats;\n\n/* ---------- à écrire ---------- */\nvoid dataset_compute_stats(List *list, int column, Stats *s) {\n    float x = list->head->flower.features[column];\n    s->min = x;\n    s->max = x;\n    float sum = 0;\n    Node *curr = list->head;\n    while (curr != NULL) {\n        x = curr->flower.features[column];\n        if (x < s->min) s->min = x;\n        if (x > s->max) s->max = x;\n        sum += x;\n        curr = curr->next;\n    }\n    s->mean = sum / list->size;\n    float sum2 = 0;\n    curr = list->head;\n    while (curr != NULL) {\n        float d = curr->flower.features[column] - s->mean;\n        sum2 += d * d;\n        curr = curr->next;\n    }\n    s->std_dev = sqrt(sum2 / list->size);\n}\n\nint main() {\n    List list;\n    list_init(&list);\n    read_dataset(&list);\n    int column;\n    scanf(\"%d\", &column);\n    Stats s;\n    dataset_compute_stats(&list, column, &s);\n    printf(\"min %.2f max %.2f moyenne %.2f ecart-type %.2f\\n\", s.min, s.max, s.mean, s.std_dev);\n    list_free(&list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Initialise `min` et `max` avec `list->head->flower.features[column]`.",
+      "Écart-type : `sqrt(sum2 / list->size)`."
+     ],
+     "duree": 5,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\ntypedef struct {\n    float min;\n    float max;\n    float mean;\n    float std_dev;\n} Stats;\n\n/* ---------- à écrire ---------- */\nvoid dataset_compute_stats(List *list, int column, Stats *s) {\n    // à compléter\n    s->min = 0; s->max = 0; s->mean = 0; s->std_dev = 0;\n}\n\nint main() {\n    List list;\n    list_init(&list);\n    read_dataset(&list);\n    int column;\n    scanf(\"%d\", &column);\n    Stats s;\n    dataset_compute_stats(&list, column, &s);\n    printf(\"min %.2f max %.2f moyenne %.2f ecart-type %.2f\\n\", s.min, s.max, s.mean, s.std_dev);\n    list_free(&list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E1": "6\n6.1 3.2 4.5 1.1 1\n5.4 3.8 1.8 0.1 0\n6.9 3.3 5.4 2.1 2\n7.0 3.0 5.9 2.1 2\n6.1 3.0 4.2 0.9 1\n4.6 3.2 1.6 0.1 0",
+    "C": "0",
+    "C2": "2",
+    "S2_0": "min 4.60 max 7.00 moyenne 6.02 ecart-type 0.83",
+    "S2_1": "min 1.60 max 5.90 moyenne 3.90 ecart-type 1.65",
+    "S2_2": "min 5.00 max 5.00 moyenne 5.00 ecart-type 0.00"
+   },
+   "variantes": [
+    {
+     "E1": "6\n6.1 3.2 4.5 1.1 1\n5.4 3.8 1.8 0.1 0\n6.9 3.3 5.4 2.1 2\n7.0 3.0 5.9 2.1 2\n6.1 3.0 4.2 0.9 1\n4.6 3.2 1.6 0.1 0",
+     "C": "0",
+     "C2": "2",
+     "S2_0": "min 4.60 max 7.00 moyenne 6.02 ecart-type 0.83",
+     "S2_1": "min 1.60 max 5.90 moyenne 3.90 ecart-type 1.65",
+     "S2_2": "min 5.00 max 5.00 moyenne 5.00 ecart-type 0.00"
+    },
+    {
+     "E1": "6\n6.3 3.2 4.6 1.3 1\n6.7 3.4 5.6 1.7 2\n6.1 3.0 4.4 1.0 1\n5.0 3.2 1.3 0.1 0\n5.4 3.7 1.5 0.6 0\n4.9 3.5 1.8 0.1 0",
+     "C": "1",
+     "C2": "3",
+     "S2_0": "min 3.00 max 3.70 moyenne 3.33 ecart-type 0.23",
+     "S2_1": "min 0.10 max 1.70 moyenne 0.80 ecart-type 0.59",
+     "S2_2": "min 5.00 max 5.00 moyenne 5.00 ecart-type 0.00"
+    },
+    {
+     "E1": "6\n6.5 3.1 5.9 1.6 2\n6.8 3.2 5.4 2.2 2\n6.1 3.0 4.5 1.6 1\n5.7 3.2 4.1 1.2 1\n5.4 3.1 1.6 0.1 0\n5.3 3.0 1.2 0.1 0",
+     "C": "3",
+     "C2": "1",
+     "S2_0": "min 0.10 max 2.20 moyenne 1.13 ecart-type 0.79",
+     "S2_1": "min 3.00 max 3.20 moyenne 3.10 ecart-type 0.08",
+     "S2_2": "min 5.00 max 5.00 moyenne 5.00 ecart-type 0.00"
+    },
+    {
+     "E1": "6\n6.2 2.5 3.9 0.9 1\n6.4 3.0 5.7 1.6 2\n5.9 3.1 4.7 1.2 1\n4.8 3.8 1.3 0.6 0\n6.2 2.4 4.2 1.1 1\n4.7 3.1 1.9 0.1 0",
+     "C": "0",
+     "C2": "2",
+     "S2_0": "min 4.70 max 6.40 moyenne 5.70 ecart-type 0.69",
+     "S2_1": "min 1.30 max 5.70 moyenne 3.62 ecart-type 1.54",
+     "S2_2": "min 5.00 max 5.00 moyenne 5.00 ecart-type 0.00"
+    },
+    {
+     "E1": "6\n4.7 3.4 1.2 0.6 0\n7.0 3.4 5.8 2.2 2\n5.8 3.0 4.7 1.5 1\n5.3 3.5 1.3 0.1 0\n6.1 2.7 3.9 1.5 1\n6.2 2.9 5.7 2.2 2",
+     "C": "1",
+     "C2": "3",
+     "S2_0": "min 2.70 max 3.50 moyenne 3.15 ecart-type 0.30",
+     "S2_1": "min 0.10 max 2.20 moyenne 1.35 ecart-type 0.78",
+     "S2_2": "min 5.00 max 5.00 moyenne 5.00 ecart-type 0.00"
+    },
+    {
+     "E1": "6\n7.0 3.1 5.9 2.0 2\n5.4 3.3 1.3 0.3 0\n5.5 3.2 4.5 1.2 1\n5.9 3.2 4.2 1.3 1\n6.3 3.3 5.8 1.7 2\n5.9 3.0 4.6 1.7 1",
+     "C": "2",
+     "C2": "0",
+     "S2_0": "min 1.30 max 5.90 moyenne 4.38 ecart-type 1.52",
+     "S2_1": "min 5.40 max 7.00 moyenne 6.00 ecart-type 0.54",
+     "S2_2": "min 5.00 max 5.00 moyenne 5.00 ecart-type 0.00"
+    }
+   ]
+  },
+  {
+   "id": "s5-104",
+   "type": "exo",
+   "notion": "5.3",
+   "origine": "td",
+   "titre": "TD Q2.4 : compter les espèces",
+   "enonce": "Le but : compter les fleurs de chaque espèce en un parcours, pour savoir si le jeu de données est **équilibré**.\n\n**La fonction** à écrire :\n```c\nvoid dataset_count_species(List *list, int counts[]);   /* counts a NB_SPECIES cases */\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de fleurs `n` (0 possible) puis les `n` fleurs (espèces valides).\n\n**Ce qu'il fait** :\n1. remet les 3 compteurs à 0 ;\n2. ajoute 1 au compteur de l'espèce de chaque fleur.\n\n**Ce qu'il affiche** : `total : n fleurs (setosa a, versicolor b, virginica c)`.\n\n**Exemple**\n```text\nEntrée :\n[[E1]]\nSortie :\n[[S1_0]]\n```",
+   "guidage": "Une boucle pour mettre `counts[k] = 0`, puis un parcours avec `counts[curr->flower.species]++;`.",
+   "duree": 4,
+   "etapes": [
+    {
+     "consigne": "Écris l'instruction qui compte la fleur du maillon `curr`.",
+     "question": "Compter ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "counts\\s*\\[\\s*curr\\s*->\\s*flower\\s*\\.\\s*species\\s*\\]\\s*(\\+\\+|\\+=\\s*1)\\s*;|\\+\\+\\s*counts\\s*\\[\\s*curr\\s*->\\s*flower\\s*\\.\\s*species\\s*\\]\\s*;",
+      "exemple": "counts[curr->flower.species]++;"
+     },
+     "corrige": "`counts[curr->flower.species]++;` : l'espèce sert d'indice.",
+     "indices": [
+      "L'espèce (0, 1 ou 2) est l'indice du compteur.",
+      "`counts[curr->flower.species]++;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `dataset_count_species` : mise à zéro des 3 cases, puis parcours.",
+     "question": "Écris `dataset_count_species`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S1_1]]"
+       },
+       {
+        "entree": "[[E3]]",
+        "sortie": "[[S1_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\n/* ---------- à écrire ---------- */\nvoid dataset_count_species(List *list, int counts[]) {\n    for (int k = 0; k < NB_SPECIES; k++) counts[k] = 0;\n    Node *curr = list->head;\n    while (curr != NULL) {\n        counts[curr->flower.species]++;\n        curr = curr->next;\n    }\n}\n\nint main() {\n    List list;\n    list_init(&list);\n    read_dataset(&list);\n    int counts[NB_SPECIES];\n    dataset_count_species(&list, counts);\n    printf(\"total : %d fleurs (setosa %d, versicolor %d, virginica %d)\\n\", list.size, counts[0], counts[1], counts[2]);\n    list_free(&list);\n    return 0;\n}\n"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\n/* ---------- à écrire ---------- */\nvoid dataset_count_species(List *list, int counts[]) {\n    for (int k = 0; k < NB_SPECIES; k++) counts[k] = 0;\n    Node *curr = list->head;\n    while (curr != NULL) {\n        counts[curr->flower.species]++;\n        curr = curr->next;\n    }\n}\n\nint main() {\n    List list;\n    list_init(&list);\n    read_dataset(&list);\n    int counts[NB_SPECIES];\n    dataset_count_species(&list, counts);\n    printf(\"total : %d fleurs (setosa %d, versicolor %d, virginica %d)\\n\", list.size, counts[0], counts[1], counts[2]);\n    list_free(&list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "N'oublie pas la remise à zéro : `counts` n'est pas initialisé par `main`.",
+      "`counts[curr->flower.species]++;` dans le parcours."
+     ],
+     "duree": 2.5,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\n/* ---------- à écrire ---------- */\nvoid dataset_count_species(List *list, int counts[]) {\n    // à compléter\n    for (int k = 0; k < NB_SPECIES; k++) counts[k] = 0;\n}\n\nint main() {\n    List list;\n    list_init(&list);\n    read_dataset(&list);\n    int counts[NB_SPECIES];\n    dataset_count_species(&list, counts);\n    printf(\"total : %d fleurs (setosa %d, versicolor %d, virginica %d)\\n\", list.size, counts[0], counts[1], counts[2]);\n    list_free(&list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E1": "7\n5.8 2.4 4.6 1.1 1\n6.7 3.0 5.5 1.6 2\n4.6 3.8 1.5 0.3 0\n4.7 3.2 1.6 -0.1 0\n4.6 3.1 1.3 -0.2 0\n5.1 3.4 1.2 0.1 0\n6.2 2.6 6.0 2.2 2",
+    "E3": "3\n6.5 2.8 5.2 2.2 2\n6.8 2.8 5.8 2.4 2\n6.3 2.9 5.4 2.4 2",
+    "S1_0": "total : 7 fleurs (setosa 4, versicolor 1, virginica 2)",
+    "S1_1": "total : 0 fleurs (setosa 0, versicolor 0, virginica 0)",
+    "S1_2": "total : 3 fleurs (setosa 0, versicolor 0, virginica 3)"
+   },
+   "variantes": [
+    {
+     "E1": "7\n5.8 2.4 4.6 1.1 1\n6.7 3.0 5.5 1.6 2\n4.6 3.8 1.5 0.3 0\n4.7 3.2 1.6 -0.1 0\n4.6 3.1 1.3 -0.2 0\n5.1 3.4 1.2 0.1 0\n6.2 2.6 6.0 2.2 2",
+     "E3": "3\n6.5 2.8 5.2 2.2 2\n6.8 2.8 5.8 2.4 2\n6.3 2.9 5.4 2.4 2",
+     "S1_0": "total : 7 fleurs (setosa 4, versicolor 1, virginica 2)",
+     "S1_1": "total : 0 fleurs (setosa 0, versicolor 0, virginica 0)",
+     "S1_2": "total : 3 fleurs (setosa 0, versicolor 0, virginica 3)"
+    },
+    {
+     "E1": "7\n5.3 3.4 1.8 -0.1 0\n5.6 2.9 4.0 1.5 1\n6.1 2.6 4.7 1.6 1\n6.3 3.3 5.9 2.4 2\n6.9 3.2 6.0 1.7 2\n6.4 3.1 5.8 2.2 2\n5.7 2.7 4.1 1.6 1",
+     "E3": "3\n6.9 2.6 5.7 1.6 2\n6.8 2.6 5.9 1.6 2\n6.8 3.2 5.3 2.3 2",
+     "S1_0": "total : 7 fleurs (setosa 1, versicolor 3, virginica 3)",
+     "S1_1": "total : 0 fleurs (setosa 0, versicolor 0, virginica 0)",
+     "S1_2": "total : 3 fleurs (setosa 0, versicolor 0, virginica 3)"
+    },
+    {
+     "E1": "7\n6.7 2.9 5.9 2.4 2\n5.4 3.8 1.2 0.5 0\n4.6 3.1 1.3 0.5 0\n4.7 3.2 1.7 0.1 0\n6.3 2.6 5.5 1.7 2\n4.7 3.6 1.3 0.3 0\n5.3 3.6 1.6 0.4 0",
+     "E3": "3\n6.2 3.1 5.3 1.7 2\n7.0 2.7 5.2 2.2 2\n6.7 3.0 5.3 2.3 2",
+     "S1_0": "total : 7 fleurs (setosa 5, versicolor 0, virginica 2)",
+     "S1_1": "total : 0 fleurs (setosa 0, versicolor 0, virginica 0)",
+     "S1_2": "total : 3 fleurs (setosa 0, versicolor 0, virginica 3)"
+    },
+    {
+     "E1": "7\n6.0 2.5 4.7 1.4 1\n6.4 2.8 5.4 1.8 2\n5.7 2.8 4.7 1.7 1\n5.0 3.2 1.9 0.6 0\n6.3 3.0 5.3 2.2 2\n4.6 3.6 1.9 0.0 0\n6.9 2.7 5.9 2.1 2",
+     "E3": "3\n6.5 2.8 5.3 1.8 2\n6.4 3.3 5.3 2.1 2\n6.3 3.1 5.9 1.7 2",
+     "S1_0": "total : 7 fleurs (setosa 2, versicolor 2, virginica 3)",
+     "S1_1": "total : 0 fleurs (setosa 0, versicolor 0, virginica 0)",
+     "S1_2": "total : 3 fleurs (setosa 0, versicolor 0, virginica 3)"
+    },
+    {
+     "E1": "7\n5.8 3.0 4.4 1.0 1\n6.7 2.8 5.8 2.1 2\n5.9 2.6 4.1 1.5 1\n4.9 3.3 1.5 0.0 0\n5.9 2.6 4.3 1.7 1\n5.5 2.5 4.5 1.2 1\n6.1 3.2 4.5 1.2 1",
+     "E3": "3\n6.9 2.6 5.7 2.0 2\n6.6 3.2 5.9 2.2 2\n6.4 3.0 5.8 1.7 2",
+     "S1_0": "total : 7 fleurs (setosa 1, versicolor 5, virginica 1)",
+     "S1_1": "total : 0 fleurs (setosa 0, versicolor 0, virginica 0)",
+     "S1_2": "total : 3 fleurs (setosa 0, versicolor 0, virginica 3)"
+    },
+    {
+     "E1": "7\n6.2 2.8 4.4 1.1 1\n6.6 3.2 5.4 2.3 2\n5.0 3.8 1.4 0.5 0\n5.8 2.4 4.4 0.9 1\n5.4 3.0 1.8 0.3 0\n6.3 2.8 4.0 1.4 1\n5.4 3.6 1.9 -0.2 0",
+     "E3": "3\n6.9 2.9 5.7 1.6 2\n6.7 3.4 5.3 2.0 2\n6.9 2.9 5.2 1.6 2",
+     "S1_0": "total : 7 fleurs (setosa 3, versicolor 3, virginica 1)",
+     "S1_1": "total : 0 fleurs (setosa 0, versicolor 0, virginica 0)",
+     "S1_2": "total : 3 fleurs (setosa 0, versicolor 0, virginica 3)"
+    }
+   ]
+  },
+  {
+   "id": "s5-105",
+   "type": "exo",
+   "notion": "5.4",
+   "origine": "td",
+   "titre": "TD Q3.1 : découper train / test",
+   "enonce": "Le but : répartir les fleurs entre un **train** (80 %) et un **test** (20 %) en conservant l'ordre (partie 3 du TD).\n\n**La fonction** à écrire :\n```c\nvoid dataset_train_test_split(List *source, List *train, List *test);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de fleurs `n` puis les `n` fleurs.\n\n**Ce qu'il fait** :\n1. la fleur numéro `i` (à partir de 0) va dans `test` si `i % 5 == 4`, sinon dans `train` ;\n2. on **copie** les fleurs avec `list_push_back` (fournie) : la source ne change pas.\n\n**Ce qu'il affiche** : les tailles, puis les fleurs du test.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S1_0]]\n```",
+   "guidage": "**Plan** : un compteur `i = 0`, un parcours de `source` ; selon `i % 5 == 4`, `list_push_back(test, curr->flower)` ou `list_push_back(train, curr->flower)` ; `i++`.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Écris la condition (sans `if`) qui envoie la fleur numéro `i` dans le test.",
+     "question": "Va dans le test ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\(?\\s*i\\s*%\\s*5\\s*==\\s*4\\s*\\)?",
+      "exemple": "i % 5 == 4"
+     },
+     "corrige": "`i % 5 == 4` : une fleur sur cinq.",
+     "indices": [
+      "Le reste de la division par 5.",
+      "`i % 5 == 4`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `dataset_train_test_split` avec un compteur `i` et `list_push_back`.",
+     "question": "Écris `dataset_train_test_split`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S1_1]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S1_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nvoid list_preview(List *list, int n) {\n    int i = 0;\n    Node *curr = list->head;\n    while (curr != NULL && i < n) {\n        printf(\"  ligne %d : \", i + 1);\n        flower_print(&curr->flower);\n        curr = curr->next;\n        i++;\n    }\n    if (list->tail != NULL) {\n        printf(\"  tail     : \");\n        flower_print(&list->tail->flower);\n    }\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\n/* ---------- à écrire ---------- */\nvoid dataset_train_test_split(List *source, List *train, List *test) {\n    int i = 0;\n    Node *curr = source->head;\n    while (curr != NULL) {\n        if (i % 5 == 4) list_push_back(test, curr->flower);\n        else list_push_back(train, curr->flower);\n        i++;\n        curr = curr->next;\n    }\n}\n\nint main() {\n    List data, train, test;\n    list_init(&data);\n    list_init(&train);\n    list_init(&test);\n    read_dataset(&data);\n    dataset_train_test_split(&data, &train, &test);\n    printf(\"  train : %d fleurs, test : %d fleurs\\n\", train.size, test.size);\n    printf(\"  test :\\n\");\n    list_preview(&test, 10);\n    list_free(&data);\n    list_free(&train);\n    list_free(&test);\n    return 0;\n}\n"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nvoid list_preview(List *list, int n) {\n    int i = 0;\n    Node *curr = list->head;\n    while (curr != NULL && i < n) {\n        printf(\"  ligne %d : \", i + 1);\n        flower_print(&curr->flower);\n        curr = curr->next;\n        i++;\n    }\n    if (list->tail != NULL) {\n        printf(\"  tail     : \");\n        flower_print(&list->tail->flower);\n    }\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\n/* ---------- à écrire ---------- */\nvoid dataset_train_test_split(List *source, List *train, List *test) {\n    int i = 0;\n    Node *curr = source->head;\n    while (curr != NULL) {\n        if (i % 5 == 4) list_push_back(test, curr->flower);\n        else list_push_back(train, curr->flower);\n        i++;\n        curr = curr->next;\n    }\n}\n\nint main() {\n    List data, train, test;\n    list_init(&data);\n    list_init(&train);\n    list_init(&test);\n    read_dataset(&data);\n    dataset_train_test_split(&data, &train, &test);\n    printf(\"  train : %d fleurs, test : %d fleurs\\n\", train.size, test.size);\n    printf(\"  test :\\n\");\n    list_preview(&test, 10);\n    list_free(&data);\n    list_free(&train);\n    list_free(&test);\n    return 0;\n}\n\n```",
+     "indices": [
+      "`i` commence à 0 et augmente à chaque maillon, quelle que soit la destination.",
+      "`if (i % 5 == 4) list_push_back(test, curr->flower); else list_push_back(train, curr->flower);`"
+     ],
+     "duree": 3,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nvoid list_preview(List *list, int n) {\n    int i = 0;\n    Node *curr = list->head;\n    while (curr != NULL && i < n) {\n        printf(\"  ligne %d : \", i + 1);\n        flower_print(&curr->flower);\n        curr = curr->next;\n        i++;\n    }\n    if (list->tail != NULL) {\n        printf(\"  tail     : \");\n        flower_print(&list->tail->flower);\n    }\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\n/* ---------- à écrire ---------- */\nvoid dataset_train_test_split(List *source, List *train, List *test) {\n    // à compléter\n}\n\nint main() {\n    List data, train, test;\n    list_init(&data);\n    list_init(&train);\n    list_init(&test);\n    read_dataset(&data);\n    dataset_train_test_split(&data, &train, &test);\n    printf(\"  train : %d fleurs, test : %d fleurs\\n\", train.size, test.size);\n    printf(\"  test :\\n\");\n    list_preview(&test, 10);\n    list_free(&data);\n    list_free(&train);\n    list_free(&test);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "12\n5.0 3.3 1.7 0.6 0\n6.9 3.1 5.5 1.6 2\n5.5 3.1 4.4 1.6 1\n5.7 2.4 4.0 1.5 1\n5.8 3.1 4.0 1.7 1\n6.2 2.5 4.5 1.2 1\n5.4 3.5 1.9 0.6 0\n5.0 3.5 1.3 0.5 0\n6.9 3.0 5.7 1.7 2\n4.9 3.7 1.1 0.1 0\n6.3 3.2 5.8 1.6 2\n5.6 2.4 4.7 1.1 1",
+    "E1": "5\n5.1 3.5 1.1 0.4 0\n5.5 2.8 4.4 1.5 1\n6.1 3.2 4.4 1.4 1\n6.0 3.0 3.9 1.2 1\n6.1 2.7 4.0 1.7 1",
+    "S1_0": "  train : 10 fleurs, test : 2 fleurs\n  test :\n  ligne 1 : [  5.8  3.1  4.0  1.7] versicolor\n  ligne 2 : [  4.9  3.7  1.1  0.1] setosa\n  tail     : [  4.9  3.7  1.1  0.1] setosa",
+    "S1_1": "  train : 4 fleurs, test : 1 fleurs\n  test :\n  ligne 1 : [  6.1  2.7  4.0  1.7] versicolor\n  tail     : [  6.1  2.7  4.0  1.7] versicolor",
+    "S1_2": "  train : 0 fleurs, test : 0 fleurs\n  test :"
+   },
+   "variantes": [
+    {
+     "E0": "12\n5.0 3.3 1.7 0.6 0\n6.9 3.1 5.5 1.6 2\n5.5 3.1 4.4 1.6 1\n5.7 2.4 4.0 1.5 1\n5.8 3.1 4.0 1.7 1\n6.2 2.5 4.5 1.2 1\n5.4 3.5 1.9 0.6 0\n5.0 3.5 1.3 0.5 0\n6.9 3.0 5.7 1.7 2\n4.9 3.7 1.1 0.1 0\n6.3 3.2 5.8 1.6 2\n5.6 2.4 4.7 1.1 1",
+     "E1": "5\n5.1 3.5 1.1 0.4 0\n5.5 2.8 4.4 1.5 1\n6.1 3.2 4.4 1.4 1\n6.0 3.0 3.9 1.2 1\n6.1 2.7 4.0 1.7 1",
+     "S1_0": "  train : 10 fleurs, test : 2 fleurs\n  test :\n  ligne 1 : [  5.8  3.1  4.0  1.7] versicolor\n  ligne 2 : [  4.9  3.7  1.1  0.1] setosa\n  tail     : [  4.9  3.7  1.1  0.1] setosa",
+     "S1_1": "  train : 4 fleurs, test : 1 fleurs\n  test :\n  ligne 1 : [  6.1  2.7  4.0  1.7] versicolor\n  tail     : [  6.1  2.7  4.0  1.7] versicolor",
+     "S1_2": "  train : 0 fleurs, test : 0 fleurs\n  test :"
+    },
+    {
+     "E0": "10\n5.5 2.4 4.1 1.2 1\n5.2 3.5 1.6 -0.1 0\n6.7 2.7 6.0 2.4 2\n5.6 2.4 4.6 0.9 1\n6.2 2.6 4.7 1.4 1\n6.5 2.6 5.6 1.7 2\n5.9 2.4 4.2 1.1 1\n6.8 2.6 5.3 2.4 2\n5.9 3.2 4.6 1.5 1\n6.1 2.4 4.1 1.7 1",
+     "E1": "5\n5.0 3.3 1.9 0.3 0\n5.4 3.5 1.1 0.3 0\n6.0 2.8 4.5 1.3 1\n6.8 2.9 5.2 1.7 2\n7.0 3.0 5.7 1.8 2",
+     "S1_0": "  train : 8 fleurs, test : 2 fleurs\n  test :\n  ligne 1 : [  6.2  2.6  4.7  1.4] versicolor\n  ligne 2 : [  6.1  2.4  4.1  1.7] versicolor\n  tail     : [  6.1  2.4  4.1  1.7] versicolor",
+     "S1_1": "  train : 4 fleurs, test : 1 fleurs\n  test :\n  ligne 1 : [  7.0  3.0  5.7  1.8] virginica\n  tail     : [  7.0  3.0  5.7  1.8] virginica",
+     "S1_2": "  train : 0 fleurs, test : 0 fleurs\n  test :"
+    },
+    {
+     "E0": "11\n6.4 2.6 5.7 1.9 2\n6.2 3.2 5.6 1.7 2\n4.6 3.8 1.3 0.3 0\n5.1 3.0 1.6 0.2 0\n4.8 3.8 1.3 0.2 0\n6.2 2.6 4.5 0.9 1\n5.4 3.1 1.2 -0.1 0\n6.3 2.6 3.9 1.5 1\n6.6 2.6 5.8 2.1 2\n6.3 3.2 5.4 2.4 2\n7.0 3.1 5.6 2.1 2",
+     "E1": "5\n5.3 3.6 1.2 -0.2 0\n5.4 3.5 1.5 0.4 0\n6.8 3.1 5.6 1.6 2\n5.9 2.6 4.3 1.6 1\n6.0 2.8 4.6 1.1 1",
+     "S1_0": "  train : 9 fleurs, test : 2 fleurs\n  test :\n  ligne 1 : [  4.8  3.8  1.3  0.2] setosa\n  ligne 2 : [  6.3  3.2  5.4  2.4] virginica\n  tail     : [  6.3  3.2  5.4  2.4] virginica",
+     "S1_1": "  train : 4 fleurs, test : 1 fleurs\n  test :\n  ligne 1 : [  6.0  2.8  4.6  1.1] versicolor\n  tail     : [  6.0  2.8  4.6  1.1] versicolor",
+     "S1_2": "  train : 0 fleurs, test : 0 fleurs\n  test :"
+    },
+    {
+     "E0": "12\n6.5 3.2 5.6 1.8 2\n5.6 2.6 4.5 1.3 1\n6.0 2.4 4.0 1.5 1\n5.2 3.1 1.3 0.4 0\n5.0 3.3 1.9 0.3 0\n4.6 3.4 1.4 0.5 0\n7.0 3.3 5.9 2.0 2\n6.6 2.8 5.5 1.6 2\n5.5 3.1 4.3 1.3 1\n4.9 3.3 1.9 0.3 0\n5.0 3.4 1.2 0.6 0\n6.4 2.7 5.3 1.6 2",
+     "E1": "5\n5.3 3.7 1.7 0.3 0\n6.7 2.8 5.3 1.8 2\n6.0 2.5 4.6 0.9 1\n6.2 2.8 5.2 1.8 2\n6.0 2.8 4.4 1.4 1",
+     "S1_0": "  train : 10 fleurs, test : 2 fleurs\n  test :\n  ligne 1 : [  5.0  3.3  1.9  0.3] setosa\n  ligne 2 : [  4.9  3.3  1.9  0.3] setosa\n  tail     : [  4.9  3.3  1.9  0.3] setosa",
+     "S1_1": "  train : 4 fleurs, test : 1 fleurs\n  test :\n  ligne 1 : [  6.0  2.8  4.4  1.4] versicolor\n  tail     : [  6.0  2.8  4.4  1.4] versicolor",
+     "S1_2": "  train : 0 fleurs, test : 0 fleurs\n  test :"
+    },
+    {
+     "E0": "11\n6.2 2.6 6.0 2.1 2\n6.6 3.3 5.3 1.8 2\n6.4 3.4 5.7 2.1 2\n6.2 3.1 5.4 2.1 2\n6.9 2.7 5.6 2.0 2\n5.8 2.8 3.9 0.9 1\n6.2 2.9 4.1 1.1 1\n6.0 3.0 4.7 1.4 1\n6.9 3.1 5.7 2.0 2\n5.2 3.5 1.1 0.6 0\n5.4 3.3 1.4 0.5 0",
+     "E1": "5\n4.8 3.2 1.7 0.2 0\n6.9 2.8 5.3 1.8 2\n5.7 2.6 3.9 1.0 1\n6.3 3.1 4.3 1.1 1\n5.0 3.7 1.8 -0.2 0",
+     "S1_0": "  train : 9 fleurs, test : 2 fleurs\n  test :\n  ligne 1 : [  6.9  2.7  5.6  2.0] virginica\n  ligne 2 : [  5.2  3.5  1.1  0.6] setosa\n  tail     : [  5.2  3.5  1.1  0.6] setosa",
+     "S1_1": "  train : 4 fleurs, test : 1 fleurs\n  test :\n  ligne 1 : [  5.0  3.7  1.8 -0.2] setosa\n  tail     : [  5.0  3.7  1.8 -0.2] setosa",
+     "S1_2": "  train : 0 fleurs, test : 0 fleurs\n  test :"
+    },
+    {
+     "E0": "10\n5.7 2.5 4.4 1.5 1\n5.7 2.4 4.1 1.6 1\n5.5 3.0 4.3 1.5 1\n5.1 3.6 1.8 -0.2 0\n6.6 3.3 6.0 2.1 2\n6.9 2.9 5.8 2.0 2\n5.4 3.4 1.7 0.3 0\n5.8 3.2 4.5 1.4 1\n4.9 3.6 1.8 0.1 0\n5.2 3.4 1.7 0.5 0",
+     "E1": "4\n6.3 2.7 5.5 2.0 2\n6.0 2.4 4.7 1.3 1\n5.5 2.4 3.9 1.2 1\n6.7 2.8 5.8 1.8 2",
+     "S1_0": "  train : 8 fleurs, test : 2 fleurs\n  test :\n  ligne 1 : [  6.6  3.3  6.0  2.1] virginica\n  ligne 2 : [  5.2  3.4  1.7  0.5] setosa\n  tail     : [  5.2  3.4  1.7  0.5] setosa",
+     "S1_1": "  train : 4 fleurs, test : 0 fleurs\n  test :",
+     "S1_2": "  train : 0 fleurs, test : 0 fleurs\n  test :"
+    }
+   ]
+  },
+  {
+   "id": "s5-106",
+   "type": "exo",
+   "notion": "5.5",
+   "origine": "td",
+   "titre": "TD Q3.3 : neighbors_insert_sorted",
+   "enonce": "Le but : maintenir la liste des $k$ plus proches voisins, **triée** par distance croissante, sans jamais trier toutes les distances.\n\n**La fonction** à écrire :\n```c\nvoid neighbors_insert_sorted(NeighborList *nl, float distance, int species, int k);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. `k` et le nombre `m` de distances ;\n2. `m` lignes : une distance et une espèce.\n\n**Ce qu'il fait** :\n1. insère chaque distance à sa place ;\n2. si la liste dépasse `k` maillons, libère le dernier.\n\n**Ce qu'il affiche** : la liste après chaque insertion (fonction `neighbors_print` fournie).\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "guidage": "**Plan** : 1. allouer et remplir le nœud → 2. en tête si liste vide ou `distance < nl->head->distance` → 3. sinon `prev` avance tant que `prev->next->distance <= distance`, insérer après → 4. `size++` ; si `size > k` : aller sur le $k$-ième, `free(last->next); last->next = NULL; size = k;`.",
+   "duree": 10,
+   "etapes": [
+    {
+     "consigne": "Écris la condition (sans `if`) du cas « insertion en tête ».",
+     "question": "En tête ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\(?\\s*nl\\s*->\\s*head\\s*==\\s*NULL\\s*\\|\\|\\s*distance\\s*<\\s*nl\\s*->\\s*head\\s*->\\s*distance\\s*\\)?",
+      "exemple": "nl->head == NULL || distance < nl->head->distance"
+     },
+     "corrige": "`nl->head == NULL || distance < nl->head->distance`",
+     "indices": [
+      "Comme `insert_sorted` ({{3.4}}).",
+      "`nl->head == NULL || distance < nl->head->distance`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Avec $k = 3$, la liste a maintenant 4 maillons. On part de la tête : combien de fois faut-il faire `last = last->next` pour être sur le **3e** maillon ?",
+     "question": "Nombre de pas ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 2
+     },
+     "corrige": "Du 1er au 3e : **2** pas (`for (int i = 1; i < k; i++)`).",
+     "indices": [
+      "Du 1er au 2e : 1 pas.",
+      "$k - 1 = 2$"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Premier jalon : l'insertion triée **sans la coupe** (la liste grandit). Teste avec $k$ assez grand.",
+     "question": "Insertion triée.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "9 5\n2.1 0\n0.8 1\n1.5 2\n0.3 1\n1.9 0",
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct NeighborNode {\n    float distance;\n    int species;\n    struct NeighborNode *next;\n} NeighborNode;\n\ntypedef struct {\n    NeighborNode *head;\n    int size;\n} NeighborList;\n\n/* ---------- fourni ---------- */\nvoid neighbors_init(NeighborList *nl) {\n    nl->head = NULL;\n    nl->size = 0;\n}\n\nvoid neighbors_free(NeighborList *nl) {\n    NeighborNode *curr = nl->head;\n    while (curr != NULL) {\n        NeighborNode *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    neighbors_init(nl);\n}\n\nvoid neighbors_print(NeighborList *nl) {\n    NeighborNode *v = nl->head;\n    while (v != NULL) {\n        printf(\"%.1f\", v->distance);\n        if (v->next != NULL) printf(\" -> \");\n        v = v->next;\n    }\n    printf(\"\\n\");\n}\n\n/* ---------- à écrire ---------- */\nvoid neighbors_insert_sorted(NeighborList *nl, float distance, int species, int k) {\n    NeighborNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->distance = distance;\n    node->species = species;\n    if (nl->head == NULL || distance < nl->head->distance) {\n        node->next = nl->head;\n        nl->head = node;\n    } else {\n        NeighborNode *prev = nl->head;\n        while (prev->next != NULL && prev->next->distance <= distance)\n            prev = prev->next;\n        node->next = prev->next;\n        prev->next = node;\n    }\n    nl->size++;\n}\n\nint main() {\n    NeighborList nl;\n    neighbors_init(&nl);\n    int k, m, s;\n    float d;\n    scanf(\"%d %d\", &k, &m);\n    for (int i = 0; i < m; i++) {\n        scanf(\"%f %d\", &d, &s);\n        neighbors_insert_sorted(&nl, d, s, k);\n        neighbors_print(&nl);\n    }\n    neighbors_free(&nl);\n    return 0;\n}\n"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct NeighborNode {\n    float distance;\n    int species;\n    struct NeighborNode *next;\n} NeighborNode;\n\ntypedef struct {\n    NeighborNode *head;\n    int size;\n} NeighborList;\n\n/* ---------- fourni ---------- */\nvoid neighbors_init(NeighborList *nl) {\n    nl->head = NULL;\n    nl->size = 0;\n}\n\nvoid neighbors_free(NeighborList *nl) {\n    NeighborNode *curr = nl->head;\n    while (curr != NULL) {\n        NeighborNode *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    neighbors_init(nl);\n}\n\nvoid neighbors_print(NeighborList *nl) {\n    NeighborNode *v = nl->head;\n    while (v != NULL) {\n        printf(\"%.1f\", v->distance);\n        if (v->next != NULL) printf(\" -> \");\n        v = v->next;\n    }\n    printf(\"\\n\");\n}\n\n/* ---------- à écrire ---------- */\nvoid neighbors_insert_sorted(NeighborList *nl, float distance, int species, int k) {\n    NeighborNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->distance = distance;\n    node->species = species;\n    if (nl->head == NULL || distance < nl->head->distance) {\n        node->next = nl->head;\n        nl->head = node;\n    } else {\n        NeighborNode *prev = nl->head;\n        while (prev->next != NULL && prev->next->distance <= distance)\n            prev = prev->next;\n        node->next = prev->next;\n        prev->next = node;\n    }\n    nl->size++;\n}\n\nint main() {\n    NeighborList nl;\n    neighbors_init(&nl);\n    int k, m, s;\n    float d;\n    scanf(\"%d %d\", &k, &m);\n    for (int i = 0; i < m; i++) {\n        scanf(\"%f %d\", &d, &s);\n        neighbors_insert_sorted(&nl, d, s, k);\n        neighbors_print(&nl);\n    }\n    neighbors_free(&nl);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Reprends `insert_sorted` sur le champ `distance`.",
+      "N'oublie pas `nl->size++;`."
+     ],
+     "duree": 4,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct NeighborNode {\n    float distance;\n    int species;\n    struct NeighborNode *next;\n} NeighborNode;\n\ntypedef struct {\n    NeighborNode *head;\n    int size;\n} NeighborList;\n\n/* ---------- fourni ---------- */\nvoid neighbors_init(NeighborList *nl) {\n    nl->head = NULL;\n    nl->size = 0;\n}\n\nvoid neighbors_free(NeighborList *nl) {\n    NeighborNode *curr = nl->head;\n    while (curr != NULL) {\n        NeighborNode *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    neighbors_init(nl);\n}\n\nvoid neighbors_print(NeighborList *nl) {\n    NeighborNode *v = nl->head;\n    while (v != NULL) {\n        printf(\"%.1f\", v->distance);\n        if (v->next != NULL) printf(\" -> \");\n        v = v->next;\n    }\n    printf(\"\\n\");\n}\n\n/* ---------- à écrire ---------- */\nvoid neighbors_insert_sorted(NeighborList *nl, float distance, int species, int k) {\n    // jalon : insertion triee, sans la coupe\n}\n\nint main() {\n    NeighborList nl;\n    neighbors_init(&nl);\n    int k, m, s;\n    float d;\n    scanf(\"%d %d\", &k, &m);\n    for (int i = 0; i < m; i++) {\n        scanf(\"%f %d\", &d, &s);\n        neighbors_insert_sorted(&nl, d, s, k);\n        neighbors_print(&nl);\n    }\n    neighbors_free(&nl);\n    return 0;\n}\n",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Ajoute la coupe à la fin :\n1. `if (nl->size > k)` ;\n2. `NeighborNode *last = nl->head;` puis `for (int i = 1; i < k; i++) last = last->next;` ;\n3. `free(last->next); last->next = NULL; nl->size = k;`.",
+     "question": "Écris `neighbors_insert_sorted`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "3 5\n2.1 0\n0.8 1\n1.5 2\n0.3 1\n1.9 0",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct NeighborNode {\n    float distance;\n    int species;\n    struct NeighborNode *next;\n} NeighborNode;\n\ntypedef struct {\n    NeighborNode *head;\n    int size;\n} NeighborList;\n\n/* ---------- fourni ---------- */\nvoid neighbors_init(NeighborList *nl) {\n    nl->head = NULL;\n    nl->size = 0;\n}\n\nvoid neighbors_free(NeighborList *nl) {\n    NeighborNode *curr = nl->head;\n    while (curr != NULL) {\n        NeighborNode *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    neighbors_init(nl);\n}\n\nvoid neighbors_print(NeighborList *nl) {\n    NeighborNode *v = nl->head;\n    while (v != NULL) {\n        printf(\"%.1f\", v->distance);\n        if (v->next != NULL) printf(\" -> \");\n        v = v->next;\n    }\n    printf(\"\\n\");\n}\n\n/* ---------- à écrire ---------- */\nvoid neighbors_insert_sorted(NeighborList *nl, float distance, int species, int k) {\n    NeighborNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->distance = distance;\n    node->species = species;\n    if (nl->head == NULL || distance < nl->head->distance) {\n        node->next = nl->head;\n        nl->head = node;\n    } else {\n        NeighborNode *prev = nl->head;\n        while (prev->next != NULL && prev->next->distance <= distance)\n            prev = prev->next;\n        node->next = prev->next;\n        prev->next = node;\n    }\n    nl->size++;\n    if (nl->size > k) {\n        NeighborNode *last = nl->head;\n        for (int i = 1; i < k; i++) last = last->next;\n        free(last->next);\n        last->next = NULL;\n        nl->size = k;\n    }\n}\n\nint main() {\n    NeighborList nl;\n    neighbors_init(&nl);\n    int k, m, s;\n    float d;\n    scanf(\"%d %d\", &k, &m);\n    for (int i = 0; i < m; i++) {\n        scanf(\"%f %d\", &d, &s);\n        neighbors_insert_sorted(&nl, d, s, k);\n        neighbors_print(&nl);\n    }\n    neighbors_free(&nl);\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "\\bfree\\s*\\(",
+        "msg": "Libère le maillon coupé avec free."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct NeighborNode {\n    float distance;\n    int species;\n    struct NeighborNode *next;\n} NeighborNode;\n\ntypedef struct {\n    NeighborNode *head;\n    int size;\n} NeighborList;\n\n/* ---------- fourni ---------- */\nvoid neighbors_init(NeighborList *nl) {\n    nl->head = NULL;\n    nl->size = 0;\n}\n\nvoid neighbors_free(NeighborList *nl) {\n    NeighborNode *curr = nl->head;\n    while (curr != NULL) {\n        NeighborNode *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    neighbors_init(nl);\n}\n\nvoid neighbors_print(NeighborList *nl) {\n    NeighborNode *v = nl->head;\n    while (v != NULL) {\n        printf(\"%.1f\", v->distance);\n        if (v->next != NULL) printf(\" -> \");\n        v = v->next;\n    }\n    printf(\"\\n\");\n}\n\n/* ---------- à écrire ---------- */\nvoid neighbors_insert_sorted(NeighborList *nl, float distance, int species, int k) {\n    NeighborNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->distance = distance;\n    node->species = species;\n    if (nl->head == NULL || distance < nl->head->distance) {\n        node->next = nl->head;\n        nl->head = node;\n    } else {\n        NeighborNode *prev = nl->head;\n        while (prev->next != NULL && prev->next->distance <= distance)\n            prev = prev->next;\n        node->next = prev->next;\n        prev->next = node;\n    }\n    nl->size++;\n    if (nl->size > k) {\n        NeighborNode *last = nl->head;\n        for (int i = 1; i < k; i++) last = last->next;\n        free(last->next);\n        last->next = NULL;\n        nl->size = k;\n    }\n}\n\nint main() {\n    NeighborList nl;\n    neighbors_init(&nl);\n    int k, m, s;\n    float d;\n    scanf(\"%d %d\", &k, &m);\n    for (int i = 0; i < m; i++) {\n        scanf(\"%f %d\", &d, &s);\n        neighbors_insert_sorted(&nl, d, s, k);\n        neighbors_print(&nl);\n    }\n    neighbors_free(&nl);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Coupe : la liste a $k + 1$ maillons, on libère le dernier.",
+      "`for (int i = 1; i < k; i++) last = last->next;` puis `free(last->next); last->next = NULL;`"
+     ],
+     "duree": 5,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct NeighborNode {\n    float distance;\n    int species;\n    struct NeighborNode *next;\n} NeighborNode;\n\ntypedef struct {\n    NeighborNode *head;\n    int size;\n} NeighborList;\n\n/* ---------- fourni ---------- */\nvoid neighbors_init(NeighborList *nl) {\n    nl->head = NULL;\n    nl->size = 0;\n}\n\nvoid neighbors_free(NeighborList *nl) {\n    NeighborNode *curr = nl->head;\n    while (curr != NULL) {\n        NeighborNode *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    neighbors_init(nl);\n}\n\nvoid neighbors_print(NeighborList *nl) {\n    NeighborNode *v = nl->head;\n    while (v != NULL) {\n        printf(\"%.1f\", v->distance);\n        if (v->next != NULL) printf(\" -> \");\n        v = v->next;\n    }\n    printf(\"\\n\");\n}\n\n/* ---------- à écrire ---------- */\nvoid neighbors_insert_sorted(NeighborList *nl, float distance, int species, int k) {\n    // à compléter\n}\n\nint main() {\n    NeighborList nl;\n    neighbors_init(&nl);\n    int k, m, s;\n    float d;\n    scanf(\"%d %d\", &k, &m);\n    for (int i = 0; i < m; i++) {\n        scanf(\"%f %d\", &d, &s);\n        neighbors_insert_sorted(&nl, d, s, k);\n        neighbors_print(&nl);\n    }\n    neighbors_free(&nl);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "3 6\n5.4 0\n2.5 1\n4.8 0\n2.8 1\n5.8 1\n0.1 1",
+    "E1": "1 4\n2.4 1\n1.6 2\n0.2 2\n0.3 2",
+    "S2_0": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 1.9 -> 2.1",
+    "S3_0": "5.4\n2.5 -> 5.4\n2.5 -> 4.8 -> 5.4\n2.5 -> 2.8 -> 4.8\n2.5 -> 2.8 -> 4.8\n0.1 -> 2.5 -> 2.8",
+    "S3_1": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5\n0.3 -> 0.8 -> 1.5",
+    "S3_2": "2.4\n1.6\n0.2\n0.2"
+   },
+   "variantes": [
+    {
+     "E0": "3 6\n5.4 0\n2.5 1\n4.8 0\n2.8 1\n5.8 1\n0.1 1",
+     "E1": "1 4\n2.4 1\n1.6 2\n0.2 2\n0.3 2",
+     "S2_0": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 1.9 -> 2.1",
+     "S3_0": "5.4\n2.5 -> 5.4\n2.5 -> 4.8 -> 5.4\n2.5 -> 2.8 -> 4.8\n2.5 -> 2.8 -> 4.8\n0.1 -> 2.5 -> 2.8",
+     "S3_1": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5\n0.3 -> 0.8 -> 1.5",
+     "S3_2": "2.4\n1.6\n0.2\n0.2"
+    },
+    {
+     "E0": "4 6\n3.6 0\n4.7 1\n2.7 2\n2.2 1\n2.9 1\n2.3 2",
+     "E1": "1 4\n6.0 2\n2.5 2\n1.3 0\n0.2 2",
+     "S2_0": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 1.9 -> 2.1",
+     "S3_0": "3.6\n3.6 -> 4.7\n2.7 -> 3.6 -> 4.7\n2.2 -> 2.7 -> 3.6 -> 4.7\n2.2 -> 2.7 -> 2.9 -> 3.6\n2.2 -> 2.3 -> 2.7 -> 2.9",
+     "S3_1": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5\n0.3 -> 0.8 -> 1.5",
+     "S3_2": "6.0\n2.5\n1.3\n0.2"
+    },
+    {
+     "E0": "2 6\n2.1 2\n1.6 1\n3.3 2\n4.9 2\n0.7 1\n3.0 0",
+     "E1": "1 4\n3.7 0\n4.4 1\n3.8 2\n4.7 0",
+     "S2_0": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 1.9 -> 2.1",
+     "S3_0": "2.1\n1.6 -> 2.1\n1.6 -> 2.1\n1.6 -> 2.1\n0.7 -> 1.6\n0.7 -> 1.6",
+     "S3_1": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5\n0.3 -> 0.8 -> 1.5",
+     "S3_2": "3.7\n3.7\n3.7\n3.7"
+    },
+    {
+     "E0": "2 6\n2.7 1\n5.8 1\n2.8 0\n5.5 2\n1.2 0\n2.9 2",
+     "E1": "1 4\n3.8 2\n5.0 1\n1.4 1\n3.1 0",
+     "S2_0": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 1.9 -> 2.1",
+     "S3_0": "2.7\n2.7 -> 5.8\n2.7 -> 2.8\n2.7 -> 2.8\n1.2 -> 2.7\n1.2 -> 2.7",
+     "S3_1": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5\n0.3 -> 0.8 -> 1.5",
+     "S3_2": "3.8\n3.8\n1.4\n1.4"
+    },
+    {
+     "E0": "3 6\n5.3 0\n4.3 0\n3.3 0\n2.7 0\n1.9 2\n3.9 2",
+     "E1": "1 4\n5.6 1\n3.4 1\n0.5 1\n5.5 1",
+     "S2_0": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 1.9 -> 2.1",
+     "S3_0": "5.3\n4.3 -> 5.3\n3.3 -> 4.3 -> 5.3\n2.7 -> 3.3 -> 4.3\n1.9 -> 2.7 -> 3.3\n1.9 -> 2.7 -> 3.3",
+     "S3_1": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5\n0.3 -> 0.8 -> 1.5",
+     "S3_2": "5.6\n3.4\n0.5\n0.5"
+    },
+    {
+     "E0": "2 6\n6.0 2\n2.4 0\n2.0 0\n3.6 1\n0.4 2\n1.1 1",
+     "E1": "1 4\n0.3 2\n0.9 2\n5.3 2\n0.2 1",
+     "S2_0": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5 -> 1.9 -> 2.1",
+     "S3_0": "6.0\n2.4 -> 6.0\n2.0 -> 2.4\n2.0 -> 2.4\n0.4 -> 2.0\n0.4 -> 1.1",
+     "S3_1": "2.1\n0.8 -> 2.1\n0.8 -> 1.5 -> 2.1\n0.3 -> 0.8 -> 1.5\n0.3 -> 0.8 -> 1.5",
+     "S3_2": "0.3\n0.3\n0.3\n0.2"
+    }
+   ]
+  },
+  {
+   "id": "s5-107",
+   "type": "exo",
+   "notion": "5.6",
+   "origine": "td",
+   "titre": "TD Q3.2 et Q3.4 : le KNN",
+   "enonce": "Le but : écrire un vrai classifieur : la distance entre deux fleurs, puis `knn_predict`, qui vote parmi les $k$ plus proches voisins du train.\n\n**La fonction** à écrire :\n```c\nfloat flower_distance(Flower *a, Flower *b);          /* distance euclidienne, 4 mesures */\nint knn_predict(List *train, Flower *f, int k);        /* espece majoritaire */\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de fleurs du train puis ces fleurs ;\n2. le nombre `q` de fleurs à classer ;\n3. `q` lignes : 4 mesures puis `k`.\n\n**Ce qu'il fait** :\n1. pour chaque fleur à classer : remplit une `NeighborList` (fournie, avec `neighbors_insert_sorted`) en parcourant tout le train ;\n2. compte les votes par espèce, libère la liste, renvoie l'espèce la plus votée (en cas d'égalité, la plus petite).\n\n**Ce qu'il affiche** : `fleur i, k = … : espece`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "guidage": "**Plan** : 1. `flower_distance` : somme des carrés des 4 différences, puis `sqrt` → 2. `knn_predict` : `neighbors_init`, parcours du train avec `neighbors_insert_sorted(&nl, flower_distance(f, &curr->flower), curr->flower.species, k)` → 3. `votes[v->species]++` → 4. `neighbors_free` → 5. argmax.",
+   "duree": 12,
+   "etapes": [
+    {
+     "consigne": "Dans la boucle de `flower_distance`, `d = a->features[i] - b->features[i]`. Écris l'instruction qui l'accumule dans `sum`.",
+     "question": "Accumuler ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "sum\\s*(\\+=\\s*d\\s*\\*\\s*d|=\\s*sum\\s*\\+\\s*d\\s*\\*\\s*d)\\s*;",
+      "exemple": "sum += d * d;"
+     },
+     "corrige": "`sum += d * d;` puis, après la boucle, `return sqrt(sum);`.",
+     "indices": [
+      "Le carré de la différence.",
+      "`sum += d * d;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris l'appel qui insère le maillon `curr` du train dans la liste des voisins `nl` (une ligne).",
+     "question": "Insérer un voisin ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "neighbors_insert_sorted\\s*\\(\\s*&\\s*nl\\s*,\\s*flower_distance\\s*\\(\\s*(f\\s*,\\s*&\\s*curr\\s*->\\s*flower|&\\s*curr\\s*->\\s*flower\\s*,\\s*f)\\s*\\)\\s*,\\s*curr\\s*->\\s*flower\\s*\\.\\s*species\\s*,\\s*k\\s*\\)\\s*;",
+      "exemple": "neighbors_insert_sorted(&nl, flower_distance(f, &curr->flower), curr->flower.species, k);"
+     },
+     "corrige": "`neighbors_insert_sorted(&nl, flower_distance(f, &curr->flower), curr->flower.species, k);`",
+     "indices": [
+      "Arguments : la liste, la distance, l'espèce du voisin, k.",
+      "`neighbors_insert_sorted(&nl, flower_distance(f, &curr->flower), curr->flower.species, k);`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris `flower_distance` puis `knn_predict` (votes dans `int votes[NB_SPECIES]` remis à 0, `neighbors_free(&nl)` avant le `return`).",
+     "question": "Écris les deux fonctions.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\ntypedef struct NeighborNode {\n    float distance;\n    int species;\n    struct NeighborNode *next;\n} NeighborNode;\n\ntypedef struct {\n    NeighborNode *head;\n    int size;\n} NeighborList;\n\nvoid neighbors_init(NeighborList *nl) {\n    nl->head = NULL;\n    nl->size = 0;\n}\n\nvoid neighbors_free(NeighborList *nl) {\n    NeighborNode *curr = nl->head;\n    while (curr != NULL) {\n        NeighborNode *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    neighbors_init(nl);\n}\n\nvoid neighbors_insert_sorted(NeighborList *nl, float distance, int species, int k) {\n    NeighborNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->distance = distance;\n    node->species = species;\n    if (nl->head == NULL || distance < nl->head->distance) {\n        node->next = nl->head;\n        nl->head = node;\n    } else {\n        NeighborNode *prev = nl->head;\n        while (prev->next != NULL && prev->next->distance <= distance)\n            prev = prev->next;\n        node->next = prev->next;\n        prev->next = node;\n    }\n    nl->size++;\n    if (nl->size > k) {\n        NeighborNode *last = nl->head;\n        for (int i = 1; i < k; i++) last = last->next;\n        free(last->next);\n        last->next = NULL;\n        nl->size = k;\n    }\n}\n\n/* ---------- à écrire ---------- */\nfloat flower_distance(Flower *a, Flower *b) {\n    float sum = 0;\n    for (int i = 0; i < NB_FEATURES; i++) {\n        float d = a->features[i] - b->features[i];\n        sum += d * d;\n    }\n    return sqrt(sum);\n}\n\nint knn_predict(List *train, Flower *f, int k) {\n    NeighborList nl;\n    neighbors_init(&nl);\n    Node *curr = train->head;\n    while (curr != NULL) {\n        neighbors_insert_sorted(&nl, flower_distance(f, &curr->flower), curr->flower.species, k);\n        curr = curr->next;\n    }\n    int votes[NB_SPECIES];\n    for (int s = 0; s < NB_SPECIES; s++) votes[s] = 0;\n    NeighborNode *v = nl.head;\n    while (v != NULL) {\n        votes[v->species]++;\n        v = v->next;\n    }\n    neighbors_free(&nl);\n    int best = 0;\n    for (int s = 1; s < NB_SPECIES; s++)\n        if (votes[s] > votes[best]) best = s;\n    return best;\n}\n\nint main() {\n    List train;\n    list_init(&train);\n    read_dataset(&train);\n    int q, k;\n    scanf(\"%d\", &q);\n    for (int i = 0; i < q; i++) {\n        Flower f;\n        for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n        scanf(\"%d\", &k);\n        int p = knn_predict(&train, &f, k);\n        printf(\"fleur %d, k = %d : %s\\n\", i + 1, k, SPECIES_NAMES[p]);\n    }\n    list_free(&train);\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "\\bsqrt\\s*\\(",
+        "msg": "La distance euclidienne se termine par une racine carrée."
+       },
+       {
+        "motif": "neighbors_free\\s*\\(",
+        "msg": "Libère la liste des voisins avec neighbors_free."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\ntypedef struct NeighborNode {\n    float distance;\n    int species;\n    struct NeighborNode *next;\n} NeighborNode;\n\ntypedef struct {\n    NeighborNode *head;\n    int size;\n} NeighborList;\n\nvoid neighbors_init(NeighborList *nl) {\n    nl->head = NULL;\n    nl->size = 0;\n}\n\nvoid neighbors_free(NeighborList *nl) {\n    NeighborNode *curr = nl->head;\n    while (curr != NULL) {\n        NeighborNode *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    neighbors_init(nl);\n}\n\nvoid neighbors_insert_sorted(NeighborList *nl, float distance, int species, int k) {\n    NeighborNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->distance = distance;\n    node->species = species;\n    if (nl->head == NULL || distance < nl->head->distance) {\n        node->next = nl->head;\n        nl->head = node;\n    } else {\n        NeighborNode *prev = nl->head;\n        while (prev->next != NULL && prev->next->distance <= distance)\n            prev = prev->next;\n        node->next = prev->next;\n        prev->next = node;\n    }\n    nl->size++;\n    if (nl->size > k) {\n        NeighborNode *last = nl->head;\n        for (int i = 1; i < k; i++) last = last->next;\n        free(last->next);\n        last->next = NULL;\n        nl->size = k;\n    }\n}\n\n/* ---------- à écrire ---------- */\nfloat flower_distance(Flower *a, Flower *b) {\n    float sum = 0;\n    for (int i = 0; i < NB_FEATURES; i++) {\n        float d = a->features[i] - b->features[i];\n        sum += d * d;\n    }\n    return sqrt(sum);\n}\n\nint knn_predict(List *train, Flower *f, int k) {\n    NeighborList nl;\n    neighbors_init(&nl);\n    Node *curr = train->head;\n    while (curr != NULL) {\n        neighbors_insert_sorted(&nl, flower_distance(f, &curr->flower), curr->flower.species, k);\n        curr = curr->next;\n    }\n    int votes[NB_SPECIES];\n    for (int s = 0; s < NB_SPECIES; s++) votes[s] = 0;\n    NeighborNode *v = nl.head;\n    while (v != NULL) {\n        votes[v->species]++;\n        v = v->next;\n    }\n    neighbors_free(&nl);\n    int best = 0;\n    for (int s = 1; s < NB_SPECIES; s++)\n        if (votes[s] > votes[best]) best = s;\n    return best;\n}\n\nint main() {\n    List train;\n    list_init(&train);\n    read_dataset(&train);\n    int q, k;\n    scanf(\"%d\", &q);\n    for (int i = 0; i < q; i++) {\n        Flower f;\n        for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n        scanf(\"%d\", &k);\n        int p = knn_predict(&train, &f, k);\n        printf(\"fleur %d, k = %d : %s\\n\", i + 1, k, SPECIES_NAMES[p]);\n    }\n    list_free(&train);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Votes : `votes[v->species]++` en parcourant `nl.head`.",
+      "Argmax : `best = 0;` puis `if (votes[s] > votes[best]) best = s;`."
+     ],
+     "duree": 6,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\n#define NB_FEATURES 4\n#define NB_SPECIES 3\n\ntypedef struct {\n    float features[NB_FEATURES];   /* 4 mesures en cm */\n    int species;                   /* 0, 1 ou 2 */\n} Flower;\n\ntypedef struct Node {\n    Flower flower;\n    struct Node *next;\n} Node;\n\ntypedef struct {\n    Node *head;     /* premier noeud (NULL si vide) */\n    Node *tail;     /* dernier noeud (NULL si vide) */\n    int size;\n} List;\n\n/* ---------- fourni ---------- */\nchar *SPECIES_NAMES[NB_SPECIES] = {\"setosa\", \"versicolor\", \"virginica\"};\n\nvoid flower_print(Flower *f) {\n    printf(\"[\");\n    for (int i = 0; i < NB_FEATURES; i++) printf(\"%5.1f\", f->features[i]);\n    if (f->species >= 0 && f->species < NB_SPECIES) printf(\"] %s\\n\", SPECIES_NAMES[f->species]);\n    else printf(\"] espece %d\\n\", f->species);\n}\n\nvoid list_init(List *list) {\n    list->head = NULL;\n    list->tail = NULL;\n    list->size = 0;\n}\n\nvoid list_free(List *list) {\n    Node *curr = list->head;\n    while (curr != NULL) {\n        Node *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    list_init(list);\n}\n\nint list_push_back(List *list, Flower f) {\n    Node *node = malloc(sizeof *node);\n    if (node == NULL) return 0;\n    node->flower = f;\n    node->next = NULL;\n    if (list->tail == NULL)\n        list->head = node;\n    else\n        list->tail->next = node;\n    list->tail = node;\n    list->size++;\n    return 1;\n}\n\n/* fourni : lit une fleur (4 mesures puis l'espece) */\nFlower read_flower() {\n    Flower f;\n    for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n    scanf(\"%d\", &f.species);\n    return f;\n}\n\n/* fourni : lit n, puis n fleurs, ajoutees en fin de liste */\nvoid read_dataset(List *list) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) list_push_back(list, read_flower());\n}\n\ntypedef struct NeighborNode {\n    float distance;\n    int species;\n    struct NeighborNode *next;\n} NeighborNode;\n\ntypedef struct {\n    NeighborNode *head;\n    int size;\n} NeighborList;\n\nvoid neighbors_init(NeighborList *nl) {\n    nl->head = NULL;\n    nl->size = 0;\n}\n\nvoid neighbors_free(NeighborList *nl) {\n    NeighborNode *curr = nl->head;\n    while (curr != NULL) {\n        NeighborNode *next = curr->next;\n        free(curr);\n        curr = next;\n    }\n    neighbors_init(nl);\n}\n\nvoid neighbors_insert_sorted(NeighborList *nl, float distance, int species, int k) {\n    NeighborNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->distance = distance;\n    node->species = species;\n    if (nl->head == NULL || distance < nl->head->distance) {\n        node->next = nl->head;\n        nl->head = node;\n    } else {\n        NeighborNode *prev = nl->head;\n        while (prev->next != NULL && prev->next->distance <= distance)\n            prev = prev->next;\n        node->next = prev->next;\n        prev->next = node;\n    }\n    nl->size++;\n    if (nl->size > k) {\n        NeighborNode *last = nl->head;\n        for (int i = 1; i < k; i++) last = last->next;\n        free(last->next);\n        last->next = NULL;\n        nl->size = k;\n    }\n}\n\n/* ---------- à écrire ---------- */\nfloat flower_distance(Flower *a, Flower *b) {\n    // à compléter\n    return 0;\n}\n\nint knn_predict(List *train, Flower *f, int k) {\n    // à compléter\n    return 0;\n}\n\nint main() {\n    List train;\n    list_init(&train);\n    read_dataset(&train);\n    int q, k;\n    scanf(\"%d\", &q);\n    for (int i = 0; i < q; i++) {\n        Flower f;\n        for (int j = 0; j < NB_FEATURES; j++) scanf(\"%f\", &f.features[j]);\n        scanf(\"%d\", &k);\n        int p = knn_predict(&train, &f, k);\n        printf(\"fleur %d, k = %d : %s\\n\", i + 1, k, SPECIES_NAMES[p]);\n    }\n    list_free(&train);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "12\n5.0 3.4 1.4 0.0 0\n6.6 3.1 5.7 2.2 2\n5.8 2.5 4.2 1.1 1\n6.4 2.9 5.7 1.8 2\n4.8 3.3 1.5 0.1 0\n6.7 3.1 5.7 2.2 2\n5.2 3.6 1.8 0.5 0\n6.4 3.0 5.4 1.8 2\n4.9 3.4 1.3 -0.1 0\n5.8 2.9 4.3 1.1 1\n5.6 3.1 4.5 1.2 1\n6.2 2.5 4.3 1.3 1\n3\n6.1 3.0 4.1 1.4 1\n5.1 3.6 1.5 0.3 1\n5.9 3.0 4.1 1.4 5",
+    "E1": "9\n5.0 3.5 1.5 -0.1 0\n5.3 3.4 1.2 0.3 0\n6.6 3.1 5.5 2.0 2\n4.7 3.7 1.5 -0.1 0\n5.8 3.1 4.2 1.3 1\n6.2 3.0 4.5 1.6 1\n6.5 3.3 5.3 1.7 2\n6.1 3.0 4.0 1.2 1\n6.6 2.9 5.5 2.2 2\n2\n6.8 2.8 5.6 1.8 5\n6.0 3.0 4.1 1.3 3",
+    "S2_0": "fleur 1, k = 1 : versicolor\nfleur 2, k = 1 : setosa\nfleur 3, k = 5 : versicolor",
+    "S2_1": "fleur 1, k = 5 : virginica\nfleur 2, k = 3 : versicolor"
+   },
+   "variantes": [
+    {
+     "E0": "12\n5.0 3.4 1.4 0.0 0\n6.6 3.1 5.7 2.2 2\n5.8 2.5 4.2 1.1 1\n6.4 2.9 5.7 1.8 2\n4.8 3.3 1.5 0.1 0\n6.7 3.1 5.7 2.2 2\n5.2 3.6 1.8 0.5 0\n6.4 3.0 5.4 1.8 2\n4.9 3.4 1.3 -0.1 0\n5.8 2.9 4.3 1.1 1\n5.6 3.1 4.5 1.2 1\n6.2 2.5 4.3 1.3 1\n3\n6.1 3.0 4.1 1.4 1\n5.1 3.6 1.5 0.3 1\n5.9 3.0 4.1 1.4 5",
+     "E1": "9\n5.0 3.5 1.5 -0.1 0\n5.3 3.4 1.2 0.3 0\n6.6 3.1 5.5 2.0 2\n4.7 3.7 1.5 -0.1 0\n5.8 3.1 4.2 1.3 1\n6.2 3.0 4.5 1.6 1\n6.5 3.3 5.3 1.7 2\n6.1 3.0 4.0 1.2 1\n6.6 2.9 5.5 2.2 2\n2\n6.8 2.8 5.6 1.8 5\n6.0 3.0 4.1 1.3 3",
+     "S2_0": "fleur 1, k = 1 : versicolor\nfleur 2, k = 1 : setosa\nfleur 3, k = 5 : versicolor",
+     "S2_1": "fleur 1, k = 5 : virginica\nfleur 2, k = 3 : versicolor"
+    },
+    {
+     "E0": "12\n4.7 3.2 1.8 0.3 0\n5.6 3.1 4.5 1.4 1\n5.1 3.2 1.7 -0.1 0\n5.8 2.8 4.2 1.5 1\n5.7 2.8 4.6 1.3 1\n5.0 3.1 1.7 0.4 0\n5.7 2.7 4.1 1.4 1\n6.5 2.7 5.5 2.1 2\n6.3 2.8 5.8 2.1 2\n6.4 3.3 5.3 1.7 2\n4.7 3.1 1.4 0.0 0\n6.6 3.2 5.7 1.7 2\n3\n6.0 3.0 4.1 1.3 1\n5.2 3.3 1.6 0.2 1\n6.5 3.1 5.5 2.0 5",
+     "E1": "9\n5.1 3.1 1.6 0.5 0\n5.9 2.7 4.0 1.6 1\n6.6 2.7 5.7 2.3 2\n5.0 3.3 1.8 0.2 0\n4.7 3.5 1.3 0.5 0\n5.7 3.1 4.2 1.0 1\n6.3 3.2 5.5 2.2 2\n6.8 2.8 5.3 1.7 2\n5.6 2.8 4.6 1.2 1\n2\n6.5 3.0 5.8 2.0 5\n5.0 3.5 1.6 0.2 1",
+     "S2_0": "fleur 1, k = 1 : versicolor\nfleur 2, k = 1 : setosa\nfleur 3, k = 5 : virginica",
+     "S2_1": "fleur 1, k = 5 : virginica\nfleur 2, k = 1 : setosa"
+    },
+    {
+     "E0": "12\n5.2 3.2 1.4 0.0 0\n6.5 2.7 5.4 2.2 2\n6.3 3.3 5.7 2.0 2\n5.9 2.5 4.4 1.1 1\n6.3 3.1 5.6 1.8 2\n6.5 3.2 5.8 2.3 2\n4.7 3.1 1.5 0.2 0\n6.0 3.1 4.1 1.2 1\n6.0 3.0 4.2 1.4 1\n5.0 3.3 1.6 0.4 0\n6.1 2.8 4.3 1.1 1\n5.2 3.3 1.6 0.0 0\n3\n6.4 2.8 5.6 1.9 1\n5.2 3.2 1.7 0.4 3\n5.1 3.4 1.5 0.0 5",
+     "E1": "9\n4.8 3.5 1.2 0.3 0\n5.3 3.3 1.5 0.1 0\n6.4 2.9 5.9 1.7 2\n6.4 2.7 5.8 2.3 2\n5.6 3.1 4.5 1.5 1\n6.5 3.3 5.3 2.0 2\n6.0 2.5 4.4 1.6 1\n5.1 3.2 1.3 -0.1 0\n6.1 2.9 4.2 1.1 1\n2\n5.9 2.6 4.1 1.2 5\n4.8 3.4 1.4 0.2 1",
+     "S2_0": "fleur 1, k = 1 : virginica\nfleur 2, k = 3 : setosa\nfleur 3, k = 5 : setosa",
+     "S2_1": "fleur 1, k = 5 : versicolor\nfleur 2, k = 1 : setosa"
+    },
+    {
+     "E0": "12\n5.1 3.6 1.2 0.5 0\n4.7 3.6 1.2 0.0 0\n6.4 3.3 5.6 2.1 2\n6.9 3.1 5.5 1.7 2\n6.4 2.9 5.8 2.0 2\n6.6 3.3 5.5 2.2 2\n4.7 3.5 1.4 0.3 0\n5.8 2.5 4.6 1.5 1\n5.8 2.5 4.6 1.0 1\n5.8 3.1 4.5 1.1 1\n5.1 3.1 1.4 0.5 0\n5.8 2.6 4.0 1.5 1\n3\n6.7 3.1 5.4 2.0 1\n6.8 2.9 5.8 1.8 1\n6.6 3.0 5.8 1.9 3",
+     "E1": "9\n6.4 3.1 5.7 2.0 2\n6.9 3.3 5.3 1.8 2\n6.9 3.0 5.8 1.9 2\n5.9 2.5 4.1 1.2 1\n5.0 3.1 1.5 0.3 0\n5.6 2.9 4.5 1.3 1\n5.7 3.0 4.3 1.1 1\n4.9 3.1 1.4 0.4 0\n4.8 3.5 1.4 -0.1 0\n2\n6.4 2.9 5.8 2.0 3\n5.0 3.5 1.7 0.0 5",
+     "S2_0": "fleur 1, k = 1 : virginica\nfleur 2, k = 1 : virginica\nfleur 3, k = 3 : virginica",
+     "S2_1": "fleur 1, k = 3 : virginica\nfleur 2, k = 5 : setosa"
+    },
+    {
+     "E0": "12\n5.1 3.5 1.6 0.5 0\n6.9 2.8 5.6 2.2 2\n6.9 3.1 5.7 1.7 2\n5.9 2.6 4.0 1.5 1\n5.6 2.5 4.4 1.0 1\n6.4 3.1 5.3 2.2 2\n6.2 2.9 4.1 1.2 1\n5.0 3.2 1.5 0.5 0\n6.1 2.5 4.4 1.4 1\n4.9 3.7 1.6 0.4 0\n4.9 3.2 1.7 0.1 0\n6.8 2.9 5.5 2.0 2\n3\n5.1 3.2 1.7 0.3 3\n6.6 3.0 5.4 2.0 1\n4.9 3.4 1.4 0.3 3",
+     "E1": "9\n6.2 3.0 4.6 1.4 1\n4.7 3.7 1.3 0.5 0\n6.8 2.8 5.6 2.1 2\n6.9 3.1 5.7 2.0 2\n5.8 2.8 4.1 1.5 1\n5.2 3.3 1.8 -0.1 0\n4.7 3.4 1.7 0.1 0\n6.3 3.2 5.9 1.9 2\n5.9 2.6 4.3 1.6 1\n2\n5.0 3.3 1.5 0.1 3\n5.1 3.2 1.3 0.1 5",
+     "S2_0": "fleur 1, k = 3 : setosa\nfleur 2, k = 1 : virginica\nfleur 3, k = 3 : setosa",
+     "S2_1": "fleur 1, k = 3 : setosa\nfleur 2, k = 5 : setosa"
+    },
+    {
+     "E0": "12\n6.8 2.9 5.5 1.7 2\n6.2 2.9 4.6 1.6 1\n4.9 3.4 1.3 0.2 0\n6.7 3.2 5.3 2.0 2\n5.9 3.1 4.4 1.0 1\n6.9 3.0 5.4 2.1 2\n5.8 2.7 4.4 1.3 1\n6.3 3.1 5.6 1.7 2\n4.9 3.3 1.8 -0.1 0\n4.7 3.2 1.7 0.0 0\n4.8 3.3 1.3 0.0 0\n6.2 3.0 4.2 1.6 1\n3\n6.5 2.8 5.5 1.8 3\n6.6 3.1 5.6 1.8 3\n6.7 3.0 5.7 2.2 5",
+     "E1": "9\n6.6 2.8 5.6 2.3 2\n5.6 2.9 4.5 1.5 1\n6.6 3.2 5.5 2.1 2\n5.3 3.2 1.4 0.2 0\n6.8 3.2 5.6 1.7 2\n5.0 3.1 1.5 0.2 0\n5.9 2.7 4.3 1.6 1\n5.6 2.5 4.3 1.4 1\n4.8 3.4 1.7 0.1 0\n2\n6.6 3.0 5.8 2.0 3\n6.7 3.2 5.8 2.1 5",
+     "S2_0": "fleur 1, k = 3 : virginica\nfleur 2, k = 3 : virginica\nfleur 3, k = 5 : virginica",
+     "S2_1": "fleur 1, k = 3 : virginica\nfleur 2, k = 5 : virginica"
+    }
+   ]
+  }
+ ]
+}

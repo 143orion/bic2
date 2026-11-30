@@ -1,0 +1,1902 @@
+{
+ "id": "sdd-2-node-list",
+ "module": "sdd-c",
+ "titre": "Node, List et parcours",
+ "ordre": 2,
+ "sources": [
+  "Implémentation des listes chaînées en langage C (S. Chendeb), p. 2 à 10"
+ ],
+ "tldr": [
+  "`typedef struct Node { int value; struct Node* next; } Node;` · `typedef struct List { Node* head; } List;`",
+  "`create_node` : malloc → test `NULL` → `value`, `next = NULL` → return · `create_list` : `head = NULL`.",
+  "Vide ⇔ `list->head == NULL` · tester 0, 1 et plusieurs maillons.",
+  "Parcours : `Node* current = list->head; while (current != NULL) { ...; current = current->next; }` — jamais avancer `head`.",
+  "Libérer : `next = current->next; free(current); current = next;` puis `free(list)` · `free_node(Node**)` remet à `NULL`."
+ ],
+ "notions": [
+  {
+   "id": "2.1",
+   "titre": "struct Node et create_node",
+   "corps": "Le maillon s'appelle **`Node`** (nœud). On utilise des `int` pour se concentrer sur les pointeurs ; tout marche pareil avec d'autres données (une fleur dans le TD, {{ch5}}).\n\n```c\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n```\n\nDans la structure, on écrit `struct Node*` et pas `Node*` : le nom court `Node` n'existe qu'**après** le `typedef`.\n\nCréer un maillon se fait **toujours** dans une fonction dédiée, pour que l'initialisation soit faite une seule fois, au même endroit :\n\n```c\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));      // 1. allouer\n    if (new_node == NULL) {                       // 2. vérifier\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;                      // 3. initialiser\n    new_node->next = NULL;\n    return new_node;\n}\n```\n\n> **Piège** : oublier `new_node->next = NULL;`. Le champ contient alors une adresse quelconque, et le premier parcours part dans le décor.",
+   "rec": "`malloc(sizeof(Node))` réserve un maillon et renvoie son adresse, ou `NULL` ({{0.3}}). `new_node->value` atteint un champ à travers le pointeur ({{0.2}}).",
+   "alt": "`create_node`, c'est l'usine à wagons : chaque wagon sort de l'usine vérifié, avec son chargement, et **non attelé** (`next = NULL`). On l'accroche au train ensuite.",
+   "pre": [
+    "0.2",
+    "0.3",
+    "1.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le type",
+     "texte": "```c\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n```\nDans la structure, `Node` n'existe pas encore : on écrit `struct Node*`."
+    },
+    {
+     "titre": "1. Allouer",
+     "texte": "```c\nNode* new_node = malloc(sizeof(Node));\n```"
+    },
+    {
+     "titre": "2. Vérifier",
+     "texte": "```c\nif (new_node == NULL) {\n    exit(EXIT_FAILURE);\n}\n```\nOn ne suppose jamais que `malloc` réussit."
+    },
+    {
+     "titre": "3. Initialiser",
+     "texte": "```c\nnew_node->value = value;\nnew_node->next = NULL;\nreturn new_node;\n```\nUn maillon neuf n'est attaché à rien : `next = NULL`."
+    }
+   ],
+   "check": {
+    "enonce": "Dans `create_node`, que doit valoir `new_node->next` avant le `return` ?",
+    "choix": [
+     "NULL",
+     "new_node",
+     "value",
+     "rien, on ne le touche pas"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Un maillon neuf n'a pas de suivant : `next = NULL`, sinon il contient une adresse quelconque."
+   }
+  },
+  {
+   "id": "2.2",
+   "titre": "struct List et create_list",
+   "corps": "On accède à toute la liste par son premier maillon, la **tête** (*head*).\n\n### Deux façons de représenter une liste\n| | Vision 1 : `Node* list` | Vision 2 : `List` avec `head` (**la nôtre**) |\n|---|---|---|\n| Liste vide | `Node* list = NULL;` | `list->head == NULL` |\n| + | simple, rien de plus en mémoire | on peut ajouter des infos (taille, dernier maillon…) ; les fonctions modifient `list->head` sans `Node**` |\n| − | changer la tête demande un `Node**` | une structure et une indirection en plus |\n\n```c\ntypedef struct List {\n    Node* head;\n} List;\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;      // liste vide\n    return list;\n}\n```\n\n> **À retenir** : `head` est **le** pointeur à ne jamais perdre. Si on l'écrase sans avoir gardé son ancienne valeur, tous les maillons deviennent inaccessibles.\n\nLa vision 2 servira dès {{5.1}} : on y ajoutera `tail` et `size`.",
+   "rec": "Une liste n'est qu'une chaîne de maillons ({{2.1}}) ; il suffit de connaître l'adresse du premier.",
+   "alt": "La structure `List`, c'est la locomotive : elle ne transporte rien elle-même, mais elle tient le premier wagon. Sans locomotive, on tiendrait directement le premier wagon (vision 1).",
+   "pre": [
+    "2.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "La tête",
+     "texte": "Toute la liste est accessible à partir de son **premier** maillon, la tête (*head*)."
+    },
+    {
+     "titre": "La structure List",
+     "texte": "```c\ntypedef struct List {\n    Node* head;\n} List;\n```\nUne liste vide a `head == NULL`."
+    },
+    {
+     "titre": "create_list",
+     "texte": "```c\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n```"
+    },
+    {
+     "titre": "Pourquoi cette vision",
+     "texte": "On pourra ajouter des champs (`tail`, `size`) sans changer les appels, et les fonctions modifient `list->head` directement."
+    }
+   ],
+   "check": {
+    "enonce": "Comment sait-on qu'une `List* list` est vide ?",
+    "choix": [
+     "list->head == NULL",
+     "list == NULL",
+     "list->head->next == NULL",
+     "list->head->value == 0"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "La liste existe (`list` n'est pas `NULL`) mais n'a aucun maillon : `head` vaut `NULL`."
+   }
+  },
+  {
+   "id": "2.3",
+   "titre": "is_empty et cas limites",
+   "corps": "Une liste est vide **si et seulement si** `head` vaut `NULL` :\n\n```c\nint is_empty(List* list) {\n    return (list->head == NULL);\n}\n```\n\nOn teste le vide **avant** toute opération qui touche le premier maillon (lire `head->value`, supprimer…) :\n\n```c\nif (is_empty(list)) {\n    printf(\"Impossible : liste vide\\n\");\n    return;\n}\n```\n\n### Toujours tester trois tailles\n| Taille | Ce qui casse souvent |\n|---|---|\n| 0 | accès à `head->...` alors que `head == NULL` |\n| 1 | le premier maillon est **aussi** le dernier |\n| plusieurs | le cas « normal » |\n\n> **Piège** : une liste avec **un seul** maillon n'est **pas** vide : `head` pointe sur ce maillon et c'est `head->next` qui vaut `NULL`.",
+   "rec": "Liste vide : `list->head == NULL` ({{2.2}}). En C, une comparaison vaut 1 (vrai) ou 0 (faux).",
+   "alt": "Avant de servir le premier client de la file, on regarde s'il y a quelqu'un. Et une file d'une seule personne, ce n'est pas une file vide.",
+   "pre": [
+    "2.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Tester le vide",
+     "texte": "```c\nint is_empty(List* list) {\n    return (list->head == NULL);\n}\n```\nRenvoie 1 si vide, 0 sinon."
+    },
+    {
+     "titre": "Avant d'agir",
+     "texte": "```c\nif (is_empty(list)) {\n    printf(\"Impossible : liste vide\\n\");\n    return;\n}\n```\nOn évite d'utiliser `head->...` quand `head` vaut `NULL`."
+    },
+    {
+     "titre": "0, 1, plusieurs",
+     "texte": "Les bugs se cachent dans les cas extrêmes : teste toujours une liste vide, une liste à un maillon et une liste à plusieurs maillons."
+    }
+   ],
+   "check": {
+    "enonce": "Une liste contient un seul maillon. Que renvoie `is_empty` ?",
+    "choix": [
+     "0",
+     "1",
+     "NULL",
+     "le programme plante"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "`head` pointe sur ce maillon, donc `head != NULL` : la liste n'est pas vide, `is_empty` renvoie 0."
+   }
+  },
+  {
+   "id": "2.4",
+   "titre": "Parcours : display_list",
+   "corps": "**Parcourir**, c'est suivre le fil : partir de la tête et passer de maillon en maillon jusqu'à `NULL`. Presque toutes les opérations reposent dessus.\n\n```c\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;          // on part de la tête\n    printf(\"Liste : \");\n    while (current != NULL) {            // tant qu'il reste un maillon\n        printf(\"%d -> \", current->value);\n        current = current->next;         // on avance\n    }\n    printf(\"NULL\\n\");\n}\n```\n\nSur la liste 1, 3, 5, la fonction affiche `Liste : 1 -> 3 -> 5 -> NULL`.\n\n| Élément | Rôle |\n|---|---|\n| `current` | un pointeur **de travail**, qui se déplace |\n| `current != NULL` | on traite **aussi** le dernier maillon |\n| `current = current->next` | on avance d'un maillon |\n\nComplexité : $O(n)$ en temps, $O(1)$ en mémoire (un seul pointeur en plus).\n\n> **Piège** : avancer avec `list->head = list->head->next;` affiche bien la liste… mais la **détruit** : la tête est perdue. On avance toujours un pointeur de travail.\n\n> **Piège** : `while (current->next != NULL)` s'arrête **sur** le dernier maillon sans l'afficher.",
+   "rec": "Le dernier maillon a `next == NULL` ({{1.2}}) ; on ne doit jamais modifier `head` pour lire la liste ({{2.2}}).",
+   "alt": "Lire une chasse au trésor : tu pars du premier indice, tu le lis, tu vas à l'endroit qu'il indique, et tu t'arrêtes quand un indice dit « fin ».",
+   "pre": [
+    "2.3"
+   ],
+   "labo": "maillons-parcours",
+   "ecrans": [
+    {
+     "titre": "Partir de la tête",
+     "texte": "```c\nNode* current = list->head;\n```\nUn pointeur de travail, `current`, part du premier maillon. On ne touche pas à `head`."
+    },
+    {
+     "titre": "Traiter",
+     "texte": "```c\nprintf(\"%d -> \", current->value);\n```\nOn fait ce qu'on veut avec le maillon courant : ici, l'afficher."
+    },
+    {
+     "titre": "Avancer",
+     "texte": "```c\ncurrent = current->next;\n```\n`current` passe au maillon suivant."
+    },
+    {
+     "titre": "S'arrêter",
+     "texte": "```c\nwhile (current != NULL)\n```\nQuand `current` vaut `NULL`, on a dépassé le dernier maillon : c'est fini. Le dernier a bien été traité."
+    }
+   ],
+   "check": {
+    "enonce": "Quelle condition de boucle affiche **tous** les maillons ?",
+    "choix": [
+     "current != NULL",
+     "current->next != NULL",
+     "current == NULL",
+     "list->head != NULL"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Avec `current->next != NULL`, la boucle s'arrête sur le dernier maillon sans l'afficher."
+   }
+  },
+  {
+   "id": "2.5",
+   "titre": "Parcours utiles : chercher, compter, sommer",
+   "corps": "Le même squelette de parcours sert à tout calculer. Seul le traitement change.\n\n```c\nint length(List* list) {\n    int n = 0;\n    Node* current = list->head;\n    while (current != NULL) {\n        n++;                         // compter\n        current = current->next;\n    }\n    return n;\n}\n\nint contains(List* list, int x) {\n    Node* current = list->head;\n    while (current != NULL) {\n        if (current->value == x) return 1;   // trouvé : on s'arrête\n        current = current->next;\n    }\n    return 0;                        // parcouru en entier : absent\n}\n```\n\n| Calcul | Initialisation | Dans la boucle |\n|---|---|---|\n| longueur | `n = 0` | `n++` |\n| somme | `s = 0` | `s += current->value` |\n| maximum | `m = list->head->value` (liste **non vide**) | `if (current->value > m) m = current->value` |\n| recherche | — | `if (current->value == x) return ...` |\n\nUne recherche coûte $O(n)$ dans le pire cas (valeur absente ou en dernière position).\n\n> **Piège** : initialiser le maximum à 0 donne 0 sur une liste de nombres négatifs. On part de la valeur du premier maillon.",
+   "rec": "Le squelette : `current = list->head`, `while (current != NULL)`, traitement, `current = current->next` ({{2.4}}).",
+   "alt": "Compter les wagons, additionner leur chargement ou chercher le wagon rouge : à chaque fois tu longes le train du premier au dernier wagon, tu ne changes que ce que tu notes en passant.",
+   "pre": [
+    "2.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "Un squelette",
+     "texte": "```c\nNode* current = list->head;\nwhile (current != NULL) {\n    /* traitement */\n    current = current->next;\n}\n```"
+    },
+    {
+     "titre": "Compter, sommer",
+     "texte": "```c\nn++;\ns += current->value;\n```\nUn compteur ou un total initialisé à 0 avant la boucle."
+    },
+    {
+     "titre": "Chercher",
+     "texte": "```c\nif (current->value == x) return 1;\n```\nOn sort dès qu'on trouve. Si la boucle va au bout : absent, `return 0`."
+    },
+    {
+     "titre": "Maximum",
+     "texte": "On part de `list->head->value` (pas de 0 !), puis on garde le plus grand rencontré."
+    }
+   ],
+   "check": {
+    "enonce": "Pour calculer le **maximum** d'une liste non vide, on initialise `m` à…",
+    "choix": [
+     "list->head->value",
+     "0",
+     "-1",
+     "NULL"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Avec 0, une liste de valeurs toutes négatives donnerait un maximum faux. On part d'une vraie valeur de la liste."
+   }
+  },
+  {
+   "id": "2.6",
+   "titre": "Libérer : free_node et free_list",
+   "corps": "La mémoire réservée par `malloc` n'est **jamais** libérée toute seule : chaque maillon doit recevoir son `free`, sinon **fuite mémoire**.\n\n### Un maillon\n```c\nvoid free_node(Node** node) {\n    if (*node != NULL) {\n        free(*node);\n        *node = NULL;      // évite le pointeur pendant\n    }\n}\n```\nOn passe l'**adresse** du pointeur (`Node**`) pour pouvoir remettre **le pointeur de l'appelant** à `NULL` : `free_node(&n);`.\n\n### Toute la liste\n```c\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;   // 1. sauvegarder le suivant\n        free(current);          // 2. libérer le courant\n        current = next;         // 3. avancer\n    }\n    list->head = NULL;\n    free(list);                 // la structure List aussi\n}\n```\n\n> **Piège** : `free(current); current = current->next;` lit un maillon **déjà libéré**. On sauvegarde `next` **avant** le `free`.\n\n> **À retenir** : un programme correct libère exactement ce qu'il a alloué : chaque maillon **et** la structure `List`.",
+   "rec": "`free(p)` rend le bloc mais laisse l'adresse dans `p` ({{0.3}}) ; le parcours avance avec `current = current->next` ({{2.4}}).",
+   "alt": "Démonter un train wagon par wagon : avant de mettre un wagon à la casse, tu notes où est le suivant. Sinon, une fois le wagon détruit, tu ne sais plus où continuer.",
+   "pre": [
+    "2.4",
+    "0.3"
+   ],
+   "ecrans": [
+    {
+     "titre": "Pourquoi",
+     "texte": "Chaque `malloc` doit avoir son `free`. Une liste de $n$ maillons demande $n$ `free`, plus celui de la structure `List`."
+    },
+    {
+     "titre": "Sauvegarder",
+     "texte": "```c\nnext = current->next;\n```\nOn note le suivant **avant** de détruire le courant."
+    },
+    {
+     "titre": "Libérer, avancer",
+     "texte": "```c\nfree(current);\ncurrent = next;\n```"
+    },
+    {
+     "titre": "Finir",
+     "texte": "```c\nlist->head = NULL;\nfree(list);\n```"
+    },
+    {
+     "titre": "free_node(Node**)",
+     "texte": "```c\nfree_node(&n);   // n vaut NULL après\n```\nAvec l'adresse du pointeur, la fonction peut le remettre à `NULL` chez l'appelant."
+    }
+   ],
+   "check": {
+    "enonce": "Dans `free_list`, que fait-on **juste avant** `free(current)` ?",
+    "choix": [
+     "next = current->next;",
+     "current = current->next;",
+     "list->head = NULL;",
+     "free(list);"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Après le `free`, lire `current->next` serait interdit : on sauvegarde le suivant d'abord."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "s2-001",
+   "type": "trous",
+   "notion": "2.1",
+   "origine": "cours",
+   "enonce": "Node* create_node(int value) {\n    Node* new_node = [_](sizeof(Node));\n    if (new_node [_] NULL) {\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = [_];\n    return new_node;\n}",
+   "fragments": [
+    "malloc",
+    "free",
+    "==",
+    "!=",
+    "NULL",
+    "value",
+    "new_node"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "malloc",
+     "==",
+     "NULL"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "On alloue, on teste l'échec (`== NULL`), et un maillon neuf n'a pas de suivant (`next = NULL`)."
+  },
+  {
+   "id": "s2-002",
+   "type": "saisie",
+   "notion": "2.1",
+   "origine": "cours",
+   "enonce": "Écris l'instruction qui indique que le maillon `new_node` n'a pas de suivant.",
+   "verif": {
+    "mode": "regex",
+    "motif": "new_node\\s*->\\s*next\\s*=\\s*(NULL|0)\\s*;",
+    "exemple": "new_node->next = NULL;"
+   },
+   "duree": 0.67,
+   "explication": "`new_node->next = NULL;` : sans elle, `next` contient une adresse quelconque.",
+   "indices": [
+    "Le champ s'appelle `next`.",
+    "`new_node->next = NULL;`"
+   ]
+  },
+  {
+   "id": "s2-003",
+   "type": "qcm",
+   "notion": "2.1",
+   "origine": "cours",
+   "enonce": "Pourquoi écrit-on `struct Node* next;` et pas `Node* next;` dans la définition ?",
+   "choix": [
+    "le nom court Node n'existe qu'après la fin du typedef",
+    "Node* est plus lent",
+    "struct rend le pointeur constant",
+    "c'est une simple préférence de style"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Au moment où le compilateur lit le champ, le `typedef` n'est pas terminé : seul `struct Node` est connu."
+  },
+  {
+   "id": "s2-004",
+   "type": "qcm",
+   "notion": "2.1",
+   "origine": "cours",
+   "enonce": "Qu'affiche ce code ?\n```c\nNode* a = create_node([[A]]);\nNode* b = create_node([[B]]);\na->next = b;\nprintf(\"%d\", a->next->value);\n```",
+   "choix": [
+    "[[B]]",
+    "[[A]]",
+    "une adresse",
+    "0"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`a->next` est `b`, donc `a->next->value` vaut **[[B]]**.",
+   "vals": {
+    "A": "6",
+    "B": "29"
+   },
+   "variantes": [
+    {
+     "A": "6",
+     "B": "29"
+    },
+    {
+     "A": "13",
+     "B": "35"
+    },
+    {
+     "A": "28",
+     "B": "40"
+    },
+    {
+     "A": "18",
+     "B": "1"
+    },
+    {
+     "A": "17",
+     "B": "33"
+    },
+    {
+     "A": "17",
+     "B": "40"
+    }
+   ]
+  },
+  {
+   "id": "s2-005",
+   "type": "qcm",
+   "notion": "2.2",
+   "origine": "cours",
+   "enonce": "Quel est l'avantage de la vision « structure `List` avec `head` » ?",
+   "choix": [
+    "on peut ajouter des champs (taille, dernier maillon) et modifier head sans Node**",
+    "elle utilise moins de mémoire",
+    "elle permet l'accès direct par indice",
+    "elle évite tous les malloc"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Meilleure encapsulation, extensible (`tail`, `size`), et les fonctions changent `list->head` sans double pointeur."
+  },
+  {
+   "id": "s2-006",
+   "type": "trous",
+   "notion": "2.2",
+   "origine": "cours",
+   "enonce": "List* create_list() {\n    List* list = [_](sizeof(List));\n    list->[_] = NULL;\n    return [_];\n}",
+   "fragments": [
+    "malloc",
+    "head",
+    "list",
+    "next",
+    "NULL",
+    "free"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "malloc",
+     "head",
+     "list"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "On réserve la structure, on la marque vide (`head = NULL`) et on renvoie son adresse."
+  },
+  {
+   "id": "s2-007",
+   "type": "qcm",
+   "notion": "2.2",
+   "origine": "cours",
+   "enonce": "Que se passe-t-il ici ?\n```c\nList* list = create_list();\n/* ... list contient 1 -> 3 -> 5 ... */\nlist->head = NULL;\n```",
+   "choix": [
+    "les 3 maillons sont perdus (fuite mémoire)",
+    "la liste est vidée proprement",
+    "les maillons sont libérés automatiquement",
+    "erreur de compilation"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Plus rien ne pointe sur les maillons : inaccessibles et jamais libérés. Pour vider, il faut `free` chaque maillon ({{2.6}})."
+  },
+  {
+   "id": "s2-008",
+   "type": "saisie",
+   "notion": "2.3",
+   "origine": "cours",
+   "enonce": "Écris l'instruction `return` de `is_empty(List* list)`.",
+   "verif": {
+    "mode": "regex",
+    "motif": "return\\s*\\(?\\s*(list\\s*->\\s*head\\s*==\\s*NULL|NULL\\s*==\\s*list\\s*->\\s*head|!\\s*list\\s*->\\s*head)\\s*\\)?\\s*;",
+    "exemple": "return (list->head == NULL);"
+   },
+   "duree": 0.67,
+   "explication": "Vide si et seulement si `head` vaut `NULL`.",
+   "indices": [
+    "Compare la tête à `NULL`.",
+    "`return (list->head == NULL);`"
+   ]
+  },
+  {
+   "id": "s2-009",
+   "type": "qcm-multi",
+   "notion": "2.3",
+   "origine": "cours",
+   "enonce": "Avec quelles listes faut-il **toujours** tester une fonction sur les listes ?",
+   "choix": [
+    "une liste vide",
+    "une liste d'un seul maillon",
+    "une liste de plusieurs maillons",
+    "une liste d'au moins 1000 maillons",
+    "une liste triée"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     "une liste vide",
+     "une liste d'un seul maillon",
+     "une liste de plusieurs maillons"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "0, 1 et plusieurs maillons : c'est là que se cachent les bugs (tête qui est aussi le dernier, `head` à `NULL`)."
+  },
+  {
+   "id": "s2-010",
+   "type": "trous",
+   "notion": "2.4",
+   "origine": "cours",
+   "enonce": "Node* current = [_];\nwhile ([_]) {\n    printf(\"%d -> \", current->value);\n    current = [_];\n}\nprintf(\"NULL\\n\");",
+   "fragments": [
+    "list->head",
+    "current != NULL",
+    "current->next",
+    "list",
+    "current->next != NULL",
+    "list->head->next"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "list->head",
+     "current != NULL",
+     "current->next"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "On part de la tête, on s'arrête après le dernier maillon (`current != NULL`) et on avance par `next`."
+  },
+  {
+   "id": "s2-011",
+   "type": "saisie",
+   "notion": "2.4",
+   "origine": "cours",
+   "enonce": "La liste contient, dans l'ordre, [[A]], [[B]] et [[C]]. Qu'affiche `display_list` ? (recopie la ligne exacte)",
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     "Liste : [[A]] -> [[B]] -> [[C]] -> NULL"
+    ]
+   },
+   "duree": 0.67,
+   "explication": "Chaque valeur suivie de ` -> `, puis `NULL` : **Liste : [[A]] -> [[B]] -> [[C]] -> NULL**.",
+   "indices": [
+    "Le format est `Liste : v1 -> v2 -> ... -> NULL`.",
+    "Liste : [[A]] -> [[B]] -> [[C]] -> NULL"
+   ],
+   "vals": {
+    "A": "11",
+    "B": "23",
+    "C": "5"
+   },
+   "variantes": [
+    {
+     "A": "11",
+     "B": "23",
+     "C": "5"
+    },
+    {
+     "A": "18",
+     "B": "3",
+     "C": "1"
+    },
+    {
+     "A": "3",
+     "B": "26",
+     "C": "27"
+    },
+    {
+     "A": "17",
+     "B": "11",
+     "C": "26"
+    },
+    {
+     "A": "24",
+     "B": "21",
+     "C": "23"
+    },
+    {
+     "A": "9",
+     "B": "11",
+     "C": "14"
+    }
+   ]
+  },
+  {
+   "id": "s2-012",
+   "type": "qcm",
+   "notion": "2.4",
+   "origine": "cours",
+   "enonce": "Ce parcours affiche bien la liste. Quel est le problème ?\n```c\nwhile (list->head != NULL) {\n    printf(\"%d -> \", list->head->value);\n    list->head = list->head->next;\n}\n```",
+   "choix": [
+    "la tête est perdue : la liste est vide après l'affichage",
+    "il manque le dernier maillon",
+    "boucle infinie",
+    "aucun problème"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "On avance `head` lui-même : à la fin il vaut `NULL`, et tous les maillons sont inaccessibles. On avance un pointeur de travail `current`."
+  },
+  {
+   "id": "s2-013",
+   "type": "qcm",
+   "notion": "2.4",
+   "origine": "cours",
+   "enonce": "Avec `while (current->next != NULL)` comme condition, qu'affiche le parcours de 1 → 3 → 5 ?",
+   "choix": [
+    "1 -> 3 -> NULL",
+    "1 -> 3 -> 5 -> NULL",
+    "3 -> 5 -> NULL",
+    "rien"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "La boucle s'arrête quand `current` est **sur** le dernier maillon (5), sans l'avoir affiché."
+  },
+  {
+   "id": "s2-014",
+   "type": "saisie",
+   "notion": "2.5",
+   "origine": "cours",
+   "enonce": "Que renvoie `length(list)` si la liste est [[L]] ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[N]]"
+   },
+   "duree": 0.67,
+   "explication": "On compte un par maillon : **[[N]]**.",
+   "vals": {
+    "L": "4 → 13 → 16 → 5 → 5 → 20 → 3 → NULL",
+    "N": "7"
+   },
+   "variantes": [
+    {
+     "L": "4 → 13 → 16 → 5 → 5 → 20 → 3 → NULL",
+     "N": "7"
+    },
+    {
+     "L": "15 → 2 → NULL",
+     "N": "2"
+    },
+    {
+     "L": "14 → 5 → 7 → NULL",
+     "N": "3"
+    },
+    {
+     "L": "13 → 9 → 4 → 2 → 15 → 13 → 19 → NULL",
+     "N": "7"
+    },
+    {
+     "L": "2 → 6 → 4 → 2 → 20 → 17 → 17 → NULL",
+     "N": "7"
+    },
+    {
+     "L": "10 → 5 → 17 → 12 → 3 → NULL",
+     "N": "5"
+    }
+   ]
+  },
+  {
+   "id": "s2-015",
+   "type": "saisie",
+   "notion": "2.5",
+   "origine": "cours",
+   "enonce": "Liste : [[L]]. Que renvoie la fonction ci-dessous ?\n```c\nint f(List* list) {\n    int s = 0;\n    Node* current = list->head;\n    while (current != NULL) {\n        if (current->value % 2 == 0) s += current->value;\n        current = current->next;\n    }\n    return s;\n}\n```",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[S]]"
+   },
+   "duree": 0.67,
+   "explication": "Elle additionne les valeurs **paires** : **[[S]]**.",
+   "vals": {
+    "L": "18 → 13 → 3 → 18 → 13 → 7 → NULL",
+    "S": "36"
+   },
+   "variantes": [
+    {
+     "L": "18 → 13 → 3 → 18 → 13 → 7 → NULL",
+     "S": "36"
+    },
+    {
+     "L": "7 → 17 → 17 → 12 → 2 → 12 → NULL",
+     "S": "26"
+    },
+    {
+     "L": "11 → 4 → 3 → 9 → NULL",
+     "S": "4"
+    },
+    {
+     "L": "12 → 10 → 3 → 6 → 14 → NULL",
+     "S": "42"
+    },
+    {
+     "L": "6 → 9 → 20 → 8 → 2 → 2 → NULL",
+     "S": "38"
+    },
+    {
+     "L": "19 → 18 → 20 → 13 → 3 → 19 → NULL",
+     "S": "38"
+    }
+   ]
+  },
+  {
+   "id": "s2-016",
+   "type": "qcm",
+   "notion": "2.5",
+   "origine": "cours",
+   "enonce": "Une recherche dans une liste de $n$ maillons coûte, dans le pire cas…",
+   "choix": [
+    "O(n)",
+    "O(1)",
+    "O(n²)",
+    "O(log n)"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Valeur absente ou en dernière position : on visite les $n$ maillons."
+  },
+  {
+   "id": "s2-017",
+   "type": "qcm",
+   "notion": "2.6",
+   "origine": "cours",
+   "enonce": "Quel est le problème ?\n```c\nwhile (current != NULL) {\n    free(current);\n    current = current->next;\n}\n```",
+   "choix": [
+    "on lit current->next sur un maillon déjà libéré",
+    "il manque un maillon",
+    "free ne marche pas dans une boucle",
+    "aucun problème"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Après `free(current)`, lire `current->next` est un comportement indéfini. Il faut sauvegarder `next` **avant** le `free`."
+  },
+  {
+   "id": "s2-018",
+   "type": "trous",
+   "notion": "2.6",
+   "origine": "cours",
+   "enonce": "Node* current = list->head;\nNode* next;\nwhile (current != NULL) {\n    next = [_];\n    free([_]);\n    current = [_];\n}\nlist->head = NULL;\nfree(list);",
+   "fragments": [
+    "current->next",
+    "current",
+    "next",
+    "list->head",
+    "list"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "current->next",
+     "current",
+     "next"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Sauvegarder le suivant, libérer le courant, avancer sur le suivant sauvegardé."
+  },
+  {
+   "id": "s2-019",
+   "type": "qcm",
+   "notion": "2.6",
+   "origine": "cours",
+   "enonce": "Pourquoi `free_node` prend-elle un `Node**` ?",
+   "choix": [
+    "pour remettre à NULL le pointeur de l'appelant",
+    "parce que free demande un Node**",
+    "pour libérer deux maillons",
+    "pour aller plus vite"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Avec `Node* node`, la fonction ne modifierait qu'une copie. Avec l'adresse du pointeur, `*node = NULL` touche le vrai pointeur."
+  },
+  {
+   "id": "s2-101",
+   "type": "exo",
+   "notion": "2.1",
+   "origine": "cours",
+   "titre": "Écrire create_node",
+   "enonce": "Le but : écrire la fonction qui fabrique un maillon : allocation, vérification, initialisation.\n\n**La fonction** à écrire :\n```c\nNode* create_node(int value);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. deux entiers `a` et `b`.\n\n**Ce qu'il fait** :\n1. crée un maillon pour `a` et un pour `b` avec `create_node` ;\n2. accroche le second derrière le premier (fourni dans `main`) ;\n3. vérifie que le second n'a pas de suivant.\n\n**Ce qu'il affiche** : `a -> b -> NULL`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "guidage": "**Plan** : 1. `malloc(sizeof(Node))` → 2. si `NULL` : message sur `stderr` et `exit(EXIT_FAILURE)` → 3. `value` et `next = NULL` → 4. `return`.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Écris la ligne qui déclare `Node* new_node` et lui réserve un maillon.",
+     "question": "Allocation d'un maillon ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "Node\\s*\\*\\s*new_node\\s*=\\s*(\\(\\s*Node\\s*\\*\\s*\\)\\s*)?malloc\\s*\\(\\s*sizeof\\s*\\(\\s*(Node|struct\\s+Node|\\*\\s*new_node)\\s*\\)\\s*\\)\\s*;",
+      "exemple": "Node* new_node = malloc(sizeof(Node));"
+     },
+     "corrige": "`Node* new_node = malloc(sizeof(Node));`",
+     "indices": [
+      "`malloc(sizeof(...))`",
+      "`Node* new_node = malloc(sizeof(Node));`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris la condition (sans `if`) qui détecte l'échec de l'allocation.",
+     "question": "Condition d'échec ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\(?\\s*(new_node\\s*==\\s*NULL|!\\s*new_node)\\s*\\)?",
+      "exemple": "new_node == NULL"
+     },
+     "corrige": "`new_node == NULL`",
+     "indices": [
+      "`malloc` renvoie `NULL` en cas d'échec.",
+      "`new_node == NULL`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `create_node` :\n1. réserve `new_node` ;\n2. si `new_node == NULL` : `fprintf(stderr, ...)` puis `exit(EXIT_FAILURE);` ;\n3. `new_node->value = value;` et `new_node->next = NULL;` ;\n4. `return new_node;`.",
+     "question": "Écris `create_node`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- à écrire ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nint main() {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    Node* n1 = create_node(a);\n    Node* n2 = create_node(b);\n    n1->next = n2;\n    printf(\"%d -> %d -> \", n1->value, n1->next->value);\n    if (n2->next == NULL) printf(\"NULL\\n\");\n    else printf(\"?\\n\");\n    free(n2);\n    free(n1);\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "\\bmalloc\\s*\\(",
+        "msg": "Réserve le maillon avec malloc."
+       },
+       {
+        "motif": "==\\s*NULL|!\\s*new_node",
+        "msg": "Vérifie que malloc n'a pas renvoyé NULL."
+       },
+       {
+        "motif": "->\\s*next\\s*=\\s*NULL",
+        "msg": "Initialise next à NULL."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- à écrire ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nint main() {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    Node* n1 = create_node(a);\n    Node* n2 = create_node(b);\n    n1->next = n2;\n    printf(\"%d -> %d -> \", n1->value, n1->next->value);\n    if (n2->next == NULL) printf(\"NULL\\n\");\n    else printf(\"?\\n\");\n    free(n2);\n    free(n1);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Allouer, vérifier, initialiser, renvoyer.",
+      "Les deux affectations : `new_node->value = value; new_node->next = NULL;`"
+     ],
+     "duree": 3.5,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- à écrire ---------- */\nNode* create_node(int value) {\n    // à compléter\n    return NULL;\n}\n\nint main() {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    Node* n1 = create_node(a);\n    Node* n2 = create_node(b);\n    n1->next = n2;\n    printf(\"%d -> %d -> \", n1->value, n1->next->value);\n    if (n2->next == NULL) printf(\"NULL\\n\");\n    else printf(\"?\\n\");\n    free(n2);\n    free(n1);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "36 29",
+    "E1": "-24 93",
+    "S2_0": "36 -> 29 -> NULL",
+    "S2_1": "-24 -> 93 -> NULL"
+   },
+   "variantes": [
+    {
+     "E0": "36 29",
+     "E1": "-24 93",
+     "S2_0": "36 -> 29 -> NULL",
+     "S2_1": "-24 -> 93 -> NULL"
+    },
+    {
+     "E0": "6 20",
+     "E1": "-23 56",
+     "S2_0": "6 -> 20 -> NULL",
+     "S2_1": "-23 -> 56 -> NULL"
+    },
+    {
+     "E0": "23 2",
+     "E1": "-16 75",
+     "S2_0": "23 -> 2 -> NULL",
+     "S2_1": "-16 -> 75 -> NULL"
+    },
+    {
+     "E0": "22 2",
+     "E1": "-8 54",
+     "S2_0": "22 -> 2 -> NULL",
+     "S2_1": "-8 -> 54 -> NULL"
+    },
+    {
+     "E0": "21 30",
+     "E1": "-11 73",
+     "S2_0": "21 -> 30 -> NULL",
+     "S2_1": "-11 -> 73 -> NULL"
+    },
+    {
+     "E0": "24 12",
+     "E1": "-30 98",
+     "S2_0": "24 -> 12 -> NULL",
+     "S2_1": "-30 -> 98 -> NULL"
+    }
+   ]
+  },
+  {
+   "id": "s2-102",
+   "type": "exo",
+   "notion": "2.3",
+   "origine": "cours",
+   "titre": "Écrire is_empty",
+   "enonce": "Le but : savoir si une liste est vide avant d'y toucher.\n\n**La fonction** à écrire :\n```c\nint is_empty(List* list);   // 1 si vide, 0 sinon\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (0 possible) ;\n2. les `n` valeurs (lues par `read_list`, fournie).\n\n**Ce qu'il fait** :\n1. appelle `is_empty` sur la liste.\n\n**Ce qu'il affiche** : `vide` ou `non vide`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S1_0]]\n```",
+   "guidage": "Une seule ligne : la liste est vide si et seulement si sa tête vaut `NULL`.",
+   "duree": 3,
+   "etapes": [
+    {
+     "consigne": "Une liste qui contient un seul maillon est-elle vide ? Réponds par `oui` ou `non`.",
+     "question": "Un maillon = vide ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "non"
+      ]
+     },
+     "corrige": "Non : `head` pointe sur ce maillon. C'est son `next` qui vaut `NULL`, pas `head`.",
+     "indices": [
+      "Regarde `head`, pas `head->next`.",
+      "non"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `is_empty` : renvoie `(list->head == NULL)`.",
+     "question": "Écris `is_empty`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "0",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S1_1]]"
+       },
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint is_empty(List* list) {\n    return (list->head == NULL);\n}\n\nint main() {\n    List* list = read_list();\n    if (is_empty(list)) printf(\"vide\\n\");\n    else printf(\"non vide\\n\");\n    free_list(list);\n    return 0;\n}\n"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint is_empty(List* list) {\n    return (list->head == NULL);\n}\n\nint main() {\n    List* list = read_list();\n    if (is_empty(list)) printf(\"vide\\n\");\n    else printf(\"non vide\\n\");\n    free_list(list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Compare `list->head` à `NULL`.",
+      "`return (list->head == NULL);`"
+     ],
+     "duree": 2,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint is_empty(List* list) {\n    // à compléter\n    return 0;\n}\n\nint main() {\n    List* list = read_list();\n    if (is_empty(list)) printf(\"vide\\n\");\n    else printf(\"non vide\\n\");\n    free_list(list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "6\n30 38 39 50 40 5",
+    "E1": "1\n23",
+    "E2": "6\n-17 -1 -13 9 11 -5",
+    "S1_0": "vide",
+    "S1_1": "non vide",
+    "S1_2": "non vide"
+   },
+   "variantes": [
+    {
+     "E0": "6\n30 38 39 50 40 5",
+     "E1": "1\n23",
+     "E2": "6\n-17 -1 -13 9 11 -5",
+     "S1_0": "vide",
+     "S1_1": "non vide",
+     "S1_2": "non vide"
+    },
+    {
+     "E0": "4\n25 10 30 38",
+     "E1": "1\n19",
+     "E2": "8\n-5 -2 15 8 1 10 -11 10",
+     "S1_0": "vide",
+     "S1_1": "non vide",
+     "S1_2": "non vide"
+    },
+    {
+     "E0": "5\n37 12 32 18 44",
+     "E1": "1\n18",
+     "E2": "6\n12 -7 -6 -1 15 -17",
+     "S1_0": "vide",
+     "S1_1": "non vide",
+     "S1_2": "non vide"
+    },
+    {
+     "E0": "3\n18 41 1",
+     "E1": "1\n9",
+     "E2": "5\n-8 0 12 20 14",
+     "S1_0": "vide",
+     "S1_1": "non vide",
+     "S1_2": "non vide"
+    },
+    {
+     "E0": "5\n19 16 33 41 15",
+     "E1": "1\n22",
+     "E2": "5\n-20 6 -6 -4 10",
+     "S1_0": "vide",
+     "S1_1": "non vide",
+     "S1_2": "non vide"
+    },
+    {
+     "E0": "5\n47 12 2 46 49",
+     "E1": "1\n26",
+     "E2": "7\n0 -20 19 -19 12 8 8",
+     "S1_0": "vide",
+     "S1_1": "non vide",
+     "S1_2": "non vide"
+    }
+   ]
+  },
+  {
+   "id": "s2-103",
+   "type": "exo",
+   "notion": "2.4",
+   "origine": "cours",
+   "titre": "Écrire display_list",
+   "enonce": "Le but : écrire le parcours de base : afficher chaque maillon, de la tête jusqu'à `NULL`.\n\n**La fonction** à écrire :\n```c\nvoid display_list(List* list);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (0 possible) ;\n2. les `n` valeurs (lues par `read_list`, fournie).\n\n**Ce qu'il fait** :\n1. affiche la liste avec `display_list`.\n\n**Ce qu'il affiche** : `Liste vide` si `n` vaut 0, sinon `Liste : v1 -> v2 -> ... -> NULL`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "guidage": "**Plan** : 1. cas vide → `Liste vide` et `return` → 2. `Node* current = list->head;` → 3. `while (current != NULL)` : afficher puis avancer → 4. `NULL` à la fin.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Écris la déclaration du pointeur de travail `current`, placé sur le premier maillon.",
+     "question": "Départ du parcours ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "Node\\s*\\*\\s*current\\s*=\\s*list\\s*->\\s*head\\s*;",
+      "exemple": "Node* current = list->head;"
+     },
+     "corrige": "`Node* current = list->head;` : on ne déplace jamais `head` lui-même.",
+     "indices": [
+      "On part de la tête.",
+      "`Node* current = list->head;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris l'instruction qui fait avancer `current` d'un maillon.",
+     "question": "Avancer ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "current\\s*=\\s*current\\s*->\\s*next\\s*;",
+      "exemple": "current = current->next;"
+     },
+     "corrige": "`current = current->next;`",
+     "indices": [
+      "Le suivant est dans `next`.",
+      "`current = current->next;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris la condition de la boucle `while` pour que **le dernier maillon soit affiché** aussi.",
+     "question": "Condition de boucle ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\(?\\s*current\\s*!=\\s*NULL\\s*\\)?|\\(?\\s*current\\s*\\)?",
+      "exemple": "current != NULL"
+     },
+     "corrige": "`current != NULL` : on s'arrête **après** le dernier.",
+     "indices": [
+      "Avec `current->next != NULL`, le dernier n'est pas traité.",
+      "`current != NULL`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `display_list` :\n1. si `list->head == NULL` : affiche `Liste vide` et `return;` ;\n2. `Node* current = list->head;` puis `printf(\"Liste : \");` ;\n3. `while (current != NULL)` : `printf(\"%d -> \", current->value);` puis `current = current->next;` ;\n4. `printf(\"NULL\\n\");`.",
+     "question": "Écris `display_list`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_2]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S3_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nint main() {\n    List* list = read_list();\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nint main() {\n    List* list = read_list();\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Le cas vide d'abord, puis la boucle `while (current != NULL)`.",
+      "Dans la boucle : `printf(\"%d -> \", current->value); current = current->next;`"
+     ],
+     "duree": 3,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid display_list(List* list) {\n    // à compléter\n}\n\nint main() {\n    List* list = read_list();\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "6\n27 44 37 29 28 37",
+    "E1": "1\n34",
+    "E2": "7\n4 -13 -19 -4 17 7 -19",
+    "S3_0": "Liste : 27 -> 44 -> 37 -> 29 -> 28 -> 37 -> NULL",
+    "S3_1": "Liste vide",
+    "S3_2": "Liste : 34 -> NULL",
+    "S3_3": "Liste : 4 -> -13 -> -19 -> -4 -> 17 -> 7 -> -19 -> NULL"
+   },
+   "variantes": [
+    {
+     "E0": "6\n27 44 37 29 28 37",
+     "E1": "1\n34",
+     "E2": "7\n4 -13 -19 -4 17 7 -19",
+     "S3_0": "Liste : 27 -> 44 -> 37 -> 29 -> 28 -> 37 -> NULL",
+     "S3_1": "Liste vide",
+     "S3_2": "Liste : 34 -> NULL",
+     "S3_3": "Liste : 4 -> -13 -> -19 -> -4 -> 17 -> 7 -> -19 -> NULL"
+    },
+    {
+     "E0": "4\n11 26 26 47",
+     "E1": "1\n24",
+     "E2": "4\n-18 19 0 -13",
+     "S3_0": "Liste : 11 -> 26 -> 26 -> 47 -> NULL",
+     "S3_1": "Liste vide",
+     "S3_2": "Liste : 24 -> NULL",
+     "S3_3": "Liste : -18 -> 19 -> 0 -> -13 -> NULL"
+    },
+    {
+     "E0": "3\n11 30 19",
+     "E1": "1\n34",
+     "E2": "4\n-7 -7 14 3",
+     "S3_0": "Liste : 11 -> 30 -> 19 -> NULL",
+     "S3_1": "Liste vide",
+     "S3_2": "Liste : 34 -> NULL",
+     "S3_3": "Liste : -7 -> -7 -> 14 -> 3 -> NULL"
+    },
+    {
+     "E0": "4\n32 50 41 17",
+     "E1": "1\n25",
+     "E2": "4\n0 6 4 16",
+     "S3_0": "Liste : 32 -> 50 -> 41 -> 17 -> NULL",
+     "S3_1": "Liste vide",
+     "S3_2": "Liste : 25 -> NULL",
+     "S3_3": "Liste : 0 -> 6 -> 4 -> 16 -> NULL"
+    },
+    {
+     "E0": "4\n42 35 30 4",
+     "E1": "1\n28",
+     "E2": "3\n0 -9 12",
+     "S3_0": "Liste : 42 -> 35 -> 30 -> 4 -> NULL",
+     "S3_1": "Liste vide",
+     "S3_2": "Liste : 28 -> NULL",
+     "S3_3": "Liste : 0 -> -9 -> 12 -> NULL"
+    },
+    {
+     "E0": "6\n16 24 36 49 40 40",
+     "E1": "1\n3",
+     "E2": "2\n-15 13",
+     "S3_0": "Liste : 16 -> 24 -> 36 -> 49 -> 40 -> 40 -> NULL",
+     "S3_1": "Liste vide",
+     "S3_2": "Liste : 3 -> NULL",
+     "S3_3": "Liste : -15 -> 13 -> NULL"
+    }
+   ]
+  },
+  {
+   "id": "s2-104",
+   "type": "exo",
+   "notion": "2.5",
+   "origine": "cours",
+   "titre": "Longueur et somme",
+   "enonce": "Le but : réutiliser le squelette de parcours pour **compter** et **additionner**.\n\n**La fonction** à écrire :\n```c\nint length(List* list);\nint sum(List* list);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (0 possible) ;\n2. les `n` valeurs.\n\n**Ce qu'il fait** :\n1. calcule la longueur et la somme de la liste.\n\n**Ce qu'il affiche** : `longueur = L, somme = S`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "guidage": "Même squelette que `display_list` : un compteur `n = 0` (`n++`) pour `length`, un total `s = 0` (`s += current->value`) pour `sum`.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Dans `sum`, écris l'instruction qui ajoute la valeur du maillon courant au total `s`.",
+     "question": "Ajouter au total ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "s\\s*(\\+=\\s*current\\s*->\\s*value|=\\s*s\\s*\\+\\s*current\\s*->\\s*value)\\s*;",
+      "exemple": "s += current->value;"
+     },
+     "corrige": "`s += current->value;`",
+     "indices": [
+      "La valeur est dans `current->value`.",
+      "`s += current->value;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Premier jalon : écris seulement `length` (laisse `sum` renvoyer 0) :\n1. `int n = 0;` ;\n2. parcours avec `current` ;\n3. `n++` à chaque maillon ;\n4. `return n;`.",
+     "question": "Écris `length`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S1_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint length(List* list) {\n    int n = 0;\n    Node* current = list->head;\n    while (current != NULL) {\n        n++;\n        current = current->next;\n    }\n    return n;\n}\n\nint sum(List* list) {\n    return 0;\n}\n\nint main() {\n    List* list = read_list();\n    printf(\"longueur = %d, somme = %d\\n\", length(list), 0);\n    free_list(list);\n    return 0;\n}\n",
+      "nombres": true
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint length(List* list) {\n    int n = 0;\n    Node* current = list->head;\n    while (current != NULL) {\n        n++;\n        current = current->next;\n    }\n    return n;\n}\n\nint sum(List* list) {\n    return 0;\n}\n\nint main() {\n    List* list = read_list();\n    printf(\"longueur = %d, somme = %d\\n\", length(list), 0);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Squelette de parcours + compteur.",
+      "`n++;` dans la boucle."
+     ],
+     "duree": 2,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint length(List* list) {\n    // à compléter\n    return 0;\n}\n\nint sum(List* list) {\n    return 0;\n}\n\nint main() {\n    List* list = read_list();\n    printf(\"longueur = %d, somme = %d\\n\", length(list), sum(list));\n    free_list(list);\n    return 0;\n}\n",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris maintenant `sum` avec le même squelette :\n1. `int s = 0;` ;\n2. parcours ;\n3. `s += current->value;` ;\n4. `return s;`.\nGarde `length` telle quelle.",
+     "question": "Écris `length` et `sum`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_2]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S2_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint length(List* list) {\n    int n = 0;\n    Node* current = list->head;\n    while (current != NULL) {\n        n++;\n        current = current->next;\n    }\n    return n;\n}\n\nint sum(List* list) {\n    int s = 0;\n    Node* current = list->head;\n    while (current != NULL) {\n        s += current->value;\n        current = current->next;\n    }\n    return s;\n}\n\nint main() {\n    List* list = read_list();\n    printf(\"longueur = %d, somme = %d\\n\", length(list), sum(list));\n    free_list(list);\n    return 0;\n}\n"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint length(List* list) {\n    int n = 0;\n    Node* current = list->head;\n    while (current != NULL) {\n        n++;\n        current = current->next;\n    }\n    return n;\n}\n\nint sum(List* list) {\n    int s = 0;\n    Node* current = list->head;\n    while (current != NULL) {\n        s += current->value;\n        current = current->next;\n    }\n    return s;\n}\n\nint main() {\n    List* list = read_list();\n    printf(\"longueur = %d, somme = %d\\n\", length(list), sum(list));\n    free_list(list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Deux parcours identiques, seul le traitement change.",
+      "`s += current->value;`"
+     ],
+     "duree": 3,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint length(List* list) {\n    // à compléter\n    return 0;\n}\n\nint sum(List* list) {\n    // à compléter\n    return 0;\n}\n\nint main() {\n    List* list = read_list();\n    printf(\"longueur = %d, somme = %d\\n\", length(list), sum(list));\n    free_list(list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "6\n35 40 44 39 49 33",
+    "E1": "1\n8",
+    "E2": "3\n-6 -4 18",
+    "S1_0": "longueur = 6, somme = 0",
+    "S1_1": "longueur = 0, somme = 0",
+    "S2_0": "longueur = 6, somme = 240",
+    "S2_1": "longueur = 0, somme = 0",
+    "S2_2": "longueur = 1, somme = 8",
+    "S2_3": "longueur = 3, somme = 8"
+   },
+   "variantes": [
+    {
+     "E0": "6\n35 40 44 39 49 33",
+     "E1": "1\n8",
+     "E2": "3\n-6 -4 18",
+     "S1_0": "longueur = 6, somme = 0",
+     "S1_1": "longueur = 0, somme = 0",
+     "S2_0": "longueur = 6, somme = 240",
+     "S2_1": "longueur = 0, somme = 0",
+     "S2_2": "longueur = 1, somme = 8",
+     "S2_3": "longueur = 3, somme = 8"
+    },
+    {
+     "E0": "6\n15 21 49 5 28 26",
+     "E1": "1\n50",
+     "E2": "4\n14 10 17 0",
+     "S1_0": "longueur = 6, somme = 0",
+     "S1_1": "longueur = 0, somme = 0",
+     "S2_0": "longueur = 6, somme = 144",
+     "S2_1": "longueur = 0, somme = 0",
+     "S2_2": "longueur = 1, somme = 50",
+     "S2_3": "longueur = 4, somme = 41"
+    },
+    {
+     "E0": "4\n30 30 26 6",
+     "E1": "1\n48",
+     "E2": "2\n-20 -4",
+     "S1_0": "longueur = 4, somme = 0",
+     "S1_1": "longueur = 0, somme = 0",
+     "S2_0": "longueur = 4, somme = 92",
+     "S2_1": "longueur = 0, somme = 0",
+     "S2_2": "longueur = 1, somme = 48",
+     "S2_3": "longueur = 2, somme = -24"
+    },
+    {
+     "E0": "6\n3 16 10 50 15 15",
+     "E1": "1\n19",
+     "E2": "8\n1 -8 20 -3 0 -9 -16 -9",
+     "S1_0": "longueur = 6, somme = 0",
+     "S1_1": "longueur = 0, somme = 0",
+     "S2_0": "longueur = 6, somme = 109",
+     "S2_1": "longueur = 0, somme = 0",
+     "S2_2": "longueur = 1, somme = 19",
+     "S2_3": "longueur = 8, somme = -24"
+    },
+    {
+     "E0": "3\n35 29 50",
+     "E1": "1\n35",
+     "E2": "4\n4 -9 8 7",
+     "S1_0": "longueur = 3, somme = 0",
+     "S1_1": "longueur = 0, somme = 0",
+     "S2_0": "longueur = 3, somme = 114",
+     "S2_1": "longueur = 0, somme = 0",
+     "S2_2": "longueur = 1, somme = 35",
+     "S2_3": "longueur = 4, somme = 10"
+    },
+    {
+     "E0": "6\n37 11 48 49 19 39",
+     "E1": "1\n10",
+     "E2": "7\n-11 -16 -18 15 17 14 11",
+     "S1_0": "longueur = 6, somme = 0",
+     "S1_1": "longueur = 0, somme = 0",
+     "S2_0": "longueur = 6, somme = 203",
+     "S2_1": "longueur = 0, somme = 0",
+     "S2_2": "longueur = 1, somme = 10",
+     "S2_3": "longueur = 7, somme = 12"
+    }
+   ]
+  },
+  {
+   "id": "s2-105",
+   "type": "exo",
+   "notion": "2.5",
+   "origine": "cours",
+   "titre": "Rechercher une valeur",
+   "enonce": "Le but : chercher une valeur dans la liste et donner sa **position** (1 pour la tête), ou 0 si elle est absente.\n\n**La fonction** à écrire :\n```c\nint position(List* list, int x);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` puis les `n` valeurs ;\n2. la valeur cherchée `x`.\n\n**Ce qu'il fait** :\n1. cherche la **première** occurrence de `x`.\n\n**Ce qu'il affiche** : `x trouve en position p` ou `x absent`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "guidage": "**Plan** : parcours avec un compteur `pos` qui démarre à 1 ; dès que `current->value == x`, `return pos;` ; après la boucle, `return 0;`.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Écris l'instruction (un `if` sur une ligne) qui renvoie `pos` quand le maillon courant contient `x`.",
+     "question": "Trouvé ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "if\\s*\\(\\s*(current\\s*->\\s*value\\s*==\\s*x|x\\s*==\\s*current\\s*->\\s*value)\\s*\\)\\s*\\{?\\s*return\\s+pos\\s*;\\s*\\}?",
+      "exemple": "if (current->value == x) return pos;"
+     },
+     "corrige": "`if (current->value == x) return pos;` : on sort dès la première occurrence.",
+     "indices": [
+      "Compare `current->value` à `x`.",
+      "`if (current->value == x) return pos;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Où place-t-on `return 0;` ? Réponds `avant`, `dans` ou `apres` (la boucle).",
+     "question": "Position du `return 0;` ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "apres",
+       "après",
+       "après la boucle",
+       "apres la boucle"
+      ]
+     },
+     "corrige": "**Après** la boucle : on ne sait que `x` est absent qu'une fois **tous** les maillons vus.",
+     "indices": [
+      "Quand est-on sûr que `x` n'est pas là ?",
+      "après"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `position` :\n1. `int pos = 1;` et `Node* current = list->head;` ;\n2. `while (current != NULL)` : si `current->value == x`, `return pos;` ; sinon avance et `pos++` ;\n3. après la boucle, `return 0;`.",
+     "question": "Écris `position`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S2_2]]"
+       },
+       {
+        "entree": "0\n\n4",
+        "sortie": "[[S2_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint position(List* list, int x) {\n    int pos = 1;\n    Node* current = list->head;\n    while (current != NULL) {\n        if (current->value == x) return pos;\n        current = current->next;\n        pos++;\n    }\n    return 0;\n}\n\nint main() {\n    List* list = read_list();\n    int x;\n    scanf(\"%d\", &x);\n    int p = position(list, x);\n    if (p == 0) printf(\"%d absent\\n\", x);\n    else printf(\"%d trouve en position %d\\n\", x, p);\n    free_list(list);\n    return 0;\n}\n"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint position(List* list, int x) {\n    int pos = 1;\n    Node* current = list->head;\n    while (current != NULL) {\n        if (current->value == x) return pos;\n        current = current->next;\n        pos++;\n    }\n    return 0;\n}\n\nint main() {\n    List* list = read_list();\n    int x;\n    scanf(\"%d\", &x);\n    int p = position(list, x);\n    if (p == 0) printf(\"%d absent\\n\", x);\n    else printf(\"%d trouve en position %d\\n\", x, p);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Un compteur `pos` qui avance avec `current`.",
+      "`if (current->value == x) return pos;` dans la boucle, `return 0;` après."
+     ],
+     "duree": 3.5,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint position(List* list, int x) {\n    // à compléter\n    return 0;\n}\n\nint main() {\n    List* list = read_list();\n    int x;\n    scanf(\"%d\", &x);\n    int p = position(list, x);\n    if (p == 0) printf(\"%d absent\\n\", x);\n    else printf(\"%d trouve en position %d\\n\", x, p);\n    free_list(list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "7\n26 2 1 25 3 15 5\n15",
+    "E1": "7\n26 2 1 25 3 15 5\n48",
+    "E2": "4\n7 3 7 9\n7",
+    "S2_0": "15 trouve en position 6",
+    "S2_1": "48 absent",
+    "S2_2": "7 trouve en position 1",
+    "S2_3": "4 absent"
+   },
+   "variantes": [
+    {
+     "E0": "7\n26 2 1 25 3 15 5\n15",
+     "E1": "7\n26 2 1 25 3 15 5\n48",
+     "E2": "4\n7 3 7 9\n7",
+     "S2_0": "15 trouve en position 6",
+     "S2_1": "48 absent",
+     "S2_2": "7 trouve en position 1",
+     "S2_3": "4 absent"
+    },
+    {
+     "E0": "6\n24 2 15 13 12 20\n15",
+     "E1": "6\n24 2 15 13 12 20\n51",
+     "E2": "4\n7 3 7 9\n7",
+     "S2_0": "15 trouve en position 3",
+     "S2_1": "51 absent",
+     "S2_2": "7 trouve en position 1",
+     "S2_3": "4 absent"
+    },
+    {
+     "E0": "7\n27 13 29 26 24 17 25\n17",
+     "E1": "7\n27 13 29 26 24 17 25\n60",
+     "E2": "4\n7 3 7 9\n7",
+     "S2_0": "17 trouve en position 6",
+     "S2_1": "60 absent",
+     "S2_2": "7 trouve en position 1",
+     "S2_3": "4 absent"
+    },
+    {
+     "E0": "7\n21 4 6 14 8 15 25\n4",
+     "E1": "7\n21 4 6 14 8 15 25\n55",
+     "E2": "4\n7 3 7 9\n7",
+     "S2_0": "4 trouve en position 2",
+     "S2_1": "55 absent",
+     "S2_2": "7 trouve en position 1",
+     "S2_3": "4 absent"
+    },
+    {
+     "E0": "4\n17 30 9 11\n9",
+     "E1": "4\n17 30 9 11\n32",
+     "E2": "4\n7 3 7 9\n7",
+     "S2_0": "9 trouve en position 3",
+     "S2_1": "32 absent",
+     "S2_2": "7 trouve en position 1",
+     "S2_3": "4 absent"
+    },
+    {
+     "E0": "5\n14 2 18 10 21\n18",
+     "E1": "5\n14 2 18 10 21\n43",
+     "E2": "4\n7 3 7 9\n7",
+     "S2_0": "18 trouve en position 3",
+     "S2_1": "43 absent",
+     "S2_2": "7 trouve en position 1",
+     "S2_3": "4 absent"
+    }
+   ]
+  },
+  {
+   "id": "s2-106",
+   "type": "exo",
+   "notion": "2.5",
+   "origine": "cours",
+   "titre": "Maximum d'une liste",
+   "enonce": "Le but : trouver la plus grande valeur d'une liste, même si toutes ses valeurs sont négatives.\n\n**La fonction** à écrire :\n```c\nint max_list(List* list);   // appelée seulement sur une liste non vide\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (0 possible) puis les `n` valeurs.\n\n**Ce qu'il fait** :\n1. si la liste est vide, le `main` (fourni) affiche `Liste vide` ;\n2. sinon, il appelle `max_list`.\n\n**Ce qu'il affiche** : `max = m`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S1_0]]\n```",
+   "guidage": "**Plan** : `int m = list->head->value;` puis parcours à partir du **deuxième** maillon : si `current->value > m`, `m = current->value`.",
+   "duree": 4,
+   "etapes": [
+    {
+     "consigne": "Écris la déclaration qui initialise le maximum `m` avec la valeur du **premier** maillon.",
+     "question": "Initialisation de `m` ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "int\\s+m\\s*=\\s*list\\s*->\\s*head\\s*->\\s*value\\s*;",
+      "exemple": "int m = list->head->value;"
+     },
+     "corrige": "`int m = list->head->value;` (avec `m = 0`, une liste de négatifs donnerait 0).",
+     "indices": [
+      "Pas 0 : une vraie valeur de la liste.",
+      "`int m = list->head->value;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `max_list` :\n1. `int m = list->head->value;` ;\n2. parcours depuis `list->head->next` ;\n3. si `current->value > m`, `m = current->value;` ;\n4. `return m;`.",
+     "question": "Écris `max_list`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S1_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S1_2]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S1_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint max_list(List* list) {\n    int m = list->head->value;\n    Node* current = list->head->next;\n    while (current != NULL) {\n        if (current->value > m) m = current->value;\n        current = current->next;\n    }\n    return m;\n}\n\nint main() {\n    List* list = read_list();\n    if (list->head == NULL) printf(\"Liste vide\\n\");\n    else printf(\"max = %d\\n\", max_list(list));\n    free_list(list);\n    return 0;\n}\n"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint max_list(List* list) {\n    int m = list->head->value;\n    Node* current = list->head->next;\n    while (current != NULL) {\n        if (current->value > m) m = current->value;\n        current = current->next;\n    }\n    return m;\n}\n\nint main() {\n    List* list = read_list();\n    if (list->head == NULL) printf(\"Liste vide\\n\");\n    else printf(\"max = %d\\n\", max_list(list));\n    free_list(list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "On part de la tête, on compare à chaque maillon.",
+      "`if (current->value > m) m = current->value;`"
+     ],
+     "duree": 2.5,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint max_list(List* list) {\n    // à compléter\n    return 0;\n}\n\nint main() {\n    List* list = read_list();\n    if (list->head == NULL) printf(\"Liste vide\\n\");\n    else printf(\"max = %d\\n\", max_list(list));\n    free_list(list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "6\n5 26 42 6 5 37",
+    "E1": "3\n-22 -48 -26",
+    "E2": "1\n-1",
+    "S1_0": "max = 42",
+    "S1_1": "max = -22",
+    "S1_2": "max = -1",
+    "S1_3": "Liste vide"
+   },
+   "variantes": [
+    {
+     "E0": "6\n5 26 42 6 5 37",
+     "E1": "3\n-22 -48 -26",
+     "E2": "1\n-1",
+     "S1_0": "max = 42",
+     "S1_1": "max = -22",
+     "S1_2": "max = -1",
+     "S1_3": "Liste vide"
+    },
+    {
+     "E0": "4\n36 37 8 59",
+     "E1": "4\n-6 -21 -3 -49",
+     "E2": "1\n-1",
+     "S1_0": "max = 59",
+     "S1_1": "max = -3",
+     "S1_2": "max = -1",
+     "S1_3": "Liste vide"
+    },
+    {
+     "E0": "3\n50 36 30",
+     "E1": "4\n-34 -24 -22 -5",
+     "E2": "1\n-9",
+     "S1_0": "max = 50",
+     "S1_1": "max = -5",
+     "S1_2": "max = -9",
+     "S1_3": "Liste vide"
+    },
+    {
+     "E0": "6\n46 45 45 15 37 3",
+     "E1": "6\n-22 -19 -27 -7 -17 -6",
+     "E2": "1\n7",
+     "S1_0": "max = 46",
+     "S1_1": "max = -6",
+     "S1_2": "max = 7",
+     "S1_3": "Liste vide"
+    },
+    {
+     "E0": "3\n1 52 4",
+     "E1": "4\n-14 -24 -42 -22",
+     "E2": "1\n9",
+     "S1_0": "max = 52",
+     "S1_1": "max = -14",
+     "S1_2": "max = 9",
+     "S1_3": "Liste vide"
+    },
+    {
+     "E0": "6\n41 53 16 34 55 9",
+     "E1": "4\n-9 -34 -39 -13",
+     "E2": "1\n3",
+     "S1_0": "max = 55",
+     "S1_1": "max = -9",
+     "S1_2": "max = 3",
+     "S1_3": "Liste vide"
+    }
+   ]
+  },
+  {
+   "id": "s2-107",
+   "type": "exo",
+   "notion": "2.6",
+   "origine": "cours",
+   "titre": "free_node avec un double pointeur",
+   "enonce": "Le but : libérer un maillon **et** remettre le pointeur de l'appelant à `NULL`, pour qu'aucun pointeur pendant ne reste.\n\n**La fonction** à écrire :\n```c\nvoid free_node(Node** node);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. une valeur `v`.\n\n**Ce qu'il fait** :\n1. crée un maillon `n` pour `v` ;\n2. appelle `free_node(&n)` **deux fois** (la 2e ne doit rien faire).\n\n**Ce qu'il affiche** : `avant : v`, puis `apres : NULL`, puis `ok`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S1_0]]\n```",
+   "guidage": "`node` est l'adresse du pointeur `n` de `main` : `*node` **est** `n`. Si `*node` n'est pas `NULL`, on le libère puis on écrit `*node = NULL;`.",
+   "duree": 4,
+   "etapes": [
+    {
+     "consigne": "Dans `free_node`, `node` contient l'adresse du pointeur `n` de `main`. Écris l'instruction qui remet `n` à `NULL` à travers `node`.",
+     "question": "Remettre `n` à NULL ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\*\\s*node\\s*=\\s*(NULL|0)\\s*;",
+      "exemple": "*node = NULL;"
+     },
+     "corrige": "`*node = NULL;` : `*node` est le pointeur de l'appelant.",
+     "indices": [
+      "`*node` désigne `n`.",
+      "`*node = NULL;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `free_node` :\n1. si `*node != NULL` :\n2. `free(*node);` ;\n3. `*node = NULL;`.",
+     "question": "Écris `free_node`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S1_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\n/* ---------- à écrire ---------- */\nvoid free_node(Node** node) {\n    if (*node != NULL) {\n        free(*node);\n        *node = NULL;\n    }\n}\n\nint main() {\n    int v;\n    scanf(\"%d\", &v);\n    Node* n = create_node(v);\n    printf(\"avant : %d\\n\", n->value);\n    free_node(&n);\n    if (n == NULL) printf(\"apres : NULL\\n\");\n    else printf(\"apres : pointeur pendant\\n\");\n    free_node(&n);   /* sans danger : n vaut NULL */\n    printf(\"ok\\n\");\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "\\bfree\\s*\\(\\s*\\*\\s*node\\s*\\)",
+        "msg": "Libère le maillon pointé : free(*node)."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\n/* ---------- à écrire ---------- */\nvoid free_node(Node** node) {\n    if (*node != NULL) {\n        free(*node);\n        *node = NULL;\n    }\n}\n\nint main() {\n    int v;\n    scanf(\"%d\", &v);\n    Node* n = create_node(v);\n    printf(\"avant : %d\\n\", n->value);\n    free_node(&n);\n    if (n == NULL) printf(\"apres : NULL\\n\");\n    else printf(\"apres : pointeur pendant\\n\");\n    free_node(&n);   /* sans danger : n vaut NULL */\n    printf(\"ok\\n\");\n    return 0;\n}\n\n```",
+     "indices": [
+      "Teste `*node != NULL` avant de libérer (la 2e fois, il vaut `NULL`).",
+      "`if (*node != NULL) { free(*node); *node = NULL; }`"
+     ],
+     "duree": 2.5,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\n/* ---------- à écrire ---------- */\nvoid free_node(Node** node) {\n    // à compléter\n}\n\nint main() {\n    int v;\n    scanf(\"%d\", &v);\n    Node* n = create_node(v);\n    printf(\"avant : %d\\n\", n->value);\n    free_node(&n);\n    if (n == NULL) printf(\"apres : NULL\\n\");\n    else printf(\"apres : pointeur pendant\\n\");\n    free_node(&n);   /* sans danger : n vaut NULL */\n    printf(\"ok\\n\");\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "32",
+    "E1": "-60",
+    "S1_0": "avant : 32\napres : NULL\nok",
+    "S1_1": "avant : -60\napres : NULL\nok"
+   },
+   "variantes": [
+    {
+     "E0": "32",
+     "E1": "-60",
+     "S1_0": "avant : 32\napres : NULL\nok",
+     "S1_1": "avant : -60\napres : NULL\nok"
+    },
+    {
+     "E0": "85",
+     "E1": "-75",
+     "S1_0": "avant : 85\napres : NULL\nok",
+     "S1_1": "avant : -75\napres : NULL\nok"
+    },
+    {
+     "E0": "12",
+     "E1": "-75",
+     "S1_0": "avant : 12\napres : NULL\nok",
+     "S1_1": "avant : -75\napres : NULL\nok"
+    },
+    {
+     "E0": "32",
+     "E1": "-45",
+     "S1_0": "avant : 32\napres : NULL\nok",
+     "S1_1": "avant : -45\napres : NULL\nok"
+    },
+    {
+     "E0": "5",
+     "E1": "-21",
+     "S1_0": "avant : 5\napres : NULL\nok",
+     "S1_1": "avant : -21\napres : NULL\nok"
+    },
+    {
+     "E0": "92",
+     "E1": "-53",
+     "S1_0": "avant : 92\napres : NULL\nok",
+     "S1_1": "avant : -53\napres : NULL\nok"
+    }
+   ]
+  },
+  {
+   "id": "s2-108",
+   "type": "exo",
+   "notion": "2.6",
+   "origine": "cours",
+   "titre": "Écrire free_list",
+   "enonce": "Le but : rendre **toute** la mémoire d'une liste : chaque maillon, puis la structure `List`.\n\n**La fonction** à écrire :\n```c\nvoid free_list(List* list);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (0 possible) puis les `n` valeurs.\n\n**Ce qu'il fait** :\n1. affiche la liste (fourni) ;\n2. la libère avec `free_list`.\n\n**Ce qu'il affiche** : la liste, puis `liste liberee`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "guidage": "**Plan** : `current` sur la tête ; tant que `current != NULL` : `next = current->next;` → `free(current);` → `current = next;`. Puis `list->head = NULL;` et `free(list);`.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Écris l'instruction à placer **juste avant** `free(current);`.",
+     "question": "Avant le free ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "next\\s*=\\s*current\\s*->\\s*next\\s*;",
+      "exemple": "next = current->next;"
+     },
+     "corrige": "`next = current->next;` : après le `free`, on n'aurait plus le droit de lire `current->next`.",
+     "indices": [
+      "Sauvegarde le suivant.",
+      "`next = current->next;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Combien d'appels à `free` pour une liste de **4** maillons, structure `List` comprise ?",
+     "question": "Nombre de free ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 5
+     },
+     "corrige": "4 maillons + 1 structure `List` = **5**.",
+     "indices": [
+      "Un `free` par `malloc`.",
+      "5"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `free_list` :\n1. `Node* current = list->head; Node* next;` ;\n2. boucle : `next = current->next; free(current); current = next;` ;\n3. `list->head = NULL;` puis `free(list);`.",
+     "question": "Écris `free_list`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\n/* ---------- à écrire ---------- */\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\nint main() {\n    List* list = read_list();\n    display_list(list);\n    free_list(list);\n    printf(\"liste liberee\\n\");\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "next\\s*=\\s*current\\s*->\\s*next",
+        "msg": "Sauvegarde le suivant (next = current->next) avant de libérer."
+       },
+       {
+        "motif": "\\bfree\\s*\\(\\s*current\\s*\\)",
+        "msg": "Libère chaque maillon : free(current)."
+       },
+       {
+        "motif": "\\bfree\\s*\\(\\s*list\\s*\\)",
+        "msg": "Libère aussi la structure : free(list)."
+       }
+      ],
+      "interdit": [
+       {
+        "motif": "free\\s*\\(\\s*current\\s*\\)\\s*;\\s*current\\s*=\\s*current\\s*->\\s*next",
+        "msg": "current->next est lu après free(current) : sauvegarde-le avant."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\n/* ---------- à écrire ---------- */\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\nint main() {\n    List* list = read_list();\n    display_list(list);\n    free_list(list);\n    printf(\"liste liberee\\n\");\n    return 0;\n}\n\n```",
+     "indices": [
+      "Trois lignes dans la boucle : sauvegarder, libérer, avancer.",
+      "Après la boucle : `list->head = NULL; free(list);`"
+     ],
+     "duree": 3,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\n/* ---------- à écrire ---------- */\nvoid free_list(List* list) {\n    // à compléter\n}\n\nint main() {\n    List* list = read_list();\n    display_list(list);\n    free_list(list);\n    printf(\"liste liberee\\n\");\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "3\n50 45 36",
+    "E1": "1\n9",
+    "E2": "4\n-17 9 -16 3",
+    "S2_0": "Liste : 50 -> 45 -> 36 -> NULL\nliste liberee",
+    "S2_1": "Liste vide\nliste liberee",
+    "S2_2": "Liste : 9 -> NULL\nliste liberee"
+   },
+   "variantes": [
+    {
+     "E0": "3\n50 45 36",
+     "E1": "1\n9",
+     "E2": "4\n-17 9 -16 3",
+     "S2_0": "Liste : 50 -> 45 -> 36 -> NULL\nliste liberee",
+     "S2_1": "Liste vide\nliste liberee",
+     "S2_2": "Liste : 9 -> NULL\nliste liberee"
+    },
+    {
+     "E0": "5\n33 18 8 32 18",
+     "E1": "1\n44",
+     "E2": "2\n2 -12",
+     "S2_0": "Liste : 33 -> 18 -> 8 -> 32 -> 18 -> NULL\nliste liberee",
+     "S2_1": "Liste vide\nliste liberee",
+     "S2_2": "Liste : 44 -> NULL\nliste liberee"
+    },
+    {
+     "E0": "3\n14 31 48",
+     "E1": "1\n44",
+     "E2": "6\n-15 12 -20 15 -5 3",
+     "S2_0": "Liste : 14 -> 31 -> 48 -> NULL\nliste liberee",
+     "S2_1": "Liste vide\nliste liberee",
+     "S2_2": "Liste : 44 -> NULL\nliste liberee"
+    },
+    {
+     "E0": "5\n3 9 9 42 25",
+     "E1": "1\n35",
+     "E2": "2\n19 -12",
+     "S2_0": "Liste : 3 -> 9 -> 9 -> 42 -> 25 -> NULL\nliste liberee",
+     "S2_1": "Liste vide\nliste liberee",
+     "S2_2": "Liste : 35 -> NULL\nliste liberee"
+    },
+    {
+     "E0": "5\n31 26 24 25 43",
+     "E1": "1\n11",
+     "E2": "3\n16 -19 12",
+     "S2_0": "Liste : 31 -> 26 -> 24 -> 25 -> 43 -> NULL\nliste liberee",
+     "S2_1": "Liste vide\nliste liberee",
+     "S2_2": "Liste : 11 -> NULL\nliste liberee"
+    },
+    {
+     "E0": "4\n49 15 4 17",
+     "E1": "1\n13",
+     "E2": "3\n14 -14 11",
+     "S2_0": "Liste : 49 -> 15 -> 4 -> 17 -> NULL\nliste liberee",
+     "S2_1": "Liste vide\nliste liberee",
+     "S2_2": "Liste : 13 -> NULL\nliste liberee"
+    }
+   ]
+  }
+ ]
+}

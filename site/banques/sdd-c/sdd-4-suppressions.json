@@ -1,0 +1,1335 @@
+{
+ "id": "sdd-4-suppressions",
+ "module": "sdd-c",
+ "titre": "Suppressions",
+ "ordre": 4,
+ "sources": [
+  "Implémentation des listes chaînées en langage C (S. Chendeb), p. 14 à 16",
+  "TD applicatif, Q2.2 (nettoyage)"
+ ],
+ "tldr": [
+  "**Tête**, $O(1)$ : vide ? → `to_delete = head` → `head = head->next` → `free(to_delete)`.",
+  "**Queue**, $O(n)$ : vide / un seul (`free(head); head = NULL`) / sinon `while (current->next->next != NULL)` → `free(current->next); current->next = NULL;`.",
+  "**Valeur** : tête → `remove_head` ; sinon `previous` + `current` avancent ensemble → `previous->next = current->next; free(current);`.",
+  "**Toutes** : `prev = NULL` ; suppression → raccrocher (head si `prev == NULL`), `curr` avance, **`prev` reste** ; sinon les deux avancent.",
+  "Jamais lire `p->next` après `free(p)` · toujours couper un `next` qui pointait sur un maillon libéré."
+ ],
+ "notions": [
+  {
+   "id": "4.1",
+   "titre": "Retirer la tête",
+   "corps": "Supprimer le premier maillon est rapide ($O(1)$), mais demande de **sauvegarder** son adresse avant de déplacer `head`.\n\n```c\nvoid remove_head(List* list) {\n    if (list->head == NULL) {                 // 1. vérifier\n        printf(\"Liste vide, rien a supprimer\\n\");\n        return;\n    }\n    Node* to_delete = list->head;             // 2. sauvegarder\n    list->head = list->head->next;            // 3. avancer la tête\n    free(to_delete);                          // 4. libérer\n}\n```\n\nAvant : `10 -> 20 -> 30 -> NULL` ; après `remove_head(list)` : `20 -> 30 -> NULL`.\n\n> **Piège** : `free(list->head);` puis `list->head = list->head->next;` lit le champ d'un maillon **déjà libéré**. Toujours passer par une variable temporaire.\n\n> **Piège** : `list->head = list->head->next;` **sans** `free` : le maillon sort de la liste mais n'est jamais rendu (fuite).",
+   "rec": "Après `free(p)`, on n'a plus le droit de lire `p->...` ({{0.3}}) ; libérer un maillon, c'est le même geste que dans `free_list` ({{2.6}}).",
+   "alt": "Retirer le premier wagon : tu le retiens d'une main (`to_delete`), tu attelles la locomotive au deuxième wagon, et seulement ensuite tu envoies le premier à la casse.",
+   "pre": [
+    "3.1",
+    "2.6"
+   ],
+   "labo": "maillons-suppression",
+   "ecrans": [
+    {
+     "titre": "1. Vérifier",
+     "texte": "```c\nif (list->head == NULL) {\n    printf(\"Liste vide, rien a supprimer\\n\");\n    return;\n}\n```"
+    },
+    {
+     "titre": "2. Sauvegarder",
+     "texte": "```c\nNode* to_delete = list->head;\n```\nOn garde l'adresse du maillon qu'on va libérer."
+    },
+    {
+     "titre": "3. Avancer la tête",
+     "texte": "```c\nlist->head = list->head->next;\n```\nLe deuxième maillon devient la tête (ou `NULL` s'il n'y en avait qu'un)."
+    },
+    {
+     "titre": "4. Libérer",
+     "texte": "```c\nfree(to_delete);\n```\nLe maillon retiré est rendu à la mémoire."
+    }
+   ],
+   "check": {
+    "enonce": "Dans `remove_head`, pourquoi passer par `to_delete` ?",
+    "choix": [
+     "après avoir déplacé head, on n'aurait plus l'adresse du maillon à libérer",
+     "pour aller plus vite",
+     "parce que free attend un Node**",
+     "pour garder une copie de la valeur"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Une fois `head` avancé, plus rien ne pointe sur l'ancien premier maillon : sans `to_delete`, impossible de le libérer."
+   }
+  },
+  {
+   "id": "4.2",
+   "titre": "Retirer la queue",
+   "corps": "Pour retirer le **dernier** maillon, il faut modifier le `next` de l'**avant-dernier** : parcours complet, $O(n)$.\n\n| Cas | Que faire |\n|---|---|\n| liste vide | rien |\n| un seul maillon | le libérer, `head = NULL` |\n| plusieurs | aller sur l'avant-dernier, libérer le dernier, couper la chaîne |\n\n```c\nvoid remove_tail(List* list) {\n    if (list->head == NULL) {                     // cas 1\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    if (list->head->next == NULL) {               // cas 2\n        free(list->head);\n        list->head = NULL;\n        return;\n    }\n    Node* current = list->head;                   // cas 3\n    while (current->next->next != NULL) {\n        current = current->next;\n    }\n    free(current->next);                          // le dernier\n    current->next = NULL;                         // nouvelle fin\n}\n```\n\nAvant : `5 -> 10 -> 15 -> 20` ; après : `5 -> 10 -> 15`.\n\nLa condition `current->next->next != NULL` arrête `current` **deux maillons avant la fin**… c'est-à-dire sur l'avant-dernier. Elle n'est sûre que parce que le cas 2 garantit au moins deux maillons.\n\n> **Piège** : oublier `current->next = NULL;`. L'avant-dernier pointe encore sur le maillon libéré (pointeur pendant) : le prochain parcours lit de la mémoire rendue.",
+   "rec": "`add_at_tail` s'arrêtait **sur** le dernier ({{3.2}}) ; ici on s'arrête un maillon avant. Libérer : {{4.1}}.",
+   "alt": "Pour décrocher le dernier wagon, il faut être sur l'avant-dernier : c'est lui qui tient l'attelage. Tu décroches, tu envoies le dernier à la casse, et tu laisses l'attelage de l'avant-dernier vide.",
+   "pre": [
+    "4.1",
+    "3.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Trois cas",
+     "texte": "Vide → rien. Un seul maillon → le libérer et `head = NULL`. Plusieurs → il faut l'avant-dernier."
+    },
+    {
+     "titre": "L'avant-dernier",
+     "texte": "```c\nwhile (current->next->next != NULL)\n    current = current->next;\n```\n`current` s'arrête quand le maillon **d'après le suivant** n'existe pas."
+    },
+    {
+     "titre": "Libérer, couper",
+     "texte": "```c\nfree(current->next);\ncurrent->next = NULL;\n```\nSans la 2e ligne, l'avant-dernier pointerait sur un maillon rendu."
+    }
+   ],
+   "check": {
+    "enonce": "Pourquoi `remove_tail` traite-t-elle à part le cas d'un **seul** maillon ?",
+    "choix": [
+     "current->next->next déréférencerait NULL",
+     "pour libérer la structure List",
+     "parce que head ne peut pas valoir NULL",
+     "pour aller plus vite"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Avec un seul maillon, `current->next` vaut `NULL` : `current->next->next` planterait."
+   }
+  },
+  {
+   "id": "4.3",
+   "titre": "Retirer une valeur : previous et current",
+   "corps": "Pour retirer un maillon au milieu, on a besoin de **celui d'avant** : c'est son `next` qu'il faut modifier. On parcourt donc avec **deux pointeurs**.\n\n```c\nvoid remove_value(List* list, int value) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    if (list->head->value == value) {           // la tête : cas à part\n        remove_head(list);\n        return;\n    }\n    Node* previous = list->head;\n    Node* current = list->head->next;\n    while (current != NULL && current->value != value) {\n        previous = current;                     // les deux avancent ensemble\n        current = current->next;\n    }\n    if (current == NULL) {\n        printf(\"Valeur %d non trouvee\\n\", value);\n        return;\n    }\n    previous->next = current->next;             // court-circuiter\n    free(current);\n}\n```\n\nAvant : `5 -> 10 -> 15 -> 20` ; après `remove_value(list, 15)` : `5 -> 10 -> 20`.\n\n| Cas limite | Traitement |\n|---|---|\n| liste vide | message, rien à faire |\n| valeur en tête | `remove_head` (pas de `previous`) |\n| valeur absente | `current` arrive à `NULL` : message |\n| valeur en queue | `previous->next = NULL` : `previous` devient le dernier |\n\n> **À retenir** : `previous->next = current->next;` « saute par-dessus » `current` ; il ne reste plus qu'à le libérer.",
+   "rec": "La recherche avec `&&` vient de {{3.3}} ; retirer la tête, de {{4.1}}.",
+   "alt": "Pour sortir quelqu'un d'une ronde, son voisin de gauche (`previous`) lâche sa main et prend celle du voisin de droite. Il faut donc toujours savoir qui est juste avant.",
+   "pre": [
+    "4.2",
+    "3.3"
+   ],
+   "ecrans": [
+    {
+     "titre": "Deux pointeurs",
+     "texte": "```c\nNode* previous = list->head;\nNode* current = list->head->next;\n```\n`previous` est toujours juste derrière `current`."
+    },
+    {
+     "titre": "Avancer ensemble",
+     "texte": "```c\nprevious = current;\ncurrent = current->next;\n```"
+    },
+    {
+     "titre": "Court-circuiter",
+     "texte": "```c\nprevious->next = current->next;\nfree(current);\n```\n`current` n'est plus dans la chaîne : on le libère."
+    },
+    {
+     "titre": "La tête à part",
+     "texte": "Si la valeur est en tête, il n'y a pas de `previous` : on appelle `remove_head`."
+    }
+   ],
+   "check": {
+    "enonce": "Que fait `previous->next = current->next;` ?",
+    "choix": [
+     "il fait sauter current hors de la chaîne",
+     "il libère current",
+     "il avance previous",
+     "il copie la valeur de current"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Le maillon d'avant pointe directement sur celui d'après : `current` n'est plus atteignable par la liste (on le libère ensuite)."
+   }
+  },
+  {
+   "id": "4.4",
+   "titre": "Supprimer tous les maillons qui vérifient un critère",
+   "corps": "Pour retirer **toutes** les occurrences (ou tous les maillons invalides, comme le nettoyage du TD), on parcourt une seule fois avec `prev` et `curr`, en traitant la tête dans la même boucle :\n\n```c\nint remove_all(List* list, int x) {\n    int removed = 0;\n    Node* prev = NULL;\n    Node* curr = list->head;\n    while (curr != NULL) {\n        if (curr->value == x) {\n            Node* to_delete = curr;\n            if (prev == NULL) list->head = curr->next;   // c'était la tête\n            else prev->next = curr->next;                // on saute curr\n            curr = curr->next;                            // curr avance…\n            free(to_delete);\n            removed++;                                    // …prev ne bouge pas !\n        } else {\n            prev = curr;\n            curr = curr->next;\n        }\n    }\n    return removed;\n}\n```\n\n| Variable | Rôle |\n|---|---|\n| `prev == NULL` | on est encore en tête : c'est `head` qui change |\n| après une suppression | **`prev` reste en place** : son nouveau suivant n'a pas encore été examiné |\n\nSur `7 -> 3 -> 3 -> 9 -> 3` en retirant 3 : on obtient `7 -> 9`.\n\n> **Piège** : avancer `prev` après une suppression. Avec deux maillons à retirer **à la suite**, le second est sauté et reste dans la liste. Dans le TD : « si vous trouvez 5 ou 6 lignes supprimées au lieu de 7… ».",
+   "rec": "Court-circuiter avec `prev->next = curr->next` vient de {{4.3}}.",
+   "alt": "Tu marches le long d'une file de personnes pour faire sortir celles qui n'ont pas de billet. Quand quelqu'un sort, tu ne fais pas un pas : la personne suivante vient se mettre devant toi et tu dois la contrôler aussi.",
+   "pre": [
+    "4.3"
+   ],
+   "ecrans": [
+    {
+     "titre": "prev part de NULL",
+     "texte": "```c\nNode* prev = NULL;\nNode* curr = list->head;\n```\n`prev == NULL` veut dire « curr est la tête »."
+    },
+    {
+     "titre": "Raccrocher",
+     "texte": "```c\nif (prev == NULL) list->head = curr->next;\nelse prev->next = curr->next;\n```"
+    },
+    {
+     "titre": "Avancer, libérer",
+     "texte": "```c\ncurr = curr->next;\nfree(to_delete);\n```\n**`prev` ne bouge pas** : le nouveau `curr` n'a pas encore été examiné."
+    },
+    {
+     "titre": "Sinon",
+     "texte": "```c\nprev = curr;\ncurr = curr->next;\n```\nMaillon gardé : les deux avancent."
+    }
+   ],
+   "check": {
+    "enonce": "Après avoir supprimé `curr`, que devient `prev` ?",
+    "choix": [
+     "il ne bouge pas",
+     "il avance sur curr",
+     "il revient à la tête",
+     "il devient NULL"
+    ],
+    "verif": {
+     "mode": "exact",
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Le nouveau suivant de `prev` n'a pas encore été examiné : si `prev` avançait, on sauterait un maillon (deux invalides consécutifs)."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "s4-001",
+   "type": "trous",
+   "notion": "4.1",
+   "origine": "cours",
+   "enonce": "if (list->head == NULL) return;\nNode* to_delete = [_];\nlist->head = [_];\nfree([_]);",
+   "fragments": [
+    "list->head",
+    "list->head->next",
+    "to_delete",
+    "NULL",
+    "list"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "list->head",
+     "list->head->next",
+     "to_delete"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Sauvegarder la tête, avancer la tête, libérer l'ancienne."
+  },
+  {
+   "id": "s4-002",
+   "type": "qcm",
+   "notion": "4.1",
+   "origine": "cours",
+   "enonce": "Quel est le problème ?\n```c\nfree(list->head);\nlist->head = list->head->next;\n```",
+   "choix": [
+    "on lit next dans un maillon déjà libéré",
+    "il manque un return",
+    "la liste devient vide",
+    "aucun"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Après `free(list->head)`, lire `list->head->next` est un comportement indéfini. Il faut sauvegarder le maillon dans `to_delete` d'abord."
+  },
+  {
+   "id": "s4-003",
+   "type": "saisie",
+   "notion": "4.1",
+   "origine": "cours",
+   "enonce": "Liste : [[L]]. On appelle `remove_head` **deux fois**. Écris la liste obtenue (forme `a -> b -> ...`, sans NULL).",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[R]](\\s*->\\s*NULL)?",
+    "exemple": "[[RE]]"
+   },
+   "duree": 0.67,
+   "explication": "Les deux premiers maillons partent : **[[RE]]**.",
+   "vals": {
+    "L": "49 → 39 → 34 → 45 → 31 → 11 → NULL",
+    "RE": "34 -> 45 -> 31 -> 11",
+    "R": "34\\s*->\\s*45\\s*->\\s*31\\s*->\\s*11"
+   },
+   "variantes": [
+    {
+     "L": "49 → 39 → 34 → 45 → 31 → 11 → NULL",
+     "RE": "34 -> 45 -> 31 -> 11",
+     "R": "34\\s*->\\s*45\\s*->\\s*31\\s*->\\s*11"
+    },
+    {
+     "L": "17 → 4 → 28 → 37 → 43 → NULL",
+     "RE": "28 -> 37 -> 43",
+     "R": "28\\s*->\\s*37\\s*->\\s*43"
+    },
+    {
+     "L": "31 → 7 → 2 → 19 → NULL",
+     "RE": "2 -> 19",
+     "R": "2\\s*->\\s*19"
+    },
+    {
+     "L": "17 → 12 → 30 → 26 → NULL",
+     "RE": "30 -> 26",
+     "R": "30\\s*->\\s*26"
+    },
+    {
+     "L": "36 → 44 → 18 → 2 → NULL",
+     "RE": "18 -> 2",
+     "R": "18\\s*->\\s*2"
+    },
+    {
+     "L": "37 → 9 → 22 → 26 → NULL",
+     "RE": "22 -> 26",
+     "R": "22\\s*->\\s*26"
+    }
+   ]
+  },
+  {
+   "id": "s4-004",
+   "type": "qcm",
+   "notion": "4.1",
+   "origine": "cours",
+   "enonce": "Que se passe-t-il ici ?\n```c\nlist->head = list->head->next;   // et rien d'autre\n```",
+   "choix": [
+    "l'ancien premier maillon n'est jamais libéré : fuite mémoire",
+    "la liste est corrompue",
+    "le programme plante",
+    "rien de grave, c'est un remove_head correct"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "La liste est juste, mais l'ancien premier maillon n'est plus référencé et n'a pas reçu de `free`."
+  },
+  {
+   "id": "s4-005",
+   "type": "trous",
+   "notion": "4.2",
+   "origine": "cours",
+   "enonce": "Node* current = list->head;\nwhile ([_]) {\n    current = current->next;\n}\nfree([_]);\ncurrent->next = [_];",
+   "fragments": [
+    "current->next->next != NULL",
+    "current->next != NULL",
+    "current->next",
+    "current",
+    "NULL"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "current->next->next != NULL",
+     "current->next",
+     "NULL"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "On s'arrête sur l'avant-dernier, on libère le dernier, puis on coupe la chaîne."
+  },
+  {
+   "id": "s4-006",
+   "type": "qcm-multi",
+   "notion": "4.2",
+   "origine": "cours",
+   "enonce": "Quels cas `remove_tail` doit-elle traiter **à part** ?",
+   "choix": [
+    "liste vide",
+    "un seul maillon",
+    "plusieurs maillons",
+    "valeur absente",
+    "liste triée"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     "liste vide",
+     "un seul maillon",
+     "plusieurs maillons"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Les trois cas du cours : vide, un seul maillon (head devient NULL), plusieurs (avant-dernier)."
+  },
+  {
+   "id": "s4-007",
+   "type": "qcm",
+   "notion": "4.2",
+   "origine": "cours",
+   "enonce": "On oublie `current->next = NULL;` après `free(current->next);`. Que se passe-t-il au prochain `display_list` ?",
+   "choix": [
+    "il lit un maillon libéré (pointeur pendant)",
+    "il affiche la liste correcte",
+    "il affiche Liste vide",
+    "erreur de compilation"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "L'avant-dernier pointe encore sur la zone rendue : le parcours la lit, comportement indéfini."
+  },
+  {
+   "id": "s4-008",
+   "type": "saisie",
+   "notion": "4.2",
+   "origine": "cours",
+   "enonce": "Quelle est la complexité de `remove_tail` sur une liste simplement chaînée de $n$ maillons ? (forme `O(...)`)",
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     "O(n)",
+     "o(n)"
+    ]
+   },
+   "duree": 0.67,
+   "explication": "Il faut atteindre l'avant-dernier : parcours complet, **O(n)**. Même un pointeur `tail` n'aide pas : il faudrait reculer d'un maillon."
+  },
+  {
+   "id": "s4-009",
+   "type": "trous",
+   "notion": "4.3",
+   "origine": "cours",
+   "enonce": "Node* previous = list->head;\nNode* current = list->head->next;\nwhile (current != NULL && current->value != value) {\n    previous = [_];\n    current = [_];\n}\nif (current == NULL) return;\nprevious->next = [_];\nfree(current);",
+   "fragments": [
+    "current",
+    "current->next",
+    "previous->next",
+    "previous",
+    "NULL"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "current",
+     "current->next",
+     "current->next"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Les deux pointeurs avancent ensemble ; pour retirer `current`, `previous` saute par-dessus."
+  },
+  {
+   "id": "s4-010",
+   "type": "saisie",
+   "notion": "4.3",
+   "origine": "cours",
+   "enonce": "Liste : [[L]]. Écris la liste après `remove_value(list, [[V]])` (forme `a -> b -> ...`, sans NULL).",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[R]](\\s*->\\s*NULL)?",
+    "exemple": "[[RE]]"
+   },
+   "duree": 0.67,
+   "explication": "Le maillon [[V]] est court-circuité puis libéré : **[[RE]]**.",
+   "vals": {
+    "L": "47 → 17 → 50 → 49 → 32 → NULL",
+    "V": "49",
+    "RE": "47 -> 17 -> 50 -> 32",
+    "R": "47\\s*->\\s*17\\s*->\\s*50\\s*->\\s*32"
+   },
+   "variantes": [
+    {
+     "L": "47 → 17 → 50 → 49 → 32 → NULL",
+     "V": "49",
+     "RE": "47 -> 17 -> 50 -> 32",
+     "R": "47\\s*->\\s*17\\s*->\\s*50\\s*->\\s*32"
+    },
+    {
+     "L": "13 → 5 → 26 → 46 → 34 → NULL",
+     "V": "5",
+     "RE": "13 -> 26 -> 46 -> 34",
+     "R": "13\\s*->\\s*26\\s*->\\s*46\\s*->\\s*34"
+    },
+    {
+     "L": "50 → 49 → 32 → 13 → 16 → NULL",
+     "V": "32",
+     "RE": "50 -> 49 -> 13 -> 16",
+     "R": "50\\s*->\\s*49\\s*->\\s*13\\s*->\\s*16"
+    },
+    {
+     "L": "17 → 35 → 8 → 46 → 27 → NULL",
+     "V": "8",
+     "RE": "17 -> 35 -> 46 -> 27",
+     "R": "17\\s*->\\s*35\\s*->\\s*46\\s*->\\s*27"
+    },
+    {
+     "L": "23 → 20 → 14 → 40 → 38 → NULL",
+     "V": "20",
+     "RE": "23 -> 14 -> 40 -> 38",
+     "R": "23\\s*->\\s*14\\s*->\\s*40\\s*->\\s*38"
+    },
+    {
+     "L": "27 → 6 → 10 → 31 → 19 → NULL",
+     "V": "19",
+     "RE": "27 -> 6 -> 10 -> 31",
+     "R": "27\\s*->\\s*6\\s*->\\s*10\\s*->\\s*31"
+    }
+   ]
+  },
+  {
+   "id": "s4-011",
+   "type": "qcm",
+   "notion": "4.3",
+   "origine": "cours",
+   "enonce": "Pourquoi `remove_value` traite-t-elle à part le cas où la valeur est **en tête** ?",
+   "choix": [
+    "la tête n'a pas de previous : c'est head qu'il faut changer",
+    "parce que la tête ne peut pas être libérée",
+    "pour afficher un message",
+    "c'est inutile"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Sans maillon avant la tête, `previous->next = ...` est impossible : c'est `list->head` qu'on avance (`remove_head`)."
+  },
+  {
+   "id": "s4-012",
+   "type": "qcm",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "On supprime tous les 3 de `7 -> 3 -> 3 -> 9` avec une boucle où `prev` **avance aussi** après une suppression. Que reste-t-il ?",
+   "choix": [
+    "7 -> 3 -> 9",
+    "7 -> 9",
+    "7 -> 3 -> 3 -> 9",
+    "9"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Après avoir retiré le 1er 3, `prev` avance sur ce maillon libéré : le 2e 3 n'est jamais examiné comme il faut. Il faut laisser `prev` en place."
+  },
+  {
+   "id": "s4-013",
+   "type": "saisie",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "Liste : [[L]]. On retire **tous** les maillons négatifs. Combien en retire-t-on ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[N]]"
+   },
+   "duree": 0.67,
+   "explication": "Il y a **[[N]]** valeurs négatives, y compris celles qui se suivent.",
+   "vals": {
+    "L": "-4 → 17 → 8 → -2 → -6 → 14 → 5 → NULL",
+    "N": "3"
+   },
+   "variantes": [
+    {
+     "L": "-4 → 17 → 8 → -2 → -6 → 14 → 5 → NULL",
+     "N": "3"
+    },
+    {
+     "L": "-2 → -1 → 15 → -8 → -6 → -10 → -19 → -5 → 11 → NULL",
+     "N": "7"
+    },
+    {
+     "L": "-8 → 1 → 10 → -7 → -4 → -17 → 7 → 14 → 14 → NULL",
+     "N": "4"
+    },
+    {
+     "L": "-8 → -2 → -13 → -1 → -8 → -2 → NULL",
+     "N": "6"
+    },
+    {
+     "L": "-3 → -6 → 17 → -7 → -5 → -12 → 10 → NULL",
+     "N": "5"
+    },
+    {
+     "L": "-9 → -2 → 6 → -5 → -1 → -20 → -15 → NULL",
+     "N": "6"
+    }
+   ]
+  },
+  {
+   "id": "s4-014",
+   "type": "qcm",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "Dans `remove_all`, que signifie `prev == NULL` au moment de supprimer `curr` ?",
+   "choix": [
+    "curr est la tête : il faut modifier list->head",
+    "la liste est vide",
+    "curr est le dernier maillon",
+    "il y a une erreur"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`prev` part de `NULL` et ne change qu'en passant un maillon gardé : tant qu'il vaut `NULL`, `curr` est en tête."
+  },
+  {
+   "id": "s4-101",
+   "type": "exo",
+   "notion": "4.1",
+   "origine": "cours",
+   "titre": "Écrire remove_head",
+   "enonce": "Le but : retirer le premier maillon **sans fuite mémoire** et sans lire un maillon libéré.\n\n**La fonction** à écrire :\n```c\nvoid remove_head(List* list);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (0 possible) puis les `n` valeurs ;\n2. le nombre `k` de suppressions.\n\n**Ce qu'il fait** :\n1. appelle `k` fois `remove_head` ;\n2. sur une liste vide, `remove_head` affiche `Liste vide, rien a supprimer`.\n\n**Ce qu'il affiche** : les éventuels messages, puis la liste.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "guidage": "**Plan** : 1. cas vide → message, `return` → 2. `Node* to_delete = list->head;` → 3. `list->head = list->head->next;` → 4. `free(to_delete);`.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Écris la déclaration qui sauvegarde le premier maillon dans `to_delete`.",
+     "question": "Sauvegarde ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "Node\\s*\\*\\s*to_delete\\s*=\\s*list\\s*->\\s*head\\s*;",
+      "exemple": "Node* to_delete = list->head;"
+     },
+     "corrige": "`Node* to_delete = list->head;`",
+     "indices": [
+      "Une variable `Node*`.",
+      "`Node* to_delete = list->head;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris l'instruction qui fait du deuxième maillon la nouvelle tête.",
+     "question": "Avancer la tête ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "list\\s*->\\s*head\\s*=\\s*(list\\s*->\\s*head|to_delete)\\s*->\\s*next\\s*;",
+      "exemple": "list->head = list->head->next;"
+     },
+     "corrige": "`list->head = list->head->next;`",
+     "indices": [
+      "Le deuxième est le `next` de la tête.",
+      "`list->head = list->head->next;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `remove_head` en 4 temps : vérifier, sauvegarder, avancer, libérer.",
+     "question": "Écris `remove_head`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "0\n\n1",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid remove_head(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide, rien a supprimer\\n\");\n        return;\n    }\n    Node* to_delete = list->head;\n    list->head = list->head->next;\n    free(to_delete);\n}\n\nint main() {\n    List* list = read_list();\n    int k;\n    scanf(\"%d\", &k);\n    for (int i = 0; i < k; i++) {\n        remove_head(list);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "\\bfree\\s*\\(",
+        "msg": "Libère le maillon retiré avec free."
+       }
+      ],
+      "interdit": [
+       {
+        "motif": "free\\s*\\(\\s*list\\s*->\\s*head\\s*\\)\\s*;\\s*list\\s*->\\s*head\\s*=\\s*list\\s*->\\s*head\\s*->\\s*next",
+        "msg": "list->head->next est lu après free(list->head) : passe par to_delete."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid remove_head(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide, rien a supprimer\\n\");\n        return;\n    }\n    Node* to_delete = list->head;\n    list->head = list->head->next;\n    free(to_delete);\n}\n\nint main() {\n    List* list = read_list();\n    int k;\n    scanf(\"%d\", &k);\n    for (int i = 0; i < k; i++) {\n        remove_head(list);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Garde l'adresse avant de déplacer `head`.",
+      "`Node* to_delete = list->head; list->head = list->head->next; free(to_delete);`"
+     ],
+     "duree": 3,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid remove_head(List* list) {\n    // à compléter\n}\n\nint main() {\n    List* list = read_list();\n    int k;\n    scanf(\"%d\", &k);\n    for (int i = 0; i < k; i++) {\n        remove_head(list);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "4\n17 15 43 37\n2",
+    "E1": "2\n1 18\n3",
+    "S2_0": "Liste : 43 -> 37 -> NULL",
+    "S2_1": "Liste vide, rien a supprimer\nListe vide",
+    "S2_2": "Liste vide, rien a supprimer\nListe vide"
+   },
+   "variantes": [
+    {
+     "E0": "4\n17 15 43 37\n2",
+     "E1": "2\n1 18\n3",
+     "S2_0": "Liste : 43 -> 37 -> NULL",
+     "S2_1": "Liste vide, rien a supprimer\nListe vide",
+     "S2_2": "Liste vide, rien a supprimer\nListe vide"
+    },
+    {
+     "E0": "5\n56 45 16 44 36\n1",
+     "E1": "2\n6 12\n3",
+     "S2_0": "Liste : 45 -> 16 -> 44 -> 36 -> NULL",
+     "S2_1": "Liste vide, rien a supprimer\nListe vide",
+     "S2_2": "Liste vide, rien a supprimer\nListe vide"
+    },
+    {
+     "E0": "6\n51 12 23 5 15 19\n1",
+     "E1": "2\n2 18\n3",
+     "S2_0": "Liste : 12 -> 23 -> 5 -> 15 -> 19 -> NULL",
+     "S2_1": "Liste vide, rien a supprimer\nListe vide",
+     "S2_2": "Liste vide, rien a supprimer\nListe vide"
+    },
+    {
+     "E0": "5\n59 25 1 49 46\n2",
+     "E1": "2\n8 10\n3",
+     "S2_0": "Liste : 1 -> 49 -> 46 -> NULL",
+     "S2_1": "Liste vide, rien a supprimer\nListe vide",
+     "S2_2": "Liste vide, rien a supprimer\nListe vide"
+    },
+    {
+     "E0": "6\n3 10 45 27 58 33\n2",
+     "E1": "2\n2 16\n3",
+     "S2_0": "Liste : 45 -> 27 -> 58 -> 33 -> NULL",
+     "S2_1": "Liste vide, rien a supprimer\nListe vide",
+     "S2_2": "Liste vide, rien a supprimer\nListe vide"
+    },
+    {
+     "E0": "4\n57 39 47 8\n2",
+     "E1": "2\n9 19\n3",
+     "S2_0": "Liste : 47 -> 8 -> NULL",
+     "S2_1": "Liste vide, rien a supprimer\nListe vide",
+     "S2_2": "Liste vide, rien a supprimer\nListe vide"
+    }
+   ]
+  },
+  {
+   "id": "s4-102",
+   "type": "exo",
+   "notion": "4.2",
+   "origine": "cours",
+   "titre": "Écrire remove_tail",
+   "enonce": "Le but : retirer le dernier maillon en passant par l'avant-dernier, en gérant les trois cas.\n\n**La fonction** à écrire :\n```c\nvoid remove_tail(List* list);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (0 possible) puis les `n` valeurs ;\n2. le nombre `k` de suppressions.\n\n**Ce qu'il fait** :\n1. appelle `k` fois `remove_tail` ;\n2. sur une liste vide, `remove_tail` affiche `Liste vide`.\n\n**Ce qu'il affiche** : les éventuels messages, puis la liste.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "guidage": "**Plan** : 1. vide → message → 2. un seul maillon → `free(list->head); list->head = NULL;` → 3. sinon : `current` jusqu'à l'avant-dernier (`current->next->next != NULL`), `free(current->next); current->next = NULL;`.",
+   "duree": 7,
+   "etapes": [
+    {
+     "consigne": "Écris la condition (sans `if`) qui détecte une liste d'**un seul** maillon.",
+     "question": "Un seul maillon ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\(?\\s*list\\s*->\\s*head\\s*->\\s*next\\s*==\\s*NULL\\s*\\)?",
+      "exemple": "list->head->next == NULL"
+     },
+     "corrige": "`list->head->next == NULL` (la liste n'est pas vide : on l'a testé avant).",
+     "indices": [
+      "La tête est aussi le dernier.",
+      "`list->head->next == NULL`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris la condition de la boucle qui arrête `current` sur l'**avant-dernier** maillon.",
+     "question": "Condition de boucle ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\(?\\s*current\\s*->\\s*next\\s*->\\s*next\\s*!=\\s*NULL\\s*\\)?",
+      "exemple": "current->next->next != NULL"
+     },
+     "corrige": "`current->next->next != NULL`",
+     "indices": [
+      "On regarde deux maillons plus loin.",
+      "`current->next->next != NULL`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Premier jalon : traite seulement les cas **vide** et **un seul maillon**.\n1. si `list->head == NULL` : `printf(\"Liste vide\\n\"); return;` ;\n2. si `list->head->next == NULL` : `free(list->head); list->head = NULL; return;`.",
+     "question": "Cas 1 et 2.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "1\n[[A]]\n1",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "0\n\n1",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid remove_tail(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    if (list->head->next == NULL) {\n        free(list->head);\n        list->head = NULL;\n        return;\n    }\n}\n\nint main() {\n    List* list = read_list();\n    int k;\n    scanf(\"%d\", &k);\n    for (int i = 0; i < k; i++) {\n        remove_tail(list);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid remove_tail(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    if (list->head->next == NULL) {\n        free(list->head);\n        list->head = NULL;\n        return;\n    }\n}\n\nint main() {\n    List* list = read_list();\n    int k;\n    scanf(\"%d\", &k);\n    for (int i = 0; i < k; i++) {\n        remove_tail(list);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Deux `if` qui finissent par `return;`.",
+      "Cas 2 : `free(list->head); list->head = NULL;`"
+     ],
+     "duree": 2,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid remove_tail(List* list) {\n    // jalon : cas vide et un seul maillon\n}\n\nint main() {\n    List* list = read_list();\n    int k;\n    scanf(\"%d\", &k);\n    for (int i = 0; i < k; i++) {\n        remove_tail(list);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Ajoute le cas 3 :\n1. `Node* current = list->head;` ;\n2. `while (current->next->next != NULL)` : avance ;\n3. `free(current->next);` puis `current->next = NULL;`.",
+     "question": "Écris `remove_tail`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "1\n[[A]]\n1",
+        "sortie": "[[S3_2]]"
+       },
+       {
+        "entree": "0\n\n1",
+        "sortie": "[[S3_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid remove_tail(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    if (list->head->next == NULL) {\n        free(list->head);\n        list->head = NULL;\n        return;\n    }\n    Node* current = list->head;\n    while (current->next->next != NULL) {\n        current = current->next;\n    }\n    free(current->next);\n    current->next = NULL;\n}\n\nint main() {\n    List* list = read_list();\n    int k;\n    scanf(\"%d\", &k);\n    for (int i = 0; i < k; i++) {\n        remove_tail(list);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "->\\s*next\\s*=\\s*NULL",
+        "msg": "Coupe la chaîne : l'avant-dernier doit pointer sur NULL."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid remove_tail(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    if (list->head->next == NULL) {\n        free(list->head);\n        list->head = NULL;\n        return;\n    }\n    Node* current = list->head;\n    while (current->next->next != NULL) {\n        current = current->next;\n    }\n    free(current->next);\n    current->next = NULL;\n}\n\nint main() {\n    List* list = read_list();\n    int k;\n    scanf(\"%d\", &k);\n    for (int i = 0; i < k; i++) {\n        remove_tail(list);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Garde les deux cas du jalon, ajoute la boucle.",
+      "`free(current->next); current->next = NULL;`"
+     ],
+     "duree": 3.5,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid remove_tail(List* list) {\n    // à compléter\n}\n\nint main() {\n    List* list = read_list();\n    int k;\n    scanf(\"%d\", &k);\n    for (int i = 0; i < k; i++) {\n        remove_tail(list);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "5\n54 9 20 24 40\n1",
+    "E1": "2\n2 14\n3",
+    "A": "26",
+    "S2_0": "Liste vide",
+    "S2_1": "Liste vide\nListe vide",
+    "S3_0": "Liste : 54 -> 9 -> 20 -> 24 -> NULL",
+    "S3_1": "Liste vide\nListe vide",
+    "S3_2": "Liste vide",
+    "S3_3": "Liste vide\nListe vide"
+   },
+   "variantes": [
+    {
+     "E0": "5\n54 9 20 24 40\n1",
+     "E1": "2\n2 14\n3",
+     "A": "26",
+     "S2_0": "Liste vide",
+     "S2_1": "Liste vide\nListe vide",
+     "S3_0": "Liste : 54 -> 9 -> 20 -> 24 -> NULL",
+     "S3_1": "Liste vide\nListe vide",
+     "S3_2": "Liste vide",
+     "S3_3": "Liste vide\nListe vide"
+    },
+    {
+     "E0": "6\n5 4 8 14 27 48\n2",
+     "E1": "2\n8 12\n3",
+     "A": "15",
+     "S2_0": "Liste vide",
+     "S2_1": "Liste vide\nListe vide",
+     "S3_0": "Liste : 5 -> 4 -> 8 -> 14 -> NULL",
+     "S3_1": "Liste vide\nListe vide",
+     "S3_2": "Liste vide",
+     "S3_3": "Liste vide\nListe vide"
+    },
+    {
+     "E0": "4\n35 4 47 14\n2",
+     "E1": "2\n4 14\n3",
+     "A": "73",
+     "S2_0": "Liste vide",
+     "S2_1": "Liste vide\nListe vide",
+     "S3_0": "Liste : 35 -> 4 -> NULL",
+     "S3_1": "Liste vide\nListe vide",
+     "S3_2": "Liste vide",
+     "S3_3": "Liste vide\nListe vide"
+    },
+    {
+     "E0": "6\n42 35 27 16 50 17\n1",
+     "E1": "2\n7 19\n3",
+     "A": "27",
+     "S2_0": "Liste vide",
+     "S2_1": "Liste vide\nListe vide",
+     "S3_0": "Liste : 42 -> 35 -> 27 -> 16 -> 50 -> NULL",
+     "S3_1": "Liste vide\nListe vide",
+     "S3_2": "Liste vide",
+     "S3_3": "Liste vide\nListe vide"
+    },
+    {
+     "E0": "6\n23 55 12 4 3 2\n2",
+     "E1": "2\n4 11\n3",
+     "A": "17",
+     "S2_0": "Liste vide",
+     "S2_1": "Liste vide\nListe vide",
+     "S3_0": "Liste : 23 -> 55 -> 12 -> 4 -> NULL",
+     "S3_1": "Liste vide\nListe vide",
+     "S3_2": "Liste vide",
+     "S3_3": "Liste vide\nListe vide"
+    },
+    {
+     "E0": "4\n10 33 17 35\n2",
+     "E1": "2\n1 20\n3",
+     "A": "37",
+     "S2_0": "Liste vide",
+     "S2_1": "Liste vide\nListe vide",
+     "S3_0": "Liste : 10 -> 33 -> NULL",
+     "S3_1": "Liste vide\nListe vide",
+     "S3_2": "Liste vide",
+     "S3_3": "Liste vide\nListe vide"
+    }
+   ]
+  },
+  {
+   "id": "s4-103",
+   "type": "exo",
+   "notion": "4.3",
+   "origine": "cours",
+   "titre": "Écrire remove_value",
+   "enonce": "Le but : retirer la première occurrence d'une valeur en parcourant avec deux pointeurs, `previous` et `current`.\n\n**La fonction** à écrire :\n```c\nvoid remove_value(List* list, int value);   // remove_head est fournie\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (0 possible) puis les `n` valeurs ;\n2. la valeur à retirer.\n\n**Ce qu'il fait** :\n1. retire la première occurrence ;\n2. messages : `Liste vide` si la liste est vide, `Valeur v non trouvee` si elle est absente.\n\n**Ce qu'il affiche** : l'éventuel message, puis la liste.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "guidage": "**Plan** : 1. vide → message → 2. valeur en tête → `remove_head` → 3. `previous` = tête, `current` = suivant ; avancer ensemble tant que `current != NULL && current->value != value` → 4. absent → message → 5. `previous->next = current->next; free(current);`.",
+   "duree": 7,
+   "etapes": [
+    {
+     "consigne": "Écris les deux instructions qui font avancer `previous` et `current` **ensemble** (sur une ligne).",
+     "question": "Avancer à deux ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "previous\\s*=\\s*current\\s*;\\s*current\\s*=\\s*current\\s*->\\s*next\\s*;",
+      "exemple": "previous = current; current = current->next;"
+     },
+     "corrige": "`previous = current; current = current->next;` (dans cet ordre).",
+     "indices": [
+      "`previous` prend la place de `current` d'abord.",
+      "`previous = current; current = current->next;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris l'instruction qui fait sortir `current` de la chaîne.",
+     "question": "Court-circuit ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "previous\\s*->\\s*next\\s*=\\s*current\\s*->\\s*next\\s*;",
+      "exemple": "previous->next = current->next;"
+     },
+     "corrige": "`previous->next = current->next;`",
+     "indices": [
+      "Le maillon d'avant pointe sur celui d'après.",
+      "`previous->next = current->next;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète `remove_value` avec ses quatre cas : vide, en tête, absente, au milieu ou en queue.",
+     "question": "Écris `remove_value`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S2_2]]"
+       },
+       {
+        "entree": "[[E3]]",
+        "sortie": "[[S2_3]]"
+       },
+       {
+        "entree": "0\n\n5",
+        "sortie": "[[S2_4]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\nvoid remove_head(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide, rien a supprimer\\n\");\n        return;\n    }\n    Node* to_delete = list->head;\n    list->head = list->head->next;\n    free(to_delete);\n}\n\n/* ---------- à écrire ---------- */\nvoid remove_value(List* list, int value) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    if (list->head->value == value) {\n        remove_head(list);\n        return;\n    }\n    Node* previous = list->head;\n    Node* current = list->head->next;\n    while (current != NULL && current->value != value) {\n        previous = current;\n        current = current->next;\n    }\n    if (current == NULL) {\n        printf(\"Valeur %d non trouvee\\n\", value);\n        return;\n    }\n    previous->next = current->next;\n    free(current);\n}\n\nint main() {\n    List* list = read_list();\n    int v;\n    scanf(\"%d\", &v);\n    remove_value(list, v);\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\nvoid remove_head(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide, rien a supprimer\\n\");\n        return;\n    }\n    Node* to_delete = list->head;\n    list->head = list->head->next;\n    free(to_delete);\n}\n\n/* ---------- à écrire ---------- */\nvoid remove_value(List* list, int value) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    if (list->head->value == value) {\n        remove_head(list);\n        return;\n    }\n    Node* previous = list->head;\n    Node* current = list->head->next;\n    while (current != NULL && current->value != value) {\n        previous = current;\n        current = current->next;\n    }\n    if (current == NULL) {\n        printf(\"Valeur %d non trouvee\\n\", value);\n        return;\n    }\n    previous->next = current->next;\n    free(current);\n}\n\nint main() {\n    List* list = read_list();\n    int v;\n    scanf(\"%d\", &v);\n    remove_value(list, v);\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Le cas « en tête » appelle `remove_head(list);` puis `return;`.",
+      "Boucle : `while (current != NULL && current->value != value) { previous = current; current = current->next; }`"
+     ],
+     "duree": 4,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\nvoid remove_head(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide, rien a supprimer\\n\");\n        return;\n    }\n    Node* to_delete = list->head;\n    list->head = list->head->next;\n    free(to_delete);\n}\n\n/* ---------- à écrire ---------- */\nvoid remove_value(List* list, int value) {\n    // à compléter\n}\n\nint main() {\n    List* list = read_list();\n    int v;\n    scanf(\"%d\", &v);\n    remove_value(list, v);\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "5\n3 30 23 17 7\n23",
+    "E1": "5\n3 30 23 17 7\n3",
+    "E2": "5\n3 30 23 17 7\n7",
+    "E3": "5\n3 30 23 17 7\n68",
+    "S2_0": "Liste : 3 -> 30 -> 17 -> 7 -> NULL",
+    "S2_1": "Liste : 30 -> 23 -> 17 -> 7 -> NULL",
+    "S2_2": "Liste : 3 -> 30 -> 23 -> 17 -> NULL",
+    "S2_3": "Valeur 68 non trouvee\nListe : 3 -> 30 -> 23 -> 17 -> 7 -> NULL",
+    "S2_4": "Liste vide\nListe vide"
+   },
+   "variantes": [
+    {
+     "E0": "5\n3 30 23 17 7\n23",
+     "E1": "5\n3 30 23 17 7\n3",
+     "E2": "5\n3 30 23 17 7\n7",
+     "E3": "5\n3 30 23 17 7\n68",
+     "S2_0": "Liste : 3 -> 30 -> 17 -> 7 -> NULL",
+     "S2_1": "Liste : 30 -> 23 -> 17 -> 7 -> NULL",
+     "S2_2": "Liste : 3 -> 30 -> 23 -> 17 -> NULL",
+     "S2_3": "Valeur 68 non trouvee\nListe : 3 -> 30 -> 23 -> 17 -> 7 -> NULL",
+     "S2_4": "Liste vide\nListe vide"
+    },
+    {
+     "E0": "5\n31 58 40 45 49\n58",
+     "E1": "5\n31 58 40 45 49\n31",
+     "E2": "5\n31 58 40 45 49\n49",
+     "E3": "5\n31 58 40 45 49\n89",
+     "S2_0": "Liste : 31 -> 40 -> 45 -> 49 -> NULL",
+     "S2_1": "Liste : 58 -> 40 -> 45 -> 49 -> NULL",
+     "S2_2": "Liste : 31 -> 58 -> 40 -> 45 -> NULL",
+     "S2_3": "Valeur 89 non trouvee\nListe : 31 -> 58 -> 40 -> 45 -> 49 -> NULL",
+     "S2_4": "Liste vide\nListe vide"
+    },
+    {
+     "E0": "5\n57 19 27 60 40\n19",
+     "E1": "5\n57 19 27 60 40\n57",
+     "E2": "5\n57 19 27 60 40\n40",
+     "E3": "5\n57 19 27 60 40\n66",
+     "S2_0": "Liste : 57 -> 27 -> 60 -> 40 -> NULL",
+     "S2_1": "Liste : 19 -> 27 -> 60 -> 40 -> NULL",
+     "S2_2": "Liste : 57 -> 19 -> 27 -> 60 -> NULL",
+     "S2_3": "Valeur 66 non trouvee\nListe : 57 -> 19 -> 27 -> 60 -> 40 -> NULL",
+     "S2_4": "Liste vide\nListe vide"
+    },
+    {
+     "E0": "5\n57 5 10 8 32\n5",
+     "E1": "5\n57 5 10 8 32\n57",
+     "E2": "5\n57 5 10 8 32\n32",
+     "E3": "5\n57 5 10 8 32\n76",
+     "S2_0": "Liste : 57 -> 10 -> 8 -> 32 -> NULL",
+     "S2_1": "Liste : 5 -> 10 -> 8 -> 32 -> NULL",
+     "S2_2": "Liste : 57 -> 5 -> 10 -> 8 -> NULL",
+     "S2_3": "Valeur 76 non trouvee\nListe : 57 -> 5 -> 10 -> 8 -> 32 -> NULL",
+     "S2_4": "Liste vide\nListe vide"
+    },
+    {
+     "E0": "5\n3 47 19 26 24\n47",
+     "E1": "5\n3 47 19 26 24\n3",
+     "E2": "5\n3 47 19 26 24\n24",
+     "E3": "5\n3 47 19 26 24\n80",
+     "S2_0": "Liste : 3 -> 19 -> 26 -> 24 -> NULL",
+     "S2_1": "Liste : 47 -> 19 -> 26 -> 24 -> NULL",
+     "S2_2": "Liste : 3 -> 47 -> 19 -> 26 -> NULL",
+     "S2_3": "Valeur 80 non trouvee\nListe : 3 -> 47 -> 19 -> 26 -> 24 -> NULL",
+     "S2_4": "Liste vide\nListe vide"
+    },
+    {
+     "E0": "5\n12 43 5 53 41\n43",
+     "E1": "5\n12 43 5 53 41\n12",
+     "E2": "5\n12 43 5 53 41\n41",
+     "E3": "5\n12 43 5 53 41\n84",
+     "S2_0": "Liste : 12 -> 5 -> 53 -> 41 -> NULL",
+     "S2_1": "Liste : 43 -> 5 -> 53 -> 41 -> NULL",
+     "S2_2": "Liste : 12 -> 43 -> 5 -> 53 -> NULL",
+     "S2_3": "Valeur 84 non trouvee\nListe : 12 -> 43 -> 5 -> 53 -> 41 -> NULL",
+     "S2_4": "Liste vide\nListe vide"
+    }
+   ]
+  },
+  {
+   "id": "s4-104",
+   "type": "exo",
+   "notion": "4.4",
+   "origine": "cours",
+   "titre": "Retirer toutes les occurrences",
+   "enonce": "Le but : retirer **toutes** les occurrences d'une valeur en un seul parcours, y compris en tête et quand elles se suivent.\n\n**La fonction** à écrire :\n```c\nint remove_all(List* list, int x);   // renvoie le nombre de maillons retirés\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (0 possible) puis les `n` valeurs ;\n2. la valeur `x` à retirer.\n\n**Ce qu'il fait** :\n1. retire tous les maillons qui valent `x` et les libère.\n\n**Ce qu'il affiche** : `r supprime(s)` puis la liste.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "guidage": "**Plan** : `prev = NULL`, `curr = list->head`. Si `curr->value == x` : raccrocher (tête si `prev == NULL`, sinon `prev->next`), avancer **curr seulement**, libérer, compter. Sinon : `prev = curr; curr = curr->next;`.",
+   "duree": 8,
+   "etapes": [
+    {
+     "consigne": "Quand on supprime `curr` et que `prev` vaut `NULL`, quel pointeur faut-il modifier ? Écris l'instruction.",
+     "question": "Suppression en tête ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "list\\s*->\\s*head\\s*=\\s*curr\\s*->\\s*next\\s*;",
+      "exemple": "list->head = curr->next;"
+     },
+     "corrige": "`list->head = curr->next;` : `curr` était la tête.",
+     "indices": [
+      "Pas de `prev` : c'est la tête qui change.",
+      "`list->head = curr->next;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Après une suppression, `prev` doit-il avancer ? Réponds `oui` ou `non`.",
+     "question": "`prev` avance ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "non"
+      ]
+     },
+     "corrige": "**Non** : son nouveau suivant n'a pas encore été examiné.",
+     "indices": [
+      "Pense à deux `x` à la suite.",
+      "non"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris `remove_all` :\n1. `int removed = 0; Node* prev = NULL; Node* curr = list->head;` ;\n2. boucle `while (curr != NULL)` avec les deux branches ;\n3. dans la branche « supprimer » : `to_delete`, raccrocher, `curr = curr->next;`, `free(to_delete);`, `removed++;` ;\n4. `return removed;`.",
+     "question": "Écris `remove_all`.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S2_2]]"
+       },
+       {
+        "entree": "0\n\n3",
+        "sortie": "[[S2_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint remove_all(List* list, int x) {\n    int removed = 0;\n    Node* prev = NULL;\n    Node* curr = list->head;\n    while (curr != NULL) {\n        if (curr->value == x) {\n            Node* to_delete = curr;\n            if (prev == NULL) list->head = curr->next;\n            else prev->next = curr->next;\n            curr = curr->next;\n            free(to_delete);\n            removed++;\n        } else {\n            prev = curr;\n            curr = curr->next;\n        }\n    }\n    return removed;\n}\n\nint main() {\n    List* list = read_list();\n    int x;\n    scanf(\"%d\", &x);\n    int r = remove_all(list, x);\n    printf(\"%d supprime(s)\\n\", r);\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "\\bfree\\s*\\(",
+        "msg": "Libère chaque maillon retiré."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint remove_all(List* list, int x) {\n    int removed = 0;\n    Node* prev = NULL;\n    Node* curr = list->head;\n    while (curr != NULL) {\n        if (curr->value == x) {\n            Node* to_delete = curr;\n            if (prev == NULL) list->head = curr->next;\n            else prev->next = curr->next;\n            curr = curr->next;\n            free(to_delete);\n            removed++;\n        } else {\n            prev = curr;\n            curr = curr->next;\n        }\n    }\n    return removed;\n}\n\nint main() {\n    List* list = read_list();\n    int x;\n    scanf(\"%d\", &x);\n    int r = remove_all(list, x);\n    printf(\"%d supprime(s)\\n\", r);\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Deux branches : supprimer (prev reste) ou garder (les deux avancent).",
+      "`if (prev == NULL) list->head = curr->next; else prev->next = curr->next;`"
+     ],
+     "duree": 4.5,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint remove_all(List* list, int x) {\n    // à compléter\n    return 0;\n}\n\nint main() {\n    List* list = read_list();\n    int x;\n    scanf(\"%d\", &x);\n    int r = remove_all(list, x);\n    printf(\"%d supprime(s)\\n\", r);\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "7\n4 16 4 4 19 16 4\n4",
+    "E1": "3\n4 4 4\n4",
+    "E2": "4\n7 7 4 18\n4",
+    "S2_0": "4 supprime(s)\nListe : 16 -> 19 -> 16 -> NULL",
+    "S2_1": "3 supprime(s)\nListe vide",
+    "S2_2": "1 supprime(s)\nListe : 7 -> 7 -> 18 -> NULL",
+    "S2_3": "0 supprime(s)\nListe vide"
+   },
+   "variantes": [
+    {
+     "E0": "7\n4 16 4 4 19 16 4\n4",
+     "E1": "3\n4 4 4\n4",
+     "E2": "4\n7 7 4 18\n4",
+     "S2_0": "4 supprime(s)\nListe : 16 -> 19 -> 16 -> NULL",
+     "S2_1": "3 supprime(s)\nListe vide",
+     "S2_2": "1 supprime(s)\nListe : 7 -> 7 -> 18 -> NULL",
+     "S2_3": "0 supprime(s)\nListe vide"
+    },
+    {
+     "E0": "7\n5 20 5 5 17 18 5\n5",
+     "E1": "3\n5 5 5\n5",
+     "E2": "4\n3 16 5 8\n5",
+     "S2_0": "4 supprime(s)\nListe : 20 -> 17 -> 18 -> NULL",
+     "S2_1": "3 supprime(s)\nListe vide",
+     "S2_2": "1 supprime(s)\nListe : 3 -> 16 -> 8 -> NULL",
+     "S2_3": "0 supprime(s)\nListe vide"
+    },
+    {
+     "E0": "7\n6 20 6 6 19 17 6\n6",
+     "E1": "3\n6 6 6\n6",
+     "E2": "4\n18 12 6 2\n6",
+     "S2_0": "4 supprime(s)\nListe : 20 -> 19 -> 17 -> NULL",
+     "S2_1": "3 supprime(s)\nListe vide",
+     "S2_2": "1 supprime(s)\nListe : 18 -> 12 -> 2 -> NULL",
+     "S2_3": "0 supprime(s)\nListe vide"
+    },
+    {
+     "E0": "7\n2 6 2 2 18 5 2\n2",
+     "E1": "3\n2 2 2\n2",
+     "E2": "4\n11 14 2 17\n2",
+     "S2_0": "4 supprime(s)\nListe : 6 -> 18 -> 5 -> NULL",
+     "S2_1": "3 supprime(s)\nListe vide",
+     "S2_2": "1 supprime(s)\nListe : 11 -> 14 -> 17 -> NULL",
+     "S2_3": "0 supprime(s)\nListe vide"
+    },
+    {
+     "E0": "7\n8 2 8 8 14 4 8\n8",
+     "E1": "3\n8 8 8\n8",
+     "E2": "4\n18 15 8 4\n8",
+     "S2_0": "4 supprime(s)\nListe : 2 -> 14 -> 4 -> NULL",
+     "S2_1": "3 supprime(s)\nListe vide",
+     "S2_2": "1 supprime(s)\nListe : 18 -> 15 -> 4 -> NULL",
+     "S2_3": "0 supprime(s)\nListe vide"
+    },
+    {
+     "E0": "7\n3 13 3 3 7 15 3\n3",
+     "E1": "3\n3 3 3\n3",
+     "E2": "4\n18 7 3 5\n3",
+     "S2_0": "4 supprime(s)\nListe : 13 -> 7 -> 15 -> NULL",
+     "S2_1": "3 supprime(s)\nListe vide",
+     "S2_2": "1 supprime(s)\nListe : 18 -> 7 -> 5 -> NULL",
+     "S2_3": "0 supprime(s)\nListe vide"
+    }
+   ]
+  },
+  {
+   "id": "s4-105",
+   "type": "exo",
+   "notion": "4.4",
+   "origine": "cours",
+   "titre": "Trouve le bug : le nettoyage qui oublie des maillons",
+   "enonce": "Le but : corriger une fonction de nettoyage qui doit retirer **tous** les maillons négatifs, comme le nettoyage du TD.\n\n**La fonction** à écrire :\n```c\nint remove_negatives(List* list);   // renvoie le nombre de maillons retirés\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` puis les `n` valeurs.\n\n**Ce qu'il fait** :\n1. retire et libère tous les maillons de valeur strictement négative.\n\n**Ce qu'il affiche** : `r supprime(s)` puis la liste.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S1_0]]\n```\n\n**À corriger** : la fonction fournie marche quand les négatifs sont isolés, mais en oublie quand **deux négatifs se suivent**. Trouve la ligne en trop et supprime-la.",
+   "guidage": "**Plan** : déroule la boucle à la main sur `1 -> -2 -> -3 -> 4`. Après avoir retiré `-2`, où est `prev` ? Il doit rester sur `1`.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Dans la branche « supprimer », une instruction déplace `prev` alors qu'il ne doit pas bouger. Recopie-la.",
+     "question": "Ligne fautive ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "prev\\s*=\\s*curr\\s*;",
+      "exemple": "prev = curr;"
+     },
+     "corrige": "`prev = curr;` dans la branche de suppression : `prev` se retrouve sur le maillon libéré.",
+     "indices": [
+      "Elle n'a sa place que dans la branche `else`.",
+      "`prev = curr;`"
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Corrige `remove_negatives` : supprime l'instruction `prev = curr;` de la branche de suppression (garde celle du `else`).",
+     "question": "Corrige la fonction.",
+     "verif": {
+      "mode": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S1_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S1_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint remove_negatives(List* list) {\n    int removed = 0;\n    Node* prev = NULL;\n    Node* curr = list->head;\n    while (curr != NULL) {\n        if (curr->value < 0) {\n            Node* to_delete = curr;\n            if (prev == NULL) list->head = curr->next;\n            else prev->next = curr->next;\n            curr = curr->next;\n            free(to_delete);\n            removed++;\n        } else {\n            prev = curr;\n            curr = curr->next;\n        }\n    }\n    return removed;\n}\n\nint main() {\n    List* list = read_list();\n    int r = remove_negatives(list);\n    printf(\"%d supprime(s)\\n\", r);\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+     },
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint remove_negatives(List* list) {\n    int removed = 0;\n    Node* prev = NULL;\n    Node* curr = list->head;\n    while (curr != NULL) {\n        if (curr->value < 0) {\n            Node* to_delete = curr;\n            if (prev == NULL) list->head = curr->next;\n            else prev->next = curr->next;\n            curr = curr->next;\n            free(to_delete);\n            removed++;\n        } else {\n            prev = curr;\n            curr = curr->next;\n        }\n    }\n    return removed;\n}\n\nint main() {\n    List* list = read_list();\n    int r = remove_negatives(list);\n    printf(\"%d supprime(s)\\n\", r);\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "indices": [
+      "Après une suppression, seul `curr` avance.",
+      "Retire `prev = curr;` juste avant `curr = curr->next;` dans le `if`."
+     ],
+     "duree": 2.5,
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nint remove_negatives(List* list) {\n    int removed = 0;\n    Node* prev = NULL;\n    Node* curr = list->head;\n    while (curr != NULL) {\n        if (curr->value < 0) {\n            Node* to_delete = curr;\n            if (prev == NULL) list->head = curr->next;\n            else prev->next = curr->next;\n            prev = curr;\n            curr = curr->next;\n            free(to_delete);\n            removed++;\n        } else {\n            prev = curr;\n            curr = curr->next;\n        }\n    }\n    return removed;\n}\n\nint main() {\n    List* list = read_list();\n    int r = remove_negatives(list);\n    printf(\"%d supprime(s)\\n\", r);\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+    }
+   ],
+   "vals": {
+    "E0": "5\n25 -19 -10 22 -20",
+    "E1": "4\n-9 -12 23 22",
+    "E2": "5\n21 -14 -26 -8 21",
+    "S1_0": "3 supprime(s)\nListe : 25 -> 22 -> NULL",
+    "S1_1": "2 supprime(s)\nListe : 23 -> 22 -> NULL",
+    "S1_2": "3 supprime(s)\nListe : 21 -> 21 -> NULL"
+   },
+   "variantes": [
+    {
+     "E0": "5\n25 -19 -10 22 -20",
+     "E1": "4\n-9 -12 23 22",
+     "E2": "5\n21 -14 -26 -8 21",
+     "S1_0": "3 supprime(s)\nListe : 25 -> 22 -> NULL",
+     "S1_1": "2 supprime(s)\nListe : 23 -> 22 -> NULL",
+     "S1_2": "3 supprime(s)\nListe : 21 -> 21 -> NULL"
+    },
+    {
+     "E0": "5\n1 -28 -3 11 -3",
+     "E1": "4\n-7 -10 24 30",
+     "E2": "5\n5 -4 -26 -8 12",
+     "S1_0": "3 supprime(s)\nListe : 1 -> 11 -> NULL",
+     "S1_1": "2 supprime(s)\nListe : 24 -> 30 -> NULL",
+     "S1_2": "3 supprime(s)\nListe : 5 -> 12 -> NULL"
+    },
+    {
+     "E0": "5\n10 -5 -5 9 -15",
+     "E1": "4\n-7 -8 28 25",
+     "E2": "5\n1 -9 -20 -9 18",
+     "S1_0": "3 supprime(s)\nListe : 10 -> 9 -> NULL",
+     "S1_1": "2 supprime(s)\nListe : 28 -> 25 -> NULL",
+     "S1_2": "3 supprime(s)\nListe : 1 -> 18 -> NULL"
+    },
+    {
+     "E0": "5\n24 -12 -13 27 -7",
+     "E1": "4\n-23 -23 7 18",
+     "E2": "5\n11 -9 -28 -30 6",
+     "S1_0": "3 supprime(s)\nListe : 24 -> 27 -> NULL",
+     "S1_1": "2 supprime(s)\nListe : 7 -> 18 -> NULL",
+     "S1_2": "3 supprime(s)\nListe : 11 -> 6 -> NULL"
+    },
+    {
+     "E0": "5\n1 -22 -10 12 -24",
+     "E1": "4\n-16 -17 18 8",
+     "E2": "5\n24 -14 -23 -23 23",
+     "S1_0": "3 supprime(s)\nListe : 1 -> 12 -> NULL",
+     "S1_1": "2 supprime(s)\nListe : 18 -> 8 -> NULL",
+     "S1_2": "3 supprime(s)\nListe : 24 -> 23 -> NULL"
+    },
+    {
+     "E0": "5\n2 -8 -13 19 -5",
+     "E1": "4\n-17 -7 7 2",
+     "E2": "5\n8 -20 -18 -29 5",
+     "S1_0": "3 supprime(s)\nListe : 2 -> 19 -> NULL",
+     "S1_1": "2 supprime(s)\nListe : 7 -> 2 -> NULL",
+     "S1_2": "3 supprime(s)\nListe : 8 -> 5 -> NULL"
+    }
+   ]
+  }
+ ]
+}
