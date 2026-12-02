@@ -7,6 +7,8 @@ Cours ESILV Électronique II : Cours 5 (lois en régime sinusoïdal, analyse fr�
 |---|---|---|---|
 | 1 | `ea-1-sinus` | Le régime sinusoïdal | Cours 5 · Généralités · TD1 ex. 1 |
 | 2 | `ea-2-complexes` | Représentation complexe et impédances | Cours 5 · Représentation complexe, loi d'Ohm généralisée · TD1 ex. 2, 3 |
+| 3 | `ea-3-puissance` | Puissance en régime sinusoïdal | Cours 5 · Puissance et relation énergie / puissance |
+| 4 | `ea-4-bode` | Fonction de transfert et diagramme de Bode | Cours 5 · Méthodes d'analyse (introduction, spectre, fonction de transfert, Bode) |
 
 Ids des items : `ea<chapitre>-0xx` (questions courtes), `ea<chapitre>-1xx` (exos). Checks : id par défaut `<chapitre>-ctl-<n° de notion>`. Ne jamais réutiliser un id.
 

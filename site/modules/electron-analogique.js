@@ -202,6 +202,175 @@ const generateurs = {
   }
 };
 
+/* ---------- générateurs des ch. 3 à 9 ---------- */
+const E12 = [1, 2.2, 4.7, 10, 22, 47];
+Object.assign(generateurs, {
+  /* ch. 3 · puissances */
+  "puiss": () => { const U = rnd([230, 120, 24, 12]), I = rnd([0.5, 1, 2, 5, 10]), P = rnd([0, 30, 45, 60, 90, -30, -60]);
+    return {vals:{U:String(U), I:nb(I, 1), PH:String(P), PN:String(U*I*Math.cos(rad(P))), QN:String(U*I*Math.sin(rad(P))), PT:nt(U*I*Math.cos(rad(P)), 1), QT:nt(U*I*Math.sin(rad(P)), 1), S:nt(U*I, 1)}}; },
+  "energie": () => { const P = rnd([60, 100, 500, 1000, 2000]), h = rnd([0.5, 1, 2, 3, 10]);
+    return {vals:{P:String(P), H:nb(h, 1), WH:String(P*h), J:String(P*h*3600), JT:nt(P*h*3600, 0)}}; },
+  "p-r": () => { const U = rnd([12, 24, 48, 230]), R = rnd([10, 20, 50, 100]);
+    return {vals:{U:String(U), R:String(R), P:String(U*U/R), PT:nt(U*U/R, 2)}}; },
+  "q-l": () => { const X = rnd([10, 20, 50, 100]), I = rnd([0.5, 1, 2, 3]);
+    return {vals:{X:String(X), I:nb(I, 1), Q:String(X*I*I), QT:nt(X*I*I, 2)}}; },
+  "q-bob": () => { const R = rnd([2, 5, 10, 20]), L = rnd([10, 22, 47, 100]), F = rnd([50, 1000, 10000]), Q = 2*Math.PI*F*L*1e-3/R;
+    return {vals:{R:String(R), L:String(L), F:f(F, "Hz"), Q:String(Q), QT:nt(Q, 2), LW:nt(2*Math.PI*F*L*1e-3, 1)}}; },
+  "rl-puiss": () => { const [R, X] = rnd([[30, 40], [60, 80], [40, 30], [12, 16], [80, 60], [24, 32]]), U = rnd([50, 100, 200]);
+    const L = Math.round(X/(100*Math.PI)*1e4)/10, Xr = 100*Math.PI*L*1e-3, Z = Math.hypot(R, Xr), I = U/Z, ph = deg(Math.atan2(Xr, R));
+    return {vals:{R:String(R), L:nb(L, 1), U:String(U)}, rep:[Xr, Z, I, ph, R*I*I, Xr*I*I, Xr/R], corr:[
+      `$X_L = L\\omega = ${nt(L, 1)}\\times 10^{-3} \\times 100\\pi \\approx \\mathbf{${t(Xr, "Ω")}}$`,
+      `$|\\underline Z| = \\sqrt{R^2 + X_L^2} = \\sqrt{${R}^2 + ${nt(Xr, 1)}^2} \\approx \\mathbf{${t(Z, "Ω")}}$`,
+      `$I = \\dfrac{U}{|\\underline Z|} = \\dfrac{${U}}{${nt(Z, 1)}} \\approx \\mathbf{${t(I, "A")}}$ (efficace)`,
+      `$\\varphi = \\arg \\underline Z = \\arctan\\dfrac{X_L}{R} \\approx \\mathbf{${nt(ph, 1)}^\\circ}$ : la tension est en avance sur le courant.`,
+      `$P = RI^2 = ${R} \\times ${nt(I, 3)}^2 \\approx \\mathbf{${t(R*I*I, "W")}}$ (seule $R$ dissipe)`,
+      `$P_R = X_L I^2 \\approx \\mathbf{${nt(Xr*I*I, 1)}\\ \\text{var}}$ (la bobine absorbe de l'énergie réactive)`,
+      `$Q = \\dfrac{P_R}{P} = \\dfrac{L\\omega}{R} \\approx \\mathbf{${nt(Xr/R, 2)}}$`]};
+  },
+  "ui-puiss": () => { const Um = rnd([10, 20, 100, 325]), Im = rnd([1, 2, 4]), pu = rnd([0, 30, 60]), pi = rnd([0, -30, -60, 30, 90].filter(x => x !== pu));
+    const U = Um/Math.SQRT2, I = Im/Math.SQRT2, ph = pu - pi, P = U*I*Math.cos(rad(ph)), Q = U*I*Math.sin(rad(ph));
+    return {vals:{UM:String(Um), IM:String(Im), PU:String(pu), PI:String(pi), NAT:ph > 0 ? "inductif" : ph < 0 ? "capacitif" : "résistif"}, rep:[U, I, ph, P, Q, null], corr:[
+      `$U = \\dfrac{U_m}{\\sqrt 2} = \\dfrac{${Um}}{\\sqrt 2} \\approx \\mathbf{${t(U, "V")}}$`,
+      `$I = \\dfrac{I_m}{\\sqrt 2} = \\dfrac{${Im}}{\\sqrt 2} \\approx \\mathbf{${t(I, "A")}}$`,
+      `$\\varphi = \\varphi_u - \\varphi_i = ${pu} - (${pi}) = \\mathbf{${ph}^\\circ}$`,
+      `$P = UI\\cos\\varphi = ${nt(U, 2)} \\times ${nt(I, 3)} \\times \\cos(${ph}^\\circ) \\approx \\mathbf{${t(P, "W")}}$`,
+      `$P_R = UI\\sin\\varphi \\approx \\mathbf{${nt(Q, 2)}\\ \\text{var}}$`, null]};
+  },
+  /* ch. 4 · gain, décibels, Bode */
+  "db": () => { const T = rnd([0.01, 0.1, 0.5, 0.707, 2, 5, 10, 100, 1000]); return {vals:{T:nb(T, 3), G:String(20*Math.log10(T)), GT:nt(20*Math.log10(T), 1)}}; },
+  "db-inv": () => { const G = rnd([-40, -20, -6, 6, 20, 26, 40, 60]); return {vals:{G:String(G), T:String(10**(G/20)), TT:nt(10**(G/20), 3)}}; },
+  "decades": () => { const f1 = rnd([10, 20, 50, 100]), k = rnd([1, 2, 3]), p = rnd([20, 40]);
+    return {vals:{F1:f(f1, "Hz"), F2:f(f1*10**k, "Hz"), K:String(k), P:String(p), D:String(-p*k)}}; },
+  "bode1": () => { const A = rnd([1, 2, 5, 10, 100]), R = rnd([1, 2, 5, 10]), Cn = rnd([10, 100]), fc = 1/(2*Math.PI*R*1e3*Cn*1e-9), G0 = 20*Math.log10(A);
+    return {vals:{A:String(A), R:R + " kΩ", C:Cn + " nF"}, rep:[G0, fc, G0 - 10*Math.log10(2), -45, G0 - 10*Math.log10(101), -deg(Math.atan(10))], corr:[
+      `En basse fréquence $\\underline T \\to A$ : $G_0 = 20\\log ${A} = \\mathbf{${nt(G0, 1)}\\ \\text{dB}}$`,
+      `$f_c = \\dfrac{1}{2\\pi RC} = \\dfrac{1}{2\\pi \\times ${R}\\times 10^3 \\times ${Cn}\\times 10^{-9}} \\approx \\mathbf{${t(fc, "Hz")}}$`,
+      `En $f_c$ : $G = G_0 - 20\\log\\sqrt 2 = ${nt(G0, 1)} - 3 = \\mathbf{${nt(G0 - 3.01, 1)}\\ \\text{dB}}$`,
+      `$\\varphi(f_c) = -\\arctan 1 = \\mathbf{-45^\\circ}$`,
+      `En $10f_c$ : $G = G_0 - 10\\log(1 + 100) \\approx ${nt(G0, 1)} - 20 = \\mathbf{${nt(G0 - 20.04, 1)}\\ \\text{dB}}$ (une décade sous la pente −20 dB/déc)`,
+      `$\\varphi(10f_c) = -\\arctan 10 \\approx \\mathbf{-84{,}3^\\circ}$`]};
+  },
+  "bode2": () => { const A = rnd([1, 10, 100]), f1 = rnd([10, 100, 1000]), f2 = f1*100, G0 = 20*Math.log10(A);
+    return {vals:{A:String(A), F1:f(f1, "Hz"), F2:f(f2, "Hz")}, rep:[G0, -20, G0 - 40, -40, G0 - 80, -180], corr:[
+      `Avant $f_1$, les deux facteurs valent 1 : $G = 20\\log ${A} = \\mathbf{${nt(G0, 0)}\\ \\text{dB}}$`,
+      `Entre $f_1$ et $f_2$, seul le premier facteur coupe : pente $\\mathbf{-20\\ \\text{dB/décade}}$`,
+      `De $f_1$ à $f_2 = 100 f_1$ : deux décades à −20 → $G(f_2) = ${nt(G0, 0)} - 40 = \\mathbf{${nt(G0 - 40, 0)}\\ \\text{dB}}$`,
+      `Après $f_2$ : $-20 - 20 = \\mathbf{-40\\ \\text{dB/décade}}$`,
+      `Une décade après $f_2$ : $G = ${nt(G0 - 40, 0)} - 40 = \\mathbf{${nt(G0 - 80, 0)}\\ \\text{dB}}$`,
+      `Chaque facteur apporte −90° en haute fréquence : $\\mathbf{-180^\\circ}$`]};
+  },
+  /* ch. 5 · premier ordre */
+  "fc": () => { const R = rnd(E12), Cn = rnd([10, 22, 47, 100]), fc = 1/(2*Math.PI*R*1e3*Cn*1e-9); return {vals:{R:f(R*1e3, "Ω"), C:f(Cn*1e-9, "F"), FN:String(fc), FT:t(fc, "Hz")}}; },
+  "tau": () => { const R = rnd([1, 2, 5, 10, 100]), Cn = rnd([1, 10, 100, 1000]), tau = R*1e3*Cn*1e-9; return {vals:{R:f(R*1e3, "Ω"), C:f(Cn*1e-9, "F"), TN:String(tau), TT:t(tau, "s"), T5:t(5*tau, "s"), T5N:String(5*tau)}}; },
+  "charge": () => { const E = rnd([5, 10, 12]), k = rnd([1, 2, 3, 5]), dech = rnd([0, 1]), v = dech ? E*Math.exp(-k) : E*(1 - Math.exp(-k));
+    return {vals:{E:String(E), K:String(k), MODE:dech ? "se décharge (il était chargé sous $E$)" : "se charge (il était déchargé)", VN:String(v), VT:nt(v, 2), F:dech ? "E\\,e^{-t/\\tau}" : "E(1 - e^{-t/\\tau})"}}; },
+  "td-ph": () => { const [R1, R2, Cn] = rnd([[19, 1, 20], [9, 1, 10], [4, 1, 47], [99, 1, 10], [1, 1, 100], [3, 1, 22]]);
+    const Av = R2/(R1 + R2), w1 = 1/(R1*1e3*Cn*1e-9), w2 = (R1 + R2)/(R1*R2*1e3*Cn*1e-9), wc = w2*Math.sqrt(1 - 2*Av*Av);
+    return {vals:{R1:String(R1), R2:String(R2), C:String(Cn)}, rep:[null, Av, w1, w2, 20*Math.log10(Av), 0, wc], corr:[null,
+      `$A_v = \\dfrac{R_2}{R_1 + R_2} = \\dfrac{${R2}}{${R1 + R2}} = \\mathbf{${nt(Av, 3)}}$`,
+      `$\\omega_1 = \\dfrac{1}{R_1C} = \\dfrac{1}{${R1}\\times 10^3 \\times ${Cn}\\times 10^{-9}} \\approx \\mathbf{${nt(w1, 0)}\\ \\text{rad/s}}$`,
+      `$\\omega_2 = \\dfrac{R_1 + R_2}{R_1R_2C} = \\dfrac{\\omega_1}{A_v} \\approx \\mathbf{${nt(w2, 0)}\\ \\text{rad/s}}$`,
+      `En BF : $G = 20\\log A_v = \\mathbf{${nt(20*Math.log10(Av), 1)}\\ \\text{dB}}$`,
+      `En HF : $\\underline T \\to A_v\\,\\dfrac{\\omega_2}{\\omega_1} = 1$, soit $\\mathbf{0\\ \\text{dB}}$`,
+      `$|\\underline T|^2 = \\dfrac{1}{2}$ donne $\\omega_c = \\omega_2\\sqrt{1 - 2A_v^2} \\approx \\mathbf{${nt(wc, 0)}\\ \\text{rad/s}}$ (presque $\\omega_2$)`]};
+  },
+  "tp2-rc": () => { const R = rnd([1, 2.2, 4.7]), Cn = rnd([47, 100, 220]), fc = 1/(2*Math.PI*R*1e3*Cn*1e-9), k = rnd([0.1, 0.5, 2, 5, 10]), F = Math.round(fc*k), x = F/fc;
+    return {vals:{R:f(R*1e3, "Ω"), C:f(Cn*1e-9, "F"), F:f(F, "Hz")}, rep:[fc, 1/Math.sqrt(1 + x*x), -10*Math.log10(1 + x*x), -deg(Math.atan(x)), null], corr:[
+      `$f_c = \\dfrac{1}{2\\pi RC} \\approx \\mathbf{${t(fc, "Hz")}}$`,
+      `$|\\underline T| = \\dfrac{1}{\\sqrt{1 + (f/f_c)^2}} = \\dfrac{1}{\\sqrt{1 + ${nt(x, 3)}^2}} \\approx \\mathbf{${nt(1/Math.sqrt(1 + x*x), 3)}}$`,
+      `$G = 20\\log|\\underline T| \\approx \\mathbf{${nt(-10*Math.log10(1 + x*x), 1)}\\ \\text{dB}}$`,
+      `$\\varphi = -\\arctan(f/f_c) \\approx \\mathbf{${nt(-deg(Math.atan(x)), 1)}^\\circ}$`, null]};
+  },
+  "tp2-cr": () => { const R = rnd([1, 2.2, 4.7]), Cn = rnd([47, 100, 220]), fc = 1/(2*Math.PI*R*1e3*Cn*1e-9), k = rnd([0.1, 0.5, 2, 5, 10]), F = Math.round(fc*k), x = F/fc;
+    return {vals:{R:f(R*1e3, "Ω"), C:f(Cn*1e-9, "F"), F:f(F, "Hz")}, rep:[fc, x/Math.sqrt(1 + x*x), 20*Math.log10(x/Math.sqrt(1 + x*x)), 90 - deg(Math.atan(x)), null], corr:[
+      `$f_c = \\dfrac{1}{2\\pi RC} \\approx \\mathbf{${t(fc, "Hz")}}$ (même formule que le RC)`,
+      `$|\\underline T| = \\dfrac{f/f_c}{\\sqrt{1 + (f/f_c)^2}} \\approx \\mathbf{${nt(x/Math.sqrt(1 + x*x), 3)}}$`,
+      `$G \\approx \\mathbf{${nt(20*Math.log10(x/Math.sqrt(1 + x*x)), 1)}\\ \\text{dB}}$`,
+      `$\\varphi = 90^\\circ - \\arctan(f/f_c) \\approx \\mathbf{${nt(90 - deg(Math.atan(x)), 1)}^\\circ}$ (sortie en avance)`, null]};
+  },
+  "tp2-charge": () => { const R = rnd([1, 2, 5]), Cn = rnd([22, 47, 100]), E = 5, F = rnd([200, 500, 1000]), tau = R*1e3*Cn*1e-9, Fh = rnd([10000, 20000]);
+    return {vals:{R:f(R*1e3, "Ω"), C:f(Cn*1e-9, "F"), FR:f(F, "Hz"), FH:f(Fh, "Hz"), E:String(E)}, rep:[tau, E*(1 - Math.exp(-1)), 2.2*tau, 1/(2*F)/tau, null], corr:[
+      `$\\tau = RC = ${t(R*1e3, "Ω")} \\times ${t(Cn*1e-9, "F")} = \\mathbf{${t(tau, "s")}}$`,
+      `$u_C(\\tau) = E(1 - e^{-1}) \\approx 0{,}63 \\times 5 = \\mathbf{3{,}16\\ \\text{V}}$`,
+      `Temps de montée (10 % → 90 %) : $t_m = \\tau(\\ln 0{,}9 - \\ln 0{,}1) = \\tau\\ln 9 \\approx 2{,}2\\tau = \\mathbf{${t(2.2*tau, "s")}}$`,
+      `Demi-période $\\dfrac{T}{2} = ${t(1/(2*F), "s")}$, soit $\\mathbf{${nt(1/(2*F)/tau, 1)}\\,\\tau}$ : ${1/(2*F) > 5*tau ? "plus de 5τ, le condensateur a le temps de se charger complètement" : "moins de 5τ, la charge n'est pas complète"}.`, null]};
+  },
+  /* ch. 6 · second ordre */
+  "rlc2": () => { const [Lm, Cn, R] = rnd([[10, 100, 20], [10, 100, 100], [10, 100, 400], [100, 10, 100], [100, 10, 1000], [1, 100, 20], [1, 100, 5]]);
+    const L = Lm*1e-3, Cf = Cn*1e-9, w0 = 1/Math.sqrt(L*Cf), m = R/2*Math.sqrt(Cf/L), res = m < Math.SQRT1_2;
+    return {vals:{R:String(R), L:String(Lm), C:String(Cn), REG:res ? "oui" : "non"}, rep:[w0, w0/(2*Math.PI), m, -20*Math.log10(2*m), null, res ? w0*Math.sqrt(1 - 2*m*m) : 0], corr:[
+      `$\\omega_0 = \\dfrac{1}{\\sqrt{LC}} = \\dfrac{1}{\\sqrt{${Lm}\\times 10^{-3} \\times ${Cn}\\times 10^{-9}}} \\approx \\mathbf{${nt(w0, 0)}\\ \\text{rad/s}}$`,
+      `$f_0 = \\dfrac{\\omega_0}{2\\pi} \\approx \\mathbf{${t(w0/(2*Math.PI), "Hz")}}$`,
+      `$m = \\dfrac{R}{2}\\sqrt{\\dfrac{C}{L}} = \\dfrac{${R}}{2}\\sqrt{\\dfrac{${Cn}\\times 10^{-9}}{${Lm}\\times 10^{-3}}} \\approx \\mathbf{${nt(m, 3)}}$`,
+      `En $\\omega_0$ : $\\underline T = \\dfrac{1}{2mj}$, $G = -20\\log(2m) \\approx \\mathbf{${nt(-20*Math.log10(2*m), 1)}\\ \\text{dB}}$`,
+      `$m ${res ? "<" : "\\geq"} 0{,}707$ : ${res ? "**résonance**, le gain dépasse 0 dB autour de $\\omega_0$" : "**pas de résonance**"}.`,
+      res ? `$\\omega_R = \\omega_0\\sqrt{1 - 2m^2} \\approx \\mathbf{${nt(w0*Math.sqrt(1 - 2*m*m), 0)}\\ \\text{rad/s}}$` : `Pas de résonance : on répond $\\mathbf{0}$.`]};
+  },
+  "m-sup1": () => { const m = rnd([1.25, 1.5, 2.5, 5]), w0 = rnd([1000, 2000, 10000]), r = Math.sqrt(m*m - 1);
+    return {vals:{M:nb(m, 2), W0:String(w0)}, rep:[w0*(m - r), w0*(m + r), 1], corr:[
+      `$\\omega_1 = \\omega_0\\left(m - \\sqrt{m^2 - 1}\\right) = ${w0}\\,(${nt(m, 2)} - ${nt(r, 3)}) \\approx \\mathbf{${nt(w0*(m - r), 0)}\\ \\text{rad/s}}$`,
+      `$\\omega_2 = \\omega_0\\left(m + \\sqrt{m^2 - 1}\\right) \\approx \\mathbf{${nt(w0*(m + r), 0)}\\ \\text{rad/s}}$`,
+      `$\\omega_1\\omega_2 = \\omega_0^2(m^2 - (m^2 - 1)) = \\omega_0^2$, donc $\\dfrac{\\omega_1\\omega_2}{\\omega_0^2} = \\mathbf{1}$`]};
+  },
+  "w0": () => { const Lm = rnd([1, 10, 100]), Cn = rnd([10, 100, 1000]), w0 = 1/Math.sqrt(Lm*1e-3*Cn*1e-9); return {vals:{L:f(Lm*1e-3, "H"), C:f(Cn*1e-9, "F"), FN:String(w0/(2*Math.PI)), FT:t(w0/(2*Math.PI), "Hz")}}; },
+  /* ch. 8 · diodes */
+  "td8-ex1": () => { const Vg = rnd([5, 10, 12, 15]), RL = rnd([1000, 500, 2000]), Vd = 0.7, rd = 0.25, I3 = (Vg - Vd)/(RL + rd), I4 = (Vg - Vd)/(10 + rd);
+    return {vals:{VG:String(Vg), RL:f(RL, "Ω"), RLN:String(RL)}, rep:[Vg/RL, (Vg - Vd)/RL, I3, Vd*I3 + rd*I3*I3, I4, Vd*I4 + rd*I4*I4], corr:[
+      `Diode idéale passante (court-circuit) : $I = \\dfrac{V_g}{R_L} = \\dfrac{${Vg}}{${RL}} = \\mathbf{${t(Vg/RL, "A")}}$, $V_{R_L} = ${Vg}\\ \\text{V}$`,
+      `Avec seuil : $I = \\dfrac{V_g - V_d}{R_L} = \\dfrac{${nt(Vg - Vd, 1)}}{${RL}} = \\mathbf{${t((Vg - Vd)/RL, "A")}}$`,
+      `Avec $r_d$ : $I = \\dfrac{V_g - V_d}{R_L + r_d} = \\dfrac{${nt(Vg - Vd, 1)}}{${nt(RL + rd, 2)}} \\approx \\mathbf{${t(I3, "A")}}$`,
+      `$P_D = V_d I + r_d I^2 \\approx \\mathbf{${t(Vd*I3 + rd*I3*I3, "W")}}$`,
+      `Avec $R_L = 10\\ \\Omega$ : $I = \\dfrac{${nt(Vg - Vd, 1)}}{10{,}25} \\approx \\mathbf{${t(I4, "A")}}$ (là, $r_d$ compte)`,
+      `$P_D = V_d I + r_d I^2 \\approx \\mathbf{${t(Vd*I4 + rd*I4*I4, "W")}}$ : il faut une diode de puissance !`]};
+  },
+  "led-r": () => { const E = rnd([5, 9, 12]), VL = rnd([1.2, 1.8, 2, 3]), I = rnd([10, 15, 20]), R = (E - VL)/(I*1e-3);
+    return {vals:{E:String(E), VL:nb(VL, 1), I:String(I)}, rep:[E - VL, R, (E - VL)*I*1e-3], corr:[
+      `Loi des mailles : $U_R = E - V_d = ${E} - ${nt(VL, 1)} = \\mathbf{${nt(E - VL, 1)}\\ \\text{V}}$`,
+      `$R = \\dfrac{E - V_d}{I_d} = \\dfrac{${nt(E - VL, 1)}}{${I}\\times 10^{-3}} \\approx \\mathbf{${t(R, "Ω")}}$ (on prend la valeur normalisée juste au-dessus)`,
+      `$P_R = U_R\\,I_d = ${nt(E - VL, 1)} \\times ${I}\\times 10^{-3} = \\mathbf{${t((E - VL)*I*1e-3, "W")}}$`]};
+  },
+  "td8-ex5": () => { const E = rnd([2, 3, 4]), R = rnd([0.5, 1, 0.25]), V0 = 0.6, V1 = rnd([1.1, 0.9, 1.6]), I1 = 10, rd = (V1 - V0)/I1, I = (E - V0)/(R + rd), V = V0 + rd*I;
+    return {vals:{E:String(E), R:nb(R, 2), V1:nb(V1, 1)}, rep:[rd, I, V, V*I], corr:[
+      `Pente de la caractéristique : $r_d = \\dfrac{${nt(V1, 1)} - 0{,}6}{10} = \\mathbf{${t(rd, "Ω")}}$ ; modèle : source $V_0 = 0{,}6\\ \\text{V}$ + $r_d$ en série`,
+      `$I_{AK0} = \\dfrac{E - V_0}{R + r_d} = \\dfrac{${E} - 0{,}6}{${nt(R + rd, 3)}} \\approx \\mathbf{${t(I, "A")}}$`,
+      `$V_{AK0} = V_0 + r_d I_{AK0} \\approx \\mathbf{${t(V, "V")}}$`,
+      `$P_D = V_{AK0} I_{AK0} \\approx \\mathbf{${t(V*I, "W")}}$`]};
+  },
+  "td8-ex7": () => { const VL = 2, I = rnd([10, 15, 20]), e = rnd([5, 9, 12]);
+    return {vals:{I:String(I), E:String(e)}, rep:[VL, (e - VL)/(I*1e-3)], corr:[
+      `La LED (en série avec $R$) conduit dès que $e$ dépasse son seuil : éteinte si $e < \\mathbf{2\\ \\text{V}}$, allumée si $e \\geq 2\\ \\text{V}$.`,
+      `$R = \\dfrac{e - V_D}{I_D} = \\dfrac{${e} - 2}{${I}\\times 10^{-3}} = \\mathbf{${t((e - VL)/(I*1e-3), "Ω")}}$`]};
+  },
+  "rd": () => { const I = rnd([1, 2, 5, 10, 26, 50]); return {vals:{I:String(I), RD:String(26/I), RDT:nt(26/I, 2)}}; },
+  "temp": () => { const dT = rnd([10, 20, 30, 50]), V0 = 0.6, dV = -2e-3*dT; return {vals:{DT:String(dT), V:String(V0 + dV), VT:nt(V0 + dV, 2), K:String(2**(dT/10))}}; },
+  /* ch. 9 · applications */
+  "transfo": () => { const V1 = rnd([230, 240]), N1 = rnd([1000, 1200, 2400]), V2 = rnd([6, 12, 15, 24]), N2 = Math.round(N1*V2/V1);
+    return {vals:{V1:String(V1), V2:String(V2), N1:String(N1), N2:String(N1*V2/V1), M:String(V2/V1)}}; },
+  "mono-moy": () => { const E = rnd([10, 15, 20, 30, 100]); return {vals:{E:String(E), M:String(E/Math.PI), MT:nt(E/Math.PI, 2), M2:String(2*E/Math.PI), M2T:nt(2*E/Math.PI, 2)}}; },
+  "td9-ex3": () => { const Vcc = rnd([4, 5, 6, 10]), Vm = Vcc/2, Vd = 0.7, th = deg(Math.asin(Vd/Vm));
+    return {vals:{VCC:String(Vcc)}, rep:[Vm, Vm - Vd, th, 180 - th, null], corr:[
+      `Amplitude = crête à crête / 2 = $\\dfrac{${Vcc}}{2} = \\mathbf{${t(Vm, "V")}}$`,
+      `Diode passante au sommet : $v_s = V_m - V_d = ${nt(Vm, 1)} - 0{,}7 = \\mathbf{${t(Vm - Vd, "V")}}$`,
+      `Elle devient passante quand $V_m\\sin\\theta = V_d$ : $\\theta_1 = \\arcsin\\dfrac{0{,}7}{${nt(Vm, 1)}} \\approx \\mathbf{${nt(th, 1)}^\\circ}$`,
+      `Par symétrie elle se bloque à $\\theta_2 = 180^\\circ - \\theta_1 \\approx \\mathbf{${nt(180 - th, 1)}^\\circ}$`, null]};
+  },
+  "td9-ex4": () => { const V1 = rnd([240, 230]), V2 = rnd([15, 12, 24]);
+    return {vals:{V1:String(V1), V2:String(V2)}, rep:[V2/V1, V2, 2*V2/Math.PI, 100, null], corr:[
+      `$\\dfrac{N_2}{N_1} = \\dfrac{V_2}{V_1} = \\dfrac{${V2}}{${V1}} \\approx \\mathbf{${nt(V2/V1, 4)}}$`,
+      `Diodes idéales : $v_s = |v_2|$, maximum $\\mathbf{${V2}\\ \\text{V}}$`,
+      `$\\langle v_s\\rangle = \\dfrac{2V_{2m}}{\\pi} = \\dfrac{2\\times ${V2}}{\\pi} \\approx \\mathbf{${t(2*V2/Math.PI, "V")}}$`,
+      `$v_s$ reproduit chaque alternance : sa période est $T/2$, donc $\\mathbf{100\\ \\text{Hz}}$`, null]};
+  },
+  "zener": () => { const [E, VZ, R, RL] = rnd([[12, 5, 100, 500], [15, 9, 200, 1000], [20, 12, 400, 1200], [12, 6, 120, 600], [24, 12, 300, 1000], [9, 5, 50, 250]]);
+    const IR = (E - VZ)/R, IL = VZ/RL, IZ = IR - IL;
+    return {vals:{E:String(E), VZ:String(VZ), R:String(R), RL:String(RL)}, rep:[IR, IL, IZ, VZ*IZ], corr:[
+      `$I_R = \\dfrac{E - V_Z}{R} = \\dfrac{${E} - ${VZ}}{${R}} = \\mathbf{${t(IR, "A")}}$`,
+      `$I_L = \\dfrac{V_Z}{R_L} = \\dfrac{${VZ}}{${RL}} = \\mathbf{${t(IL, "A")}}$`,
+      `Loi des nœuds : $I_Z = I_R - I_L = \\mathbf{${t(IZ, "A")}}$ (positif : la Zener régule bien)`,
+      `$P_Z = V_Z I_Z = \\mathbf{${t(VZ*IZ, "W")}}$`]};
+  }
+});
+
 /* ---------- labos (cours, sans XP) ---------- */
 function slider(el, id, lib, min, max, step, v){
   const d = document.createElement("div"); d.className = "sl";
@@ -353,6 +522,90 @@ const labos = {
     });
   }
 };
+
+/* ---------- schémas des ch. 3 à 9 ---------- */
+Object.assign(schemas, {
+  /* gain d'une fonction élémentaire de Bode (ch. 4) : type A | j | invj | 1pj | inv1pj, A (constante) */
+  "bode-el": v => {
+    const ty = v.type || "inv1pj", A = num(v.A) || 10, W = 520, H = 220;
+    const G = axes(W, H, {l:46, r:12, t:14, b:22}, [-2, 2], [-40, 40], [-2, -1, 0, 1, 2], [-40, -20, 0, 20, 40], x => x === 0 ? "ω0" : (x > 0 ? "10^" + x : "10^" + x) + " ω0", y => y + " dB");
+    const g = lx => { const x = 10**lx; return ty === "A" ? 20*Math.log10(A) : ty === "j" ? 20*lx : ty === "invj" ? -20*lx : ty === "1pj" ? 10*Math.log10(1 + x*x) : -10*Math.log10(1 + x*x); };
+    const a = lx => ty === "1pj" ? Math.max(0, 20*lx) : ty === "inv1pj" ? Math.min(0, -20*lx) : g(lx);
+    const el = G.el.concat([["c", courbe(200, -2, 2, a).map(([x, y]) => [G.X(x), G.Y(Math.max(-40, Math.min(40, y)))]), {cls:"pt"}],
+      ["c", courbe(200, -2, 2, g).map(([x, y]) => [G.X(x), G.Y(Math.max(-40, Math.min(40, y)))]), {cls:"tr"}],
+      ["t", W - 14, 12, "trait plein = gain réel · pointillés = asymptotes", {a:"end", cls:"val"}]]);
+    return {vb:`0 0 ${W} ${H}`, el};
+  },
+  /* spectre : raies (Dirac) aux fréquences données (ch. 4) */
+  "spectre": v => {
+    const raies = String(v.raies || "1:1,3:0.33,5:0.2").split(",").map(x => x.split(":").map(Number)), fm = Math.max(...raies.map(r => r[0]))*1.2;
+    const G = axes(520, 200, {l:40, r:12, t:14, b:22}, [0, fm], [0, 1.15], [], [], null, null);
+    return {vb:"0 0 520 200", el:G.el.concat(raies.flatMap(([fr, a]) => [["c", [[G.X(fr), G.Y(0)], [G.X(fr), G.Y(a)]], {cls:"tr"}], ["o", G.X(fr), G.Y(a), 4, {cls:"pz"}], ["t", G.X(fr), G.Y(0) + 15, fr === 1 ? "f1" : fr + " f1", {cls:"val"}]]))
+      .concat([["t", 508, 190, "f", {a:"end"}], ["t", 46, 22, "amplitude", {a:"start", cls:"val"}]])};
+  },
+  /* charge (ou décharge) d'un condensateur sous échelon E (ch. 5) */
+  "charge": v => {
+    const dech = v.mode === "decharge", G = axes(520, 220, {l:40, r:12, t:14, b:22}, [0, 6], [0, 1.15], [0, 1, 2, 3, 4, 5, 6], [0, .63, 1], x => x === 0 ? "0" : x + "τ", y => y === 1 ? "E" : y === .63 ? "0,63E" : "0");
+    const fn = x => dech ? Math.exp(-x) : 1 - Math.exp(-x);
+    return {vb:"0 0 520 220", el:G.el.concat([["c", courbe(200, 0, 6, fn).map(([x, y]) => [G.X(x), G.Y(y)]), {cls:"tr"}],
+      ["c", [[G.X(0), G.Y(dech ? 1 : 0)], [G.X(1), G.Y(dech ? 0 : 1)]], {cls:"pt"}], ["o", G.X(1), G.Y(fn(1)), 4, {cls:"pz"}],
+      ["t", G.X(1) + 8, G.Y(fn(1)) - 8, dech ? "0,37E en τ" : "0,63E en τ", {a:"start", cls:"val"}]])};
+  },
+  /* redressement (formes d'onde, ch. 9) : mode mono | pont, filtre 0|1 */
+  "redresse": v => {
+    const pont = v.mode === "pont", filt = v.filtre === "1", G = axes(520, 220, {l:40, r:12, t:14, b:22}, [0, 2], [-1.15, 1.15], [0, .5, 1, 1.5, 2], [-1, 0, 1], x => x + " T", y => y === 1 ? "E" : y === -1 ? "−E" : "0");
+    let vs = 0; const ps = courbe(400, 0, 2, x => { const s = Math.sin(2*Math.PI*x), src = Math.max(0, pont ? Math.abs(s) : s); vs = filt ? Math.max(src, vs*Math.exp(-(2/400)/1.5)) : src; return vs; });
+    return {vb:"0 0 520 220", el:G.el.concat([["c", courbe(300, 0, 2, x => Math.sin(2*Math.PI*x)).map(([x, y]) => [G.X(x), G.Y(y)]), {cls:"tr2"}],
+      ["c", ps.map(([x, y]) => [G.X(x), G.Y(y)]), {cls:"tr"}], ["t", 508, 12, "v_e (violet) · v_s (accent)", {a:"end", cls:"val"}]])};
+  },
+  /* caractéristique d'une diode par segments (TD diodes ex. 5) */
+  "caract-diode": v => {
+    const V0 = num(v.V0) || .6, V1 = num(v.V1) || 1.1, I1 = num(v.I1) || 10, G = axes(460, 220, {l:46, r:14, t:14, b:24}, [0, V1*1.25], [0, I1*1.2], [0, V0, V1], [0, I1], x => nb(x, 2) + " V", y => nb(y, 1) + " A");
+    const el = G.el.concat([["c", [[G.X(0), G.Y(0)], [G.X(V0), G.Y(0)], [G.X(V1*1.15), G.Y(I1*(V1*1.15 - V0)/(V1 - V0))]], {cls:"tr"}],
+      ["c", [[G.X(V1), G.Y(0)], [G.X(V1), G.Y(I1)], [G.X(0), G.Y(I1)]], {cls:"pt"}], ["t", 446, 210, "V_AK", {a:"end", cls:"val"}], ["t", 52, 22, "I_AK", {a:"start", cls:"val"}]]);
+    if(v.E){ const E = num(v.E), R = num(v.R); el.push(["c", [[G.X(0), G.Y(Math.min(I1*1.2, E/R))], [G.X(Math.min(E, V1*1.25)), G.Y(Math.max(0, (E - Math.min(E, V1*1.25))/R))]], {cls:"tr2"}]); }
+    return {vb:"0 0 460 220", el};
+  },
+  /* jonction PN (ch. 7) : mode equilibre | directe | inverse */
+  "jonction": v => {
+    const m = v.mode || "equilibre", el = [["B",60,50,170,90,"P",{id:"P"}],["B",230,50,170,90,"N",{id:"N"}]];
+    for(let i = 0; i < 4; i++){ el.push(["t", 80 + i*26, 76, "+", {cls:"val"}], ["t", 80 + i*26, 128, "+", {cls:"val"}], ["t", 330 + i*26, 76, "−", {cls:"val"}], ["t", 330 + i*26, 128, "−", {cls:"val"}]); }
+    const z = m === "inverse" ? 48 : m === "directe" ? 8 : 26;
+    el.push(["c", [[230 - z, 50], [230 - z, 140]], {cls:"pt"}], ["c", [[230 + z, 50], [230 + z, 140]], {cls:"pt"}], ["t", 230, 162, m === "directe" ? "zone de transition réduite" : m === "inverse" ? "zone de transition élargie" : "zone de transition (≈ 0,6 V)", {cls:"val"}]);
+    if(m !== "equilibre"){ el.push(["w", [[60, 95], [30, 95], [30, 200], [430, 200], [430, 95], [400, 95]]], ["S", m === "directe" ? 260 : 200, 200, m === "directe" ? 200 : 260, 200, {id:"G", label:"E"}],
+      ["t", 30, 88, m === "directe" ? "A (+)" : "A (−)", {a:"start"}], ["t", 430, 88, m === "directe" ? "K (−)" : "K (+)", {a:"end"}],
+      ["t", 230, 36, m === "directe" ? "passante si E > 0,6 V" : "bloquée", {cls:"live"}]); }
+    else el.push(["t", 60, 40, "A", {a:"start"}], ["t", 400, 40, "K", {a:"end"}]);
+    return {vb:"0 0 460 220", el};
+  },
+  "td-ph": v => ({vb:"0 0 460 220", el:[["AC",50,180,50,40,{id:"E",label:"Ve"}],["w",[[50,40],[110,40]]],["n",110,40],["R",110,40,290,40,{id:"R1",label:"R1",val:v.R1}],
+    ["w",[[110,40],[110,90],[180,90]]],["C",180,90,220,90,{id:"C",label:"C",val:v.C}],["w",[[220,90],[290,90],[290,40]]],["n",290,90],["w",[[290,90],[290,110]]],
+    ["R",290,110,290,180,{id:"R2",label:"R2",val:v.R2}],["w",[[50,180],[400,180]]],["w",[[290,90],[400,90]]],["a",400,170,400,100,"Vs",420,140]]}),
+  "rl-q": v => schemas["rl-serie"](v),
+  /* diode + charge (TD diodes ex. 1, 3 et redressement mono-alternance) */
+  "diode-rl": v => ({vb:"0 0 420 200", el:[[v.ac ? "AC" : "S",50,160,50,40,{id:"E",label:v.e || "Vg",val:v.E}],["w",[[50,40],[100,40]]],["D",100,40,220,40,{id:"D",label:"D1"}],["w",[[220,40],[300,40]]],
+    ["R",300,40,300,160,{id:"RL",label:"RL",val:v.RL}],["w",[[300,160],[50,160]]],["w",[[300,40],[360,40]]],["w",[[300,160],[360,160]]],["a",360,150,360,52,v.s || "vs",380,104],["a",180,24,140,24,"",0,0],["t",160,14,"VAK",{cls:"val"}]]}),
+  /* résistance + LED (TD diodes ex. 2 et 7) */
+  "led": v => ({vb:"0 0 400 200", el:[["S",50,160,50,40,{id:"E",label:v.e || "E",val:v.E}],["w",[[50,40],[80,40]]],["R",80,40,220,40,{id:"R",label:"R",val:v.R}],["w",[[220,40],[300,40]]],
+    ["D",300,40,300,160,{id:"D",label:"D1",led:1,lp:"right"}],["w",[[300,160],[50,160]]],["a",340,150,340,52,"VD",360,104],["a",230,24,270,24,"ID",250,14]]}),
+  /* E, R, diode (TD diodes ex. 5) */
+  "e-r-d": v => ({vb:"0 0 400 200", el:[["S",50,160,50,40,{id:"E",label:"E",val:v.E}],["w",[[50,40],[80,40]]],["R",80,40,220,40,{id:"R",label:"R",val:v.R}],["w",[[220,40],[300,40]]],
+    ["D",300,40,300,160,{id:"D",label:"D",lp:"right"}],["w",[[300,160],[50,160]]],["a",345,150,345,52,"VAK",368,104],["a",230,24,270,24,"IAK",250,14]]}),
+  /* pont de Graetz avec transformateur (TD diodes ex. 4) */
+  "pont": v => ({vb:"0 0 500 230", el:[["AC",40,170,40,60,{id:"V1",label:"v1"}],["L",80,60,80,170,{id:"T1"}],["L",110,170,110,60,{id:"T2"}],["w",[[40,60],[80,60]]],["w",[[40,170],[80,170]]],
+    ["t",95,40,"T",{cls:"val"}],["w",[[110,60],[230,60],[230,40]]],["w",[[110,170],[230,170],[230,190]]],["n",230,40],["n",230,190],
+    ["D",230,40,300,115,{id:"D1",label:"D1",lp:"right"}],["D",230,190,300,115,{id:"D2",label:"D2",lp:"right"}],["D",160,115,230,40,{id:"D3",label:"D3",lp:"left"}],["D",160,115,230,190,{id:"D4",label:"D4",lp:"left"}],
+    ["n",300,115],["n",160,115],["w",[[300,115],[420,115]]],["R",420,115,420,210,{id:"RL",label:"RL",lp:"right"}],["w",[[420,210],[160,210],[160,115]]],["a",470,200,470,125,"vs",488,165],["t",125,115,"v2",{cls:"val"}]]}),
+  /* régulateur à diode Zener */
+  "zener": v => ({vb:"0 0 440 200", el:[["S",50,160,50,40,{id:"E",label:"E",val:v.E}],["w",[[50,40],[80,40]]],["R",80,40,200,40,{id:"R",label:"R",val:v.R}],["w",[[200,40],[340,40]]],["n",260,40],
+    ["D",260,160,260,40,{id:"DZ",label:"DZ",zener:1,lp:"left"}],["R",340,40,340,160,{id:"RL",label:"RL",val:v.RL}],["w",[[340,160],[50,160]]],["n",260,160],["a",385,150,385,52,"VZ",405,104],["a",215,24,250,24,"IR",232,14]]}),
+  /* détecteur de crête */
+  "crete": v => ({vb:"0 0 420 200", el:[["AC",50,160,50,40,{id:"E",label:"ve"}],["w",[[50,40],[90,40]]],["D",90,40,200,40,{id:"D",label:"D"}],["w",[[200,40],[330,40]]],["n",250,40],["n",330,40],
+    ["C",250,40,250,160,{id:"C",label:"C"}],["R",330,40,330,160,{id:"R",label:"R"}],["w",[[330,160],[50,160]]],["n",250,160],["n",330,160],["a",375,150,375,52,"vs",395,104],["w",[[330,40],[375,40]]],["w",[[330,160],[375,160]]]]}),
+  /* écrêteur : R série, diode + source E en dérivation */
+  "ecreteur": v => ({vb:"0 0 420 210", el:[["AC",50,170,50,40,{id:"E",label:"ve"}],["w",[[50,40],[80,40]]],["R",80,40,200,40,{id:"R",label:"R"}],["w",[[200,40],[340,40]]],["n",260,40],
+    ["D",260,40,260,105,{id:"D",label:"D",lp:"left"}],["S",260,170,260,105,{id:"E0",label:"E",lp:"left"}],["w",[[340,40],[340,170],[50,170]]],["n",260,170],["a",380,160,380,52,"vs",400,104]]})
+});
 schemas.cr = v => ({vb:"0 0 420 200", el:[["AC",50,160,50,40,{id:"E",label:"ve"}],["w",[[50,40],[90,40]]],["C",90,40,220,40,{id:"C",label:"C",val:v.C}],["w",[[220,40],[300,40]]],["n",300,40],
   ["R",300,40,300,160,{id:"R",label:"R",val:v.R}],["w",[[300,160],[50,160]]],["n",300,160],["w",[[300,40],[360,40]]],["w",[[300,160],[360,160]]],["a",360,150,360,52,"vs",380,104]]});
 

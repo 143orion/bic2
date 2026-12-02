@@ -1,0 +1,813 @@
+{
+ "id": "ea-3-puissance",
+ "module": "electron-analogique",
+ "titre": "Puissance en régime sinusoïdal",
+ "ordre": 3,
+ "sources": [
+  "Cours 5 · Partie 2 « Puissance et relation énergie / puissance »"
+ ],
+ "tldr": [
+  "**Énergie** $W$ en joules (1 Wh = 3600 J) · **puissance** $p = \\dfrac{dW}{dt}$ en watts · pour un dipôle : $p(t) = u(t)\\,i(t)$.",
+  "**Puissance active** (moyenne) : $P = \\dfrac{1}{T}\\displaystyle\\int_0^T u\\,i\\,dt$. En sinusoïdal : $P = UI\\cos\\varphi$ (W), avec $U$, $I$ efficaces et $\\varphi = \\varphi_u - \\varphi_i$.",
+  "**Puissance réactive** : $P_R = UI\\sin\\varphi$ (var). Elle mesure l'énergie échangée par $L$ et $C$, pas consommée.",
+  "| dipôle | $P$ | $P_R$ |\n|---|---|---|\n| $R$ | $RI^2 = U^2/R$ | 0 |\n| $L$ | 0 | $L\\omega I^2 > 0$ (absorbe) |\n| $C$ | 0 | $-\\frac{I^2}{C\\omega} < 0$ (fournit) |",
+  "**Facteur de qualité** $Q = \\dfrac{P_R}{P}$ ; bobine réelle ($R$ + $L$) : $Q = \\dfrac{L\\omega}{R}$, bonne bobine si $Q \\gg 1$.",
+  "**Piège** : $U$ et $I$ dans $UI\\cos\\varphi$ sont des valeurs **efficaces**, pas des amplitudes (sinon on trouve le double)."
+ ],
+ "notions": [
+  {
+   "id": "3.1",
+   "titre": "Énergie et puissance instantanée",
+   "corps": "L'**énergie** se manifeste par les transformations qu'elle provoque (éclairement, échauffement, changement d'état…) et existe sous différentes formes (mécanique, thermique, électrique…). Elle ne peut être ni créée ni détruite, seulement **transformée** : c'est le principe de conservation de l'énergie. Unité : le **joule** (J) ; on utilise aussi le **wattheure** : $1\\ \\text{Wh} = 3600\\ \\text{J}$.\n\nLa **puissance** est la vitesse de transfert de l'énergie :\n$$p(t) = \\frac{dW}{dt} \\quad (\\text{W, watts})$$\n\n**Pour un dipôle** traversé par le courant $i$ et soumis à la tension $u$ (convention récepteur) : pendant $dt$, la charge $dq = i\\,dt$ traverse le dipôle de A vers B et lui cède l'énergie $dW = u\\,dq = u\\,i\\,dt$. D'où la **puissance instantanée** :\n$$p(t) = u(t)\\,i(t)$$\n\n> **Exemple** : une lampe de 100 W allumée 3 h consomme $W = P\\,t = 100 \\times 3 = 300\\ \\text{Wh} = 1{,}08\\ \\text{MJ}$.",
+   "rec": "Convention récepteur : la flèche de $u$ est opposée à celle de $i$ ; $p > 0$ signifie que le dipôle reçoit de l'énergie.",
+   "alt": "L'énergie est la quantité d'eau dans un seau ; la puissance est le débit du robinet. $W = P \\times t$ quand le débit est constant.",
+   "pre": [
+    "1.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Énergie",
+     "texte": "Elle se transforme (lumière, chaleur, mouvement) sans jamais être créée ni détruite. Unité : le joule ; $1\\ \\text{Wh} = 3600\\ \\text{J}$."
+    },
+    {
+     "titre": "Puissance",
+     "texte": "La puissance est la vitesse à laquelle l'énergie est transférée : $p = \\dfrac{dW}{dt}$, en watts."
+    },
+    {
+     "titre": "Pour un dipôle",
+     "texte": "Pendant $dt$, la charge $dq = i\\,dt$ traverse le dipôle sous la tension $u$ : elle lui cède $dW = u\\,dq = u\\,i\\,dt$.",
+     "schema": {
+      "modele": "rl-serie",
+      "vals": {
+       "R": "R",
+       "L": "L"
+      },
+      "surligne": [
+       "R",
+       "L"
+      ]
+     }
+    },
+    {
+     "titre": "Puissance instantanée",
+     "texte": "$$p(t) = u(t)\\,i(t)$$ Elle varie au cours du temps en régime sinusoïdal."
+    },
+    {
+     "titre": "Exemple",
+     "texte": "Lampe de 100 W pendant 3 h : $W = 100 \\times 3 = 300\\ \\text{Wh}$, soit $300 \\times 3600 = 1{,}08 \\times 10^6\\ \\text{J}$."
+    }
+   ],
+   "check": {
+    "enonce": "Un radiateur de 2000 W fonctionne 30 min. Énergie consommée ?",
+    "choix": [
+     "1 kWh",
+     "60 kWh",
+     "2 kWh",
+     "1000 J"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$W = 2000 \\times 0{,}5 = 1000\\ \\text{Wh} = 1\\ \\text{kWh}$."
+   }
+  },
+  {
+   "id": "3.2",
+   "titre": "Puissance active et puissance réactive",
+   "corps": "En régime périodique, on s'intéresse à la **puissance moyenne**, appelée **puissance active** :\n$$P = \\frac{1}{T}\\int_0^T p(t)\\,dt = \\frac{1}{T}\\int_0^T u\\,i\\,dt$$\n\n**En régime sinusoïdal** : $u(t) = U\\sqrt 2\\sin(\\omega t + \\varphi_u)$ et $i(t) = I\\sqrt 2\\sin(\\omega t + \\varphi_i)$ ($U$, $I$ efficaces). Avec $\\sin a \\sin b = \\frac{1}{2}[\\cos(a - b) - \\cos(a + b)]$ :\n$$p(t) = UI\\cos(\\varphi_u - \\varphi_i) - UI\\cos(2\\omega t + \\varphi_u + \\varphi_i)$$\n- un **terme constant** ;\n- un terme sinusoïdal de pulsation $2\\omega$, de **moyenne nulle**.\n\nD'où, en notant $\\varphi = \\varphi_u - \\varphi_i$ (déphasage de la tension sur le courant) :\n$$P = UI\\cos\\varphi \\quad (\\text{W})$$\n\nOn définit aussi la **puissance réactive** :\n$$P_R = UI\\sin\\varphi \\quad (\\text{var, volt-ampère réactif})$$\nElle ne correspond pas à une énergie réellement consommée : elle mesure l'énergie qui fait des allers-retours entre la source et les éléments réactifs ($L$, $C$). Elle permet d'apprécier le caractère plus ou moins **réactif** du dipôle.\n\n> **Exemple** : $U = 230\\ \\text{V}$, $I = 2\\ \\text{A}$, $\\varphi = 60°$ : $P = 230 \\times 2 \\times 0{,}5 = 230\\ \\text{W}$ et $P_R = 230 \\times 2 \\times 0{,}866 \\approx 398\\ \\text{var}$.\n\n> **Piège** : avec les amplitudes, $P = \\frac{U_m I_m}{2}\\cos\\varphi$. Avec les efficaces, pas de $\\frac{1}{2}$.",
+   "rec": "Valeur efficace : {{1.4}} ; déphasage : {{1.3}}. Moyenne d'un cosinus sur une période : 0.",
+   "alt": "Le courant et la tension « tirent » ensemble quand ils sont en phase ($\\cos\\varphi = 1$) : tout le produit $UI$ est utile. Plus ils sont décalés, plus une partie de l'énergie fait juste des allers-retours.",
+   "pre": [
+    "1.4",
+    "3.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "La moyenne",
+     "texte": "$p(t)$ varie : on garde sa **moyenne** sur une période, la puissance active $P = \\frac{1}{T}\\int_0^T u\\,i\\,dt$."
+    },
+    {
+     "titre": "Le produit de deux sinus",
+     "texte": "$u\\,i = 2UI\\sin(\\omega t + \\varphi_u)\\sin(\\omega t + \\varphi_i)$ et $\\sin a\\sin b = \\frac{1}{2}[\\cos(a - b) - \\cos(a + b)]$."
+    },
+    {
+     "titre": "Deux termes",
+     "texte": "$p(t) = UI\\cos(\\varphi_u - \\varphi_i) - UI\\cos(2\\omega t + \\ldots)$ : une constante, plus une oscillation à $2\\omega$ de moyenne nulle."
+    },
+    {
+     "titre": "La puissance active",
+     "texte": "$$P = UI\\cos\\varphi$$ avec $\\varphi = \\varphi_u - \\varphi_i$. Elle se mesure en watts."
+    },
+    {
+     "titre": "La puissance réactive",
+     "texte": "$$P_R = UI\\sin\\varphi$$ en var. C'est l'énergie échangée (et rendue) par les bobines et les condensateurs."
+    },
+    {
+     "titre": "Exemple",
+     "texte": "$U = 230$ V, $I = 2$ A, $\\varphi = 60°$ : $P = 230$ W, $P_R \\approx 398$ var."
+    }
+   ],
+   "check": {
+    "enonce": "Un dipôle a $U = 100\\ \\text{V}$, $I = 3\\ \\text{A}$ (efficaces) et $\\varphi = 0$. Sa puissance active vaut…",
+    "choix": [
+     "300 W",
+     "150 W",
+     "0 W",
+     "600 W"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$P = UI\\cos 0 = 300\\ \\text{W}$ (et $P_R = 0$)."
+   }
+  },
+  {
+   "id": "3.3",
+   "titre": "Puissances dans R, L et C",
+   "corps": "On applique $P = UI\\cos\\varphi$ et $P_R = UI\\sin\\varphi$ à chaque dipôle, en utilisant $\\underline U = \\underline Z\\,\\underline I$ ({{2.5}}) :\n\n| dipôle | déphasage $\\varphi$ | $P$ | $P_R$ |\n|---|---|---|---|\n| résistance $R$ | 0 | $RI^2 = \\frac{U^2}{R}$ | 0 |\n| bobine $L$ | $+90°$ | 0 | $X_L I^2 = \\frac{U^2}{X_L} > 0$, $X_L = L\\omega$ |\n| condensateur $C$ | $-90°$ | 0 | $X_C I^2 = \\frac{U^2}{X_C} < 0$, $X_C = -\\frac{1}{C\\omega}$ |\n\n- La **résistance** dissipe de l'énergie (effet Joule) : elle a une puissance active, pas de réactive.\n- La **bobine** idéale ne consomme rien en moyenne ($P = 0$) : elle **absorbe** de l'énergie réactive ($P_R > 0$).\n- Le **condensateur** idéal ne consomme rien non plus : il **fournit** de l'énergie réactive ($P_R < 0$).\n\nDans un circuit, les puissances actives s'additionnent, les réactives aussi (avec leur signe). Seules les **résistances** dissipent réellement : $P_{totale} = \\sum R_k I_k^2$.\n\n> **Exemple** : bobine $L\\omega = 20\\ \\Omega$ traversée par $I = 2\\ \\text{A}$ : $P_R = 20 \\times 4 = 80\\ \\text{var}$, $P = 0$.",
+   "rec": "Impédances et réactances : {{2.5}} ; $\\cos 90° = 0$ et $\\sin 90° = 1$.",
+   "alt": "Une bobine ou un condensateur, c'est un ressort : il stocke de l'énergie pendant un quart de période et la rend au quart suivant. En moyenne, rien n'est perdu.",
+   "pre": [
+    "2.5",
+    "3.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Résistance",
+     "texte": "$\\varphi = 0$ : $P = UI = RI^2 = \\frac{U^2}{R}$ et $P_R = 0$. Toute l'énergie part en chaleur."
+    },
+    {
+     "titre": "Bobine",
+     "texte": "$\\varphi = +90°$ (tension en avance) : $P = 0$, $P_R = UI = L\\omega I^2 > 0$. Elle absorbe de l'énergie réactive."
+    },
+    {
+     "titre": "Condensateur",
+     "texte": "$\\varphi = -90°$ (tension en retard) : $P = 0$, $P_R = -UI = -\\frac{I^2}{C\\omega} < 0$. Il fournit de l'énergie réactive."
+    },
+    {
+     "titre": "Dans un circuit",
+     "texte": "Les $P$ s'ajoutent, les $P_R$ s'ajoutent avec leur signe. Seules les résistances consomment réellement.",
+     "schema": {
+      "modele": "rl-serie",
+      "vals": {
+       "R": "R",
+       "L": "L"
+      },
+      "surligne": [
+       "R"
+      ]
+     }
+    },
+    {
+     "titre": "Exemple",
+     "texte": "$L\\omega = 20\\ \\Omega$, $I = 2\\ \\text{A}$ : $P_R = 20 \\times 2^2 = 80\\ \\text{var}$ et $P = 0$.",
+     "schema": {
+      "modele": "rl-serie",
+      "vals": {
+       "R": "R",
+       "L": "L"
+      },
+      "surligne": [
+       "L"
+      ]
+     }
+    }
+   ],
+   "check": {
+    "enonce": "Un condensateur idéal en régime sinusoïdal a…",
+    "choix": [
+     "$P = 0$ et $P_R < 0$",
+     "$P > 0$ et $P_R = 0$",
+     "$P = 0$ et $P_R > 0$",
+     "$P < 0$ et $P_R = 0$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Il ne dissipe rien et fournit de l'énergie réactive."
+   }
+  },
+  {
+   "id": "3.4",
+   "titre": "Facteur de qualité",
+   "corps": "Le **facteur de qualité** d'un dipôle compare l'énergie stockée par ses éléments réactifs à l'énergie qu'il dissipe :\n$$Q = \\frac{P_R}{P} \\quad (\\text{sans dimension})$$\n- $P_R$ : puissance emmagasinée par $L$ et $C$ ;\n- $P$ : puissance dissipée par effet Joule dans les résistances.\n\n**Exemple de la bobine réelle** : un fil enroulé a toujours une petite résistance $R$ en série avec son inductance $L$ : $\\underline Z = R + jL\\omega$. Elle est traversée par $I$ :\n$$P = RI^2 \\qquad P_R = L\\omega I^2 \\qquad Q = \\frac{L\\omega}{R}$$\n\nUne bobine est **de bonne qualité** quand $R \\ll L\\omega$, c'est-à-dire $Q \\gg 1$ : les pertes par effet Joule sont négligeables.\n\n> **Exemple** : $L = 10\\ \\text{mH}$, $R = 5\\ \\Omega$ à $f = 1\\ \\text{kHz}$ : $L\\omega = 62{,}8\\ \\Omega$, $Q \\approx 12{,}6$.\n\n> **Remarque** : $Q$ dépend de la fréquence. On le retrouve dans les filtres du second ordre ({{ch6}}), où il fixe la finesse de la résonance.",
+   "schema": {
+    "modele": "rl-serie",
+    "vals": {
+     "R": "R",
+     "L": "L"
+    }
+   },
+   "rec": "$P$ et $P_R$ d'une résistance et d'une bobine : {{3.3}}.",
+   "alt": "$Q$ répond à « combien de fois plus d'énergie fait l'aller-retour qu'il n'en est perdue ? ». Une bonne bobine stocke beaucoup et chauffe peu.",
+   "pre": [
+    "3.3"
+   ],
+   "ecrans": [
+    {
+     "titre": "La définition",
+     "texte": "$Q = \\dfrac{P_R}{P}$ : énergie stockée par les éléments réactifs, rapportée à l'énergie dissipée."
+    },
+    {
+     "titre": "La bobine réelle",
+     "texte": "Un fil enroulé a une résistance : modèle $R$ en série avec $L$, $\\underline Z = R + jL\\omega$.",
+     "schema": {
+      "modele": "rl-serie",
+      "vals": {
+       "R": "R",
+       "L": "L"
+      },
+      "surligne": [
+       "R",
+       "L"
+      ]
+     }
+    },
+    {
+     "titre": "Les deux puissances",
+     "texte": "Même courant $I$ dans les deux : $P = RI^2$ (dans $R$) et $P_R = L\\omega I^2$ (dans $L$)."
+    },
+    {
+     "titre": "Le résultat",
+     "texte": "$$Q = \\frac{L\\omega I^2}{RI^2} = \\frac{L\\omega}{R}$$ Le courant se simplifie."
+    },
+    {
+     "titre": "Bonne bobine",
+     "texte": "$Q \\gg 1$ quand $R \\ll L\\omega$ : les pertes sont négligeables. Exemple : $L\\omega = 62{,}8\\ \\Omega$, $R = 5\\ \\Omega$ → $Q \\approx 12{,}6$."
+    }
+   ],
+   "check": {
+    "enonce": "Une bobine réelle a $R = 2\\ \\Omega$ et $L\\omega = 50\\ \\Omega$. Son facteur de qualité vaut…",
+    "choix": [
+     "25",
+     "0,04",
+     "52",
+     "100"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$Q = \\frac{L\\omega}{R} = \\frac{50}{2} = 25$."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "ea3-001",
+   "type": "saisie",
+   "notion": "3.1",
+   "origine": "cours",
+   "enonce": "Un appareil de $[[P]]\\ \\text{W}$ fonctionne $[[H]]\\ \\text{h}$. Énergie consommée, en joules ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[J]]",
+    "unite": "J"
+   },
+   "duree": 0.67,
+   "explication": "$W = P\\,t = [[P]] \\times [[H]]\\ \\text{h} = [[WH]]\\ \\text{Wh} = [[WH]] \\times 3600 = [[JT]]\\ \\text{J}$.",
+   "generateur": "energie",
+   "indices": [
+    "$W = P \\times t$, en Wh si $t$ est en heures.",
+    "$1\\ \\text{Wh} = 3600\\ \\text{J}$"
+   ],
+   "vals": {
+    "P": "60",
+    "H": "0,5",
+    "WH": "30",
+    "J": "108000",
+    "JT": "108000"
+   }
+  },
+  {
+   "id": "ea3-002",
+   "type": "qcm",
+   "notion": "3.1",
+   "origine": "cours",
+   "enonce": "La puissance instantanée reçue par un dipôle vaut…",
+   "choix": [
+    "$p(t) = u(t)\\,i(t)$",
+    "$p(t) = \\frac{u(t)}{i(t)}$",
+    "$p(t) = UI\\cos\\varphi$",
+    "$p(t) = \\frac{dW}{dq}$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$dW = u\\,dq = u\\,i\\,dt$, donc $p = \\frac{dW}{dt} = u\\,i$."
+  },
+  {
+   "id": "ea3-003",
+   "type": "trous",
+   "notion": "3.1",
+   "origine": "cours",
+   "enonce": "$p = \\dfrac{d[_]}{dt}$ et $1\\ \\text{Wh} =$ [_] J",
+   "fragments": [
+    "W",
+    "q",
+    "3600",
+    "60"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "W",
+     "3600"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "La puissance est la dérivée de l'énergie ; une heure = 3600 s."
+  },
+  {
+   "id": "ea3-004",
+   "type": "saisie",
+   "notion": "3.2",
+   "origine": "cours",
+   "enonce": "Un dipôle sous $U = [[U]]\\ \\text{V}$ efficaces est traversé par $I = [[I]]\\ \\text{A}$ efficaces, avec un déphasage $\\varphi = [[PH]]°$. Puissance active ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[PN]]",
+    "unite": "W"
+   },
+   "duree": 0.67,
+   "explication": "$P = UI\\cos\\varphi = [[U]] \\times [[I]] \\times \\cos([[PH]]°) \\approx [[PT]]\\ \\text{W}$.",
+   "generateur": "puiss",
+   "indices": [
+    "$P = UI\\cos\\varphi$, avec les valeurs efficaces.",
+    "$[[U]] \\times [[I]] \\times \\cos([[PH]]°)$, calculatrice en degrés."
+   ],
+   "vals": {
+    "U": "24",
+    "I": "0,5",
+    "PH": "90",
+    "PN": "7.347880794884119e-16",
+    "QN": "12",
+    "PT": "0",
+    "QT": "12",
+    "S": "12"
+   }
+  },
+  {
+   "id": "ea3-005",
+   "type": "saisie",
+   "notion": "3.2",
+   "origine": "cours",
+   "enonce": "Même dipôle : $U = [[U]]\\ \\text{V}$, $I = [[I]]\\ \\text{A}$, $\\varphi = [[PH]]°$. Puissance réactive, en var (avec son signe) ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[QN]]",
+    "tol": 0.5
+   },
+   "duree": 0.67,
+   "explication": "$P_R = UI\\sin\\varphi = [[U]] \\times [[I]] \\times \\sin([[PH]]°) \\approx [[QT]]\\ \\text{var}$.",
+   "generateur": "puiss",
+   "indices": [
+    "$P_R = UI\\sin\\varphi$.",
+    "Un $\\varphi$ négatif donne un $P_R$ négatif."
+   ],
+   "vals": {
+    "U": "120",
+    "I": "5",
+    "PH": "-60",
+    "PN": "300.00000000000006",
+    "QN": "-519.6152422706632",
+    "PT": "300",
+    "QT": "-519{,}6",
+    "S": "600"
+   }
+  },
+  {
+   "id": "ea3-006",
+   "type": "qcm",
+   "notion": "3.2",
+   "origine": "cours",
+   "enonce": "L'unité de la puissance réactive est…",
+   "choix": [
+    "le var",
+    "le watt",
+    "le joule",
+    "le volt-ampère efficace"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Volt-ampère réactif : var."
+  },
+  {
+   "id": "ea3-007",
+   "type": "qcm",
+   "notion": "3.2",
+   "origine": "cours",
+   "enonce": "Dans $p(t) = UI\\cos\\varphi - UI\\cos(2\\omega t + \\varphi_u + \\varphi_i)$, pourquoi le second terme ne compte-t-il pas dans $P$ ?",
+   "choix": [
+    "Sa moyenne sur une période est nulle",
+    "Il est toujours négatif",
+    "Il est négligeable devant le premier",
+    "Il n'existe que pour une résistance"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "C'est une sinusoïde de pulsation $2\\omega$ : sa moyenne est nulle."
+  },
+  {
+   "id": "ea3-008",
+   "type": "saisie",
+   "notion": "3.3",
+   "origine": "cours",
+   "enonce": "Une résistance $R = [[R]]\\ \\Omega$ est sous une tension efficace $U = [[U]]\\ \\text{V}$. Puissance active dissipée ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[P]]",
+    "unite": "W"
+   },
+   "duree": 0.67,
+   "explication": "$P = \\frac{U^2}{R} = \\frac{[[U]]^2}{[[R]]} = [[PT]]\\ \\text{W}$.",
+   "generateur": "p-r",
+   "indices": [
+    "Pour une résistance, $\\varphi = 0$ et $I = U/R$.",
+    "$P = U^2 / R$"
+   ],
+   "vals": {
+    "U": "12",
+    "R": "20",
+    "P": "7.2",
+    "PT": "7{,}2"
+   }
+  },
+  {
+   "id": "ea3-009",
+   "type": "saisie",
+   "notion": "3.3",
+   "origine": "cours",
+   "enonce": "Une bobine idéale de réactance $L\\omega = [[X]]\\ \\Omega$ est traversée par $I = [[I]]\\ \\text{A}$ efficaces. Puissance réactive, en var ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[Q]]",
+    "tol": 0.01
+   },
+   "duree": 0.67,
+   "explication": "$P_R = L\\omega I^2 = [[X]] \\times [[I]]^2 = [[QT]]\\ \\text{var}$ (positive : elle absorbe).",
+   "generateur": "q-l",
+   "indices": [
+    "Pour une bobine, $\\varphi = +90°$ et $U = L\\omega I$.",
+    "$P_R = L\\omega\\,I^2$"
+   ],
+   "vals": {
+    "X": "100",
+    "I": "1",
+    "Q": "100",
+    "QT": "100"
+   }
+  },
+  {
+   "id": "ea3-010",
+   "type": "qcm-multi",
+   "notion": "3.3",
+   "origine": "cours",
+   "enonce": "Coche les affirmations **vraies** en régime sinusoïdal.",
+   "choix": [
+    "Une bobine idéale a une puissance active nulle",
+    "Une résistance a une puissance réactive nulle",
+    "Un condensateur fournit de l'énergie réactive",
+    "Une bobine fournit de l'énergie réactive",
+    "Un condensateur dissipe de l'énergie par effet Joule"
+   ],
+   "verif": {
+    "attendu": [
+     0,
+     1,
+     2
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Bobine : $P = 0$, $P_R > 0$ (absorbe). Condensateur : $P = 0$, $P_R < 0$ (fournit). Résistance : $P_R = 0$."
+  },
+  {
+   "id": "ea3-011",
+   "type": "qcm",
+   "notion": "3.3",
+   "origine": "cours",
+   "enonce": "Dans un circuit RLC série, quels composants dissipent de la puissance active ?",
+   "choix": [
+    "Seulement R",
+    "R et L",
+    "L et C",
+    "R, L et C"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$L$ et $C$ idéaux ont $P = 0$ : seule $R$ dissipe."
+  },
+  {
+   "id": "ea3-012",
+   "type": "saisie",
+   "notion": "3.4",
+   "origine": "cours",
+   "enonce": "Une bobine réelle : $R = [[R]]\\ \\Omega$, $L = [[L]]\\ \\text{mH}$, à la fréquence $f = [[F]]$. Facteur de qualité ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[Q]]",
+    "tol": 0.01
+   },
+   "duree": 0.67,
+   "explication": "$L\\omega = [[LW]]\\ \\Omega$ et $Q = \\frac{L\\omega}{R} \\approx [[QT]]$.",
+   "generateur": "q-bob",
+   "indices": [
+    "$Q = \\frac{L\\omega}{R}$ avec $\\omega = 2\\pi f$.",
+    "$2\\pi f L / R$, $L$ en henrys."
+   ],
+   "vals": {
+    "R": "5",
+    "L": "22",
+    "F": "1 kHz",
+    "Q": "27.646015351590176",
+    "QT": "27{,}65",
+    "LW": "138{,}2"
+   }
+  },
+  {
+   "id": "ea3-013",
+   "type": "qcm",
+   "notion": "3.4",
+   "origine": "cours",
+   "enonce": "Une bobine est dite « de bonne qualité » quand…",
+   "choix": [
+    "$Q \\gg 1$, soit $R \\ll L\\omega$",
+    "$Q \\ll 1$",
+    "$R \\gg L\\omega$",
+    "$Q = 1$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Peu de pertes par effet Joule devant l'énergie stockée."
+  },
+  {
+   "id": "ea3-101",
+   "type": "exo",
+   "titre": "Bilan de puissance d'une bobine réelle",
+   "notion": "3.4",
+   "origine": "cours",
+   "enonce": "Le but : faire le bilan de puissance d'une bobine réelle (résistance $R$ en série avec l'inductance $L$) branchée sur une source sinusoïdale.\n\nDonnées : $R = [[R]]\\ \\Omega$, $L = [[L]]\\ \\text{mH}$, tension efficace $U = [[U]]\\ \\text{V}$, fréquence 50 Hz ($\\omega = 100\\pi$ rad/s).\n\nExemple de résultat : avec $R = 30\\ \\Omega$ et $L\\omega = 40\\ \\Omega$, $|\\underline Z| = 50\\ \\Omega$.",
+   "guidage": "1. $X_L = L\\omega$ · 2. $|\\underline Z|$ · 3. $I = U/|\\underline Z|$ · 4. $\\varphi = \\arctan\\frac{X_L}{R}$ · 5. $P = RI^2$ · 6. $P_R = X_L I^2$ · 7. $Q = P_R/P$.",
+   "etapes": [
+    {
+     "consigne": "Calcule la réactance de la bobine, $X_L = L\\omega$ (L en henrys).",
+     "question": "$X_L$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 15.990706606772049,
+      "unite": "Ω"
+     },
+     "corrige": "$X_L = L\\omega = 50{,}9\\times 10^{-3} \\times 100\\pi \\approx \\mathbf{16\\ \\Omega}$",
+     "duree": 1,
+     "indices": [
+      "$\\omega = 100\\pi \\approx 314$ rad/s.",
+      "$[[L]]\\times 10^{-3} \\times 314{,}16$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Module de l'impédance $\\underline Z = R + jX_L$.",
+     "question": "$|\\underline Z|$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 19.992566063011104,
+      "unite": "Ω"
+     },
+     "corrige": "$|\\underline Z| = \\sqrt{R^2 + X_L^2} = \\sqrt{12^2 + 16^2} \\approx \\mathbf{20\\ \\Omega}$",
+     "duree": 1,
+     "indices": [
+      "Pythagore.",
+      "$\\sqrt{R^2 + X_L^2}$"
+     ]
+    },
+    {
+     "consigne": "Courant efficace : loi d'Ohm en module.",
+     "question": "$I$ (efficace) = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 5.001859175296825,
+      "unite": "A"
+     },
+     "corrige": "$I = \\dfrac{U}{|\\underline Z|} = \\dfrac{100}{20} \\approx \\mathbf{5\\ \\text{A}}$ (efficace)",
+     "duree": 1,
+     "indices": [
+      "$U = |\\underline Z|\\,I$",
+      "$I = [[U]] / |\\underline Z|$"
+     ]
+    },
+    {
+     "consigne": "Déphasage de la tension sur le courant (en degrés).",
+     "question": "$\\varphi$ = ? (degrés)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 53.11412224791422,
+      "tol": 0.3
+     },
+     "corrige": "$\\varphi = \\arg \\underline Z = \\arctan\\dfrac{X_L}{R} \\approx \\mathbf{53{,}1^\\circ}$ : la tension est en avance sur le courant.",
+     "duree": 1,
+     "indices": [
+      "$\\varphi = \\arg \\underline Z$",
+      "$\\arctan(X_L/R)$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Puissance active : seule $R$ dissipe.",
+     "question": "$P$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 300.22314251401235,
+      "unite": "W"
+     },
+     "corrige": "$P = RI^2 = 12 \\times 5{,}002^2 \\approx \\mathbf{300\\ \\text{W}}$ (seule $R$ dissipe)",
+     "duree": 1,
+     "indices": [
+      "$P = UI\\cos\\varphi$, ou plus simple…",
+      "$P = RI^2$"
+     ]
+    },
+    {
+     "consigne": "Puissance réactive (en var) : seule $L$ en échange.",
+     "question": "$P_R$ = ? (var)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 400.06501570872365
+     },
+     "corrige": "$P_R = X_L I^2 \\approx \\mathbf{400{,}1\\ \\text{var}}$ (la bobine absorbe de l'énergie réactive)",
+     "duree": 1,
+     "indices": [
+      "$P_R = UI\\sin\\varphi$, ou plus simple…",
+      "$P_R = X_L I^2$"
+     ]
+    },
+    {
+     "consigne": "Facteur de qualité de la bobine.",
+     "question": "$Q$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 1.3325588838976707
+     },
+     "corrige": "$Q = \\dfrac{P_R}{P} = \\dfrac{L\\omega}{R} \\approx \\mathbf{1{,}33}$",
+     "duree": 1,
+     "indices": [
+      "$Q = P_R / P$",
+      "$Q = X_L / R$"
+     ]
+    }
+   ],
+   "duree": 8,
+   "generateur": "rl-puiss",
+   "schema": {
+    "modele": "rl-serie",
+    "vals": {
+     "R": "[[R]] Ω",
+     "L": "[[L]] mH"
+    }
+   },
+   "vals": {
+    "R": "12",
+    "L": "50,9",
+    "U": "100"
+   }
+  },
+  {
+   "id": "ea3-102",
+   "type": "exo",
+   "titre": "Puissances à partir de u(t) et i(t)",
+   "notion": "3.2",
+   "origine": "cours",
+   "enonce": "Le but : calculer les puissances active et réactive reçues par un dipôle à partir de ses grandeurs instantanées.\n\n$$u(t) = [[UM]]\\sin(\\omega t + [[PU]]°) \\qquad i(t) = [[IM]]\\sin(\\omega t + [[PI]]°)$$\n\nExemple : $u = 10\\sin(\\omega t + 60°)$ et $i = 2\\sin(\\omega t)$ donnent $\\varphi = 60°$.",
+   "guidage": "1. valeurs efficaces ($/\\sqrt 2$) · 2. $\\varphi = \\varphi_u - \\varphi_i$ · 3. $P = UI\\cos\\varphi$ · 4. $P_R = UI\\sin\\varphi$ · 5. nature du dipôle.\n\n**Piège** : les nombres devant les sinus sont des **amplitudes**.",
+   "etapes": [
+    {
+     "consigne": "Valeur efficace de la tension.",
+     "question": "$U$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 70.71067811865474,
+      "unite": "V"
+     },
+     "corrige": "$U = \\dfrac{U_m}{\\sqrt 2} = \\dfrac{100}{\\sqrt 2} \\approx \\mathbf{70{,}7\\ \\text{V}}$",
+     "duree": 0.5,
+     "indices": [
+      "$U = U_m/\\sqrt 2$",
+      "$[[UM]]/\\sqrt 2$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Valeur efficace du courant.",
+     "question": "$I$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.7071067811865475,
+      "unite": "A"
+     },
+     "corrige": "$I = \\dfrac{I_m}{\\sqrt 2} = \\dfrac{1}{\\sqrt 2} \\approx \\mathbf{707\\ \\text{m}\\text{A}}$",
+     "duree": 0.5,
+     "indices": [
+      "$I = I_m/\\sqrt 2$",
+      "$[[IM]]/\\sqrt 2$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Déphasage de la tension sur le courant, en degrés.",
+     "question": "$\\varphi = \\varphi_u - \\varphi_i$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 30,
+      "tol": 0.5
+     },
+     "corrige": "$\\varphi = \\varphi_u - \\varphi_i = 0 - (-30) = \\mathbf{30^\\circ}$",
+     "duree": 0.5,
+     "indices": [
+      "Phase de $u$ moins phase de $i$.",
+      "$[[PU]] - ([[PI]])$"
+     ]
+    },
+    {
+     "consigne": "Puissance active.",
+     "question": "$P$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 43.301270189221924,
+      "unite": "W"
+     },
+     "corrige": "$P = UI\\cos\\varphi = 70{,}71 \\times 0{,}707 \\times \\cos(30^\\circ) \\approx \\mathbf{43{,}3\\ \\text{W}}$",
+     "duree": 1,
+     "indices": [
+      "$P = UI\\cos\\varphi$",
+      "Avec les valeurs efficaces."
+     ]
+    },
+    {
+     "consigne": "Puissance réactive (var, avec son signe).",
+     "question": "$P_R$ = ? (var)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 24.99999999999999,
+      "tol": 0.02
+     },
+     "corrige": "$P_R = UI\\sin\\varphi \\approx \\mathbf{25\\ \\text{var}}$",
+     "duree": 1,
+     "indices": [
+      "$P_R = UI\\sin\\varphi$",
+      "Le signe de $P_R$ est celui de $\\varphi$."
+     ]
+    },
+    {
+     "consigne": "Le dipôle est-il inductif ($\\varphi > 0$), capacitif ($\\varphi < 0$) ou résistif ($\\varphi = 0$) ? Réponds par un mot.",
+     "question": "Nature du dipôle ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "[[NAT]]"
+      ]
+     },
+     "corrige": "$\\varphi$ donne la nature : ici **[[NAT]]**.",
+     "duree": 0.5,
+     "indices": [
+      "Tension en avance sur le courant : comme une bobine.",
+      "Signe de $\\varphi$."
+     ]
+    }
+   ],
+   "duree": 5,
+   "generateur": "ui-puiss",
+   "vals": {
+    "UM": "100",
+    "IM": "1",
+    "PU": "0",
+    "PI": "-30",
+    "NAT": "inductif"
+   }
+  }
+ ]
+}

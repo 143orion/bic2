@@ -1,0 +1,1130 @@
+{
+ "id": "ea-4-bode",
+ "module": "electron-analogique",
+ "titre": "Fonction de transfert et diagramme de Bode",
+ "ordre": 4,
+ "sources": [
+  "Cours 5 · Méthodes d'analyse : introduction, représentation fréquentielle, fonction de transfert, diagramme de Bode"
+ ],
+ "tldr": [
+  "**Quadripôle** : entrée $v_e$, sortie $v_s$. **Amplificateur** : augmente l'amplitude dans une bande de fréquences. **Filtre** : laisse passer une bande (**bande passante**), élimine le reste (**bande rejetée**).",
+  "Tout signal réel = somme de sinusoïdes (**spectre**, une raie par fréquence). Un filtre agit sur chaque raie selon $\\underline T(j\\omega)$.",
+  "$\\underline T = \\dfrac{\\underline V_s}{\\underline V_e}$ · **gain** $G = 20\\log|\\underline T|$ (dB) · **phase** $\\varphi = \\arg \\underline T$. Abscisse en $\\log f$ (décades).",
+  "Repères : $|T| = 1$ → 0 dB · $\\times 10$ → +20 dB · $\\times 2$ → +6 dB · $/\\sqrt 2$ → −3 dB · $/10$ → −20 dB.",
+  "| $\\underline T$ | asymptotes du gain | phase |\n|---|---|---|\n| $A$ | $20\\log A$ (horizontale) | 0 (ou 180° si $A < 0$) |\n| $j\\frac{\\omega}{\\omega_0}$ | +20 dB/déc, 0 dB en $\\omega_0$ | +90° |\n| $1 + j\\frac{\\omega}{\\omega_0}$ | 0 puis +20 dB/déc ; +3 dB en $\\omega_0$ | 0 → +90°, +45° en $\\omega_0$ |\n| $\\frac{1}{1 + j\\omega/\\omega_0}$ | 0 puis −20 dB/déc ; −3 dB en $\\omega_0$ | 0 → −90°, −45° en $\\omega_0$ |",
+  "**Produit → somme** : $\\underline T = \\underline T_1\\underline T_2$ ⇒ $G = G_1 + G_2$ et $\\varphi = \\varphi_1 + \\varphi_2$.",
+  "**Fréquence de coupure** : là où $G = G_{max} - 3\\ \\text{dB}$ ($|T| = T_{max}/\\sqrt 2$). Bande passante à −3 dB = fréquences où $G \\geq G_{max} - 3$."
+ ],
+ "notions": [
+  {
+   "id": "4.1",
+   "titre": "Étude fréquentielle : amplificateurs et filtres",
+   "corps": "L'**étude fréquentielle** consiste à étudier le comportement d'un **quadripôle** (un système à une entrée $v_e(t)$ et une sortie $v_s(t)$) en régime sinusoïdal, **lorsque la fréquence varie**.\n\nEn général, la réponse du quadripôle dépend de la fréquence :\n- un **amplificateur** augmente l'amplitude du signal d'entrée dans une certaine bande de fréquences ;\n- un **filtre** privilégie la transmission de certaines bandes de fréquences et élimine les fréquences indésirables.\n\n**Exemple : le circuit RC** (sortie sur $C$). On envoie une sinusoïde et on augmente sa fréquence :\n- à $f_e$ (basse) : la sortie a même fréquence, presque même amplitude : on est dans la **bande passante** ;\n- à $f_e' \\gg f_e$ : la sortie a même fréquence mais une amplitude plus faible, et elle est déphasée ;\n- à $f_e'' \\gg f_e'$ : il n'y a presque plus de signal en sortie : on est dans la **bande rejetée**.\n\nLe RC ne laisse passer que les fréquences inférieures à sa **fréquence de coupure** $f_c$ : c'est un **filtre passe-bas**.\n\n> **À retenir** : 4 grandes familles de filtres : **passe-bas** (garde les basses fréquences), **passe-haut** (garde les hautes), **passe-bande** (garde une bande), **coupe-bande** (rejette une bande).",
+   "schema": {
+    "modele": "rc",
+    "vals": {
+     "R": "R",
+     "C": "C"
+    }
+   },
+   "labo": "bode",
+   "rec": "Fonction de transfert d'un RC : {{2.7}}.",
+   "alt": "Un égaliseur audio est un ensemble de filtres : « basses », « médiums », « aigus ». Le RC est un bouton « coupe les aigus ».",
+   "pre": [
+    "2.7"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le quadripôle",
+     "texte": "Une entrée, une sortie. On envoie une sinusoïde et on fait varier sa fréquence.",
+     "schema": {
+      "modele": "rc",
+      "vals": {
+       "R": "R",
+       "C": "C"
+      },
+      "surligne": [
+       "E"
+      ]
+     }
+    },
+    {
+     "titre": "Basse fréquence",
+     "texte": "À $f_e$ faible, la sortie recopie presque l'entrée : bande **passante**."
+    },
+    {
+     "titre": "Fréquence moyenne",
+     "texte": "En montant en fréquence, l'amplitude de sortie diminue et la sortie prend du retard."
+    },
+    {
+     "titre": "Haute fréquence",
+     "texte": "À très haute fréquence, plus de sortie : bande **rejetée**. Le RC est un **passe-bas**.",
+     "schema": {
+      "modele": "rc",
+      "vals": {
+       "R": "R",
+       "C": "C"
+      },
+      "surligne": [
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "Les familles",
+     "texte": "Passe-bas, passe-haut, passe-bande, coupe-bande. Et l'amplificateur, qui augmente l'amplitude dans sa bande."
+    }
+   ],
+   "check": {
+    "enonce": "Un filtre qui élimine les hautes fréquences et laisse passer les basses est un…",
+    "choix": [
+     "passe-bas",
+     "passe-haut",
+     "passe-bande",
+     "amplificateur"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Il laisse passer le « bas » du spectre."
+   }
+  },
+  {
+   "id": "4.2",
+   "titre": "Représentation fréquentielle des signaux",
+   "corps": "Un signal temporel $v_e(t)$ peut être entièrement représenté dans l'espace des fréquences par sa **transformée de Fourier**, aussi appelée **spectre** du signal. On peut l'exprimer en fonction de $f$ ou de $\\omega = 2\\pi f$.\n\nPourquoi ? La plupart des signaux réels ont une représentation temporelle inexploitable (une voix, une émission radio…), alors que leur spectre se lit facilement.\n\n- Le spectre d'une **sinusoïde** de fréquence $f_1$ est une **raie** (un Dirac, un pic) à $f_1$ : la **fréquence fondamentale**. Sur un vrai relevé, on voit aussi un peu de **bruit** aux autres fréquences.\n- Tout signal réel se décompose en **somme de sinusoïdes** : son spectre est une série de raies aux différentes fréquences qui le composent (fondamental, harmoniques…).\n\n**Lien avec les filtres** : quand un signal à plusieurs fréquences traverse un quadripôle, chaque raie est traitée selon $\\underline T$ à sa fréquence. Les raies de la **bande passante** sont restituées en sortie, celles de la bande rejetée disparaissent.\n\n> **Exemple** (cours) : pour étudier une étoile géante rouge, on isole les fréquences inférieures à 45 µHz de son signal avec un filtre passe-bas.",
+   "schema": {
+    "modele": "spectre",
+    "vals": {
+     "raies": "1:1,3:0.33,5:0.2,7:0.14"
+    }
+   },
+   "rec": "Une sinusoïde est caractérisée par sa fréquence et son amplitude : {{1.2}}.",
+   "alt": "Un accord de piano : à l'oreille c'est un seul son, mais le spectre montre chaque note (chaque fréquence) séparément, avec sa propre hauteur.",
+   "pre": [
+    "4.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "Temps ou fréquence",
+     "texte": "On peut décrire un signal par $v(t)$ (temps) ou par son **spectre** (fréquences). C'est la même information."
+    },
+    {
+     "titre": "Une sinusoïde",
+     "texte": "Le spectre d'une sinusoïde de fréquence $f_1$ est **une seule raie** à $f_1$, de hauteur égale à son amplitude.",
+     "schema": {
+      "modele": "spectre",
+      "vals": {
+       "raies": "1:1"
+      }
+     }
+    },
+    {
+     "titre": "Un signal réel",
+     "texte": "Un signal réel est une somme de sinusoïdes : son spectre est une série de raies.",
+     "schema": {
+      "modele": "spectre",
+      "vals": {
+       "raies": "1:1,3:0.33,5:0.2,7:0.14"
+      }
+     }
+    },
+    {
+     "titre": "Le filtre agit raie par raie",
+     "texte": "Chaque raie est multipliée par $|\\underline T|$ à sa fréquence. Un passe-bas garde les raies basses et efface les hautes.",
+     "schema": {
+      "modele": "spectre",
+      "vals": {
+       "raies": "1:1,3:0.15,5:0.03"
+      }
+     }
+    }
+   ],
+   "check": {
+    "enonce": "Le spectre d'une sinusoïde pure de fréquence 1 kHz est…",
+    "choix": [
+     "une raie unique à 1 kHz",
+     "une bande continue de 0 à 1 kHz",
+     "une raie à 0 Hz",
+     "plusieurs raies à 1, 2, 3 kHz"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Une sinusoïde = une seule fréquence."
+   }
+  },
+  {
+   "id": "4.3",
+   "titre": "Fonction de transfert et forme canonique",
+   "corps": "La **fonction de transfert** met en équation la façon dont le signal d'entrée se transfère en sortie : son influence sur l'**amplitude** et sur la **phase**. Sa variable est la fréquence $f$ ou la pulsation $\\omega = 2\\pi f$ :\n$$\\underline T(j\\omega) = \\frac{\\underline V_s}{\\underline V_e}$$\n\n| représentation temporelle | représentation complexe |\n|---|---|\n| équation différentielle | fonction de transfert |\n| variable $t$ | variable $f$ (ou $\\omega$) |\n\n**Exemple du RC** (diviseur de tension) :\n$$\\underline T = \\frac{\\frac{1}{jC\\omega}}{R + \\frac{1}{jC\\omega}} = \\frac{1}{1 + jRC\\omega}$$\nOn l'écrit sous **forme canonique** :\n$$\\underline T = \\frac{1}{1 + j\\frac{\\omega}{\\omega_0}} \\qquad \\omega_0 = \\frac{1}{RC}$$\n\n- **module** : $|\\underline T| = \\dfrac{1}{\\sqrt{1 + (\\omega/\\omega_0)^2}}$ (action sur l'amplitude) ;\n- **argument** : $\\arg \\underline T = -\\arctan\\dfrac{\\omega}{\\omega_0}$ (action sur la phase).\n\nOn vérifie : si $\\omega \\ll \\omega_0$, $|\\underline T| \\to 1$ ; si $\\omega \\gg \\omega_0$, $|\\underline T|$ diminue. En $\\omega = \\omega_0$, $|\\underline T| = \\frac{1}{\\sqrt 2} \\approx 0{,}707$ : l'amplitude de sortie vaut 0,707 fois celle d'entrée, une perte de **3 dB**. $\\omega_0$ est la **pulsation de coupure** $\\omega_c$.\n\n> **Astuce** : la forme canonique fait apparaître des termes « $1 + j\\frac{\\omega}{\\omega_0}$ » sans unité : c'est elle qu'on utilise pour tracer Bode ({{4.5}}).",
+   "schema": {
+    "modele": "rc",
+    "vals": {
+     "R": "R",
+     "C": "C"
+    }
+   },
+   "rec": "Diviseur de tension en complexe : {{2.8}} ; module et argument d'un quotient : {{2.2}}.",
+   "alt": "La forme canonique « range » la fonction : un nombre, et des briques $1 + j\\frac{\\omega}{\\omega_k}$ dont chacune dit à quelle fréquence quelque chose change.",
+   "pre": [
+    "2.8",
+    "4.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "Définition",
+     "texte": "$\\underline T(j\\omega) = \\dfrac{\\underline V_s}{\\underline V_e}$ : elle dit, pour chaque fréquence, ce que le circuit fait à l'amplitude et à la phase."
+    },
+    {
+     "titre": "Le RC par le diviseur",
+     "texte": "$\\underline T = \\dfrac{Z_C}{R + Z_C} = \\dfrac{1/(jC\\omega)}{R + 1/(jC\\omega)}$. On multiplie haut et bas par $jC\\omega$.",
+     "schema": {
+      "modele": "rc",
+      "vals": {
+       "R": "R",
+       "C": "C"
+      },
+      "surligne": [
+       "R",
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "Forme canonique",
+     "texte": "$$\\underline T = \\frac{1}{1 + j\\frac{\\omega}{\\omega_0}}, \\qquad \\omega_0 = \\frac{1}{RC}$$"
+    },
+    {
+     "titre": "Module",
+     "texte": "$|\\underline T| = \\dfrac{1}{\\sqrt{1 + (\\omega/\\omega_0)^2}}$ : 1 en basse fréquence, de plus en plus petit au-delà de $\\omega_0$."
+    },
+    {
+     "titre": "En ω₀",
+     "texte": "$|\\underline T(\\omega_0)| = \\frac{1}{\\sqrt 2} \\approx 0{,}707$ : −3 dB. C'est la **pulsation de coupure**."
+    },
+    {
+     "titre": "Argument",
+     "texte": "$\\arg \\underline T = -\\arctan(\\omega/\\omega_0)$ : 0 en BF, −45° en $\\omega_0$, −90° en HF."
+    }
+   ],
+   "check": {
+    "enonce": "Pour $\\underline T = \\frac{1}{1 + j\\omega/\\omega_0}$, que vaut $|\\underline T|$ en $\\omega = \\omega_0$ ?",
+    "choix": [
+     "$\\frac{1}{\\sqrt 2} \\approx 0{,}707$",
+     "$\\frac{1}{2}$",
+     "1",
+     "0"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$|1 + j| = \\sqrt 2$."
+   }
+  },
+  {
+   "id": "4.4",
+   "titre": "Gain en décibels et échelles logarithmiques",
+   "corps": "Le **diagramme de Bode** représente graphiquement la fonction de transfert : **comment** le système réagit selon la fréquence. Il comporte deux courbes : le **gain** et la **phase**.\n\n**En ordonnée**, l'électronicien préfère le **gain en décibels** à l'amplification $|\\underline T|$ :\n$$G = 20\\log|\\underline T| = 20\\log\\frac{V_s}{V_e} \\quad (\\text{dB})$$\nCela revient à une échelle logarithmique, qui permet de visualiser de grands écarts d'amplification.\n\n| $|\\underline T|$ | 0,01 | 0,1 | $\\frac{1}{\\sqrt 2}$ | 1 | 2 | 10 | 100 |\n|---|---|---|---|---|---|---|---|\n| $G$ (dB) | −40 | −20 | −3 | 0 | +6 | +20 | +40 |\n\n- $G > 0$ : la sortie est **plus grande** que l'entrée (amplification) ;\n- $G = 0$ : même amplitude ;\n- $G < 0$ : la sortie est **plus petite** (atténuation).\n\n**En abscisse**, on utilise aussi une échelle logarithmique : on reporte $\\log f$. Cela permet d'observer plusieurs **décades** (de 10 Hz à 1 MHz par exemple).\n- une **décade** : la fréquence est multipliée par 10 ;\n- une **octave** : la fréquence est multipliée par 2.\n\n**Propriétés du log** utilisées partout : $\\log(ab) = \\log a + \\log b$ et $\\log(a^n) = n\\log a$. Une pente de −20 dB/décade équivaut à −6 dB/octave.\n\n> **Exemple** : un gain de $|T| = 50$ donne $G = 20\\log 50 \\approx 34\\ \\text{dB}$.",
+   "labo": "bode",
+   "rec": "$\\log 10 = 1$, $\\log 2 \\approx 0{,}3$, $\\log\\sqrt 2 \\approx 0{,}15$ (logarithme décimal).",
+   "alt": "Les décibels transforment les multiplications en additions : deux étages de ×10 donnent +20 +20 = +40 dB. Pratique quand on enchaîne des circuits.",
+   "pre": [
+    "4.3"
+   ],
+   "ecrans": [
+    {
+     "titre": "Deux courbes",
+     "texte": "Bode = **gain** (en dB) et **phase** (en degrés), en fonction de la fréquence en échelle log."
+    },
+    {
+     "titre": "Le gain en dB",
+     "texte": "$G = 20\\log|\\underline T|$. $|T| = 10$ → 20 dB ; $|T| = 1$ → 0 dB ; $|T| = 0{,}1$ → −20 dB."
+    },
+    {
+     "titre": "Le signe de G",
+     "texte": "$G > 0$ : amplification ; $G = 0$ : même amplitude ; $G < 0$ : atténuation."
+    },
+    {
+     "titre": "Les −3 dB",
+     "texte": "$|T| = \\frac{1}{\\sqrt 2}$ donne $G = -20\\log\\sqrt 2 \\approx -3\\ \\text{dB}$ : c'est le repère de la coupure."
+    },
+    {
+     "titre": "L'abscisse",
+     "texte": "On reporte $\\log f$ : chaque **décade** (×10) occupe la même largeur. On voit d'un coup de 10 Hz à 1 MHz.",
+     "schema": {
+      "modele": "bode-el",
+      "vals": {
+       "type": "inv1pj"
+      }
+     }
+    },
+    {
+     "titre": "Pentes",
+     "texte": "Une pente se donne en dB par décade : −20 dB/déc = −6 dB/octave (×2 en fréquence)."
+    }
+   ],
+   "check": {
+    "enonce": "Un amplificateur multiplie l'amplitude par 100. Son gain vaut…",
+    "choix": [
+     "40 dB",
+     "20 dB",
+     "100 dB",
+     "2 dB"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$20\\log 100 = 20 \\times 2 = 40\\ \\text{dB}$."
+   }
+  },
+  {
+   "id": "4.5",
+   "titre": "Bode des fonctions élémentaires",
+   "corps": "On utilise la pulsation réduite $x = \\frac{\\omega}{\\omega_0}$. Cinq fonctions élémentaires suffisent pour tout construire.\n\n**1. Constante** $\\underline T = A$ : $G = 20\\log|A|$, droite horizontale ($> 0$ si $|A| > 1$, $< 0$ si $|A| < 1$). Phase 0 si $A > 0$, 180° si $A < 0$.\n\n**2. Dérivateur** $\\underline T = j\\frac{\\omega}{\\omega_0}$ : $G = 20\\log\\frac{\\omega}{\\omega_0}$. Vaut 0 dB en $\\omega_0$, +6 dB une octave plus loin, +20 dB une décade plus loin : droite de pente **+20 dB/décade**. Phase **+90°**.\n\n**3. Intégrateur** $\\underline T = \\frac{1}{j\\omega/\\omega_0}$ : l'inverse, pente **−20 dB/décade** passant par 0 dB en $\\omega_0$. Phase **−90°**.\n\n**4. Premier ordre au numérateur** $\\underline T = 1 + j\\frac{\\omega}{\\omega_0}$ :\n$$G = 20\\log\\sqrt{1 + x^2} \\qquad \\varphi = \\arctan x\\ \\ (0 \\to 90°)$$\n- asymptote basse fréquence ($x \\ll 1$) : $G = 0$, $\\varphi = 0$ ;\n- asymptote haute fréquence ($x \\gg 1$) : droite de pente **+20 dB/déc**, $\\varphi = 90°$ ;\n- point particulier en $\\omega_0$ : $G = 20\\log\\sqrt 2 = +3\\ \\text{dB}$ et $\\varphi = 45°$.\n\n**5. Premier ordre au dénominateur** $\\underline T = \\frac{1}{1 + j\\omega/\\omega_0}$ : l'inverse de la 4 (changement de signe) :\n- 0 dB puis pente **−20 dB/déc** ; phase de 0 à **−90°** ;\n- en $\\omega_0$ : $G = -3\\ \\text{dB}$, $\\varphi = -45°$.\n\n> **À retenir** : les asymptotes se croisent en $\\omega_0$ ; la vraie courbe s'en écarte de 3 dB à cet endroit, et de moins de 1 dB une octave plus loin.",
+   "schema": {
+    "modele": "bode-el",
+    "vals": {
+     "type": "inv1pj"
+    }
+   },
+   "rec": "Gain en dB et décades : {{4.4}} ; argument de $1 + jx$ : $\\arctan x$ ({{2.2}}).",
+   "alt": "Chaque fonction élémentaire est une « brique LEGO » : une marche (constante), une rampe (±20 dB/déc), ou un coude en $\\omega_0$ (premier ordre).",
+   "pre": [
+    "4.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "La constante",
+     "texte": "$\\underline T = A$ : une droite horizontale à $20\\log A$. Ici $A = 10$ : +20 dB.",
+     "schema": {
+      "modele": "bode-el",
+      "vals": {
+       "type": "A",
+       "A": "10"
+      }
+     }
+    },
+    {
+     "titre": "Le dérivateur",
+     "texte": "$\\underline T = j\\frac{\\omega}{\\omega_0}$ : droite de pente +20 dB/décade, 0 dB en $\\omega_0$, phase +90°.",
+     "schema": {
+      "modele": "bode-el",
+      "vals": {
+       "type": "j"
+      }
+     }
+    },
+    {
+     "titre": "L'intégrateur",
+     "texte": "$\\underline T = \\frac{1}{j\\omega/\\omega_0}$ : pente −20 dB/décade, 0 dB en $\\omega_0$, phase −90°.",
+     "schema": {
+      "modele": "bode-el",
+      "vals": {
+       "type": "invj"
+      }
+     }
+    },
+    {
+     "titre": "1 + jω/ω₀",
+     "texte": "0 dB puis +20 dB/déc après $\\omega_0$. La vraie courbe passe 3 dB **au-dessus** du coude ; phase +45° en $\\omega_0$.",
+     "schema": {
+      "modele": "bode-el",
+      "vals": {
+       "type": "1pj"
+      }
+     }
+    },
+    {
+     "titre": "1 / (1 + jω/ω₀)",
+     "texte": "0 dB puis −20 dB/déc. La vraie courbe passe 3 dB **en dessous** du coude ; phase −45° en $\\omega_0$. C'est le RC passe-bas.",
+     "schema": {
+      "modele": "bode-el",
+      "vals": {
+       "type": "inv1pj"
+      }
+     }
+    },
+    {
+     "titre": "Les asymptotes",
+     "texte": "Pour tracer vite : on dessine les asymptotes (droites), puis on arrondit le coude de 3 dB."
+    }
+   ],
+   "check": {
+    "enonce": "Pour $\\underline T = 1 + j\\frac{\\omega}{\\omega_0}$, l'asymptote haute fréquence du gain a une pente de…",
+    "choix": [
+     "+20 dB/décade",
+     "−20 dB/décade",
+     "0 dB/décade",
+     "+40 dB/décade"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Pour $x \\gg 1$, $G \\approx 20\\log x$ : +20 dB par décade."
+   }
+  },
+  {
+   "id": "4.6",
+   "titre": "Méthode générale : produit de fonctions élémentaires",
+   "corps": "**Méthode** :\n1. Écrire la fonction de transfert sous forme d'un **produit** de fonctions élémentaires : $\\underline T = \\underline T_1\\,\\underline T_2 \\cdots$\n2. Comme $\\log(ab) = \\log a + \\log b$ et $\\arg(ab) = \\arg a + \\arg b$ :\n$$G_{dB} = G_1 + G_2 + \\cdots \\qquad \\varphi = \\varphi_1 + \\varphi_2 + \\cdots$$\n3. Le diagramme asymptotique de $\\underline T$ est la **somme graphique** des diagrammes élémentaires.\n\n**Exemple** : $\\underline T = \\dfrac{A}{(1 + j\\omega/\\omega_1)(1 + j\\omega/\\omega_2)}$ avec $\\omega_1 < \\omega_2$ :\n- avant $\\omega_1$ : $G = 20\\log A$ (horizontale) ;\n- entre $\\omega_1$ et $\\omega_2$ : un seul facteur coupe, pente **−20 dB/déc** ;\n- après $\\omega_2$ : les deux coupent, pente **−40 dB/déc** ;\n- phase : de 0 à −180° (chaque facteur apporte −90°).\n\n> **Astuce** : en parcourant l'axe des fréquences de gauche à droite, chaque $\\omega_k$ au **dénominateur** fait **baisser** la pente de 20 dB/déc ; chaque $\\omega_k$ au **numérateur** la fait **monter** de 20 dB/déc.\n\n> **Exemple** (TD passe-haut, {{5.4}}) : $\\underline T = A_v\\,\\dfrac{1 + j\\omega/\\omega_1}{1 + j\\omega/\\omega_2}$ = constante × (fonction 4) × (fonction 5).",
+   "rec": "Propriétés du log : {{4.4}} ; fonctions élémentaires : {{4.5}}.",
+   "alt": "Comme un empilement de calques : on dessine chaque brique sur la même feuille, puis on additionne les hauteurs à chaque fréquence.",
+   "pre": [
+    "4.5"
+   ],
+   "ecrans": [
+    {
+     "titre": "Découper",
+     "texte": "On écrit $\\underline T$ comme un produit de fonctions élémentaires (constante, $j\\omega/\\omega_0$, $1 + j\\omega/\\omega_0$, leurs inverses)."
+    },
+    {
+     "titre": "Additionner",
+     "texte": "$\\log$ d'un produit = somme des $\\log$ : les gains en dB s'ajoutent. Les arguments s'ajoutent aussi."
+    },
+    {
+     "titre": "Exemple : avant ω₁",
+     "texte": "$\\frac{A}{(1 + j\\omega/\\omega_1)(1 + j\\omega/\\omega_2)}$ : en basse fréquence, les deux facteurs valent 1, il reste $20\\log A$."
+    },
+    {
+     "titre": "Entre ω₁ et ω₂",
+     "texte": "Le premier facteur a « coupé » : pente −20 dB/décade."
+    },
+    {
+     "titre": "Après ω₂",
+     "texte": "Les deux ont coupé : −20 − 20 = −40 dB/décade. La phase tend vers −180°."
+    },
+    {
+     "titre": "La règle rapide",
+     "texte": "Chaque coupure au dénominateur : pente −20. Chaque coupure au numérateur : pente +20."
+    }
+   ],
+   "check": {
+    "enonce": "$\\underline T = \\underline T_1\\,\\underline T_2$ avec $G_1 = 20\\ \\text{dB}$ et $G_2 = -6\\ \\text{dB}$ à une fréquence donnée. Alors $G$ vaut…",
+    "choix": [
+     "14 dB",
+     "−120 dB",
+     "26 dB",
+     "−3,3 dB"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Les gains en dB s'ajoutent : $20 - 6 = 14\\ \\text{dB}$."
+   }
+  },
+  {
+   "id": "4.7",
+   "titre": "Bande passante et fréquence de coupure",
+   "corps": "La **bande passante à −3 dB** est l'intervalle de fréquences à l'intérieur duquel :\n$$G_{max} - 3\\ \\text{dB} \\leq G \\leq G_{max} \\qquad \\Longleftrightarrow \\qquad \\frac{T_{max}}{\\sqrt 2} \\leq |\\underline T| \\leq T_{max}$$\n\nUne **fréquence de coupure** est une fréquence pour laquelle le gain est égal à 3 dB en dessous du gain maximum :\n$$G(f_c) = G_{max} - 3\\ \\text{dB}$$\n\n- passe-bas : bande passante $[0\\ ;\\ f_c]$ ;\n- passe-haut : $[f_c\\ ;\\ +\\infty[$ ;\n- passe-bande : $[f_{c1}\\ ;\\ f_{c2}]$, de largeur $f_{c2} - f_{c1}$.\n\n**Pourquoi −3 dB ?** $|\\underline T|$ divisé par $\\sqrt 2$, c'est la puissance en sortie divisée par 2 (la puissance va comme le carré de la tension).\n\n**Pour la calculer** : on écrit $|\\underline T(\\omega_c)| = \\frac{T_{max}}{\\sqrt 2}$ et on résout. Pour un premier ordre $\\frac{1}{1 + j\\omega/\\omega_0}$ : $\\sqrt{1 + (\\omega_c/\\omega_0)^2} = \\sqrt 2$ donne $\\omega_c = \\omega_0$.\n\n> **Piège** : $G_{max}$ n'est pas forcément 0 dB. Un filtre de gain maximal 20 dB coupe à 17 dB.",
+   "labo": "bode",
+   "rec": "Gain en dB : {{4.4}} ; module d'un premier ordre : {{4.3}}.",
+   "alt": "La bande passante, c'est la plage de fréquences où le filtre laisse passer au moins la moitié de la puissance.",
+   "pre": [
+    "4.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le maximum",
+     "texte": "On repère d'abord le gain maximal $G_{max}$ (en dB)."
+    },
+    {
+     "titre": "−3 dB",
+     "texte": "La coupure est là où le gain a perdu 3 dB : $G = G_{max} - 3$, soit $|T| = T_{max}/\\sqrt 2$.",
+     "schema": {
+      "modele": "bode-el",
+      "vals": {
+       "type": "inv1pj"
+      }
+     }
+    },
+    {
+     "titre": "Pourquoi 3 dB",
+     "texte": "$|T|$ divisé par $\\sqrt 2$ : la puissance de sortie est divisée par 2."
+    },
+    {
+     "titre": "La bande passante",
+     "texte": "L'ensemble des fréquences où $G \\geq G_{max} - 3$. Passe-bas : de 0 à $f_c$."
+    },
+    {
+     "titre": "Calcul",
+     "texte": "Premier ordre : $\\sqrt{1 + (\\omega_c/\\omega_0)^2} = \\sqrt 2$ ⇒ $\\omega_c = \\omega_0$. La pulsation propre est la pulsation de coupure."
+    }
+   ],
+   "check": {
+    "enonce": "Un filtre a un gain maximal de 20 dB. À sa fréquence de coupure, son gain vaut…",
+    "choix": [
+     "17 dB",
+     "−3 dB",
+     "20 dB",
+     "14 dB"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$G(f_c) = G_{max} - 3 = 17\\ \\text{dB}$."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "ea4-001",
+   "type": "qcm",
+   "notion": "4.1",
+   "origine": "cours",
+   "enonce": "Un filtre **passe-haut**…",
+   "choix": [
+    "laisse passer les hautes fréquences et atténue les basses",
+    "laisse passer les basses fréquences",
+    "n'agit que sur la phase",
+    "amplifie toutes les fréquences"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Il laisse « passer le haut » du spectre."
+  },
+  {
+   "id": "ea4-002",
+   "type": "qcm",
+   "notion": "4.1",
+   "origine": "cours",
+   "enonce": "Pour un circuit RC (sortie sur $C$), quand la fréquence devient très grande, la sortie…",
+   "choix": [
+    "tend vers 0",
+    "devient égale à l'entrée",
+    "est amplifiée",
+    "change de fréquence"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Le condensateur devient un fil : il court-circuite la sortie. C'est un passe-bas."
+  },
+  {
+   "id": "ea4-003",
+   "type": "qcm",
+   "notion": "4.2",
+   "origine": "cours",
+   "enonce": "Le spectre d'un signal composé de trois sinusoïdes de fréquences 1, 3 et 5 kHz comporte…",
+   "choix": [
+    "trois raies à 1, 3 et 5 kHz",
+    "une raie à 9 kHz",
+    "une raie à 3 kHz (la moyenne)",
+    "une bande continue de 1 à 5 kHz"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Une raie par sinusoïde."
+  },
+  {
+   "id": "ea4-004",
+   "type": "qcm",
+   "notion": "4.2",
+   "origine": "cours",
+   "enonce": "Un signal formé de raies à 100 Hz et 10 kHz traverse un passe-bas de coupure 1 kHz. En sortie on retrouve surtout…",
+   "choix": [
+    "la raie à 100 Hz",
+    "la raie à 10 kHz",
+    "les deux raies intactes",
+    "une raie à 1 kHz"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Le passe-bas garde ce qui est sous sa fréquence de coupure."
+  },
+  {
+   "id": "ea4-005",
+   "type": "qcm",
+   "notion": "4.3",
+   "origine": "cours",
+   "enonce": "Forme canonique de la fonction de transfert d'un RC (sortie sur $C$) ?",
+   "choix": [
+    "$\\frac{1}{1 + j\\omega/\\omega_0}$ avec $\\omega_0 = \\frac{1}{RC}$",
+    "$\\frac{j\\omega/\\omega_0}{1 + j\\omega/\\omega_0}$ avec $\\omega_0 = RC$",
+    "$1 + jRC\\omega$",
+    "$\\frac{1}{1 + j\\omega_0/\\omega}$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Diviseur de tension puis on pose $\\omega_0 = 1/RC$."
+  },
+  {
+   "id": "ea4-006",
+   "type": "saisie",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "$|\\underline T| = [[T]]$. Gain en décibels ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[G]]",
+    "tol": 0.15
+   },
+   "duree": 0.67,
+   "explication": "$G = 20\\log([[T]]) \\approx [[GT]]\\ \\text{dB}$.",
+   "generateur": "db",
+   "indices": [
+    "$G = 20\\log|\\underline T|$ (logarithme décimal).",
+    "$20 \\times \\log([[T]])$"
+   ],
+   "vals": {
+    "T": "10",
+    "G": "20",
+    "GT": "20"
+   }
+  },
+  {
+   "id": "ea4-007",
+   "type": "saisie",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "Un circuit a un gain $G = [[G]]\\ \\text{dB}$. Que vaut l'amplification $|\\underline T|$ ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[T]]"
+   },
+   "duree": 0.67,
+   "explication": "$|\\underline T| = 10^{G/20} = 10^{[[G]]/20} \\approx [[TT]]$.",
+   "generateur": "db-inv",
+   "indices": [
+    "On inverse $G = 20\\log|T|$.",
+    "$|T| = 10^{G/20}$"
+   ],
+   "vals": {
+    "G": "-20",
+    "T": "0.1",
+    "TT": "0{,}1"
+   }
+  },
+  {
+   "id": "ea4-008",
+   "type": "saisie",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "De $[[F1]]$ à $[[F2]]$, combien y a-t-il de décades ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[K]]",
+    "tol": 0.01
+   },
+   "duree": 0.67,
+   "explication": "$\\log\\frac{f_2}{f_1} = [[K]]$ décades (chaque décade multiplie la fréquence par 10).",
+   "generateur": "decades",
+   "indices": [
+    "Une décade = ×10.",
+    "Nombre de décades = $\\log(f_2/f_1)$"
+   ],
+   "vals": {
+    "F1": "20 Hz",
+    "F2": "2 kHz",
+    "K": "2",
+    "P": "40",
+    "D": "-80"
+   }
+  },
+  {
+   "id": "ea4-009",
+   "type": "saisie",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "Une asymptote a une pente de $-[[P]]\\ \\text{dB/décade}$. De combien le gain varie-t-il entre $[[F1]]$ et $[[F2]]$ (en dB, avec le signe) ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[D]]",
+    "tol": 0.01
+   },
+   "duree": 0.67,
+   "explication": "$[[K]]$ décades × $(-[[P]])$ = $[[D]]\\ \\text{dB}$.",
+   "generateur": "decades",
+   "indices": [
+    "Compte d'abord les décades.",
+    "Variation = pente × nombre de décades."
+   ],
+   "vals": {
+    "F1": "100 Hz",
+    "F2": "1 kHz",
+    "K": "1",
+    "P": "40",
+    "D": "-40"
+   }
+  },
+  {
+   "id": "ea4-010",
+   "type": "trous",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "$|T| = 10$ → [_] dB ; $|T| = \\frac{1}{\\sqrt 2}$ → [_] dB ; $|T| = 1$ → [_] dB",
+   "fragments": [
+    "+20",
+    "−3",
+    "0",
+    "+10",
+    "−6"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "+20",
+     "−3",
+     "0"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "$20\\log 10 = 20$, $20\\log(1/\\sqrt 2) \\approx -3$, $20\\log 1 = 0$."
+  },
+  {
+   "id": "ea4-011",
+   "type": "qcm",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "Une pente de −20 dB/décade correspond à…",
+   "choix": [
+    "−6 dB/octave",
+    "−20 dB/octave",
+    "−3 dB/octave",
+    "−10 dB/octave"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Une octave (×2) : $-20\\log 2 \\approx -6\\ \\text{dB}$."
+  },
+  {
+   "id": "ea4-012",
+   "type": "qcm",
+   "notion": "4.5",
+   "origine": "cours",
+   "enonce": "Pour $\\underline T = \\frac{1}{1 + j\\omega/\\omega_0}$, le gain réel en $\\omega_0$ vaut…",
+   "choix": [
+    "−3 dB",
+    "0 dB",
+    "−20 dB",
+    "+3 dB"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$|T| = \\frac{1}{\\sqrt 2}$ → −3 dB (3 dB sous le coude des asymptotes)."
+  },
+  {
+   "id": "ea4-013",
+   "type": "qcm",
+   "notion": "4.5",
+   "origine": "cours",
+   "enonce": "Pour $\\underline T = 1 + j\\frac{\\omega}{\\omega_0}$, la phase en $\\omega_0$ vaut…",
+   "choix": [
+    "+45°",
+    "−45°",
+    "+90°",
+    "0°"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$\\arctan 1 = 45°$."
+  },
+  {
+   "id": "ea4-014",
+   "type": "qcm",
+   "notion": "4.5",
+   "origine": "cours",
+   "enonce": "Le diagramme de Bode du gain de $\\underline T = j\\frac{\\omega}{\\omega_0}$ est…",
+   "choix": [
+    "une droite de pente +20 dB/déc passant par 0 dB en $\\omega_0$",
+    "une droite horizontale à 0 dB",
+    "une droite de pente −20 dB/déc",
+    "un coude en $\\omega_0$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$G = 20\\log(\\omega/\\omega_0)$ : droite, nulle en $\\omega_0$."
+  },
+  {
+   "id": "ea4-015",
+   "type": "qcm-multi",
+   "notion": "4.5",
+   "origine": "cours",
+   "enonce": "Pour $\\underline T = \\dfrac{1}{1 + j\\omega/\\omega_0}$, coche les affirmations **vraies**.",
+   "choix": [
+    "L'asymptote BF est à 0 dB",
+    "L'asymptote HF a une pente de −20 dB/décade",
+    "La phase va de 0 à −90°",
+    "La phase vaut −90° en $\\omega_0$",
+    "Le gain réel vaut 0 dB en $\\omega_0$"
+   ],
+   "verif": {
+    "attendu": [
+     0,
+     1,
+     2
+    ]
+   },
+   "duree": 0.5,
+   "explication": "En $\\omega_0$ : −3 dB et −45°."
+  },
+  {
+   "id": "ea4-016",
+   "type": "saisie",
+   "notion": "4.5",
+   "origine": "cours",
+   "enonce": "$\\underline T = 20$ (constante). Gain en dB ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": 26.02,
+    "tol": 0.15
+   },
+   "duree": 0.67,
+   "explication": "$20\\log 20 = 20\\log 2 + 20\\log 10 \\approx 6 + 20 = 26\\ \\text{dB}$.",
+   "indices": [
+    "$\\log(2 \\times 10) = \\log 2 + \\log 10$.",
+    "$\\approx 6 + 20$"
+   ]
+  },
+  {
+   "id": "ea4-017",
+   "type": "qcm",
+   "notion": "4.6",
+   "origine": "cours",
+   "enonce": "$\\underline T = \\frac{A}{(1 + j\\omega/\\omega_1)(1 + j\\omega/\\omega_2)}$ avec $\\omega_1 < \\omega_2$. Pente de l'asymptote après $\\omega_2$ ?",
+   "choix": [
+    "−40 dB/décade",
+    "−20 dB/décade",
+    "0 dB/décade",
+    "+20 dB/décade"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Deux premiers ordres au dénominateur : −20 − 20."
+  },
+  {
+   "id": "ea4-018",
+   "type": "trous",
+   "notion": "4.6",
+   "origine": "cours",
+   "enonce": "Si $\\underline T = \\underline T_1\\underline T_2$, alors $G = G_1$ [_] $G_2$ et $\\varphi = \\varphi_1$ [_] $\\varphi_2$.",
+   "fragments": [
+    "+",
+    "×",
+    "−",
+    "/"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "+",
+     "+"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Le log transforme le produit en somme ; les arguments s'ajoutent."
+  },
+  {
+   "id": "ea4-019",
+   "type": "qcm",
+   "notion": "4.7",
+   "origine": "cours",
+   "enonce": "La fréquence de coupure à −3 dB est la fréquence où…",
+   "choix": [
+    "$G = G_{max} - 3\\ \\text{dB}$",
+    "$G = -3\\ \\text{dB}$ toujours",
+    "$G = 0\\ \\text{dB}$",
+    "la phase vaut −3°"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "On compte −3 dB à partir du **maximum**."
+  },
+  {
+   "id": "ea4-020",
+   "type": "qcm",
+   "notion": "4.7",
+   "origine": "cours",
+   "enonce": "À la fréquence de coupure, la puissance de sortie est…",
+   "choix": [
+    "divisée par 2 par rapport au maximum",
+    "divisée par $\\sqrt 2$",
+    "nulle",
+    "inchangée"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$|T|$ divisé par $\\sqrt 2$ → puissance (∝ tension²) divisée par 2."
+  },
+  {
+   "id": "ea4-101",
+   "type": "exo",
+   "titre": "Tracer le Bode d'un premier ordre amplifié",
+   "notion": "4.5",
+   "origine": "cours",
+   "enonce": "Le but : obtenir les points clés du diagramme de Bode de\n$$\\underline T = \\frac{A}{1 + j\\frac{\\omega}{\\omega_0}}, \\qquad A = [[A]],\\ \\omega_0 = \\frac{1}{RC},\\ R = [[R]],\\ C = [[C]]$$\n\nExemple : pour $A = 10$, le gain en basse fréquence vaut 20 dB et la coupure est à 17 dB.",
+   "guidage": "1. $G_0 = 20\\log A$ (basse fréquence) · 2. $f_c = \\frac{1}{2\\pi RC}$ · 3. $G(f_c) = G_0 - 3$ · 4. $\\varphi(f_c) = -45°$ · 5. une décade plus loin : $G_0 - 20$ · 6. $\\varphi(10f_c) = -\\arctan 10$.",
+   "etapes": [
+    {
+     "consigne": "En basse fréquence, le dénominateur vaut 1. Gain en dB ?",
+     "question": "$G_0$ = ? (dB)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 13.979400086720377,
+      "tol": 0.15
+     },
+     "corrige": "En basse fréquence $\\underline T \\to A$ : $G_0 = 20\\log 5 = \\mathbf{14\\ \\text{dB}}$",
+     "duree": 1,
+     "indices": [
+      "$\\underline T \\to A$",
+      "$20\\log A$"
+     ]
+    },
+    {
+     "consigne": "Fréquence de coupure.",
+     "question": "$f_c$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 15915.494309189537,
+      "unite": "Hz"
+     },
+     "corrige": "$f_c = \\dfrac{1}{2\\pi RC} = \\dfrac{1}{2\\pi \\times 1\\times 10^3 \\times 10\\times 10^{-9}} \\approx \\mathbf{15{,}9\\ \\text{k}\\text{Hz}}$",
+     "duree": 1,
+     "indices": [
+      "$f_c = \\frac{\\omega_0}{2\\pi}$",
+      "$\\frac{1}{2\\pi RC}$"
+     ]
+    },
+    {
+     "consigne": "Gain réel en $f_c$.",
+     "question": "$G(f_c)$ = ? (dB)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 10.969100130080564,
+      "tol": 0.15
+     },
+     "corrige": "En $f_c$ : $G = G_0 - 20\\log\\sqrt 2 = 14 - 3 = \\mathbf{11\\ \\text{dB}}$",
+     "duree": 1,
+     "indices": [
+      "$|1 + j| = \\sqrt 2$",
+      "$G_0 - 3$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Phase en $f_c$ (degrés).",
+     "question": "$\\varphi(f_c)$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -45,
+      "tol": 0.5
+     },
+     "corrige": "$\\varphi(f_c) = -\\arctan 1 = \\mathbf{-45^\\circ}$",
+     "duree": 0.5,
+     "indices": [
+      "$-\\arctan(\\omega/\\omega_0)$",
+      "$-\\arctan 1$"
+     ]
+    },
+    {
+     "consigne": "Gain réel une décade après la coupure ($f = 10 f_c$).",
+     "question": "$G(10 f_c)$ = ? (dB)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -6.0638136511060505,
+      "tol": 0.15
+     },
+     "corrige": "En $10f_c$ : $G = G_0 - 10\\log(1 + 100) \\approx 14 - 20 = \\mathbf{-6{,}1\\ \\text{dB}}$ (une décade sous la pente −20 dB/déc)",
+     "duree": 1.5,
+     "indices": [
+      "$G = G_0 - 10\\log(1 + x^2)$ avec $x = 10$.",
+      "≈ $G_0 - 20$"
+     ]
+    },
+    {
+     "consigne": "Phase en $10 f_c$ (degrés).",
+     "question": "$\\varphi(10 f_c)$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -84.28940686250037,
+      "tol": 0.3
+     },
+     "corrige": "$\\varphi(10f_c) = -\\arctan 10 \\approx \\mathbf{-84{,}3^\\circ}$",
+     "duree": 0.5,
+     "indices": [
+      "$-\\arctan(10)$",
+      "On s'approche de −90°."
+     ]
+    }
+   ],
+   "duree": 6,
+   "generateur": "bode1",
+   "vals": {
+    "A": "5",
+    "R": "1 kΩ",
+    "C": "10 nF"
+   }
+  },
+  {
+   "id": "ea4-102",
+   "type": "exo",
+   "titre": "Somme de deux premiers ordres",
+   "notion": "4.6",
+   "origine": "cours",
+   "enonce": "Le but : construire le diagramme asymptotique du gain de\n$$\\underline T = \\frac{A}{\\left(1 + j\\frac{f}{f_1}\\right)\\left(1 + j\\frac{f}{f_2}\\right)}, \\qquad A = [[A]],\\ f_1 = [[F1]],\\ f_2 = [[F2]]$$\n\nExemple : $A = 10$ donne 20 dB en basse fréquence.",
+   "guidage": "Chaque coupure au dénominateur fait baisser la pente de 20 dB/décade. Compte les décades entre les coupures.",
+   "etapes": [
+    {
+     "consigne": "Gain en basse fréquence (dB).",
+     "question": "$G_0$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0,
+      "tol": 0.15
+     },
+     "corrige": "Avant $f_1$, les deux facteurs valent 1 : $G = 20\\log 1 = \\mathbf{0\\ \\text{dB}}$",
+     "duree": 0.5,
+     "indices": [
+      "Les deux facteurs valent 1.",
+      "$20\\log A$"
+     ]
+    },
+    {
+     "consigne": "Pente de l'asymptote entre $f_1$ et $f_2$ (dB/décade, avec le signe).",
+     "question": "Pente entre $f_1$ et $f_2$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -20,
+      "tol": 0.01
+     },
+     "corrige": "Entre $f_1$ et $f_2$, seul le premier facteur coupe : pente $\\mathbf{-20\\ \\text{dB/décade}}$",
+     "duree": 0.5,
+     "indices": [
+      "Un seul facteur a coupé.",
+      "−20 par coupure au dénominateur."
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Gain asymptotique en $f_2$ (dB).",
+     "question": "$G(f_2)$ asymptotique = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -40,
+      "tol": 0.15
+     },
+     "corrige": "De $f_1$ à $f_2 = 100 f_1$ : deux décades à −20 → $G(f_2) = 0 - 40 = \\mathbf{-40\\ \\text{dB}}$",
+     "duree": 1,
+     "indices": [
+      "Entre $f_1$ et $f_2$ : combien de décades ?",
+      "$f_2 = 100 f_1$ : deux décades à −20."
+     ]
+    },
+    {
+     "consigne": "Pente après $f_2$ (dB/décade).",
+     "question": "Pente après $f_2$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -40,
+      "tol": 0.01
+     },
+     "corrige": "Après $f_2$ : $-20 - 20 = \\mathbf{-40\\ \\text{dB/décade}}$",
+     "duree": 0.5,
+     "indices": [
+      "Les deux facteurs ont coupé.",
+      "−20 − 20"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Gain asymptotique en $10 f_2$ (dB).",
+     "question": "$G(10 f_2)$ asymptotique = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -80,
+      "tol": 0.15
+     },
+     "corrige": "Une décade après $f_2$ : $G = -40 - 40 = \\mathbf{-80\\ \\text{dB}}$",
+     "duree": 1,
+     "indices": [
+      "Une décade à la nouvelle pente.",
+      "$G(f_2) - 40$"
+     ]
+    },
+    {
+     "consigne": "Phase en très haute fréquence (degrés).",
+     "question": "$\\varphi(f \\to \\infty)$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -180,
+      "tol": 0.5
+     },
+     "corrige": "Chaque facteur apporte −90° en haute fréquence : $\\mathbf{-180^\\circ}$",
+     "duree": 0.5,
+     "indices": [
+      "Chaque premier ordre au dénominateur tend vers −90°.",
+      "$-90 - 90$"
+     ]
+    }
+   ],
+   "duree": 5,
+   "generateur": "bode2",
+   "vals": {
+    "A": "1",
+    "F1": "100 Hz",
+    "F2": "10 kHz"
+   }
+  }
+ ]
+}
