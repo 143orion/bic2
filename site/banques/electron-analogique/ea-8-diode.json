@@ -1,0 +1,1076 @@
+{
+ "id": "ea-8-diode",
+ "module": "electron-analogique",
+ "titre": "La diode : caractéristique et modèles",
+ "ordre": 8,
+ "sources": [
+  "CA3 Diodes · caractéristique, température, droite de charge, résistance dynamique, modélisation, LED",
+  "TD diodes ex. 1, 2, 5, 7"
+ ],
+ "tldr": [
+  "**Caractéristique** $I_{AK} = I_S\\left(e^{V_{AK}/V_T} - 1\\right)$, $I_S \\approx 10$ nA (courant de saturation), $V_T = \\frac{kT}{q} \\approx 26$ mV à 25 °C. Seuil $V_0 \\approx 0{,}6$ V (Si). En inverse, $I \\approx -I_S$ ≈ 0 jusqu'au claquage.",
+  "**Température** : en direct, $V_0$ baisse de **2 mV/°C** ; en inverse, $I_S$ **double tous les 10 °C**.",
+  "**Droite de charge** (maille $E = RI_{AK} + V_{AK}$) : passe par $(0\\ ;\\ E/R)$ et $(E\\ ;\\ 0)$. Son intersection avec la caractéristique = **point de fonctionnement** $M_0$.",
+  "**Résistance dynamique** $r_d = \\frac{\\Delta V_{AK}}{\\Delta I_{AK}} = \\frac{V_T}{I_{AK0}} \\approx \\frac{26\\ \\text{mV}}{I_{AK0}}$.",
+  "**3 modèles** de la diode passante : idéale (fil) · seuil ($V_0$) · seuil + $r_d$ en série. **Bloquée** : interrupteur ouvert.",
+  "**Méthode** : supposer un état, calculer, vérifier ($I > 0$ si passante, $V_{AK} < V_0$ si bloquée).",
+  "**LED** : seuil plus élevé (1,2 à 2 V), courant limité par une résistance : $R = \\dfrac{E - V_L}{I_L}$."
+ ],
+ "notions": [
+  {
+   "id": "8.1",
+   "titre": "La caractéristique courant-tension",
+   "corps": "On relève $I_{AK} = f(V_{AK})$ avec un générateur $E$, une résistance de protection $R$ et la diode.\n\n**En polarisation directe**, le courant suit la loi exponentielle :\n$$I_{AK} = I_S\\left(e^{V_{AK}/V_T} - 1\\right) \\approx I_S\\,e^{V_{AK}/V_T}$$\n- $I_S$ : **courant de saturation** (ou de fuite), de l'ordre de **10 nA** ;\n- $V_T = \\frac{kT}{q}$ : tension thermique, avec $k = 1{,}38\\times 10^{-23}$ J/K (Boltzmann), $q = 1{,}6\\times 10^{-19}$ C, $T$ en kelvins : $V_T \\approx 26$ mV à température ambiante.\n\nLe courant reste quasi nul tant que $V_{AK}$ est petit, puis monte très vite : on parle de **tension de seuil** $V_0 \\approx 0{,}6$ V (silicium).\n\n**En polarisation inverse**, $I_{AK} \\approx -I_S$, pratiquement nul : la diode est bloquée. Si la tension inverse devient trop grande (tension de **claquage** $V_{BR}$), le courant inverse augmente brutalement.\n\n> **Remarque** : l'exponentielle est raide : $+60$ mV sur $V_{AK}$ multiplient le courant par 10 ($e^{60/26} \\approx 10$). C'est pour ça que $V_{AK}$ reste presque constant (0,6 à 0,8 V) quand le courant varie beaucoup.",
+   "schema": {
+    "modele": "caract-diode",
+    "vals": {
+     "V0": "0.6",
+     "V1": "1.1",
+     "I1": "10"
+    }
+   },
+   "rec": "Jonction passante au-delà de la barrière de potentiel : {{7.6}}.",
+   "alt": "La caractéristique est un « coude » : à plat, puis presque verticale. Tout l'art est de remplacer ce coude par des droites ({{8.5}}).",
+   "pre": [
+    "7.6"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le montage de mesure",
+     "texte": "Générateur $E$, résistance $R$ pour limiter le courant, diode. On mesure $V_{AK}$ et $I_{AK}$.",
+     "schema": {
+      "modele": "e-r-d",
+      "vals": {
+       "E": "E",
+       "R": "R"
+      }
+     }
+    },
+    {
+     "titre": "L'exponentielle",
+     "texte": "$I_{AK} = I_S(e^{V_{AK}/V_T} - 1)$ avec $I_S \\approx 10$ nA et $V_T \\approx 26$ mV."
+    },
+    {
+     "titre": "Le seuil",
+     "texte": "Presque rien avant ≈ 0,6 V, puis le courant explose : c'est la **tension de seuil** $V_0$.",
+     "schema": {
+      "modele": "caract-diode",
+      "vals": {
+       "V0": "0.6",
+       "V1": "1.1",
+       "I1": "10"
+      }
+     }
+    },
+    {
+     "titre": "En inverse",
+     "texte": "$I_{AK} \\approx -I_S$ : quasi nul, diode bloquée. Jusqu'au **claquage** à $V_{BR}$."
+    },
+    {
+     "titre": "Raide",
+     "texte": "+60 mV sur $V_{AK}$ → courant ×10. $V_{AK}$ varie peu quand $I$ varie beaucoup."
+    }
+   ],
+   "check": {
+    "enonce": "Ordre de grandeur de la tension thermique $V_T = kT/q$ à température ambiante ?",
+    "choix": [
+     "26 mV",
+     "0,6 V",
+     "26 V",
+     "10 nA"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$\\frac{1{,}38\\times 10^{-23} \\times 300}{1{,}6\\times 10^{-19}} \\approx 26\\ \\text{mV}$."
+   }
+  },
+  {
+   "id": "8.2",
+   "titre": "Influence de la température",
+   "corps": "La caractéristique se déplace avec la température $T$ :\n- **en polarisation directe**, la tension de seuil (tension « de déchet ») $V_0$ **diminue de 2 mV par degré** : une diode chaude conduit plus tôt ;\n- **en polarisation inverse**, le courant de fuite $I_S$ **double tous les 10 °C**.\n\n**Application : capteur de température**. On alimente la diode avec un courant **constant** $I_{AK0}$ (générateur + grande résistance). La tension $V_{AK}$ mesurée diminue alors d'environ 2 mV/°C : on lit la température sur un voltmètre.\n\n> **Exemple** : $V_0 = 0{,}6$ V à 25 °C ; à 75 °C ($\\Delta T = 50$ °C) : $V_0 \\approx 0{,}6 - 50 \\times 0{,}002 = 0{,}5$ V. Et $I_S$ est multiplié par $2^{50/10} = 32$.",
+   "rec": "Caractéristique : {{8.1}}. Puissance de 2 : $2^{\\Delta T/10}$.",
+   "alt": "La chaleur libère des porteurs ({{7.3}}) : la jonction conduit plus facilement en direct et fuit davantage en inverse.",
+   "pre": [
+    "8.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "En direct",
+     "texte": "$V_0$ baisse de **2 mV/°C** : la courbe glisse vers la gauche quand on chauffe."
+    },
+    {
+     "titre": "En inverse",
+     "texte": "$I_S$ **double tous les 10 °C**."
+    },
+    {
+     "titre": "Capteur",
+     "texte": "Courant constant dans la diode, on mesure $V_{AK}$ : il baisse de 2 mV par degré.",
+     "schema": {
+      "modele": "e-r-d",
+      "vals": {
+       "E": "E",
+       "R": "R"
+      },
+      "surligne": [
+       "D"
+      ]
+     }
+    },
+    {
+     "titre": "Exemple",
+     "texte": "+50 °C : $V_0$ passe de 0,6 V à 0,5 V, et $I_S$ est multiplié par $2^5 = 32$."
+    }
+   ],
+   "check": {
+    "enonce": "Une diode a $V_0 = 0{,}62$ V à 20 °C. À 30 °C, $V_0$ vaut environ…",
+    "choix": [
+     "0,60 V",
+     "0,64 V",
+     "0,62 V",
+     "0,42 V"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$-2\\ \\text{mV/°C} \\times 10 = -20$ mV."
+   }
+  },
+  {
+   "id": "8.3",
+   "titre": "Droite de charge et point de fonctionnement",
+   "corps": "Circuit : générateur $E$, résistance $R$ et diode en série.\n\n**Loi des mailles** :\n$$E = R\\,I_{AK} + V_{AK} \\qquad \\Longleftrightarrow \\qquad I_{AK} = \\frac{E - V_{AK}}{R}$$\nDans le plan $(V_{AK}, I_{AK})$ c'est une **droite**, la **droite de charge** : elle ne dépend que du circuit extérieur ($E$, $R$). Elle coupe les axes en :\n- $(0\\ ;\\ \\frac{E}{R})$ : courant si la diode était un fil ;\n- $(E\\ ;\\ 0)$ : tension si la diode était ouverte.\n\nLa diode, elle, impose sa **caractéristique**. Le **point de fonctionnement** $M_0(V_{AK0}, I_{AK0})$ est l'**intersection** des deux courbes : le seul point qui respecte à la fois la loi de la diode et celle du circuit.\n\n**Résolution** : graphique (on trace et on lit) ou analytique (on remplace la diode par un modèle, {{8.5}}, et on résout).\n\n> **Exemple** (cours, TD ex. 5) : $E = 3$ V, $R = 0{,}5\\ \\Omega$ et une diode modélisée par $V_0 = 0{,}6$ V, $r_d = 0{,}05\\ \\Omega$ : $I_{AK0} = \\frac{3 - 0{,}6}{0{,}55} \\approx 4{,}36$ A, $V_{AK0} \\approx 0{,}82$ V, puissance dissipée $P_D = V_{AK0}I_{AK0} \\approx 3{,}6$ W.\n\nFais bouger $E$ et $R$ dans le labo et regarde $M$ glisser le long de la caractéristique.",
+   "schema": {
+    "modele": "e-r-d",
+    "vals": {
+     "E": "E",
+     "R": "R"
+    }
+   },
+   "labo": "diode",
+   "rec": "Loi des mailles (Complément électronique) ; caractéristique de la diode : {{8.1}}.",
+   "alt": "Deux contraintes, deux courbes : le circuit dit « tu dois être sur ma droite », la diode dit « tu dois être sur ma courbe ». Le seul point qui les met d'accord est le point de fonctionnement.",
+   "pre": [
+    "8.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le circuit",
+     "texte": "$E$, $R$ et la diode en série.",
+     "schema": {
+      "modele": "e-r-d",
+      "vals": {
+       "E": "E",
+       "R": "R"
+      }
+     }
+    },
+    {
+     "titre": "La maille",
+     "texte": "$E = RI_{AK} + V_{AK}$, soit $I_{AK} = \\frac{E - V_{AK}}{R}$ : une droite.",
+     "schema": {
+      "modele": "e-r-d",
+      "vals": {
+       "E": "E",
+       "R": "R"
+      },
+      "surligne": [
+       "R"
+      ]
+     }
+    },
+    {
+     "titre": "Ses deux points",
+     "texte": "$(0\\ ;\\ E/R)$ et $(E\\ ;\\ 0)$. On les relie : droite de charge.",
+     "schema": {
+      "modele": "caract-diode",
+      "vals": {
+       "V0": "0.6",
+       "V1": "1.1",
+       "I1": "10",
+       "E": "3",
+       "R": "0.5"
+      }
+     }
+    },
+    {
+     "titre": "L'intersection",
+     "texte": "Le point de fonctionnement $M_0$ est à l'intersection de la droite de charge et de la caractéristique.",
+     "schema": {
+      "modele": "caract-diode",
+      "vals": {
+       "V0": "0.6",
+       "V1": "1.1",
+       "I1": "10",
+       "E": "3",
+       "R": "0.5"
+      }
+     }
+    },
+    {
+     "titre": "Exemple",
+     "texte": "$E = 3$ V, $R = 0{,}5\\ \\Omega$ : $I_{AK0} \\approx 4{,}36$ A, $V_{AK0} \\approx 0{,}82$ V, $P_D \\approx 3{,}6$ W."
+    }
+   ],
+   "check": {
+    "enonce": "$E = 5$ V et $R = 100\\ \\Omega$. La droite de charge coupe l'axe des courants en…",
+    "choix": [
+     "50 mA",
+     "500 mA",
+     "5 mA",
+     "0,5 mA"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$E/R = 5/100 = 0{,}05$ A."
+   }
+  },
+  {
+   "id": "8.4",
+   "titre": "Résistance dynamique",
+   "corps": "Autour du point de fonctionnement $M_0$, on assimile la caractéristique à sa tangente. Sa pente inverse est la **résistance dynamique** :\n$$r_d = \\frac{\\Delta V_{AK}}{\\Delta I_{AK}}$$\n\nEn dérivant l'exponentielle $I_{AK} \\approx I_S e^{V_{AK}/V_T}$ : $\\frac{dI_{AK}}{dV_{AK}} = \\frac{I_{AK}}{V_T}$, d'où\n$$r_d = \\frac{V_T}{I_{AK0}} = \\frac{kT}{q\\,I_{AK0}} \\approx \\frac{26\\ \\text{mV}}{I_{AK0}}$$\n\n- plus le courant est grand, plus $r_d$ est petite ;\n- exemple : $I_{AK0} = 1$ mA → $r_d = 26\\ \\Omega$ ; $I_{AK0} = 26$ mA → $r_d = 1\\ \\Omega$.\n\nOn l'utilise pour les **petites variations** autour de $M_0$ et dans le modèle « seuil + $r_d$ » ({{8.5}}).\n\n> **Remarque** : sur une caractéristique donnée par segments (TD ex. 5), $r_d$ est la pente inverse du segment : $r_d = \\frac{1{,}1 - 0{,}6}{10} = 0{,}05\\ \\Omega$.",
+   "rec": "Dérivée de $e^{x/a}$ : $\\frac{1}{a}e^{x/a}$. Caractéristique : {{8.1}}.",
+   "alt": "Pour un petit pas autour de $M_0$, la diode se comporte comme une petite résistance. Cette résistance est d'autant plus petite que la diode conduit fort.",
+   "pre": [
+    "8.3"
+   ],
+   "ecrans": [
+    {
+     "titre": "La tangente",
+     "texte": "Autour de $M_0$, on remplace la courbe par sa tangente.",
+     "schema": {
+      "modele": "caract-diode",
+      "vals": {
+       "V0": "0.6",
+       "V1": "1.1",
+       "I1": "10"
+      }
+     }
+    },
+    {
+     "titre": "La définition",
+     "texte": "$r_d = \\frac{\\Delta V_{AK}}{\\Delta I_{AK}}$ : l'inverse de la pente."
+    },
+    {
+     "titre": "Le calcul",
+     "texte": "$\\frac{dI}{dV} = \\frac{I}{V_T}$ donc $r_d = \\frac{V_T}{I_{AK0}} \\approx \\frac{26\\ \\text{mV}}{I_{AK0}}$."
+    },
+    {
+     "titre": "Exemples",
+     "texte": "1 mA → 26 Ω ; 26 mA → 1 Ω ; 100 mA → 0,26 Ω."
+    },
+    {
+     "titre": "Par segments",
+     "texte": "Caractéristique en segments : $r_d$ = (variation de tension) / (variation de courant) du segment."
+    }
+   ],
+   "check": {
+    "enonce": "Résistance dynamique d'une diode traversée par $I_{AK0} = 2$ mA ?",
+    "choix": [
+     "13 Ω",
+     "52 Ω",
+     "0,3 Ω",
+     "1,3 kΩ"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$26/2 = 13\\ \\Omega$."
+   }
+  },
+  {
+   "id": "8.5",
+   "titre": "Modèles de la diode et méthode",
+   "corps": "**Modéliser**, c'est remplacer un composant complexe par des éléments simples qui reproduisent à peu près son comportement dans les conditions d'utilisation.\n\nLa diode est un **interrupteur commandé en tension** :\n- **passante** si $V_{AK} \\geq V_0$ (seuil) ;\n- **bloquée** sinon : **interrupteur ouvert**, $I = 0$.\n\nPour l'état passant, trois modèles, du plus simple au plus précis :\n\n| modèle | schéma équivalent | quand l'utiliser |\n|---|---|---|\n| **1. idéale** | court-circuit (fil) | tensions grandes devant 0,6 V |\n| **2. seuil** | source de tension $V_0$ (même sens que $V_{AK}$) | cas courant |\n| **3. seuil + $r_d$** | source $V_0$ en série avec $r_d$ : $V_{AK} = V_0 + r_d I_{AK}$ | forts courants, petites résistances |\n\nLe modèle 3 approxime la caractéristique par **deux segments** de droite ; $r_d = \\frac{V_{AK0} - V_0}{I_{AK0}}$.\n\n**Méthode pour un circuit à diode** :\n1. **Supposer** un état (souvent passante).\n2. **Remplacer** la diode par le modèle correspondant et calculer.\n3. **Vérifier** : si passante, il faut $I_{AK} > 0$ ; si bloquée, il faut $V_{AK} < V_0$. Si la vérification échoue, on recommence avec l'autre état.\n\n> **Exemple** (TD ex. 1) : $V_g = 10$ V, $R_L = 1\\ \\text{k}\\Omega$. Idéale : $I = 10$ mA. Seuil 0,7 V : $I = 9{,}3$ mA. Seuil + $r_d = 0{,}25\\ \\Omega$ : $I \\approx 9{,}298$ mA, $r_d$ ne compte pas. Avec $R_L = 10\\ \\Omega$ : $I = \\frac{9{,}3}{10{,}25} \\approx 0{,}91$ A, là $r_d$ compte, et la diode dissipe $P = V_0 I + r_d I^2 \\approx 0{,}84$ W.",
+   "schema": {
+    "modele": "diode-rl",
+    "vals": {
+     "E": "10 V",
+     "RL": "1 kΩ"
+    }
+   },
+   "labo": "diode",
+   "rec": "Droite de charge : {{8.3}} ; résistance dynamique : {{8.4}}.",
+   "alt": "Trois lunettes de précision croissante. On prend la plus simple qui suffit : si les tensions sont grandes, 0,7 V ne change presque rien ; si $R$ est petite, $r_d$ devient important.",
+   "pre": [
+    "8.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "Interrupteur",
+     "texte": "Passante si $V_{AK} \\geq V_0$, sinon bloquée (interrupteur ouvert, $I = 0$).",
+     "schema": {
+      "modele": "diode-rl",
+      "vals": {
+       "E": "10 V",
+       "RL": "1 kΩ"
+      },
+      "surligne": [
+       "D"
+      ]
+     }
+    },
+    {
+     "titre": "Modèle 1 : idéale",
+     "texte": "Passante = un fil. Pas de seuil, pas de résistance."
+    },
+    {
+     "titre": "Modèle 2 : seuil",
+     "texte": "Passante = une source de tension $V_0$ (0,6 ou 0,7 V) orientée comme $V_{AK}$."
+    },
+    {
+     "titre": "Modèle 3 : seuil + rd",
+     "texte": "Source $V_0$ en série avec $r_d$ : $V_{AK} = V_0 + r_d I_{AK}$. Deux segments de droite.",
+     "schema": {
+      "modele": "caract-diode",
+      "vals": {
+       "V0": "0.6",
+       "V1": "1.1",
+       "I1": "10"
+      }
+     }
+    },
+    {
+     "titre": "La méthode",
+     "texte": "Supposer un état → remplacer par le modèle → calculer → vérifier ($I > 0$ ou $V_{AK} < V_0$)."
+    },
+    {
+     "titre": "Exemple TD ex. 1",
+     "texte": "10 V, 1 kΩ : 10 mA (idéale), 9,3 mA (seuil). Avec 10 Ω, $r_d = 0{,}25\\ \\Omega$ compte : 0,91 A."
+    }
+   ],
+   "check": {
+    "enonce": "On suppose une diode passante et on trouve $I_{AK} = -2$ mA. Conclusion ?",
+    "choix": [
+     "L'hypothèse est fausse : la diode est bloquée",
+     "La diode conduit en inverse",
+     "Il faut prendre le modèle idéal",
+     "Le courant vaut 2 mA"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Une diode passante a forcément $I_{AK} > 0$ : on reprend avec l'état bloqué."
+   }
+  },
+  {
+   "id": "8.6",
+   "titre": "La diode électroluminescente (LED)",
+   "corps": "Dans une **LED** (DEL en français), la recombinaison d'un électron et d'un trou libère un **photon** : la jonction émet de la lumière. L'intensité lumineuse (en candela) augmente avec le courant $I_L$.\n\nDifférences avec une diode de redressement :\n- **tension de seuil plus élevée** : ≈ 1,2 V pour une LED rouge courante, 2 V et plus pour d'autres couleurs ;\n- **courant à limiter** (≈ 10 à 20 mA) : sinon elle est détruite.\n\n**Résistance de protection** : la LED en série avec $R$ sous $E$. Loi des mailles avec le modèle « seuil » :\n$$E = R\\,I_L + V_L \\qquad \\Longrightarrow \\qquad R = \\frac{E - V_L}{I_L}$$\n\n> **Exemple** (TD ex. 2) : $E = 5$ V, $V_d = 1{,}2$ V, $I_d \\leq 15$ mA : $R = \\frac{3{,}8}{0{,}015} \\approx 253\\ \\Omega$ (on prend la valeur normalisée au-dessus, 270 Ω) ; $P_R = 3{,}8 \\times 0{,}015 = 57$ mW.\n\n> **Exemple** (TD ex. 7, LED de seuil 2 V commandée par $e$) : éteinte si $e < 2$ V, allumée si $e \\geq 2$ V ; pour $e = 5$ V et 10 mA : $R = \\frac{5 - 2}{0{,}01} = 300\\ \\Omega$.\n\nApplications : voyants, **afficheurs 7 segments** (7 LED dont on choisit lesquelles allumer), éclairage.",
+   "schema": {
+    "modele": "led",
+    "vals": {
+     "E": "5 V"
+    }
+   },
+   "rec": "Modèle « seuil » : {{8.5}} ; recombinaison électron-trou : {{7.3}}.",
+   "alt": "La LED « coûte » toujours sa tension de seuil ; la résistance prend le reste de la tension et fixe le courant.",
+   "pre": [
+    "8.5"
+   ],
+   "ecrans": [
+    {
+     "titre": "Lumière",
+     "texte": "Un électron qui retombe dans un trou libère un photon : la LED éclaire."
+    },
+    {
+     "titre": "Seuil élevé",
+     "texte": "Rouge : ≈ 1,2 V ; d'autres couleurs : 2 V et plus."
+    },
+    {
+     "titre": "La résistance",
+     "texte": "En série pour limiter le courant : $R = \\frac{E - V_L}{I_L}$.",
+     "schema": {
+      "modele": "led",
+      "vals": {
+       "E": "5 V"
+      },
+      "surligne": [
+       "R"
+      ]
+     }
+    },
+    {
+     "titre": "TD ex. 2",
+     "texte": "$E = 5$ V, $V_d = 1{,}2$ V, 15 mA : $R \\approx 253\\ \\Omega$, $P_R = 57$ mW.",
+     "schema": {
+      "modele": "led",
+      "vals": {
+       "E": "5 V",
+       "R": "253 Ω"
+      },
+      "surligne": [
+       "D"
+      ]
+     }
+    },
+    {
+     "titre": "TD ex. 7",
+     "texte": "Allumée si $e \\geq 2$ V. Pour 10 mA sous 5 V : $R = 300\\ \\Omega$."
+    }
+   ],
+   "check": {
+    "enonce": "LED de seuil 2 V sous $E = 9$ V, courant voulu 10 mA. Résistance ?",
+    "choix": [
+     "700 Ω",
+     "900 Ω",
+     "200 Ω",
+     "1,1 kΩ"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$\\frac{9 - 2}{0{,}01} = 700\\ \\Omega$."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "ea8-001",
+   "type": "qcm",
+   "notion": "8.1",
+   "origine": "cours",
+   "enonce": "Dans $I_{AK} = I_S(e^{V_{AK}/V_T} - 1)$, $I_S$ est…",
+   "choix": [
+    "le courant de saturation (fuite), ≈ 10 nA",
+    "le courant maximal admissible",
+    "le courant à la tension de seuil",
+    "le courant de claquage"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "C'est le petit courant de fuite, aussi le courant inverse."
+  },
+  {
+   "id": "ea8-002",
+   "type": "qcm",
+   "notion": "8.1",
+   "origine": "cours",
+   "enonce": "En polarisation inverse (avant claquage), le courant dans la diode est…",
+   "choix": [
+    "pratiquement nul ($-I_S$)",
+    "très grand",
+    "égal à $E/R$",
+    "égal à $V_T/R$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$e^{V_{AK}/V_T} \\to 0$, il reste $-I_S$."
+  },
+  {
+   "id": "ea8-003",
+   "type": "trous",
+   "notion": "8.1",
+   "origine": "cours",
+   "enonce": "$V_T = \\dfrac{k[_]}{q} \\approx$ [_] à température ambiante",
+   "fragments": [
+    "T",
+    "I",
+    "26 mV",
+    "0,6 V"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "T",
+     "26 mV"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Tension thermique $kT/q$."
+  },
+  {
+   "id": "ea8-004",
+   "type": "saisie",
+   "notion": "8.2",
+   "origine": "cours",
+   "enonce": "Une diode a $V_0 = 0{,}6$ V à 25 °C. Sa température monte de $[[DT]]$ °C. Nouvelle tension de seuil ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[V]]",
+    "unite": "V",
+    "tol": 0.005
+   },
+   "duree": 0.67,
+   "explication": "$V_0 = 0{,}6 - 0{,}002 \\times [[DT]] = [[VT]]\\ \\text{V}$.",
+   "generateur": "temp",
+   "indices": [
+    "−2 mV par degré en direct.",
+    "$0{,}6 - 0{,}002 \\times \\Delta T$"
+   ],
+   "vals": {
+    "DT": "20",
+    "V": "0.5599999999999999",
+    "VT": "0{,}56",
+    "K": "4"
+   }
+  },
+  {
+   "id": "ea8-005",
+   "type": "saisie",
+   "notion": "8.2",
+   "origine": "cours",
+   "enonce": "La température d'une diode monte de $[[DT]]$ °C. Par combien son courant de fuite $I_S$ est-il multiplié ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[K]]",
+    "tol": 0.01
+   },
+   "duree": 0.67,
+   "explication": "$I_S$ double tous les 10 °C : $\\times 2^{[[DT]]/10} = [[K]]$.",
+   "generateur": "temp",
+   "indices": [
+    "Double tous les 10 °C.",
+    "$2^{\\Delta T/10}$"
+   ],
+   "vals": {
+    "DT": "50",
+    "V": "0.5",
+    "VT": "0{,}5",
+    "K": "32"
+   }
+  },
+  {
+   "id": "ea8-006",
+   "type": "qcm",
+   "notion": "8.3",
+   "origine": "cours",
+   "enonce": "La droite de charge d'un circuit E, R, diode passe par…",
+   "choix": [
+    "$(0\\ ;\\ E/R)$ et $(E\\ ;\\ 0)$",
+    "$(0\\ ;\\ 0)$ et $(E\\ ;\\ E/R)$",
+    "$(V_0\\ ;\\ 0)$ et $(E\\ ;\\ E/R)$",
+    "$(0\\ ;\\ R/E)$ et $(R\\ ;\\ 0)$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$I_{AK} = \\frac{E - V_{AK}}{R}$ : $V_{AK} = 0$ → $E/R$ ; $I_{AK} = 0$ → $V_{AK} = E$."
+  },
+  {
+   "id": "ea8-007",
+   "type": "qcm",
+   "notion": "8.3",
+   "origine": "cours",
+   "enonce": "Le point de fonctionnement d'une diode est…",
+   "choix": [
+    "l'intersection de la droite de charge et de la caractéristique",
+    "le point où $V_{AK} = 0{,}6$ V",
+    "le maximum de la caractéristique",
+    "l'origine des axes"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Seul point qui satisfait la diode et le circuit."
+  },
+  {
+   "id": "ea8-008",
+   "type": "saisie",
+   "notion": "8.4",
+   "origine": "cours",
+   "enonce": "Une diode est traversée par $I_{AK0} = [[I]]$ mA. Résistance dynamique ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[RD]]",
+    "unite": "Ω"
+   },
+   "duree": 0.67,
+   "explication": "$r_d = \\frac{26\\ \\text{mV}}{I_{AK0}} = \\frac{26}{[[I]]} \\approx [[RDT]]\\ \\Omega$.",
+   "generateur": "rd",
+   "indices": [
+    "$r_d = V_T / I_{AK0}$",
+    "$26\\ \\text{mV} / [[I]]\\ \\text{mA}$"
+   ],
+   "vals": {
+    "I": "2",
+    "RD": "13",
+    "RDT": "13"
+   }
+  },
+  {
+   "id": "ea8-009",
+   "type": "qcm",
+   "notion": "8.4",
+   "origine": "cours",
+   "enonce": "Quand le courant de polarisation augmente, la résistance dynamique de la diode…",
+   "choix": [
+    "diminue",
+    "augmente",
+    "reste constante",
+    "devient négative"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$r_d = V_T/I$."
+  },
+  {
+   "id": "ea8-010",
+   "type": "qcm",
+   "notion": "8.5",
+   "origine": "cours",
+   "enonce": "Modèle « seuil » d'une diode passante ?",
+   "choix": [
+    "une source de tension $V_0$ orientée comme $V_{AK}$",
+    "un fil",
+    "un interrupteur ouvert",
+    "une résistance $r_d$ seule"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Cas 2 du TD : générateur idéal de tension $V_d$."
+  },
+  {
+   "id": "ea8-011",
+   "type": "qcm",
+   "notion": "8.5",
+   "origine": "cours",
+   "enonce": "Une diode bloquée se modélise par…",
+   "choix": [
+    "un interrupteur ouvert",
+    "un fil",
+    "une source de 0,6 V",
+    "une résistance de 26 Ω"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Aucun courant ne la traverse."
+  },
+  {
+   "id": "ea8-012",
+   "type": "qcm-multi",
+   "notion": "8.5",
+   "origine": "cours",
+   "enonce": "Méthode d'analyse d'un circuit à diode : coche les étapes **correctes**.",
+   "choix": [
+    "Supposer un état (passante ou bloquée)",
+    "Remplacer la diode par le modèle de cet état",
+    "Vérifier : $I > 0$ si passante, $V_{AK} < V_0$ si bloquée",
+    "Toujours supposer la diode idéale",
+    "Si la vérification échoue, garder le résultat"
+   ],
+   "verif": {
+    "attendu": [
+     0,
+     1,
+     2
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Si la vérification échoue, on reprend avec l'autre état."
+  },
+  {
+   "id": "ea8-013",
+   "type": "saisie",
+   "notion": "8.6",
+   "origine": "cours",
+   "enonce": "LED de seuil $V_L = [[VL]]$ V, alimentée sous $E = [[E]]$ V, courant voulu $[[I]]$ mA. Résistance série ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[RN]]",
+    "unite": "Ω"
+   },
+   "duree": 0.67,
+   "explication": "$R = \\frac{E - V_L}{I_L} = \\frac{[[E]] - [[VL]]}{[[I]]\\times 10^{-3}} \\approx [[RT]]$.",
+   "generateur": "led-r",
+   "indices": [
+    "Maille : $E = RI + V_L$.",
+    "$R = (E - V_L) / I$, $I$ en ampères."
+   ],
+   "vals": {
+    "E": "5",
+    "VL": "1,8",
+    "I": "10",
+    "RN": "320",
+    "RT": "320\\ \\Omega"
+   }
+  },
+  {
+   "id": "ea8-014",
+   "type": "qcm",
+   "notion": "8.6",
+   "origine": "cours",
+   "enonce": "Pourquoi met-on toujours une résistance en série avec une LED ?",
+   "choix": [
+    "Pour limiter le courant",
+    "Pour augmenter la tension de seuil",
+    "Pour qu'elle conduise en inverse",
+    "Pour changer sa couleur"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Au-delà de son seuil, le courant monterait sans limite."
+  },
+  {
+   "id": "ea8-101",
+   "type": "exo",
+   "titre": "Trois modèles de diode (TD ex. 1)",
+   "notion": "8.5",
+   "origine": "td",
+   "enonce": "Le but : comparer les trois modèles de diode sur un circuit simple : générateur $V_g = [[VG]]$ V, diode $D_1$ dans le sens passant, charge $R_L = [[RL]]$.\n\nModèles : idéale ; seuil $V_d = 0{,}7$ V ; seuil $V_d = 0{,}7$ V + résistance de jonction $r_d = 0{,}25\\ \\Omega$. Puis on remplace $R_L$ par $10\\ \\Omega$.\n\nExemple : avec $V_g = 10$ V et $R_L = 1\\ \\text{k}\\Omega$, la diode idéale laisse passer 10 mA.",
+   "guidage": "La diode est dans le sens passant et $V_g > 0{,}7$ V : elle est passante. Pour chaque modèle : maille, puis courant. Puissance dans la diode : $P = V_d I + r_d I^2$.",
+   "etapes": [
+    {
+     "consigne": "Diode idéale (fil) : courant dans $R_L$.",
+     "question": "$I$ (idéale) = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.005,
+      "unite": "A"
+     },
+     "corrige": "Diode idéale passante (court-circuit) : $I = \\dfrac{V_g}{R_L} = \\dfrac{10}{2000} = \\mathbf{5\\ \\text{m}\\text{A}}$, $V_{R_L} = 10\\ \\text{V}$",
+     "duree": 1,
+     "indices": [
+      "La diode est un fil : toute la tension est sur $R_L$.",
+      "$I = V_g / R_L$"
+     ]
+    },
+    {
+     "consigne": "Diode avec seuil $V_d = 0{,}7$ V : courant.",
+     "question": "$I$ (seuil) = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.0046500000000000005,
+      "unite": "A"
+     },
+     "corrige": "Avec seuil : $I = \\dfrac{V_g - V_d}{R_L} = \\dfrac{9{,}3}{2000} = \\mathbf{4{,}65\\ \\text{m}\\text{A}}$",
+     "duree": 1,
+     "indices": [
+      "Maille : $V_g = V_d + R_L I$.",
+      "$I = (V_g - 0{,}7)/R_L$"
+     ]
+    },
+    {
+     "consigne": "Diode avec seuil + $r_d = 0{,}25\\ \\Omega$ : courant.",
+     "question": "$I$ (seuil + $r_d$) = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.00464941882264717,
+      "unite": "A"
+     },
+     "corrige": "Avec $r_d$ : $I = \\dfrac{V_g - V_d}{R_L + r_d} = \\dfrac{9{,}3}{2000{,}25} \\approx \\mathbf{4{,}65\\ \\text{m}\\text{A}}$",
+     "duree": 1,
+     "indices": [
+      "$r_d$ est en série avec $R_L$.",
+      "$I = (V_g - 0{,}7)/(R_L + 0{,}25)$"
+     ]
+    },
+    {
+     "consigne": "Puissance dissipée par la diode (modèle 3).",
+     "question": "$P_D$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.0032599974497001154,
+      "unite": "W"
+     },
+     "corrige": "$P_D = V_d I + r_d I^2 \\approx \\mathbf{3{,}26\\ \\text{m}\\text{W}}$",
+     "duree": 1,
+     "indices": [
+      "La diode = source $V_d$ + $r_d$.",
+      "$P_D = V_d I + r_d I^2$"
+     ]
+    },
+    {
+     "consigne": "On remplace $R_L$ par $10\\ \\Omega$ (modèle 3). Nouveau courant ?",
+     "question": "$I$ avec $R_L = 10\\ \\Omega$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.9073170731707317,
+      "unite": "A"
+     },
+     "corrige": "Avec $R_L = 10\\ \\Omega$ : $I = \\dfrac{9{,}3}{10{,}25} \\approx \\mathbf{907\\ \\text{m}\\text{A}}$ (là, $r_d$ compte)",
+     "duree": 1,
+     "indices": [
+      "Même formule, $R_L = 10$.",
+      "$(V_g - 0{,}7)/10{,}25$"
+     ]
+    },
+    {
+     "consigne": "Puissance dissipée par la diode dans ce cas.",
+     "question": "$P_D$ ($R_L = 10\\ \\Omega$) = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.840928019036288,
+      "unite": "W"
+     },
+     "corrige": "$P_D = V_d I + r_d I^2 \\approx \\mathbf{841\\ \\text{m}\\text{W}}$ : il faut une diode de puissance !",
+     "duree": 1,
+     "indices": [
+      "Même formule qu'avant.",
+      "$0{,}7 I + 0{,}25 I^2$"
+     ]
+    }
+   ],
+   "duree": 8,
+   "generateur": "td8-ex1",
+   "schema": {
+    "modele": "diode-rl",
+    "vals": {
+     "E": "[[VG]] V",
+     "RL": "[[RL]]"
+    }
+   },
+   "vals": {
+    "VG": "10",
+    "RL": "2 kΩ",
+    "RLN": "2000"
+   }
+  },
+  {
+   "id": "ea8-102",
+   "type": "exo",
+   "titre": "Résistance de protection d'une LED (TD ex. 2)",
+   "notion": "8.6",
+   "origine": "td",
+   "enonce": "Le but : dimensionner la résistance $R$ en série avec une LED.\n\nDonnées : $E = [[E]]$ V, tension de seuil de la LED $V_d = [[VL]]$ V, courant à ne pas dépasser $I_d = [[I]]$ mA.\n\nExemple (TD) : $E = 5$ V, $V_d = 1{,}2$ V, 15 mA donnent $R \\approx 253\\ \\Omega$.",
+   "guidage": "1. tension aux bornes de $R$ (maille) · 2. $R = U_R / I_d$ · 3. $P_R = U_R I_d$.",
+   "etapes": [
+    {
+     "consigne": "Tension aux bornes de $R$.",
+     "question": "$U_R$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 7.2,
+      "unite": "V"
+     },
+     "corrige": "Loi des mailles : $U_R = E - V_d = 9 - 1{,}8 = \\mathbf{7{,}2\\ \\text{V}}$",
+     "duree": 1,
+     "indices": [
+      "Maille : $E = U_R + V_d$.",
+      "$U_R = E - V_d$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Résistance pour avoir exactement $I_d$.",
+     "question": "$R$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 360,
+      "unite": "Ω"
+     },
+     "corrige": "$R = \\dfrac{E - V_d}{I_d} = \\dfrac{7{,}2}{20\\times 10^{-3}} \\approx \\mathbf{360\\ \\Omega}$ (on prend la valeur normalisée juste au-dessus)",
+     "duree": 1,
+     "indices": [
+      "Loi d'Ohm sur $R$.",
+      "$R = U_R / I_d$, $I_d$ en A."
+     ]
+    },
+    {
+     "consigne": "Puissance dissipée par la résistance.",
+     "question": "$P_R$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.14400000000000002,
+      "unite": "W"
+     },
+     "corrige": "$P_R = U_R\\,I_d = 7{,}2 \\times 20\\times 10^{-3} = \\mathbf{144\\ \\text{m}\\text{W}}$",
+     "duree": 1,
+     "indices": [
+      "$P = UI$",
+      "$P_R = U_R \\times I_d$"
+     ]
+    }
+   ],
+   "duree": 4,
+   "generateur": "led-r",
+   "schema": {
+    "modele": "led",
+    "vals": {
+     "E": "[[E]] V"
+    }
+   },
+   "vals": {
+    "E": "9",
+    "VL": "1,8",
+    "I": "20",
+    "RN": "360",
+    "RT": "360\\ \\Omega"
+   }
+  },
+  {
+   "id": "ea8-103",
+   "type": "exo",
+   "titre": "Point de fonctionnement par le modèle (TD ex. 5)",
+   "notion": "8.3",
+   "origine": "td",
+   "enonce": "Le but : trouver le point de fonctionnement $M_0(V_{AK0}, I_{AK0})$ d'une diode dont la caractéristique est donnée par segments : courant nul jusqu'à 0,6 V, puis droite passant par $(V_1 = [[V1]]\\ \\text{V}\\ ;\\ 10\\ \\text{A})$.\n\nCircuit : $E = [[E]]$ V, $R = [[R]]\\ \\Omega$, diode en série.\n\nExemple (TD) : $V_1 = 1{,}1$ V donne $r_d = 0{,}05\\ \\Omega$.",
+   "guidage": "1. Schéma équivalent : $V_0 = 0{,}6$ V + $r_d$ (pente du segment) · 2. maille → $I_{AK0}$ · 3. $V_{AK0} = V_0 + r_d I_{AK0}$ · 4. $P_D$.",
+   "etapes": [
+    {
+     "consigne": "Résistance dynamique du modèle : inverse de la pente du segment.",
+     "question": "$r_d$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.05000000000000001,
+      "unite": "Ω"
+     },
+     "corrige": "Pente de la caractéristique : $r_d = \\dfrac{1{,}1 - 0{,}6}{10} = \\mathbf{50\\ \\text{m}\\Omega}$ ; modèle : source $V_0 = 0{,}6\\ \\text{V}$ + $r_d$ en série",
+     "duree": 1.5,
+     "indices": [
+      "$r_d = \\Delta V / \\Delta I$ sur le segment.",
+      "$r_d = (V_1 - 0{,}6)/10$"
+     ]
+    },
+    {
+     "consigne": "Courant au point de fonctionnement (maille avec le modèle).",
+     "question": "$I_{AK0}$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 8,
+      "unite": "A"
+     },
+     "corrige": "$I_{AK0} = \\dfrac{E - V_0}{R + r_d} = \\dfrac{3 - 0{,}6}{0{,}3} \\approx \\mathbf{8\\ \\text{A}}$",
+     "duree": 1.5,
+     "indices": [
+      "$E = RI + V_0 + r_d I$",
+      "$I = (E - 0{,}6)/(R + r_d)$"
+     ]
+    },
+    {
+     "consigne": "Tension aux bornes de la diode.",
+     "question": "$V_{AK0}$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 1,
+      "unite": "V"
+     },
+     "corrige": "$V_{AK0} = V_0 + r_d I_{AK0} \\approx \\mathbf{1\\ \\text{V}}$",
+     "duree": 1,
+     "indices": [
+      "Modèle : $V_{AK} = V_0 + r_d I$",
+      "Ou bien $E - RI$."
+     ]
+    },
+    {
+     "consigne": "Puissance dissipée par la diode.",
+     "question": "$P_D$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 8,
+      "unite": "W"
+     },
+     "corrige": "$P_D = V_{AK0} I_{AK0} \\approx \\mathbf{8\\ \\text{W}}$",
+     "duree": 1,
+     "indices": [
+      "$P = V I$",
+      "$V_{AK0} \\times I_{AK0}$"
+     ]
+    }
+   ],
+   "duree": 6,
+   "generateur": "td8-ex5",
+   "schema": {
+    "modele": "caract-diode",
+    "vals": {
+     "V0": "0.6",
+     "V1": "[[V1]]",
+     "I1": "10"
+    }
+   },
+   "vals": {
+    "E": "3",
+    "R": "0,25",
+    "V1": "1,1"
+   }
+  },
+  {
+   "id": "ea8-104",
+   "type": "exo",
+   "titre": "LED commandée par une tension (TD ex. 7)",
+   "notion": "8.6",
+   "origine": "td",
+   "enonce": "Le but : savoir quand une LED (seuil 2 V) en série avec $R$ s'allume, puis choisir $R$.\n\nCircuit : source $e$, résistance $R$, LED. On souhaite $I_D = [[I]]$ mA quand elle est allumée, pour $e = [[E]]$ V.\n\nExemple : avec $e = 5$ V et 10 mA, $R = 300\\ \\Omega$.",
+   "guidage": "1. Seuil d'allumage sur $e$ · 2. $R = (e - V_D)/I_D$.",
+   "etapes": [
+    {
+     "consigne": "La LED est éteinte tant que $e$ est sous une certaine valeur. Laquelle (en V) ?",
+     "question": "LED éteinte si $e <$ ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 2,
+      "unite": "V",
+      "tol": 0.01
+     },
+     "corrige": "La LED (en série avec $R$) conduit dès que $e$ dépasse son seuil : éteinte si $e < \\mathbf{2\\ \\text{V}}$, allumée si $e \\geq 2\\ \\text{V}$.",
+     "duree": 1.5,
+     "indices": [
+      "Bloquée : $I = 0$, donc pas de chute dans $R$ : $V_D = e$.",
+      "Elle reste bloquée tant que $V_D = e < 2$ V."
+     ]
+    },
+    {
+     "consigne": "Pour $e = [[E]]$ V, quelle résistance donne $I_D = [[I]]$ mA ?",
+     "question": "$R$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 200,
+      "unite": "Ω"
+     },
+     "corrige": "$R = \\dfrac{e - V_D}{I_D} = \\dfrac{5 - 2}{15\\times 10^{-3}} = \\mathbf{200\\ \\Omega}$",
+     "duree": 1.5,
+     "indices": [
+      "Maille : $e = RI_D + 2$.",
+      "$R = (e - 2)/I_D$"
+     ]
+    }
+   ],
+   "duree": 4,
+   "generateur": "td8-ex7",
+   "schema": {
+    "modele": "led",
+    "vals": {
+     "E": "",
+     "e": "e"
+    }
+   },
+   "vals": {
+    "I": "15",
+    "E": "5"
+   }
+  }
+ ]
+}

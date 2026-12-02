@@ -324,7 +324,7 @@ Object.assign(generateurs, {
       `$P_D = V_d I + r_d I^2 \\approx \\mathbf{${t(Vd*I4 + rd*I4*I4, "W")}}$ : il faut une diode de puissance !`]};
   },
   "led-r": () => { const E = rnd([5, 9, 12]), VL = rnd([1.2, 1.8, 2, 3]), I = rnd([10, 15, 20]), R = (E - VL)/(I*1e-3);
-    return {vals:{E:String(E), VL:nb(VL, 1), I:String(I)}, rep:[E - VL, R, (E - VL)*I*1e-3], corr:[
+    return {vals:{E:String(E), VL:nb(VL, 1), I:String(I), RN:String(R), RT:t(R, "Ω")}, rep:[E - VL, R, (E - VL)*I*1e-3], corr:[
       `Loi des mailles : $U_R = E - V_d = ${E} - ${nt(VL, 1)} = \\mathbf{${nt(E - VL, 1)}\\ \\text{V}}$`,
       `$R = \\dfrac{E - V_d}{I_d} = \\dfrac{${nt(E - VL, 1)}}{${I}\\times 10^{-3}} \\approx \\mathbf{${t(R, "Ω")}}$ (on prend la valeur normalisée juste au-dessus)`,
       `$P_R = U_R\\,I_d = ${nt(E - VL, 1)} \\times ${I}\\times 10^{-3} = \\mathbf{${t((E - VL)*I*1e-3, "W")}}$`]};
@@ -344,7 +344,7 @@ Object.assign(generateurs, {
   "rd": () => { const I = rnd([1, 2, 5, 10, 26, 50]); return {vals:{I:String(I), RD:String(26/I), RDT:nt(26/I, 2)}}; },
   "temp": () => { const dT = rnd([10, 20, 30, 50]), V0 = 0.6, dV = -2e-3*dT; return {vals:{DT:String(dT), V:String(V0 + dV), VT:nt(V0 + dV, 2), K:String(2**(dT/10))}}; },
   /* ch. 9 · applications */
-  "transfo": () => { const V1 = rnd([230, 240]), N1 = rnd([1000, 1200, 2400]), V2 = rnd([6, 12, 15, 24]), N2 = Math.round(N1*V2/V1);
+  "transfo": () => { const V1 = rnd([230, 240]), N1 = V1*rnd([5, 10]), V2 = rnd([6, 12, 15, 24]);
     return {vals:{V1:String(V1), V2:String(V2), N1:String(N1), N2:String(N1*V2/V1), M:String(V2/V1)}}; },
   "mono-moy": () => { const E = rnd([10, 15, 20, 30, 100]); return {vals:{E:String(E), M:String(E/Math.PI), MT:nt(E/Math.PI, 2), M2:String(2*E/Math.PI), M2T:nt(2*E/Math.PI, 2)}}; },
   "td9-ex3": () => { const Vcc = rnd([4, 5, 6, 10]), Vm = Vcc/2, Vd = 0.7, th = deg(Math.asin(Vd/Vm));
@@ -363,7 +363,7 @@ Object.assign(generateurs, {
   },
   "zener": () => { const [E, VZ, R, RL] = rnd([[12, 5, 100, 500], [15, 9, 200, 1000], [20, 12, 400, 1200], [12, 6, 120, 600], [24, 12, 300, 1000], [9, 5, 50, 250]]);
     const IR = (E - VZ)/R, IL = VZ/RL, IZ = IR - IL;
-    return {vals:{E:String(E), VZ:String(VZ), R:String(R), RL:String(RL)}, rep:[IR, IL, IZ, VZ*IZ], corr:[
+    return {vals:{E:String(E), VZ:String(VZ), R:String(R), RL:String(RL), IRN:String(IR), IRT:t(IR, "A")}, rep:[IR, IL, IZ, VZ*IZ], corr:[
       `$I_R = \\dfrac{E - V_Z}{R} = \\dfrac{${E} - ${VZ}}{${R}} = \\mathbf{${t(IR, "A")}}$`,
       `$I_L = \\dfrac{V_Z}{R_L} = \\dfrac{${VZ}}{${RL}} = \\mathbf{${t(IL, "A")}}$`,
       `Loi des nœuds : $I_Z = I_R - I_L = \\mathbf{${t(IZ, "A")}}$ (positif : la Zener régule bien)`,
@@ -528,7 +528,7 @@ Object.assign(schemas, {
   /* gain d'une fonction élémentaire de Bode (ch. 4) : type A | j | invj | 1pj | inv1pj, A (constante) */
   "bode-el": v => {
     const ty = v.type || "inv1pj", A = num(v.A) || 10, W = 520, H = 220;
-    const G = axes(W, H, {l:46, r:12, t:14, b:22}, [-2, 2], [-40, 40], [-2, -1, 0, 1, 2], [-40, -20, 0, 20, 40], x => x === 0 ? "ω0" : (x > 0 ? "10^" + x : "10^" + x) + " ω0", y => y + " dB");
+    const G = axes(W, H, {l:46, r:30, t:14, b:22}, [-2, 2], [-40, 40], [-2, -1, 0, 1, 2], [-40, -20, 0, 20, 40], x => ({"-2":"ω0/100", "-1":"ω0/10", "0":"ω0", "1":"10 ω0", "2":"100 ω0"})[String(x)], y => y + " dB");
     const g = lx => { const x = 10**lx; return ty === "A" ? 20*Math.log10(A) : ty === "j" ? 20*lx : ty === "invj" ? -20*lx : ty === "1pj" ? 10*Math.log10(1 + x*x) : -10*Math.log10(1 + x*x); };
     const a = lx => ty === "1pj" ? Math.max(0, 20*lx) : ty === "inv1pj" ? Math.min(0, -20*lx) : g(lx);
     const el = G.el.concat([["c", courbe(200, -2, 2, a).map(([x, y]) => [G.X(x), G.Y(Math.max(-40, Math.min(40, y)))]), {cls:"pt"}],
@@ -569,8 +569,9 @@ Object.assign(schemas, {
   /* jonction PN (ch. 7) : mode equilibre | directe | inverse */
   "jonction": v => {
     const m = v.mode || "equilibre", el = [["B",60,50,170,90,"P",{id:"P"}],["B",230,50,170,90,"N",{id:"N"}]];
-    for(let i = 0; i < 4; i++){ el.push(["t", 80 + i*26, 76, "+", {cls:"val"}], ["t", 80 + i*26, 128, "+", {cls:"val"}], ["t", 330 + i*26, 76, "−", {cls:"val"}], ["t", 330 + i*26, 128, "−", {cls:"val"}]); }
     const z = m === "inverse" ? 48 : m === "directe" ? 8 : 26;
+    for(let i = 0; i < 3; i++){ el.push(["t", 80 + i*26, 76, "+", {cls:"val"}], ["t", 80 + i*26, 128, "+", {cls:"val"}], ["t", 330 + i*24, 76, "−", {cls:"val"}], ["t", 330 + i*24, 128, "−", {cls:"val"}]); }
+    if(z > 10) el.push(["t", 230 - z/2, 104, "⊖", {}], ["t", 230 + z/2, 104, "⊕", {}]);
     el.push(["c", [[230 - z, 50], [230 - z, 140]], {cls:"pt"}], ["c", [[230 + z, 50], [230 + z, 140]], {cls:"pt"}], ["t", 230, 162, m === "directe" ? "zone de transition réduite" : m === "inverse" ? "zone de transition élargie" : "zone de transition (≈ 0,6 V)", {cls:"val"}]);
     if(m !== "equilibre"){ el.push(["w", [[60, 95], [30, 95], [30, 200], [430, 200], [430, 95], [400, 95]]], ["S", m === "directe" ? 260 : 200, 200, m === "directe" ? 200 : 260, 200, {id:"G", label:"E"}],
       ["t", 30, 88, m === "directe" ? "A (+)" : "A (−)", {a:"start"}], ["t", 430, 88, m === "directe" ? "K (−)" : "K (+)", {a:"end"}],

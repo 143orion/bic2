@@ -1,0 +1,747 @@
+{
+ "id": "ea-6-ordre2",
+ "module": "electron-analogique",
+ "titre": "Filtres du second ordre",
+ "ordre": 6,
+ "sources": [
+  "Cours 5 · Circuits du 2nd ordre"
+ ],
+ "tldr": [
+  "**RLC série**, sortie sur $C$ : $\\underline T = \\dfrac{1}{1 + jRC\\omega + LC(j\\omega)^2}$.",
+  "**Forme canonique** : $\\underline T = \\dfrac{1}{1 + 2m\\,j\\frac{\\omega}{\\omega_0} + \\left(j\\frac{\\omega}{\\omega_0}\\right)^2}$, $\\omega_0 = \\dfrac{1}{\\sqrt{LC}}$ (pulsation propre), $m = \\dfrac{R}{2}\\sqrt{\\dfrac{C}{L}}$ (amortissement).",
+  "**Asymptotes** : 0 dB puis **−40 dB/décade** après $\\omega_0$ ; phase de 0 à **−180°**. En $\\omega_0$ : $\\underline T = \\frac{1}{2mj}$, $G = -20\\log(2m)$, $\\varphi = -90°$.",
+  "**$m \\geq 1$** : deux premiers ordres, $\\omega_{1,2} = \\omega_0\\left(m \\mp \\sqrt{m^2 - 1}\\right)$, $\\omega_1\\omega_2 = \\omega_0^2$.",
+  "**Résonance** si $m < \\frac{1}{\\sqrt 2} \\approx 0{,}707$ : maximum en $\\omega_R = \\omega_0\\sqrt{1 - 2m^2}$, $|T|_{max} = \\dfrac{1}{2m\\sqrt{1 - m^2}}$. Sinon la courbe reste sous les asymptotes.",
+  "**Piège** : $m$ petit = peu amorti = grosse résonance. $m$ augmente avec $R$."
+ ],
+ "notions": [
+  {
+   "id": "6.1",
+   "titre": "Le circuit RLC : fonction de transfert",
+   "corps": "On ajoute une bobine au RC : $R$, $L$ et $C$ en série, sortie aux bornes de $C$.\n\n**Mise en équation** :\n- loi d'Ohm : $\\underline V_R = R\\underline I$, $\\underline V_L = jL\\omega\\,\\underline I$, $\\underline V_s = \\frac{\\underline I}{jC\\omega}$, donc $\\underline I = jC\\omega\\,\\underline V_s$ ;\n- loi des mailles : $\\underline V_e = \\underline V_R + \\underline V_L + \\underline V_s$.\n\nEn remplaçant $\\underline I$ :\n$$\\underline V_e = jRC\\omega\\,\\underline V_s + LC(j\\omega)^2\\,\\underline V_s + \\underline V_s$$\nd'où\n$$\\underline T = \\frac{\\underline V_s}{\\underline V_e} = \\frac{1}{1 + jRC\\omega + LC(j\\omega)^2}$$\n\nLe dénominateur est un polynôme du **second degré** en $j\\omega$ : c'est un **circuit du second ordre**. En temporel, ce serait une équation différentielle d'ordre 2.\n\n> **Remarque** : $LC(j\\omega)^2 = -LC\\omega^2$ (car $j^2 = -1$). On garde l'écriture $(j\\omega)^2$ pour la forme canonique.\n\nAnalyse rapide aux fréquences extrêmes ({{5.1}}) : en BF, $C$ ouvert et $L$ fil : $v_s = v_e$ ; en HF, $C$ fil (et $L$ ouvert) : $v_s = 0$. C'est un **passe-bas**, mais plus raide que le RC.",
+   "schema": {
+    "modele": "rlc-serie",
+    "vals": {
+     "R": "R",
+     "L": "L",
+     "C": "C"
+    }
+   },
+   "labo": "bode",
+   "rec": "Impédances : {{2.5}} ; mise en équation du RC : {{5.2}}.",
+   "alt": "La bobine et le condensateur échangent de l'énergie comme un ressort et une masse : le système peut osciller, ce que le RC ne pouvait pas faire.",
+   "pre": [
+    "5.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le montage",
+     "texte": "$R$, $L$, $C$ en série ; sortie aux bornes de $C$.",
+     "schema": {
+      "modele": "rlc-serie",
+      "vals": {
+       "R": "R",
+       "L": "L",
+       "C": "C"
+      }
+     }
+    },
+    {
+     "titre": "Les trois lois d'Ohm",
+     "texte": "$\\underline V_R = R\\underline I$, $\\underline V_L = jL\\omega\\,\\underline I$, et $\\underline I = jC\\omega\\,\\underline V_s$.",
+     "schema": {
+      "modele": "rlc-serie",
+      "vals": {
+       "R": "R",
+       "L": "L",
+       "C": "C"
+      },
+      "surligne": [
+       "R",
+       "L",
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "La maille",
+     "texte": "$\\underline V_e = (jRC\\omega + LC(j\\omega)^2 + 1)\\,\\underline V_s$."
+    },
+    {
+     "titre": "La fonction de transfert",
+     "texte": "$$\\underline T = \\frac{1}{1 + jRC\\omega + LC(j\\omega)^2}$$ Polynôme du 2nd degré : second ordre."
+    },
+    {
+     "titre": "Fréquences extrêmes",
+     "texte": "BF : $v_s = v_e$. HF : $v_s = 0$. Passe-bas.",
+     "schema": {
+      "modele": "rlc-serie",
+      "vals": {
+       "R": "R",
+       "L": "L",
+       "C": "C"
+      },
+      "surligne": [
+       "C"
+      ]
+     }
+    }
+   ],
+   "check": {
+    "enonce": "Le dénominateur de $\\underline T$ d'un RLC série (sortie sur $C$) est…",
+    "choix": [
+     "$1 + jRC\\omega + LC(j\\omega)^2$",
+     "$1 + jRC\\omega$",
+     "$R + jL\\omega + \\frac{1}{jC\\omega}$",
+     "$1 + LC\\omega^2$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Maille + $\\underline I = jC\\omega\\,\\underline V_s$."
+   }
+  },
+  {
+   "id": "6.2",
+   "titre": "Forme canonique : pulsation propre et amortissement",
+   "corps": "Tout système du second ordre peut se mettre sous la forme canonique :\n$$\\underline T = \\frac{1}{1 + 2m\\,j\\frac{\\omega}{\\omega_0} + \\left(j\\frac{\\omega}{\\omega_0}\\right)^2}$$\n- $\\omega_0$ : **pulsation propre** du filtre ;\n- $m$ : **coefficient d'amortissement** (sans unité).\n\n**Pour le RLC**, on identifie terme à terme avec $1 + jRC\\omega + LC(j\\omega)^2$ :\n- $\\frac{1}{\\omega_0^2} = LC$ ⇒ $\\omega_0 = \\dfrac{1}{\\sqrt{LC}}$ ;\n- $\\frac{2m}{\\omega_0} = RC$ ⇒ $m = \\dfrac{RC\\omega_0}{2} = \\dfrac{R}{2}\\sqrt{\\dfrac{C}{L}}$.\n\n> **Exemple** : $L = 10\\ \\text{mH}$, $C = 100\\ \\text{nF}$, $R = 100\\ \\Omega$ : $\\omega_0 = \\frac{1}{\\sqrt{10^{-9}}} \\approx 31\\,623$ rad/s ($f_0 \\approx 5{,}03$ kHz) et $m = 50\\sqrt{10^{-5}} \\approx 0{,}158$.\n\nLe comportement dépend de $m$ :\n- $m \\geq 1$ : le polynôme a des racines réelles, on décompose en deux premiers ordres ({{6.3}}) ;\n- $m < 1$ : pas de décomposition, étude directe ({{6.4}}), avec une résonance si $m < 0{,}707$ ({{6.5}}).\n\n> **Remarque** : on utilise aussi le facteur de qualité $Q = \\frac{1}{2m}$ ({{3.4}}) : grand $Q$ ↔ petit $m$ ↔ forte résonance.",
+   "rec": "Identification de deux polynômes : mêmes coefficients devant chaque puissance de $j\\omega$.",
+   "alt": "$\\omega_0$ dit **où** il se passe quelque chose ; $m$ dit **comment** : un passage en douceur ($m$ grand) ou une bosse ($m$ petit).",
+   "pre": [
+    "6.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "La forme canonique",
+     "texte": "$$\\underline T = \\frac{1}{1 + 2m\\,j\\frac{\\omega}{\\omega_0} + \\left(j\\frac{\\omega}{\\omega_0}\\right)^2}$$"
+    },
+    {
+     "titre": "Identifier ω₀",
+     "texte": "Terme en $(j\\omega)^2$ : $\\frac{1}{\\omega_0^2} = LC$, donc $\\omega_0 = \\frac{1}{\\sqrt{LC}}$.",
+     "schema": {
+      "modele": "rlc-serie",
+      "vals": {
+       "R": "R",
+       "L": "L",
+       "C": "C"
+      },
+      "surligne": [
+       "L",
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "Identifier m",
+     "texte": "Terme en $j\\omega$ : $\\frac{2m}{\\omega_0} = RC$, donc $m = \\frac{R}{2}\\sqrt{\\frac{C}{L}}$.",
+     "schema": {
+      "modele": "rlc-serie",
+      "vals": {
+       "R": "R",
+       "L": "L",
+       "C": "C"
+      },
+      "surligne": [
+       "R"
+      ]
+     }
+    },
+    {
+     "titre": "Exemple",
+     "texte": "$L = 10$ mH, $C = 100$ nF, $R = 100\\ \\Omega$ : $\\omega_0 \\approx 31\\,623$ rad/s, $m \\approx 0{,}16$."
+    },
+    {
+     "titre": "Trois cas",
+     "texte": "$m \\geq 1$ : deux premiers ordres. $0{,}707 \\leq m < 1$ : pas de bosse. $m < 0{,}707$ : résonance."
+    }
+   ],
+   "check": {
+    "enonce": "$L = 1\\ \\text{mH}$ et $C = 1\\ \\mu\\text{F}$. Pulsation propre ?",
+    "choix": [
+     "$31\\,623$ rad/s",
+     "$10^6$ rad/s",
+     "$1000$ rad/s",
+     "$5033$ rad/s"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$\\omega_0 = \\frac{1}{\\sqrt{10^{-9}}} \\approx 31\\,623$ rad/s."
+   }
+  },
+  {
+   "id": "6.3",
+   "titre": "Cas m ≥ 1 : deux premiers ordres",
+   "corps": "Pour tracer facilement le Bode d'un second ordre, on cherche à le décomposer en fonctions élémentaires. C'est possible (avec des racines réelles, donc un sens physique) quand $m \\geq 1$ :\n$$\\frac{1}{1 + 2m\\,j\\frac{\\omega}{\\omega_0} + \\left(j\\frac{\\omega}{\\omega_0}\\right)^2} = \\frac{1}{\\left(1 + j\\frac{\\omega}{\\omega_1}\\right)\\left(1 + j\\frac{\\omega}{\\omega_2}\\right)}$$\n\nEn développant et en identifiant les dénominateurs :\n$$\\omega_1 = \\omega_0\\left(m - \\sqrt{m^2 - 1}\\right) \\qquad \\omega_2 = \\omega_0\\left(m + \\sqrt{m^2 - 1}\\right)$$\nOn vérifie que $\\omega_1\\omega_2 = \\omega_0^2$ : $\\omega_0$ est la moyenne géométrique des deux coupures.\n\nIl suffit alors de tracer les deux diagrammes élémentaires et d'en faire la **somme** ({{4.6}}) :\n- **gain** : 0 dB, puis −20 dB/décade entre $\\omega_1$ et $\\omega_2$, puis **−40 dB/décade** ;\n- **phase** : chaque facteur apporte −90°, la phase va de 0 à **−180°** (−90° en $\\omega_0$).\n\n> **Exemple** : $m = 2{,}5$, $\\omega_0 = 1000$ rad/s : $\\sqrt{m^2 - 1} \\approx 2{,}29$, $\\omega_1 \\approx 209$ rad/s et $\\omega_2 \\approx 4791$ rad/s.",
+   "rec": "Somme de diagrammes élémentaires : {{4.6}}.",
+   "alt": "Un second ordre très amorti se comporte comme deux RC à la suite : un qui coupe tôt, un qui coupe tard.",
+   "pre": [
+    "4.6",
+    "6.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "L'idée",
+     "texte": "Si $m \\geq 1$, le polynôme du dénominateur a des racines réelles : on le factorise."
+    },
+    {
+     "titre": "La factorisation",
+     "texte": "$$\\frac{1}{(1 + j\\omega/\\omega_1)(1 + j\\omega/\\omega_2)}$$ deux fonctions élémentaires n° 5."
+    },
+    {
+     "titre": "Les deux coupures",
+     "texte": "$\\omega_{1,2} = \\omega_0(m \\mp \\sqrt{m^2 - 1})$, avec $\\omega_1\\omega_2 = \\omega_0^2$."
+    },
+    {
+     "titre": "Le gain",
+     "texte": "0 dB, puis −20 dB/déc entre $\\omega_1$ et $\\omega_2$, puis −40 dB/déc."
+    },
+    {
+     "titre": "La phase",
+     "texte": "De 0 à −180°, en passant par −90° en $\\omega_0$."
+    }
+   ],
+   "check": {
+    "enonce": "Pour un second ordre avec $m \\geq 1$, que vaut $\\omega_1\\omega_2$ ?",
+    "choix": [
+     "$\\omega_0^2$",
+     "$2m\\omega_0$",
+     "$\\omega_0$",
+     "$m^2$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$(m - \\sqrt{m^2 - 1})(m + \\sqrt{m^2 - 1}) = 1$."
+   }
+  },
+  {
+   "id": "6.4",
+   "titre": "Cas m < 1 : asymptotes et point en ω₀",
+   "corps": "Quand $m < 1$, le second ordre n'est plus décomposable : on étudie directement\n$$G = -20\\log\\sqrt{\\left(1 - \\frac{\\omega^2}{\\omega_0^2}\\right)^2 + \\left(2m\\frac{\\omega}{\\omega_0}\\right)^2} \\qquad \\varphi = -\\arctan\\frac{2m\\,\\omega/\\omega_0}{1 - (\\omega/\\omega_0)^2}\\ \\ (-180° \\leq \\varphi \\leq 0)$$\n\n**Asymptotes** :\n- $\\omega \\ll \\omega_0$ : $\\underline T \\to 1$ : $G = 0$ dB, $\\varphi = 0$ ;\n- $\\omega \\gg \\omega_0$ : $\\underline T \\approx \\frac{1}{(j\\omega/\\omega_0)^2}$ : droite de pente **−40 dB/décade** passant par 0 dB en $\\omega_0$, $\\varphi = -180°$.\n\n**Point particulier** en $\\omega = \\omega_0$ : les termes $1$ et $(j\\omega/\\omega_0)^2 = -1$ s'annulent :\n$$\\underline T(\\omega_0) = \\frac{1}{2mj} \\qquad G = -20\\log(2m) \\qquad \\varphi = -90°$$\n\n- $m = 0{,}5$ : $G(\\omega_0) = 0$ dB (la courbe passe par le coude) ;\n- $m < 0{,}5$ : $G(\\omega_0) > 0$ : la courbe passe **au-dessus** des asymptotes ;\n- $m > 0{,}5$ : en dessous.\n\nJoue avec $m$ dans le labo : la phase bascule de plus en plus brutalement autour de $\\omega_0$ quand $m$ diminue.",
+   "labo": "bode",
+   "rec": "Forme canonique : {{6.2}} ; $j^2 = -1$.",
+   "alt": "Loin de $\\omega_0$, on retrouve les asymptotes comme d'habitude. Tout le caractère du filtre se joue au voisinage de $\\omega_0$, et c'est $m$ qui le règle.",
+   "pre": [
+    "6.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Pas de factorisation",
+     "texte": "$m < 1$ : racines complexes. On étudie $|\\underline T|$ et $\\arg \\underline T$ directement."
+    },
+    {
+     "titre": "Asymptote BF",
+     "texte": "$\\omega \\ll \\omega_0$ : $\\underline T \\approx 1$, 0 dB, phase 0."
+    },
+    {
+     "titre": "Asymptote HF",
+     "texte": "$\\omega \\gg \\omega_0$ : $\\underline T \\approx \\frac{1}{(j\\omega/\\omega_0)^2}$ : −40 dB/décade, phase −180°."
+    },
+    {
+     "titre": "En ω₀",
+     "texte": "$1 + (j)^2 = 0$ : il reste $\\underline T = \\frac{1}{2mj}$, donc $G = -20\\log 2m$ et $\\varphi = -90°$."
+    },
+    {
+     "titre": "Selon m",
+     "texte": "$m = 0{,}5$ : 0 dB en $\\omega_0$. $m$ plus petit : la courbe monte au-dessus du coude."
+    }
+   ],
+   "check": {
+    "enonce": "Second ordre avec $m = 0{,}1$. Gain en $\\omega_0$ ?",
+    "choix": [
+     "+14 dB",
+     "−14 dB",
+     "0 dB",
+     "−3 dB"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$-20\\log(0{,}2) \\approx +14\\ \\text{dB}$."
+   }
+  },
+  {
+   "id": "6.5",
+   "titre": "La résonance",
+   "corps": "Pour $0 < m < \\frac{1}{\\sqrt 2} \\approx 0{,}707$, on observe un phénomène de **résonance** au voisinage de $\\omega_0$ : le module $|\\underline T(\\omega)|$ présente un **maximum** pour la pulsation de résonance\n$$\\omega_R = \\omega_0\\sqrt{1 - 2m^2}$$\nqui vaut\n$$|\\underline T(\\omega_R)| = \\frac{1}{2m\\sqrt{1 - m^2}}$$\n(on l'obtient en résolvant $\\frac{d|\\underline T|}{d\\omega} = 0$).\n\nPour $m \\geq \\frac{1}{\\sqrt 2}$, $|\\underline T|$ n'a pas de maximum : la courbe de gain reste en dessous des asymptotes.\n\n> **Exemple** : $m = 0{,}2$ : $\\omega_R = \\omega_0\\sqrt{0{,}92} \\approx 0{,}96\\,\\omega_0$ et $|T|_{max} = \\frac{1}{0{,}4\\sqrt{0{,}96}} \\approx 2{,}55$, soit +8,1 dB. Un signal à cette fréquence est **amplifié** alors que le circuit n'a que des composants passifs.\n\n> **Piège** : la résonance n'est pas exactement en $\\omega_0$ (sauf si $m \\to 0$). Et pour $m = 0{,}707$, la courbe est la plus « plate » possible sans bosse.\n\n> **Remarque** : quand $m$ est petit, $\\omega_R \\approx \\omega_0$ et $|T|_{max} \\approx \\frac{1}{2m} = Q$ : le facteur de qualité donne la surtension à la résonance.",
+   "labo": "bode",
+   "rec": "Point en $\\omega_0$ : {{6.4}}. Maximum d'une fonction : là où sa dérivée s'annule.",
+   "alt": "Une balançoire poussée à son propre rythme : petite poussée, grande amplitude. Moins il y a de frottements (petit $m$), plus la bosse est haute et étroite.",
+   "pre": [
+    "6.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "Une bosse",
+     "texte": "Pour $m < 0{,}707$, le gain dépasse 0 dB autour de $\\omega_0$ : le circuit amplifie."
+    },
+    {
+     "titre": "Où ?",
+     "texte": "$\\omega_R = \\omega_0\\sqrt{1 - 2m^2}$, un peu avant $\\omega_0$."
+    },
+    {
+     "titre": "Combien ?",
+     "texte": "$|T|_{max} = \\frac{1}{2m\\sqrt{1 - m^2}}$. Exemple $m = 0{,}2$ : ≈ 2,55 (+8 dB)."
+    },
+    {
+     "titre": "Pas de bosse",
+     "texte": "$m \\geq 0{,}707$ : pas de maximum, la courbe reste sous les asymptotes."
+    },
+    {
+     "titre": "Lien avec Q",
+     "texte": "Pour $m$ petit : $\\omega_R \\approx \\omega_0$ et $|T|_{max} \\approx \\frac{1}{2m} = Q$."
+    }
+   ],
+   "check": {
+    "enonce": "À partir de quelle valeur de $m$ n'y a-t-il plus de résonance ?",
+    "choix": [
+     "$m \\geq \\frac{1}{\\sqrt 2} \\approx 0{,}707$",
+     "$m \\geq 0{,}5$",
+     "$m \\geq 1$",
+     "$m \\geq 2$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$\\omega_R = \\omega_0\\sqrt{1 - 2m^2}$ n'existe que si $1 - 2m^2 > 0$."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "ea6-001",
+   "type": "qcm",
+   "notion": "6.1",
+   "origine": "cours",
+   "enonce": "Un RLC série avec sortie sur $C$ est un filtre…",
+   "choix": [
+    "passe-bas du second ordre",
+    "passe-haut du premier ordre",
+    "passe-bas du premier ordre",
+    "passe-haut du second ordre"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "BF : $v_s = v_e$ ; HF : $v_s = 0$ ; dénominateur de degré 2."
+  },
+  {
+   "id": "ea6-002",
+   "type": "trous",
+   "notion": "6.1",
+   "origine": "cours",
+   "enonce": "RLC : $\\underline T = \\dfrac{1}{1 + j[_]\\omega + [_](j\\omega)^2}$",
+   "fragments": [
+    "RC",
+    "LC",
+    "RL",
+    "R/L"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "RC",
+     "LC"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Maille : $\\underline V_e = (1 + jRC\\omega + LC(j\\omega)^2)\\,\\underline V_s$."
+  },
+  {
+   "id": "ea6-003",
+   "type": "saisie",
+   "notion": "6.2",
+   "origine": "cours",
+   "enonce": "$L = [[L]]$ et $C = [[C]]$. Fréquence propre $f_0$ ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[FN]]",
+    "unite": "Hz"
+   },
+   "duree": 0.67,
+   "explication": "$f_0 = \\frac{1}{2\\pi\\sqrt{LC}} \\approx [[FT]]$.",
+   "generateur": "w0",
+   "indices": [
+    "$\\omega_0 = \\frac{1}{\\sqrt{LC}}$",
+    "$f_0 = \\omega_0 / 2\\pi$"
+   ],
+   "vals": {
+    "L": "10 mH",
+    "C": "10 nF",
+    "FN": "15915.494309189531",
+    "FT": "15{,}9\\ \\text{k}\\text{Hz}"
+   }
+  },
+  {
+   "id": "ea6-004",
+   "type": "qcm",
+   "notion": "6.2",
+   "origine": "cours",
+   "enonce": "Expression du coefficient d'amortissement d'un RLC série ?",
+   "choix": [
+    "$m = \\frac{R}{2}\\sqrt{\\frac{C}{L}}$",
+    "$m = \\frac{R}{2}\\sqrt{\\frac{L}{C}}$",
+    "$m = R\\sqrt{LC}$",
+    "$m = \\frac{1}{2R}\\sqrt{\\frac{C}{L}}$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$\\frac{2m}{\\omega_0} = RC$ et $\\omega_0 = \\frac{1}{\\sqrt{LC}}$."
+  },
+  {
+   "id": "ea6-005",
+   "type": "qcm",
+   "notion": "6.2",
+   "origine": "cours",
+   "enonce": "Si on augmente $R$ dans un RLC série…",
+   "choix": [
+    "$m$ augmente (plus amorti)",
+    "$\\omega_0$ augmente",
+    "$m$ diminue",
+    "rien ne change"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$m$ est proportionnel à $R$ ; $\\omega_0$ ne dépend que de $L$ et $C$."
+  },
+  {
+   "id": "ea6-006",
+   "type": "qcm",
+   "notion": "6.3",
+   "origine": "cours",
+   "enonce": "Un second ordre avec $m = 3$ a un diagramme asymptotique du gain…",
+   "choix": [
+    "0 dB, puis −20 dB/déc entre $\\omega_1$ et $\\omega_2$, puis −40 dB/déc",
+    "0 dB puis −40 dB/déc dès $\\omega_0$",
+    "une résonance en $\\omega_0$",
+    "+20 puis −20 dB/déc"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$m \\geq 1$ : deux premiers ordres en cascade."
+  },
+  {
+   "id": "ea6-007",
+   "type": "saisie",
+   "notion": "6.3",
+   "origine": "cours",
+   "enonce": "Second ordre : $m = 1{,}25$, $\\omega_0 = 1000$ rad/s. Que vaut $\\omega_1 = \\omega_0(m - \\sqrt{m^2 - 1})$ ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": 500,
+    "tol": 5
+   },
+   "duree": 0.67,
+   "explication": "$\\sqrt{1{,}5625 - 1} = 0{,}75$ ; $\\omega_1 = 1000 \\times 0{,}5 = 500$ rad/s (et $\\omega_2 = 2000$).",
+   "indices": [
+    "$m^2 - 1 = 0{,}5625$",
+    "$1000 \\times (1{,}25 - 0{,}75)$"
+   ]
+  },
+  {
+   "id": "ea6-008",
+   "type": "qcm",
+   "notion": "6.4",
+   "origine": "cours",
+   "enonce": "En $\\omega = \\omega_0$, la phase d'un second ordre (passe-bas canonique) vaut…",
+   "choix": [
+    "−90°",
+    "−45°",
+    "−180°",
+    "0°"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$\\underline T = \\frac{1}{2mj}$ : argument −90° quel que soit $m$."
+  },
+  {
+   "id": "ea6-009",
+   "type": "qcm",
+   "notion": "6.4",
+   "origine": "cours",
+   "enonce": "Pente de l'asymptote haute fréquence du gain d'un second ordre ?",
+   "choix": [
+    "−40 dB/décade",
+    "−20 dB/décade",
+    "−6 dB/décade",
+    "−80 dB/décade"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$\\underline T \\approx (\\omega_0/j\\omega)^2$."
+  },
+  {
+   "id": "ea6-010",
+   "type": "saisie",
+   "notion": "6.4",
+   "origine": "cours",
+   "enonce": "Second ordre avec $m = 0{,}25$. Gain en $\\omega_0$, en dB ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": 6.02,
+    "tol": 0.15
+   },
+   "duree": 0.67,
+   "explication": "$G = -20\\log(2 \\times 0{,}25) = -20\\log 0{,}5 \\approx +6\\ \\text{dB}$.",
+   "indices": [
+    "$G(\\omega_0) = -20\\log(2m)$",
+    "$-20\\log(0{,}5)$"
+   ]
+  },
+  {
+   "id": "ea6-011",
+   "type": "qcm-multi",
+   "notion": "6.5",
+   "origine": "cours",
+   "enonce": "Coche les affirmations **vraies** sur la résonance d'un second ordre.",
+   "choix": [
+    "Elle n'existe que si $m < 0{,}707$",
+    "Elle a lieu en $\\omega_R = \\omega_0\\sqrt{1 - 2m^2}$",
+    "Plus $m$ est petit, plus le maximum est grand",
+    "Elle a lieu exactement en $\\omega_0$ pour tout $m$",
+    "Elle existe dès que $m < 1$"
+   ],
+   "verif": {
+    "attendu": [
+     0,
+     1,
+     2
+    ]
+   },
+   "duree": 0.5,
+   "explication": "$\\omega_R < \\omega_0$ ; condition $m < 1/\\sqrt 2$."
+  },
+  {
+   "id": "ea6-012",
+   "type": "saisie",
+   "notion": "6.5",
+   "origine": "cours",
+   "enonce": "$m = 0{,}2$. Valeur maximale de $|\\underline T|$ à la résonance ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": 2.552,
+    "tol": 0.02
+   },
+   "duree": 0.67,
+   "explication": "$|T|_{max} = \\frac{1}{2 \\times 0{,}2\\sqrt{1 - 0{,}04}} = \\frac{1}{0{,}4 \\times 0{,}98} \\approx 2{,}55$.",
+   "indices": [
+    "$|T|_{max} = \\frac{1}{2m\\sqrt{1 - m^2}}$",
+    "$\\sqrt{0{,}96} \\approx 0{,}98$"
+   ]
+  },
+  {
+   "id": "ea6-101",
+   "type": "exo",
+   "titre": "Étude complète d'un RLC série",
+   "notion": "6.5",
+   "origine": "cours",
+   "enonce": "Le but : caractériser le filtre RLC série (sortie sur $C$) : pulsation propre, amortissement, gain en $\\omega_0$ et résonance éventuelle.\n\nDonnées : $R = [[R]]\\ \\Omega$, $L = [[L]]\\ \\text{mH}$, $C = [[C]]\\ \\text{nF}$.\n\nRappel : $\\omega_0 = \\frac{1}{\\sqrt{LC}}$, $m = \\frac{R}{2}\\sqrt{\\frac{C}{L}}$. Exemple : $L = 10$ mH, $C = 100$ nF donnent $\\omega_0 \\approx 31\\,623$ rad/s.",
+   "guidage": "1. $\\omega_0$ puis $f_0$ · 2. $m$ · 3. $G(\\omega_0) = -20\\log 2m$ · 4. résonance si $m < 0{,}707$ · 5. $\\omega_R = \\omega_0\\sqrt{1 - 2m^2}$.",
+   "etapes": [
+    {
+     "consigne": "Pulsation propre (rad/s). Attention aux unités : $L$ en H, $C$ en F.",
+     "question": "$\\omega_0$ = ? (rad/s)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 31622.776601683792,
+      "tol": 1
+     },
+     "corrige": "$\\omega_0 = \\dfrac{1}{\\sqrt{LC}} = \\dfrac{1}{\\sqrt{100\\times 10^{-3} \\times 10\\times 10^{-9}}} \\approx \\mathbf{31623\\ \\text{rad/s}}$",
+     "duree": 1.5,
+     "indices": [
+      "$\\omega_0 = 1/\\sqrt{LC}$",
+      "$LC = [[L]]\\times 10^{-3} \\times [[C]]\\times 10^{-9}$"
+     ]
+    },
+    {
+     "consigne": "Fréquence propre.",
+     "question": "$f_0$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 5032.921210448703,
+      "unite": "Hz"
+     },
+     "corrige": "$f_0 = \\dfrac{\\omega_0}{2\\pi} \\approx \\mathbf{5{,}03\\ \\text{k}\\text{Hz}}$",
+     "duree": 0.5,
+     "indices": [
+      "$f_0 = \\omega_0/2\\pi$",
+      "Divise par 6,283."
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Coefficient d'amortissement.",
+     "question": "$m$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.15811388300841897
+     },
+     "corrige": "$m = \\dfrac{R}{2}\\sqrt{\\dfrac{C}{L}} = \\dfrac{1000}{2}\\sqrt{\\dfrac{10\\times 10^{-9}}{100\\times 10^{-3}}} \\approx \\mathbf{0{,}158}$",
+     "duree": 1.5,
+     "indices": [
+      "$m = \\frac{R}{2}\\sqrt{\\frac{C}{L}}$",
+      "$\\frac{[[R]]}{2}\\sqrt{\\frac{[[C]]\\times 10^{-9}}{[[L]]\\times 10^{-3}}}$"
+     ]
+    },
+    {
+     "consigne": "Gain en $\\omega_0$ (dB).",
+     "question": "$G(\\omega_0)$ = ? (dB)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 10,
+      "tol": 0.15
+     },
+     "corrige": "En $\\omega_0$ : $\\underline T = \\dfrac{1}{2mj}$, $G = -20\\log(2m) \\approx \\mathbf{10\\ \\text{dB}}$",
+     "duree": 1,
+     "indices": [
+      "$\\underline T(\\omega_0) = \\frac{1}{2mj}$",
+      "$-20\\log(2m)$"
+     ]
+    },
+    {
+     "consigne": "Y a-t-il résonance ? Réponds « oui » ou « non ».",
+     "question": "Résonance ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "[[REG]]"
+      ]
+     },
+     "corrige": "$m < 0{,}707$ : **résonance**, le gain dépasse 0 dB autour de $\\omega_0$.",
+     "duree": 0.5,
+     "indices": [
+      "Compare $m$ à $1/\\sqrt 2$.",
+      "$1/\\sqrt 2 \\approx 0{,}707$"
+     ]
+    },
+    {
+     "consigne": "Si oui, pulsation de résonance ; sinon réponds 0.",
+     "question": "$\\omega_R$ = ? (rad/s, 0 si pas de résonance)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 30822.070014844878,
+      "tol": 1
+     },
+     "corrige": "$\\omega_R = \\omega_0\\sqrt{1 - 2m^2} \\approx \\mathbf{30822\\ \\text{rad/s}}$",
+     "duree": 1.5,
+     "indices": [
+      "$\\omega_R = \\omega_0\\sqrt{1 - 2m^2}$",
+      "Un peu plus petit que $\\omega_0$."
+     ]
+    }
+   ],
+   "duree": 8,
+   "generateur": "rlc2",
+   "schema": {
+    "modele": "rlc-serie",
+    "vals": {
+     "R": "[[R]] Ω",
+     "L": "[[L]] mH",
+     "C": "[[C]] nF"
+    }
+   },
+   "vals": {
+    "R": "1000",
+    "L": "100",
+    "C": "10",
+    "REG": "oui"
+   }
+  },
+  {
+   "id": "ea6-102",
+   "type": "exo",
+   "titre": "Second ordre très amorti : deux coupures",
+   "notion": "6.3",
+   "origine": "cours",
+   "enonce": "Le but : décomposer un second ordre amorti en deux premiers ordres.\n\n$$\\underline T = \\frac{1}{1 + 2m\\,j\\frac{\\omega}{\\omega_0} + \\left(j\\frac{\\omega}{\\omega_0}\\right)^2}, \\qquad m = [[M]],\\ \\omega_0 = [[W0]]\\ \\text{rad/s}$$\n\nExemple : $m = 1{,}25$, $\\omega_0 = 1000$ rad/s donnent $\\omega_1 = 500$ et $\\omega_2 = 2000$ rad/s.",
+   "guidage": "$\\omega_{1,2} = \\omega_0(m \\mp \\sqrt{m^2 - 1})$, puis vérification $\\omega_1\\omega_2 = \\omega_0^2$.",
+   "etapes": [
+    {
+     "consigne": "Première pulsation de coupure.",
+     "question": "$\\omega_1$ = ? (rad/s)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 5000,
+      "tol": 1
+     },
+     "corrige": "$\\omega_1 = \\omega_0\\left(m - \\sqrt{m^2 - 1}\\right) = 10000\\,(1{,}25 - 0{,}75) \\approx \\mathbf{5000\\ \\text{rad/s}}$",
+     "duree": 1.5,
+     "indices": [
+      "$\\omega_1 = \\omega_0(m - \\sqrt{m^2 - 1})$",
+      "Calcule d'abord $\\sqrt{m^2 - 1}$."
+     ]
+    },
+    {
+     "consigne": "Seconde pulsation de coupure.",
+     "question": "$\\omega_2$ = ? (rad/s)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 20000,
+      "tol": 1
+     },
+     "corrige": "$\\omega_2 = \\omega_0\\left(m + \\sqrt{m^2 - 1}\\right) \\approx \\mathbf{20000\\ \\text{rad/s}}$",
+     "duree": 1,
+     "indices": [
+      "$\\omega_2 = \\omega_0(m + \\sqrt{m^2 - 1})$",
+      "Ou $\\omega_2 = \\omega_0^2/\\omega_1$."
+     ]
+    },
+    {
+     "consigne": "Vérification : que vaut $\\frac{\\omega_1\\omega_2}{\\omega_0^2}$ ?",
+     "question": "$\\omega_1\\omega_2/\\omega_0^2$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 1,
+      "tol": 0.01
+     },
+     "corrige": "$\\omega_1\\omega_2 = \\omega_0^2(m^2 - (m^2 - 1)) = \\omega_0^2$, donc $\\dfrac{\\omega_1\\omega_2}{\\omega_0^2} = \\mathbf{1}$",
+     "duree": 0.5,
+     "indices": [
+      "Produit des racines.",
+      "$(m - \\sqrt{\\cdot})(m + \\sqrt{\\cdot}) = m^2 - (m^2 - 1)$"
+     ]
+    }
+   ],
+   "duree": 4,
+   "generateur": "m-sup1",
+   "vals": {
+    "M": "1,25",
+    "W0": "10000"
+   }
+  }
+ ]
+}

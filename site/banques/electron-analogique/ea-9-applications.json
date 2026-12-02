@@ -1,0 +1,1292 @@
+{
+ "id": "ea-9-applications",
+ "module": "electron-analogique",
+ "titre": "Applications des diodes",
+ "ordre": 9,
+ "sources": [
+  "CA3 Diodes · applications (redressement, filtrage, crête, translation, doubleur, ET, écrêteur, Zener, LED, photodiode)",
+  "TD diodes ex. 3, 4"
+ ],
+ "tldr": [
+  "**Transformateur** : $\\dfrac{V_2}{V_1} = \\dfrac{N_2}{N_1}$ (abaisseur si $N_2 < N_1$).",
+  "**Mono-alternance** (1 diode) : on garde les alternances positives. Diode idéale : $\\langle v_s\\rangle = \\dfrac{E}{\\pi}$ ; avec seuil : $\\approx \\dfrac{E - V_0}{\\pi}$. Tension inverse max sur la diode : $E$.",
+  "**Double alternance** (point milieu ou **pont de Graetz**, 4 diodes, 2 conduisent à la fois) : $v_s = |v_e|$, $\\langle v_s\\rangle = \\dfrac{2E}{\\pi}$ (pont avec seuils : $\\dfrac{2(E - 2V_0)}{\\pi}$), fréquence de $v_s$ doublée.",
+  "**Filtrage** : condensateur en parallèle sur la charge ; il se charge au sommet et se décharge dans $R$ entre deux sommets. Ondulation faible si $\\tau = RC \\gg T$.",
+  "**Détecteur de crête** (D + C) : $v_s \\approx$ valeur crête. **Translation** (C + D) : décale le signal d'une constante. **Doubleur** : $\\approx 2E$. **Écrêteur** (D + source $E$) : coupe au-delà de $E + V_d$.",
+  "**Zener** en inverse : tension quasi constante $V_Z$ (régulation). $I_R = \\frac{E - V_Z}{R}$, $I_L = \\frac{V_Z}{R_L}$, $I_Z = I_R - I_L > 0$, $P_Z = V_Z I_Z$.",
+  "**LED** : lumière (afficheurs 7 segments). **Photodiode** : polarisée en **inverse**, son courant inverse augmente avec l'éclairement."
+ ],
+ "notions": [
+  {
+   "id": "9.1",
+   "titre": "Le transformateur",
+   "corps": "Avant de redresser la tension du secteur (230 V), on l'**abaisse** avec un **transformateur** : deux enroulements (primaire $N_1$ spires, secondaire $N_2$ spires) sur un même noyau magnétique.\n\nLes tensions sont proportionnelles aux nombres de spires :\n$$\\frac{V_{secondaire}}{V_{primaire}} = \\frac{V_2}{V_1} = \\frac{N_2}{N_1}$$\n- $N_2 < N_1$ : **abaisseur** ; $N_2 > N_1$ : élévateur ;\n- la fréquence ne change pas (50 Hz) ; le rapport vaut pour les amplitudes comme pour les valeurs efficaces.\n\n**Point milieu** : un secondaire avec une prise au milieu fournit deux tensions égales et opposées ($+v_2$ et $-v_2$ par rapport au point milieu), utilisées par le redresseur double alternance à 2 diodes ({{9.3}}).\n\n> **Exemple** (TD ex. 4) : $v_1$ d'amplitude 240 V, $v_2$ d'amplitude 15 V : $\\frac{N_2}{N_1} = \\frac{15}{240} = \\frac{1}{16}$.",
+   "rec": "Amplitude et valeur efficace d'une sinusoïde : {{1.4}}.",
+   "alt": "Un engrenage électrique : le rapport des nombres de dents (spires) fixe le rapport des tensions.",
+   "pre": [
+    "1.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "Deux bobinages",
+     "texte": "Primaire ($N_1$ spires) relié au secteur, secondaire ($N_2$ spires) qui alimente le montage.",
+     "schema": {
+      "modele": "pont",
+      "vals": {},
+      "surligne": [
+       "T1",
+       "T2"
+      ]
+     }
+    },
+    {
+     "titre": "Le rapport",
+     "texte": "$\\frac{V_2}{V_1} = \\frac{N_2}{N_1}$ : moins de spires au secondaire = tension plus faible."
+    },
+    {
+     "titre": "Même fréquence",
+     "texte": "50 Hz au primaire, 50 Hz au secondaire. Seule l'amplitude change."
+    },
+    {
+     "titre": "Exemple TD",
+     "texte": "240 V → 15 V : rapport $\\frac{1}{16}$."
+    }
+   ],
+   "check": {
+    "enonce": "Un transformateur a $N_1 = 2000$ et $N_2 = 100$ spires, avec $V_1 = 230$ V. $V_2$ vaut…",
+    "choix": [
+     "11,5 V",
+     "4600 V",
+     "23 V",
+     "115 V"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$230 \\times \\frac{100}{2000} = 11{,}5$ V."
+   }
+  },
+  {
+   "id": "9.2",
+   "titre": "Redressement mono-alternance",
+   "corps": "**Montage** : une diode en série avec la charge $R$ (TD ex. 3). Pendant l'alternance **positive** de $v_e$, la diode est passante : $v_s \\approx v_e$. Pendant l'alternance **négative**, elle est bloquée : $v_s = 0$. On ne garde que les « bosses » positives.\n\n**Tensions élevées** (on néglige $V_0$ et $r_D$) : $v_e = E\\sin\\theta$ et\n$$\\langle v_R\\rangle = \\frac{1}{2\\pi}\\int_0^\\pi E\\sin\\theta\\,d\\theta = \\frac{E}{\\pi} \\approx 0{,}32\\,E$$\nLa tension inverse maximale supportée par la diode (alternance négative) vaut $E$.\n\n**Tensions faibles** (on tient compte de $V_0$ et $r_D$) : la diode ne conduit que quand $v_e > V_0$, entre les angles $\\theta_1 = \\arcsin\\frac{V_0}{E}$ et $\\pi - \\theta_1$ ; pendant la conduction $v_R = \\frac{R}{R + r_D}(v_e - V_0)$. Pour $\\theta_1$ petit :\n$$\\langle v_R\\rangle \\approx \\frac{R}{R + r_D}\\left(\\frac{E}{\\pi} - \\frac{V_0}{2}\\right)$$\n\n> **Exemple** (TD ex. 3) : $v_e$ de 5 V crête à crête (amplitude 2,5 V), $V_d = 0{,}7$ V : $v_s$ culmine à $2{,}5 - 0{,}7 = 1{,}8$ V ; la diode conduit de $\\theta_1 = \\arcsin\\frac{0{,}7}{2{,}5} \\approx 16{,}3°$ à $163{,}7°$.\n\nEssaie le labo en mode « Mono-alternance », avec et sans seuil.",
+   "schema": {
+    "modele": "redresse",
+    "vals": {
+     "mode": "mono",
+     "filtre": "0"
+    }
+   },
+   "labo": "redressement",
+   "rec": "Modèles de la diode : {{8.5}} ; transformateur : {{9.1}}.",
+   "alt": "La diode est un portillon : la moitié positive de la vague passe, la moitié négative est arrêtée.",
+   "pre": [
+    "8.5",
+    "9.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le montage",
+     "texte": "$v_e$, une diode, la charge $R_L$ : la diode laisse passer le courant dans un seul sens.",
+     "schema": {
+      "modele": "diode-rl",
+      "vals": {
+       "ac": "1",
+       "e": "v2",
+       "RL": "RL"
+      }
+     }
+    },
+    {
+     "titre": "Alternance positive",
+     "texte": "$v_e > V_0$ : diode passante, $v_s \\approx v_e - V_0$.",
+     "schema": {
+      "modele": "diode-rl",
+      "vals": {
+       "ac": "1",
+       "e": "v2",
+       "RL": "RL"
+      },
+      "surligne": [
+       "D"
+      ]
+     }
+    },
+    {
+     "titre": "Alternance négative",
+     "texte": "$v_e < 0$ : diode bloquée, $v_s = 0$. Elle supporte une tension inverse jusqu'à $E$.",
+     "schema": {
+      "modele": "diode-rl",
+      "vals": {
+       "ac": "1",
+       "e": "v2",
+       "RL": "RL"
+      },
+      "eteint": [
+       "D"
+      ]
+     }
+    },
+    {
+     "titre": "La forme d'onde",
+     "texte": "On ne garde que les bosses positives.",
+     "schema": {
+      "modele": "redresse",
+      "vals": {
+       "mode": "mono",
+       "filtre": "0"
+      }
+     }
+    },
+    {
+     "titre": "La valeur moyenne",
+     "texte": "$\\langle v_s\\rangle = \\frac{1}{2\\pi}\\int_0^\\pi E\\sin\\theta\\,d\\theta = \\frac{E}{\\pi}$ (diode idéale)."
+    },
+    {
+     "titre": "Avec un seuil",
+     "texte": "Conduction seulement de $\\theta_1 = \\arcsin\\frac{V_0}{E}$ à $\\pi - \\theta_1$ ; sommet à $E - V_0$. Important quand $E$ est petit."
+    }
+   ],
+   "check": {
+    "enonce": "Redressement mono-alternance idéal d'une sinusoïde d'amplitude 31,4 V. Valeur moyenne de $v_s$ ?",
+    "choix": [
+     "10 V",
+     "20 V",
+     "15,7 V",
+     "0 V"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$\\frac{31{,}4}{\\pi} = 10$ V."
+   }
+  },
+  {
+   "id": "9.3",
+   "titre": "Redressement double alternance",
+   "corps": "On veut utiliser **les deux** alternances : la sortie vaut $|v_e|$.\n\n**Avec un transformateur à point milieu** (2 diodes) : chaque moitié du secondaire alimente la charge à tour de rôle à travers sa diode ; le courant traverse toujours $R$ dans le même sens.\n\n**Avec un pont de Graetz** (4 diodes, TD ex. 4) :\n- alternance positive : $D_1$ et $D_3$ conduisent (selon le schéma), $D_2$ et $D_4$ sont bloquées ;\n- alternance négative : $D_2$ et $D_4$ conduisent ;\n- dans les deux cas le courant traverse $R_L$ dans le même sens : $v_s = |v_2|$.\n\n**Valeur moyenne** (diodes idéales) :\n$$\\langle v_s\\rangle = \\frac{2E}{\\pi} \\approx 0{,}64\\,E$$\nAvec seuils : $\\approx \\frac{2(E - 2V_0)}{\\pi}$ pour le pont (deux diodes en série à chaque instant). La **fréquence** de $v_s$ est **doublée** (100 Hz pour le secteur).\n\n| | point milieu | pont de Graetz |\n|---|---|---|\n| diodes | 2 | 4 (deux fois plus) |\n| transformateur | à point milieu (plus complexe) | simple |\n| tension inverse par diode | $2E$ | $E$ (diodes plus petites) |\n| chute de tension | $V_0$ | $2V_0$ |\n\n> **Exemple** (TD ex. 4) : $v_2$ d'amplitude 15 V, diodes idéales : $v_s$ max = 15 V, $\\langle v_s\\rangle = \\frac{30}{\\pi} \\approx 9{,}55$ V. Pour rapprocher $v_s$ d'une tension continue, on ajoute un **condensateur** ({{9.4}}).",
+   "schema": {
+    "modele": "pont",
+    "vals": {}
+   },
+   "labo": "redressement",
+   "rec": "Mono-alternance : {{9.2}}.",
+   "alt": "Le pont est un aiguillage : quel que soit le sens de la vague à l'entrée, il la renvoie toujours dans le même sens dans la charge.",
+   "pre": [
+    "9.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le pont de Graetz",
+     "texte": "Quatre diodes en losange entre le secondaire et la charge $R_L$.",
+     "schema": {
+      "modele": "pont",
+      "vals": {}
+     }
+    },
+    {
+     "titre": "Alternance positive",
+     "texte": "Deux diodes opposées conduisent ($D_1$, $D_3$), les deux autres sont bloquées.",
+     "schema": {
+      "modele": "pont",
+      "vals": {},
+      "surligne": [
+       "D1",
+       "D3"
+      ],
+      "eteint": [
+       "D2",
+       "D4"
+      ]
+     }
+    },
+    {
+     "titre": "Alternance négative",
+     "texte": "C'est l'autre paire ($D_2$, $D_4$). Le courant dans $R_L$ garde le même sens.",
+     "schema": {
+      "modele": "pont",
+      "vals": {},
+      "surligne": [
+       "D2",
+       "D4"
+      ],
+      "eteint": [
+       "D1",
+       "D3"
+      ]
+     }
+    },
+    {
+     "titre": "La forme d'onde",
+     "texte": "$v_s = |v_2|$ : toutes les bosses sont positives, fréquence doublée.",
+     "schema": {
+      "modele": "redresse",
+      "vals": {
+       "mode": "pont",
+       "filtre": "0"
+      }
+     }
+    },
+    {
+     "titre": "Moyenne",
+     "texte": "$\\langle v_s\\rangle = \\frac{2E}{\\pi}$, deux fois plus qu'en mono-alternance."
+    },
+    {
+     "titre": "Bilan",
+     "texte": "Pont : transfo simple, tension inverse $E$ par diode, mais 4 diodes et deux seuils en série."
+    }
+   ],
+   "check": {
+    "enonce": "Dans un pont de Graetz, combien de diodes conduisent en même temps ?",
+    "choix": [
+     "2",
+     "1",
+     "4",
+     "3"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Une paire par alternance."
+   }
+  },
+  {
+   "id": "9.4",
+   "titre": "Filtrage par condensateur",
+   "corps": "**Rappel : charge et décharge d'un condensateur** ({{5.5}}) : la constante de temps $\\tau = RC$ fixe la vitesse (63 % en $\\tau$).\n\n**Principe du filtrage** : on place un condensateur $C$ en **parallèle** sur la charge $R$ à la sortie du redresseur.\n- Près du sommet de $v_e$, la diode conduit et **charge** $C$ jusqu'à la valeur crête ;\n- ensuite $v_e$ redescend sous $v_C$ : la diode se **bloque**, et $C$ se **décharge** lentement dans $R$ ;\n- au sommet suivant, la diode reconduit et recharge $C$.\n\nLa sortie devient presque continue, avec une petite **ondulation** $\\Delta V$.\n\n- **Capacité insuffisante** ($\\tau = RC$ de l'ordre de $T$ ou moins) : $C$ se vide entre deux sommets, forte ondulation ;\n- **capacité convenable** ($\\tau \\gg T$) : $C$ perd peu de charge, $v_s$ reste proche de la valeur crête.\n\nEn **double alternance**, les sommets arrivent deux fois plus souvent : pour la même $C$, l'ondulation est environ deux fois plus faible.\n\nDans le labo, coche « Condensateur de filtrage » et fais varier $\\tau$ : regarde l'ondulation fondre quand $\\tau$ dépasse quelques périodes.",
+   "schema": {
+    "modele": "redresse",
+    "vals": {
+     "mode": "mono",
+     "filtre": "1"
+    }
+   },
+   "labo": "redressement",
+   "rec": "Charge et décharge d'un condensateur : {{5.5}} ; redressement : {{9.3}}.",
+   "alt": "Le condensateur est un réservoir : il se remplit à chaque sommet et alimente la charge entre deux sommets. Plus le réservoir est grand, moins le niveau baisse.",
+   "pre": [
+    "5.5",
+    "9.3"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le condensateur",
+     "texte": "On le met en parallèle sur la charge, juste après la diode.",
+     "schema": {
+      "modele": "crete",
+      "vals": {},
+      "surligne": [
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "Charge",
+     "texte": "Près du sommet, la diode conduit : $C$ se charge à la valeur crête.",
+     "schema": {
+      "modele": "crete",
+      "vals": {},
+      "surligne": [
+       "D",
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "Décharge",
+     "texte": "Puis la diode se bloque : $C$ alimente $R$ et se décharge avec $\\tau = RC$.",
+     "schema": {
+      "modele": "crete",
+      "vals": {},
+      "surligne": [
+       "C",
+       "R"
+      ],
+      "eteint": [
+       "D"
+      ]
+     }
+    },
+    {
+     "titre": "Le résultat",
+     "texte": "Une tension presque continue avec une petite ondulation.",
+     "schema": {
+      "modele": "redresse",
+      "vals": {
+       "mode": "mono",
+       "filtre": "1"
+      }
+     }
+    },
+    {
+     "titre": "Choisir C",
+     "texte": "Il faut $\\tau = RC \\gg T$. En double alternance, l'ondulation est plus faible pour la même $C$.",
+     "schema": {
+      "modele": "redresse",
+      "vals": {
+       "mode": "pont",
+       "filtre": "1"
+      }
+     }
+    }
+   ],
+   "check": {
+    "enonce": "Pour un bon filtrage, la constante de temps $RC$ doit être…",
+    "choix": [
+     "grande devant la période $T$",
+     "petite devant $T$",
+     "égale à $T/2$",
+     "nulle"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$C$ doit peu se décharger entre deux sommets."
+   }
+  },
+  {
+   "id": "9.5",
+   "titre": "Détecteur de crête, translation, doubleur",
+   "corps": "**Détection de crête** (diode + condensateur, sans charge ou avec une grande $R$) : $C$ se charge au maximum de $v_e$ et ne peut pas se décharger à travers la diode bloquée. $v_s$ reste égale à la **valeur crête** $E$ (moins $V_0$). Utilisé avec des diodes de signal (démodulation radio, mesure de crête).\n\n**Translation de potentiel** (condensateur en série, diode en parallèle sur la sortie) : au premier creux, la diode conduit et charge $C$ à $E$ ; ensuite $C$ garde cette charge et la sortie vaut $v_e$ **décalée** de $+E$ : le signal oscille entre 0 et $2E$ (la forme est conservée, seul le niveau moyen change).\n\n**Doubleur de tension** (translation suivie d'un détecteur de crête) : le détecteur récupère le sommet du signal translaté : $v_s \\approx 2E$ (relevé du cours : 18,6 V pour une entrée de 10 V d'amplitude, à cause des seuils).\n\n> **Exemple** : entrée $v_e = 10\\sin(\\omega t)$ : détecteur de crête → ≈ 10 V continus ; translation → signal entre 0 et 20 V ; doubleur → ≈ 20 V continus.",
+   "schema": {
+    "modele": "crete",
+    "vals": {}
+   },
+   "rec": "Filtrage et décharge du condensateur : {{9.4}}.",
+   "alt": "Le condensateur « mémorise » une tension ; la diode décide quand il a le droit de la mettre à jour.",
+   "pre": [
+    "9.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "Détecteur de crête",
+     "texte": "D + C : $C$ se charge au maximum et la diode l'empêche de se vider. $v_s$ = valeur crête.",
+     "schema": {
+      "modele": "crete",
+      "vals": {}
+     }
+    },
+    {
+     "titre": "Translation",
+     "texte": "C en série, D en parallèle : $C$ se charge à $E$ au premier creux, puis la sortie vaut $v_e + E$."
+    },
+    {
+     "titre": "Doubleur",
+     "texte": "Translation (0 à $2E$) + détecteur de crête : $v_s \\approx 2E$."
+    },
+    {
+     "titre": "Exemple",
+     "texte": "$v_e = 10\\sin\\omega t$ : crête ≈ 10 V ; translation de 0 à 20 V ; doubleur ≈ 20 V."
+    }
+   ],
+   "check": {
+    "enonce": "Un détecteur de crête idéal reçoit $v_e = 6\\sin(\\omega t)$. Sa sortie vaut environ…",
+    "choix": [
+     "6 V continus",
+     "0 V",
+     "3 V",
+     "12 V"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$C$ reste chargé à la valeur crête."
+   }
+  },
+  {
+   "id": "9.6",
+   "titre": "Écrêteur et opérateur logique ET",
+   "corps": "**Circuit écrêteur** : une résistance $R$ en série, puis en sortie une diode en série avec une source continue $E$.\n- tant que $v_e < E + V_d$, la diode est bloquée : aucun courant dans $R$, $v_s = v_e$ ;\n- dès que $v_e > E + V_d$, la diode conduit et impose $v_s = E + V_d$ : le sommet est **coupé** (écrêté).\n\nEn retournant la diode et la source ($-E$), on écrête la partie négative en dessous de $-(E + V_d)$. Avec deux branches, on limite le signal des deux côtés (protection d'une entrée).\n\n**Opérateur logique ET à diodes** : deux entrées A et B reliées chacune par une diode (cathode côté entrée) à un nœud tiré vers $+E$ par une résistance. Si **une** entrée est à 0 V, sa diode conduit et tire la sortie vers 0 (à $V_d$ près) ; la sortie n'est haute que si **A et B** sont hautes.\n\n| A | B | S |\n|---|---|---|\n| 0 | 0 | 0 |\n| 0 | 1 | 0 |\n| 1 | 0 | 0 |\n| 1 | 1 | 1 |",
+   "schema": {
+    "modele": "ecreteur",
+    "vals": {}
+   },
+   "rec": "État passant / bloqué d'une diode : {{8.5}}.",
+   "alt": "L'écrêteur est une soupape de sécurité : au-dessus d'une certaine pression, elle s'ouvre et empêche de monter plus haut.",
+   "pre": [
+    "8.5"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le montage",
+     "texte": "$R$ en série ; en sortie, diode + source $E$.",
+     "schema": {
+      "modele": "ecreteur",
+      "vals": {}
+     }
+    },
+    {
+     "titre": "Sous le seuil",
+     "texte": "$v_e < E + V_d$ : diode bloquée, pas de courant, $v_s = v_e$.",
+     "schema": {
+      "modele": "ecreteur",
+      "vals": {},
+      "eteint": [
+       "D"
+      ]
+     }
+    },
+    {
+     "titre": "Au-dessus",
+     "texte": "$v_e > E + V_d$ : diode passante, $v_s$ bloquée à $E + V_d$ : le sommet est coupé.",
+     "schema": {
+      "modele": "ecreteur",
+      "vals": {},
+      "surligne": [
+       "D",
+       "E0"
+      ]
+     }
+    },
+    {
+     "titre": "Porte ET",
+     "texte": "Une entrée à 0 tire la sortie à 0 via sa diode. Sortie haute seulement si toutes les entrées sont hautes."
+    }
+   ],
+   "check": {
+    "enonce": "Écrêteur avec $E = 3$ V et $V_d = 0{,}7$ V, entrée sinusoïdale de 10 V d'amplitude. Valeur maximale de $v_s$ ?",
+    "choix": [
+     "3,7 V",
+     "10 V",
+     "3 V",
+     "0,7 V"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "La diode conduit au-delà de $E + V_d = 3{,}7$ V."
+   }
+  },
+  {
+   "id": "9.7",
+   "titre": "La diode Zener : régulation de tension",
+   "corps": "Une **diode Zener** est conçue pour fonctionner en **polarisation inverse**, dans la zone de claquage, sans être détruite. Dans cette zone, la tension à ses bornes reste presque **constante** : $V_Z$ (tension Zener), même si le courant varie beaucoup.\n\n**Caractéristique** : en direct, comme une diode normale ; en inverse, courant nul jusqu'à $V_Z$, puis courant qui monte presque verticalement. Il faut un courant inverse minimal $I_{Z,min}$ pour être dans la zone de régulation, et ne pas dépasser $I_{Z,max}$ (puissance).\n\n**Modèle** en conduction inverse : source $V_Z$ en série avec une petite résistance $r_Z$ ; **modèle simplifié** : source $V_Z$ seule.\n\n**Régulateur de tension** : $E$, résistance $R$, puis la Zener en parallèle sur la charge $R_L$ :\n$$I_R = \\frac{E - V_Z}{R} \\qquad I_L = \\frac{V_Z}{R_L} \\qquad I_Z = I_R - I_L \\qquad P_Z = V_Z\\,I_Z$$\nLa sortie reste à $V_Z$ tant que $I_Z > 0$ (en pratique $> I_{Z,min}$), même si $E$ ou $R_L$ varient.\n\n> **Exemple** : $E = 12$ V, $V_Z = 5$ V, $R = 100\\ \\Omega$, $R_L = 500\\ \\Omega$ : $I_R = 70$ mA, $I_L = 10$ mA, $I_Z = 60$ mA, $P_Z = 0{,}3$ W.",
+   "schema": {
+    "modele": "zener",
+    "vals": {}
+   },
+   "rec": "Claquage en inverse : {{8.1}} ; loi des nœuds (Complément électronique).",
+   "alt": "La Zener est un trop-plein : elle laisse filer tout le courant en excès pour que le niveau (la tension) reste à $V_Z$.",
+   "pre": [
+    "8.5"
+   ],
+   "ecrans": [
+    {
+     "titre": "En inverse",
+     "texte": "La Zener fonctionne dans la zone de claquage : tension quasi constante $V_Z$."
+    },
+    {
+     "titre": "Le régulateur",
+     "texte": "$E$, $R$, puis Zener et charge en parallèle.",
+     "schema": {
+      "modele": "zener",
+      "vals": {}
+     }
+    },
+    {
+     "titre": "Courant dans R",
+     "texte": "$I_R = \\frac{E - V_Z}{R}$ : $R$ encaisse la différence de tension.",
+     "schema": {
+      "modele": "zener",
+      "vals": {},
+      "surligne": [
+       "R"
+      ]
+     }
+    },
+    {
+     "titre": "Courant dans la charge",
+     "texte": "$I_L = \\frac{V_Z}{R_L}$.",
+     "schema": {
+      "modele": "zener",
+      "vals": {},
+      "surligne": [
+       "RL"
+      ]
+     }
+    },
+    {
+     "titre": "Courant dans la Zener",
+     "texte": "Loi des nœuds : $I_Z = I_R - I_L$. Il doit rester positif (et $> I_{Z,min}$).",
+     "schema": {
+      "modele": "zener",
+      "vals": {},
+      "surligne": [
+       "DZ"
+      ]
+     }
+    },
+    {
+     "titre": "Puissance",
+     "texte": "$P_Z = V_Z I_Z$ : à comparer à la puissance maximale de la Zener."
+    }
+   ],
+   "check": {
+    "enonce": "Dans un régulateur Zener, si on débranche la charge $R_L$, le courant dans la Zener…",
+    "choix": [
+     "augmente (il devient égal à $I_R$)",
+     "diminue",
+     "s'annule",
+     "change de sens"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$I_L = 0$ donc $I_Z = I_R$ : c'est le cas le plus contraignant pour la Zener."
+   }
+  },
+  {
+   "id": "9.8",
+   "titre": "LED, afficheurs et photodiodes",
+   "corps": "**LED** ({{8.6}}) : la recombinaison électron-trou émet un photon. Utilisations : voyants, éclairage, **afficheurs 7 segments** : 7 LED en forme de « 8 » ; en allumant certains segments, on écrit les chiffres de 0 à 9. Chaque segment a sa résistance de protection.\n\n**Photodiode** : le phénomène inverse. Elle est polarisée **en inverse** : sans lumière, seul le petit courant de fuite circule. Quand elle est **éclairée**, les photons créent des paires électron-trou dans la jonction : un **courant inverse** apparaît, d'autant plus grand que l'éclairement est fort. On s'en sert comme **capteur de lumière** (télécommandes, cellules, fibre optique).\n\n> **À retenir** : LED = électricité → lumière (polarisée en **direct**) ; photodiode = lumière → électricité (polarisée en **inverse**).",
+   "schema": {
+    "modele": "led",
+    "vals": {
+     "E": "5 V"
+    }
+   },
+   "rec": "LED et résistance de protection : {{8.6}} ; paires électron-trou : {{7.3}}.",
+   "alt": "La LED et la photodiode sont les deux sens d'un même échange entre lumière et électrons.",
+   "pre": [
+    "8.6"
+   ],
+   "ecrans": [
+    {
+     "titre": "LED",
+     "texte": "Électricité → lumière, en polarisation directe.",
+     "schema": {
+      "modele": "led",
+      "vals": {
+       "E": "5 V"
+      },
+      "surligne": [
+       "D"
+      ]
+     }
+    },
+    {
+     "titre": "7 segments",
+     "texte": "7 LED disposées en « 8 » : on écrit 0 à 9 en choisissant les segments allumés."
+    },
+    {
+     "titre": "Photodiode",
+     "texte": "Lumière → courant : polarisée en inverse, son courant inverse croît avec l'éclairement."
+    },
+    {
+     "titre": "À retenir",
+     "texte": "LED en direct, photodiode en inverse."
+    }
+   ],
+   "check": {
+    "enonce": "Une photodiode s'utilise…",
+    "choix": [
+     "polarisée en inverse, son courant augmente avec l'éclairement",
+     "polarisée en direct, elle émet de la lumière",
+     "sans polarisation",
+     "uniquement en redressement"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Les photons créent des porteurs qui augmentent le courant inverse."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "ea9-001",
+   "type": "saisie",
+   "notion": "9.1",
+   "origine": "cours",
+   "enonce": "Transformateur : $V_1 = [[V1]]$ V au primaire ($N_1 = [[N1]]$ spires), on veut $V_2 = [[V2]]$ V. Nombre de spires au secondaire ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[N2]]",
+    "tol": 1
+   },
+   "duree": 0.67,
+   "explication": "$N_2 = N_1\\frac{V_2}{V_1} = [[N1]] \\times \\frac{[[V2]]}{[[V1]]}$.",
+   "generateur": "transfo",
+   "indices": [
+    "$\\frac{V_2}{V_1} = \\frac{N_2}{N_1}$",
+    "$N_2 = N_1 \\times V_2 / V_1$"
+   ],
+   "vals": {
+    "V1": "240",
+    "V2": "6",
+    "N1": "1200",
+    "N2": "30",
+    "M": "0.025"
+   }
+  },
+  {
+   "id": "ea9-002",
+   "type": "qcm",
+   "notion": "9.1",
+   "origine": "cours",
+   "enonce": "Un transformateur abaisseur…",
+   "choix": [
+    "a moins de spires au secondaire qu'au primaire",
+    "a plus de spires au secondaire",
+    "change la fréquence",
+    "redresse la tension"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$V_2 < V_1$ ⇔ $N_2 < N_1$."
+  },
+  {
+   "id": "ea9-003",
+   "type": "saisie",
+   "notion": "9.2",
+   "origine": "cours",
+   "enonce": "Redressement mono-alternance avec diode idéale d'une sinusoïde d'amplitude $E = [[E]]$ V. Valeur moyenne de la sortie ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[M]]",
+    "unite": "V"
+   },
+   "duree": 0.67,
+   "explication": "$\\langle v_s\\rangle = \\frac{E}{\\pi} = \\frac{[[E]]}{\\pi} \\approx [[MT]]$ V.",
+   "generateur": "mono-moy",
+   "indices": [
+    "Moyenne d'une seule bosse sur une période entière.",
+    "$E/\\pi$"
+   ],
+   "vals": {
+    "E": "30",
+    "M": "9.549296585513721",
+    "MT": "9{,}55",
+    "M2": "19.098593171027442",
+    "M2T": "19{,}1"
+   }
+  },
+  {
+   "id": "ea9-004",
+   "type": "qcm",
+   "notion": "9.2",
+   "origine": "cours",
+   "enonce": "En mono-alternance, quelle tension inverse maximale la diode doit-elle supporter ?",
+   "choix": [
+    "L'amplitude $E$",
+    "$E/2$",
+    "$2E$",
+    "0"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Pendant l'alternance négative, elle est bloquée et voit toute la tension $v_e$."
+  },
+  {
+   "id": "ea9-005",
+   "type": "qcm",
+   "notion": "9.2",
+   "origine": "cours",
+   "enonce": "Pour une petite tension (quelques volts), pourquoi faut-il tenir compte du seuil de la diode ?",
+   "choix": [
+    "Parce que 0,7 V n'est plus négligeable devant l'amplitude",
+    "Parce que la diode devient idéale",
+    "Parce que la fréquence change",
+    "Il ne faut jamais en tenir compte"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Sur 2,5 V d'amplitude, 0,7 V représente 28 %."
+  },
+  {
+   "id": "ea9-006",
+   "type": "saisie",
+   "notion": "9.3",
+   "origine": "cours",
+   "enonce": "Redressement double alternance (diodes idéales), amplitude $E = [[E]]$ V. Valeur moyenne ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[M2]]",
+    "unite": "V"
+   },
+   "duree": 0.67,
+   "explication": "$\\langle v_s\\rangle = \\frac{2E}{\\pi} \\approx [[M2T]]$ V.",
+   "generateur": "mono-moy",
+   "indices": [
+    "Deux bosses par période.",
+    "$2E/\\pi$"
+   ],
+   "vals": {
+    "E": "30",
+    "M": "9.549296585513721",
+    "MT": "9{,}55",
+    "M2": "19.098593171027442",
+    "M2T": "19{,}1"
+   }
+  },
+  {
+   "id": "ea9-007",
+   "type": "qcm",
+   "notion": "9.3",
+   "origine": "cours",
+   "enonce": "Après un redressement double alternance du secteur à 50 Hz, la fréquence de $v_s$ est…",
+   "choix": [
+    "100 Hz",
+    "50 Hz",
+    "25 Hz",
+    "0 Hz"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$|v_e|$ a une période $T/2$."
+  },
+  {
+   "id": "ea9-008",
+   "type": "qcm-multi",
+   "notion": "9.3",
+   "origine": "cours",
+   "enonce": "Pont de Graetz comparé au transformateur à point milieu : coche les affirmations **vraies**.",
+   "choix": [
+    "Le transformateur est plus simple",
+    "Chaque diode supporte une tension inverse $E$ (au lieu de $2E$)",
+    "Il faut 4 diodes au lieu de 2",
+    "Il n'y a qu'un seuil de diode en série",
+    "La sortie est mono-alternance"
+   ],
+   "verif": {
+    "attendu": [
+     0,
+     1,
+     2
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Le pont a deux diodes en série à chaque instant (deux seuils)."
+  },
+  {
+   "id": "ea9-009",
+   "type": "qcm",
+   "notion": "9.4",
+   "origine": "cours",
+   "enonce": "Dans un redresseur filtré, entre deux sommets, la diode est…",
+   "choix": [
+    "bloquée, le condensateur se décharge dans la charge",
+    "passante en permanence",
+    "en court-circuit",
+    "en inverse et conduit"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$v_e$ est repassée sous $v_C$ : la diode se bloque."
+  },
+  {
+   "id": "ea9-010",
+   "type": "qcm",
+   "notion": "9.4",
+   "origine": "cours",
+   "enonce": "On double la capacité du condensateur de filtrage. L'ondulation…",
+   "choix": [
+    "diminue",
+    "augmente",
+    "ne change pas",
+    "devient nulle"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$\\tau = RC$ double : décharge plus lente."
+  },
+  {
+   "id": "ea9-011",
+   "type": "qcm",
+   "notion": "9.5",
+   "origine": "cours",
+   "enonce": "Un montage « translation de potentiel » appliqué à $v_e = 5\\sin\\omega t$ donne une sortie qui varie entre…",
+   "choix": [
+    "0 et 10 V",
+    "−5 et 5 V",
+    "5 et 10 V",
+    "0 et 5 V"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Le signal est décalé de $+E = 5$ V."
+  },
+  {
+   "id": "ea9-012",
+   "type": "qcm",
+   "notion": "9.5",
+   "origine": "cours",
+   "enonce": "Un doubleur de tension alimenté par une sinusoïde d'amplitude $E$ fournit environ…",
+   "choix": [
+    "$2E$ continus",
+    "$E/2$",
+    "$E$",
+    "$Esqrt 2$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Translation (0 à 2E) + détection de crête."
+  },
+  {
+   "id": "ea9-013",
+   "type": "qcm",
+   "notion": "9.6",
+   "origine": "cours",
+   "enonce": "Écrêteur ($R$ série, diode + source $E$ en sortie). Quand $v_e < E + V_d$…",
+   "choix": [
+    "la diode est bloquée et $v_s = v_e$",
+    "la diode conduit et $v_s = E$",
+    "$v_s = 0$",
+    "la source $E$ se décharge"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Aucun courant, aucune chute dans $R$."
+  },
+  {
+   "id": "ea9-014",
+   "type": "qcm",
+   "notion": "9.6",
+   "origine": "cours",
+   "enonce": "Porte ET à diodes : A = 1 et B = 0. La sortie vaut…",
+   "choix": [
+    "0",
+    "1",
+    "indéterminée",
+    "2"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "La diode de B conduit et tire la sortie à 0."
+  },
+  {
+   "id": "ea9-015",
+   "type": "saisie",
+   "notion": "9.7",
+   "origine": "cours",
+   "enonce": "Régulateur Zener : $E = [[E]]$ V, $V_Z = [[VZ]]$ V, $R = [[R]]\\ \\Omega$. Courant dans $R$ ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[IRN]]",
+    "unite": "A"
+   },
+   "duree": 0.67,
+   "explication": "$I_R = \\frac{E - V_Z}{R} = \\frac{[[E]] - [[VZ]]}{[[R]]} = [[IRT]]$.",
+   "generateur": "zener",
+   "indices": [
+    "Tension aux bornes de $R$ : $E - V_Z$.",
+    "$I_R = (E - V_Z)/R$"
+   ],
+   "vals": {
+    "E": "24",
+    "VZ": "12",
+    "R": "300",
+    "RL": "1000",
+    "IRN": "0.04",
+    "IRT": "40\\ \\text{m}\\text{A}"
+   }
+  },
+  {
+   "id": "ea9-016",
+   "type": "qcm",
+   "notion": "9.7",
+   "origine": "cours",
+   "enonce": "Une diode Zener utilisée en régulation fonctionne…",
+   "choix": [
+    "en polarisation inverse, dans la zone de claquage",
+    "en polarisation directe, au seuil",
+    "bloquée",
+    "comme une LED"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "C'est sa zone de tension quasi constante $V_Z$."
+  },
+  {
+   "id": "ea9-017",
+   "type": "qcm",
+   "notion": "9.8",
+   "origine": "cours",
+   "enonce": "Un afficheur 7 segments est constitué…",
+   "choix": [
+    "de 7 LED disposées en forme de 8",
+    "de 7 photodiodes",
+    "d'une seule LED à 7 couleurs",
+    "de 7 diodes Zener"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "On allume les segments nécessaires pour chaque chiffre."
+  },
+  {
+   "id": "ea9-018",
+   "type": "trous",
+   "notion": "9.8",
+   "origine": "cours",
+   "enonce": "LED : polarisée en [_], électricité → lumière. Photodiode : polarisée en [_], lumière → courant.",
+   "fragments": [
+    "direct",
+    "inverse"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "direct",
+     "inverse"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Deux fonctionnements opposés."
+  },
+  {
+   "id": "ea9-101",
+   "type": "exo",
+   "titre": "Redressement d'un petit signal (TD ex. 3)",
+   "notion": "9.2",
+   "origine": "td",
+   "enonce": "Le but : étudier la tension aux bornes de $R_L$ derrière une diode avec seuil $V_d = 0{,}7$ V.\n\nDonnées : $v_e(t)$ sinusoïdale de **[[VCC]] V crête à crête**, fréquence 50 Hz ; diode $D_1$ en série avec $R_L$. On repère l'instant par l'angle $\\theta = \\omega t$ (en degrés).\n\nExemple : 5 V crête à crête donnent une amplitude de 2,5 V.",
+   "guidage": "1. amplitude · 2. valeur max de $v_s$ · 3. angle où la diode commence à conduire · 4. angle où elle s'arrête · 5. allure.",
+   "etapes": [
+    {
+     "consigne": "Amplitude de $v_e$ (attention : on donne la valeur crête à crête).",
+     "question": "Amplitude $V_m$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 5,
+      "unite": "V"
+     },
+     "corrige": "Amplitude = crête à crête / 2 = $\\dfrac{10}{2} = \\mathbf{5\\ \\text{V}}$",
+     "duree": 1,
+     "indices": [
+      "Crête à crête = deux fois l'amplitude.",
+      "$V_m = V_{cc}/2$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Valeur maximale de $v_s$ (diode passante au sommet).",
+     "question": "$v_{s,max}$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 4.3,
+      "unite": "V"
+     },
+     "corrige": "Diode passante au sommet : $v_s = V_m - V_d = 5 - 0{,}7 = \\mathbf{4{,}3\\ \\text{V}}$",
+     "duree": 1,
+     "indices": [
+      "Maille : $v_e = V_d + v_s$.",
+      "$V_m - 0{,}7$"
+     ]
+    },
+    {
+     "consigne": "La diode devient passante quand $v_e$ atteint $V_d$. Angle $\\theta_1$ (en degrés) ?",
+     "question": "$\\theta_1$ = ? (degrés)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 8.047846247311517,
+      "tol": 0.3
+     },
+     "corrige": "Elle devient passante quand $V_m\\sin\\theta = V_d$ : $\\theta_1 = \\arcsin\\dfrac{0{,}7}{5} \\approx \\mathbf{8^\\circ}$",
+     "duree": 2,
+     "indices": [
+      "$V_m\\sin\\theta_1 = 0{,}7$",
+      "$\\theta_1 = \\arcsin(0{,}7/V_m)$"
+     ]
+    },
+    {
+     "consigne": "Angle $\\theta_2$ (en degrés) où elle se bloque à nouveau.",
+     "question": "$\\theta_2$ = ? (degrés)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 171.95215375268847,
+      "tol": 0.3
+     },
+     "corrige": "Par symétrie elle se bloque à $\\theta_2 = 180^\\circ - \\theta_1 \\approx \\mathbf{172^\\circ}$",
+     "duree": 1,
+     "indices": [
+      "La sinusoïde est symétrique autour de 90°.",
+      "$\\theta_2 = 180 - \\theta_1$"
+     ]
+    },
+    {
+     "consigne": "Pendant l'alternance négative, que vaut $v_s$ (en V) ?",
+     "question": "$v_s$ pendant l'alternance négative = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0,
+      "unite": "V",
+      "tol": 0.01
+     },
+     "corrige": "Diode bloquée : aucun courant dans $R_L$, donc $v_s = \\mathbf{0}$. On ne garde que des bosses de $1{,}8$ V (TD), plus étroites qu'une demi-période.",
+     "duree": 1,
+     "indices": [
+      "Diode bloquée = interrupteur ouvert.",
+      "$v_s = R_L \\times 0$"
+     ]
+    }
+   ],
+   "duree": 7,
+   "generateur": "td9-ex3",
+   "schema": {
+    "modele": "diode-rl",
+    "vals": {
+     "ac": "1",
+     "e": "ve",
+     "RL": "RL"
+    }
+   },
+   "vals": {
+    "VCC": "10"
+   }
+  },
+  {
+   "id": "ea9-102",
+   "type": "exo",
+   "titre": "Pont de Graetz et transformateur (TD ex. 4)",
+   "notion": "9.3",
+   "origine": "td",
+   "enonce": "Le but : étudier une alimentation : transformateur abaisseur suivi d'un pont de Graetz (diodes idéales) et d'une charge $R_L$.\n\nDonnées : $v_1$ et $v_2$ sinusoïdales, 50 Hz, d'amplitudes $[[V1]]$ V et $[[V2]]$ V.\n\nExemple (TD) : 240 V → 15 V, rapport $\\frac{1}{16}$.",
+   "guidage": "1. rapport de transformation · 2. $v_s$ max · 3. valeur moyenne · 4. fréquence de $v_s$ · 5. composant à ajouter.",
+   "etapes": [
+    {
+     "consigne": "Rapport de transformation $\\frac{N_2}{N_1}$.",
+     "question": "$\\frac{N_2}{N_1}$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.10434782608695652
+     },
+     "corrige": "$\\dfrac{N_2}{N_1} = \\dfrac{V_2}{V_1} = \\dfrac{24}{230} \\approx \\mathbf{0{,}1043}$",
+     "duree": 1,
+     "indices": [
+      "$\\frac{V_2}{V_1} = \\frac{N_2}{N_1}$",
+      "$[[V2]]/[[V1]]$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Diodes idéales : valeur maximale de $v_s$.",
+     "question": "$v_{s,max}$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 24,
+      "unite": "V"
+     },
+     "corrige": "Diodes idéales : $v_s = |v_2|$, maximum $\\mathbf{24\\ \\text{V}}$",
+     "duree": 1,
+     "indices": [
+      "$v_s = |v_2|$",
+      "Le maximum de $|v_2|$ est son amplitude."
+     ]
+    },
+    {
+     "consigne": "Valeur moyenne de $v_s$.",
+     "question": "$\\langle v_s\\rangle$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 15.278874536821952,
+      "unite": "V"
+     },
+     "corrige": "$\\langle v_s\\rangle = \\dfrac{2V_{2m}}{\\pi} = \\dfrac{2\\times 24}{\\pi} \\approx \\mathbf{15{,}3\\ \\text{V}}$",
+     "duree": 1,
+     "indices": [
+      "Double alternance.",
+      "$2V_{2m}/\\pi$"
+     ]
+    },
+    {
+     "consigne": "Fréquence de $v_s$.",
+     "question": "$f_{v_s}$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 100,
+      "unite": "Hz"
+     },
+     "corrige": "$v_s$ reproduit chaque alternance : sa période est $T/2$, donc $\\mathbf{100\\ \\text{Hz}}$",
+     "duree": 0.5,
+     "indices": [
+      "Combien de bosses par période de $v_2$ ?",
+      "Deux bosses par période de 20 ms."
+     ]
+    },
+    {
+     "consigne": "Quel composant ajouter en parallèle sur $R_L$ pour que $v_s$ se rapproche d'une tension continue ? Un mot.",
+     "question": "Composant à ajouter ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "condensateur",
+       "un condensateur",
+       "capacite",
+       "une capacite",
+       "C"
+      ]
+     },
+     "corrige": "Un **condensateur** en parallèle sur $R_L$ (filtrage).",
+     "duree": 0.5,
+     "indices": [
+      "Il se charge aux sommets et alimente la charge entre deux.",
+      "Réservoir de charges."
+     ]
+    }
+   ],
+   "duree": 6,
+   "generateur": "td9-ex4",
+   "schema": {
+    "modele": "pont",
+    "vals": {}
+   },
+   "vals": {
+    "V1": "230",
+    "V2": "24"
+   }
+  },
+  {
+   "id": "ea9-103",
+   "type": "exo",
+   "titre": "Régulateur à diode Zener",
+   "notion": "9.7",
+   "origine": "cours",
+   "enonce": "Le but : vérifier qu'un régulateur Zener fonctionne et calculer la puissance dans la Zener.\n\nDonnées : $E = [[E]]$ V, $R = [[R]]\\ \\Omega$, Zener $V_Z = [[VZ]]$ V (modèle simplifié), charge $R_L = [[RL]]\\ \\Omega$.\n\nExemple : $E = 12$ V, $V_Z = 5$ V, $R = 100\\ \\Omega$ donnent $I_R = 70$ mA.",
+   "guidage": "1. $I_R$ · 2. $I_L$ · 3. loi des nœuds → $I_Z$ (doit être > 0) · 4. $P_Z$.",
+   "etapes": [
+    {
+     "consigne": "Courant dans $R$.",
+     "question": "$I_R$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.03,
+      "unite": "A"
+     },
+     "corrige": "$I_R = \\dfrac{E - V_Z}{R} = \\dfrac{15 - 9}{200} = \\mathbf{30\\ \\text{m}\\text{A}}$",
+     "duree": 1,
+     "indices": [
+      "Tension aux bornes de $R$ : $E - V_Z$.",
+      "$(E - V_Z)/R$"
+     ]
+    },
+    {
+     "consigne": "Courant dans la charge (elle a $V_Z$ à ses bornes).",
+     "question": "$I_L$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.009,
+      "unite": "A"
+     },
+     "corrige": "$I_L = \\dfrac{V_Z}{R_L} = \\dfrac{9}{1000} = \\mathbf{9\\ \\text{m}\\text{A}}$",
+     "duree": 1,
+     "indices": [
+      "Loi d'Ohm sur $R_L$.",
+      "$V_Z/R_L$"
+     ]
+    },
+    {
+     "consigne": "Courant dans la Zener (loi des nœuds).",
+     "question": "$I_Z$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.020999999999999998,
+      "unite": "A"
+     },
+     "corrige": "Loi des nœuds : $I_Z = I_R - I_L = \\mathbf{21\\ \\text{m}\\text{A}}$ (positif : la Zener régule bien)",
+     "duree": 1,
+     "indices": [
+      "$I_R$ arrive au nœud, $I_L$ et $I_Z$ en repartent.",
+      "$I_Z = I_R - I_L$"
+     ]
+    },
+    {
+     "consigne": "Puissance dissipée par la Zener.",
+     "question": "$P_Z$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.18899999999999997,
+      "unite": "W"
+     },
+     "corrige": "$P_Z = V_Z I_Z = \\mathbf{189\\ \\text{m}\\text{W}}$",
+     "duree": 1,
+     "indices": [
+      "$P = UI$",
+      "$V_Z \\times I_Z$"
+     ]
+    }
+   ],
+   "duree": 5,
+   "generateur": "zener",
+   "schema": {
+    "modele": "zener",
+    "vals": {
+     "E": "[[E]] V",
+     "R": "[[R]] Ω",
+     "RL": "[[RL]] Ω"
+    }
+   },
+   "vals": {
+    "E": "15",
+    "VZ": "9",
+    "R": "200",
+    "RL": "1000",
+    "IRN": "0.03",
+    "IRT": "30\\ \\text{m}\\text{A}"
+   }
+  }
+ ]
+}
