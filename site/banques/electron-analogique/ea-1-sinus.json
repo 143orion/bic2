@@ -1,0 +1,1151 @@
+{
+ "id": "ea-1-sinus",
+ "module": "electron-analogique",
+ "titre": "Le régime sinusoïdal",
+ "ordre": 1,
+ "sources": [
+  "Cours 5 · Partie 2 « Généralités »",
+  "TD1 ex. 1"
+ ],
+ "tldr": [
+  "**Transitoire → permanent** : un circuit linéaire met un certain temps à réagir ; ensuite sa réponse est stable (régime permanent). On n'étudie ici que le **régime permanent sinusoïdal**.",
+  "$u(t) = U_m \\sin(\\omega t + \\varphi)$ : $U_m$ amplitude (V) · $\\omega$ pulsation (rad/s) · $\\varphi$ phase à l'origine (rad ou °).",
+  "$f = \\dfrac{1}{T}$ (Hz) · $\\omega = 2\\pi f = \\dfrac{2\\pi}{T}$.",
+  "**Déphasage** : $|\\varphi| = 360^\\circ \\times \\dfrac{\\Delta t}{T}$. Sommet qui arrive **avant** = **en avance** ($\\varphi > 0$) ; **après** = **en retard** ($\\varphi < 0$).",
+  "**Valeur moyenne** d'une sinusoïde : **0** (grandeur alternative). **Valeur efficace** : $U_{eff} = \\dfrac{U_m}{\\sqrt 2} \\approx 0{,}707\\,U_m$ ; on écrit $u(t) = U\\sqrt 2\\sin(\\omega t + \\varphi)$ avec $U = U_{eff}$.",
+  "**Circuit linéaire en régime sinusoïdal** : la sortie est une sinusoïde de **même pulsation** ; seules l'**amplitude** et la **phase** changent.",
+  "**Pièges** : $\\omega$ en rad/s, pas en Hz · 230 V du secteur = valeur **efficace** (amplitude ≈ 325 V) · un $\\varphi$ en degrés dans $\\sin(\\omega t + \\varphi)$ doit être converti en radians pour calculer."
+ ],
+ "notions": [
+  {
+   "id": "1.1",
+   "titre": "Régime transitoire et régime permanent",
+   "corps": "Quand on branche un signal d'entrée $v_e(t)$ (l'**excitation**) sur un circuit électrique, la sortie $v_s(t)$ ne suit pas immédiatement : tout circuit a une **inertie**, un temps de réaction.\n\n- Pendant ce temps de réaction, on est en **régime transitoire** : la sortie « cherche » son équilibre. Sa durée dépend de la rapidité et de l'énergie du signal d'attaque.\n- Au bout d'un certain temps, le système retrouve son équilibre et sa réponse garde des caractéristiques stables : c'est le **régime permanent**.\n\nDans tout ce module (sauf la notion {{5.5}} sur la charge d'un condensateur), on se place en **régime permanent sinusoïdal** : l'entrée est une sinusoïde branchée depuis longtemps.\n\n> **À retenir** : pour un circuit **linéaire** (résistances, bobines, condensateurs) attaqué par une sinusoïde, la sortie en régime permanent est **une sinusoïde de même pulsation** $\\omega$. Seules deux choses peuvent changer : l'**amplitude** (amplifiée, atténuée ou identique) et la **phase** (déphasage, souvent un retard).\n\nC'est ce qui rend le régime sinusoïdal si pratique : pour connaître la sortie, il suffit de trouver **deux nombres**, le rapport des amplitudes et le déphasage. Les complexes du {{ch2}} servent exactement à ça.",
+   "rec": "Un **circuit linéaire** ne contient que des composants dont la loi est linéaire : $u = Ri$ (résistance), $u = L\\frac{di}{dt}$ (bobine), $i = C\\frac{du}{dt}$ (condensateur). Les diodes ({{ch7}}) ne sont **pas** linéaires.",
+   "alt": "Pense à une balançoire qu'on pousse régulièrement : au début, les oscillations sont irrégulières (transitoire), puis elles se calent sur le rythme des poussées (permanent). Le rythme est imposé par celui qui pousse (même pulsation) ; seules l'ampleur et le décalage dépendent de la balançoire.",
+   "pre": [],
+   "ecrans": [
+    {
+     "titre": "L'excitation",
+     "texte": "On applique un signal $v_e(t)$ à l'entrée du circuit. C'est l'**excitation** (ou signal d'attaque).",
+     "schema": {
+      "modele": "rc",
+      "vals": {
+       "R": "R",
+       "C": "C"
+      },
+      "surligne": [
+       "E"
+      ]
+     }
+    },
+    {
+     "titre": "Le temps de réaction",
+     "texte": "La sortie $v_s(t)$ ne suit pas tout de suite : le circuit a une **inertie** (ici, le condensateur doit se charger). Cette phase s'appelle le **régime transitoire**.",
+     "schema": {
+      "modele": "rc",
+      "vals": {
+       "R": "R",
+       "C": "C"
+      },
+      "surligne": [
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "L'équilibre",
+     "texte": "Au bout d'un moment, la sortie se stabilise : c'est le **régime permanent**. Tout le module (sauf la notion 5.5) se place dans ce régime."
+    },
+    {
+     "titre": "Ce qui ne change pas",
+     "texte": "Pour un circuit linéaire attaqué par une sinusoïde, la sortie est une sinusoïde **de même pulsation** $\\omega$. Le circuit ne crée pas de nouvelle fréquence."
+    },
+    {
+     "titre": "Ce qui change",
+     "texte": "Deux choses seulement peuvent changer entre l'entrée et la sortie :\n- l'**amplitude** (plus grande, plus petite ou identique) ;\n- la **phase** (la sortie est décalée dans le temps, souvent en retard).\n\nTout le travail consistera à calculer ces deux nombres."
+    }
+   ],
+   "check": {
+    "enonce": "Un circuit linéaire reçoit $v_e(t) = 5\\sin(1000t)$. En régime permanent, la sortie…",
+    "choix": [
+     "a la même pulsation $1000$ rad/s, mais son amplitude et sa phase peuvent changer",
+     "a toujours la même amplitude",
+     "a une pulsation différente, qui dépend du circuit",
+     "n'est plus sinusoïdale"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Un circuit linéaire garde la pulsation ; il ne peut modifier que l'amplitude et la phase."
+   }
+  },
+  {
+   "id": "1.2",
+   "titre": "Amplitude, période, fréquence, pulsation",
+   "corps": "Une tension sinusoïdale s'écrit :\n$$u(t) = U_m \\sin(\\omega t + \\varphi)$$\n\n| Grandeur | Symbole | Unité | Ce que c'est |\n|---|---|---|---|\n| amplitude (valeur maximale) | $U_m$ | V | hauteur du sommet par rapport à 0 |\n| période | $T$ | s | durée d'un motif complet |\n| fréquence | $f$ | Hz (hertz) | nombre de motifs par seconde |\n| pulsation | $\\omega$ | rad/s | vitesse de rotation de l'angle $\\omega t$ |\n| phase à l'origine | $\\varphi$ | rad (ou °) | décalage à $t = 0$ |\n\nLes trois grandeurs temporelles sont liées :\n$$f = \\frac{1}{T} \\qquad \\omega = 2\\pi f = \\frac{2\\pi}{T}$$\n\n> **Exemple** : le secteur EDF a $f = 50\\ \\text{Hz}$, donc $T = \\frac{1}{50} = 20\\ \\text{ms}$ et $\\omega = 2\\pi \\times 50 = 100\\pi \\approx 314\\ \\text{rad/s}$.\n\n> **Piège** : $\\omega$ et $f$ ne sont pas la même chose ! Un énoncé qui donne « $\\omega = 628$ rad/s » donne une fréquence $f = \\frac{628}{2\\pi} = 100\\ \\text{Hz}$. Dans $\\sin(\\omega t)$, c'est toujours $\\omega$ qu'on met.\n\n> **Astuce** : sur un écran, l'amplitude se lit du **0 au sommet**, pas du creux au sommet (ça, c'est la valeur **crête à crête** $U_{cc} = 2U_m$).",
+   "schema": {
+    "modele": "sinus",
+    "vals": {
+     "U": "10",
+     "T": "20"
+    }
+   },
+   "rec": "Le radian : un tour complet vaut $2\\pi$ rad $= 360°$. Donc $\\pi$ rad $= 180°$, $\\frac{\\pi}{2}$ rad $= 90°$. Pour convertir : $\\varphi_{rad} = \\varphi_{°} \\times \\frac{\\pi}{180}$.",
+   "alt": "Imagine un point qui tourne sur un cercle de rayon $U_m$ à vitesse constante : sa hauteur décrit une sinusoïde. $T$ = temps d'un tour, $f$ = tours par seconde, $\\omega$ = angle parcouru par seconde (un tour = $2\\pi$ rad, d'où $\\omega = 2\\pi f$).",
+   "pre": [
+    "1.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "L'écriture",
+     "texte": "$$u(t) = U_m \\sin(\\omega t + \\varphi)$$ Trois paramètres : l'amplitude $U_m$, la pulsation $\\omega$ et la phase à l'origine $\\varphi$.",
+     "schema": {
+      "modele": "sinus",
+      "vals": {
+       "U": "10",
+       "T": "20"
+      }
+     }
+    },
+    {
+     "titre": "L'amplitude",
+     "texte": "$U_m$ est la valeur **maximale** : la hauteur d'un sommet mesurée depuis 0. Ici $U_m = 10\\ \\text{V}$. Le creux est à $-U_m$.",
+     "schema": {
+      "modele": "sinus",
+      "vals": {
+       "U": "10",
+       "T": "20"
+      }
+     }
+    },
+    {
+     "titre": "La période",
+     "texte": "$T$ est la durée d'un motif complet : de sommet à sommet, ou entre deux passages par 0 en montant. Ici $T = 20\\ \\text{ms}$."
+    },
+    {
+     "titre": "La fréquence",
+     "texte": "$f = \\dfrac{1}{T}$ : combien de motifs par seconde. Avec $T = 20\\ \\text{ms} = 0{,}02\\ \\text{s}$ : $f = \\dfrac{1}{0{,}02} = 50\\ \\text{Hz}$."
+    },
+    {
+     "titre": "La pulsation",
+     "texte": "$\\omega = 2\\pi f$, en rad/s. Avec $f = 50\\ \\text{Hz}$ : $\\omega = 100\\pi \\approx 314\\ \\text{rad/s}$. C'est $\\omega$ qui apparaît dans $\\sin(\\omega t)$."
+    },
+    {
+     "titre": "Dans l'autre sens",
+     "texte": "Si on te donne $\\omega$ : $f = \\dfrac{\\omega}{2\\pi}$ puis $T = \\dfrac{1}{f} = \\dfrac{2\\pi}{\\omega}$. Exemple : $\\omega = 628$ rad/s → $f = 100$ Hz → $T = 10$ ms."
+    }
+   ],
+   "check": {
+    "enonce": "Une sinusoïde a une période $T = 2\\ \\text{ms}$. Sa fréquence vaut…",
+    "choix": [
+     "500 Hz",
+     "2 kHz",
+     "0,5 Hz",
+     "3142 rad/s"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$f = \\frac{1}{T} = \\frac{1}{0{,}002} = 500\\ \\text{Hz}$."
+   }
+  },
+  {
+   "id": "1.3",
+   "titre": "Phase et déphasage",
+   "corps": "La **phase à l'origine** $\\varphi$ décale la sinusoïde dans le temps. Deux signaux de même fréquence peuvent être décalés l'un par rapport à l'autre : on parle de **déphasage**.\n\nPour comparer $v_A(t) = V_{Am}\\sin(\\omega t)$ et $v_B(t) = V_{Bm}\\sin(\\omega t + \\varphi)$ :\n- si $\\varphi > 0$ : $v_B$ atteint son sommet **avant** $v_A$ → $v_B$ est **en avance** sur $v_A$ ;\n- si $\\varphi < 0$ : $v_B$ atteint son sommet **après** → $v_B$ est **en retard** ;\n- si $\\varphi = 0$ : **en phase** ; si $\\varphi = \\pm 180°$ : **en opposition de phase** ; si $\\varphi = \\pm 90°$ : **en quadrature**.\n\n**Mesurer un déphasage sur un écran** : on mesure le décalage $\\Delta t$ entre deux sommets (ou deux passages par 0 dans le même sens), puis on fait une règle de trois (une période $T$ correspond à $360°$) :\n$$|\\varphi| = 360^\\circ \\times \\frac{\\Delta t}{T} \\qquad \\text{ou} \\qquad |\\varphi| = 2\\pi\\,\\frac{\\Delta t}{T}\\ \\text{rad}$$\n\nLe **signe** se décide en regardant qui arrive en premier.\n\n> **Piège** : regarde les sommets **les plus proches** : si tu trouves un décalage plus grand que $T/2$, prends l'autre sommet (un retard de 270° est une avance de 90°).\n\nJoue avec le labo : fais varier $\\varphi$ et regarde le sommet de $v_B$ glisser, ainsi que la flèche de Fresnel tourner.",
+   "labo": "oscillo",
+   "rec": "La règle de trois : $T \\leftrightarrow 360°$, donc $\\Delta t \\leftrightarrow 360° \\times \\frac{\\Delta t}{T}$. Rappel $T$ et $f$ : {{1.2}}.",
+   "alt": "Deux coureurs sur une piste circulaire, à la même vitesse : celui qui est devant est « en avance ». L'écart en temps $\\Delta t$ ramené à un tour $T$ donne l'écart en angle.",
+   "pre": [
+    "1.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Deux signaux, même fréquence",
+     "texte": "$v_A$ (violet) et $v_B$ (accent) ont la même période. Seule leur position dans le temps diffère.",
+     "schema": {
+      "modele": "oscillo2",
+      "vals": {
+       "A": "10",
+       "B": "5",
+       "T": "0.4",
+       "P": "-45"
+      }
+     }
+    },
+    {
+     "titre": "Qui arrive en premier ?",
+     "texte": "Repère un sommet de $v_A$ et le sommet de $v_B$ **le plus proche**. Ici le sommet de $v_B$ arrive **après** celui de $v_A$ : $v_B$ est **en retard**.",
+     "schema": {
+      "modele": "oscillo2",
+      "vals": {
+       "A": "10",
+       "B": "5",
+       "T": "0.4",
+       "P": "-45"
+      }
+     }
+    },
+    {
+     "titre": "Mesurer le décalage",
+     "texte": "On mesure l'écart entre ces deux sommets : $\\Delta t = 0{,}05\\ \\text{ms}$, et la période : $T = 0{,}4\\ \\text{ms}$."
+    },
+    {
+     "titre": "Règle de trois",
+     "texte": "Une période correspond à 360° : $$|\\varphi| = 360^\\circ \\times \\frac{\\Delta t}{T} = 360 \\times \\frac{0{,}05}{0{,}4} = 45^\\circ$$"
+    },
+    {
+     "titre": "Le signe",
+     "texte": "$v_B$ est en retard, donc $\\varphi < 0$ : $v_B(t) = 5\\sin(\\omega t - 45^\\circ)$, soit $\\varphi = -\\frac{\\pi}{4}$ rad."
+    },
+    {
+     "titre": "Cas particuliers",
+     "texte": "- $\\varphi = 0$ : en phase (sommets alignés) ;\n- $\\varphi = \\pm 90°$ : en quadrature (le sommet de l'un tombe sur un zéro de l'autre) ;\n- $\\varphi = \\pm 180°$ : en opposition (le sommet de l'un tombe sur le creux de l'autre)."
+    }
+   ],
+   "check": {
+    "enonce": "$v_1(t) = 3\\sin(\\omega t)$ et $v_2(t) = 3\\sin(\\omega t - \\frac{\\pi}{3})$. Alors…",
+    "choix": [
+     "$v_2$ est en retard de 60° sur $v_1$",
+     "$v_2$ est en avance de 60° sur $v_1$",
+     "$v_2$ est en retard de 30° sur $v_1$",
+     "ils sont en phase"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$\\varphi = -\\frac{\\pi}{3} = -60°$ : négatif → retard de 60°."
+   }
+  },
+  {
+   "id": "1.4",
+   "titre": "Valeur moyenne et valeur efficace",
+   "corps": "**Valeur moyenne** : la moyenne de $u(t)$ sur une période. Pour une sinusoïde, l'aire au-dessus de 0 compense exactement l'aire en dessous :\n$$U_{moy} = \\frac{1}{T}\\int_0^T u(t)\\,dt = 0$$\nOn dit que c'est une **grandeur alternative**.\n\n**Valeur efficace** $U_{eff}$ : c'est la tension **continue** qui dissiperait, par effet Joule, la **même énergie** dans une résistance $R$ pendant une période. Comme $P = \\frac{u^2}{R}$, on compare les moyennes de $u^2$ :\n$$U_{eff}^2 = \\langle u^2 \\rangle = \\frac{1}{T}\\int_0^T u^2(t)\\,dt$$\n\n**Calcul pour une sinusoïde** : avec $\\sin^2 x = \\frac{1 - \\cos 2x}{2}$,\n$$U_{eff}^2 = \\frac{U_m^2}{T}\\int_0^T \\frac{1 - \\cos(2\\omega t + 2\\varphi)}{2}\\,dt = \\frac{U_m^2}{2T}\\Big[t\\Big]_0^T - 0 = \\frac{U_m^2}{2}$$\n(le cosinus a une moyenne nulle sur une période). D'où :\n$$U_{eff} = \\frac{U_m}{\\sqrt 2} \\approx 0{,}707\\ U_m$$\n\n**Notation courante** : on note souvent $U = U_{eff}$ (sans indice) et on écrit $u(t) = U\\sqrt 2 \\sin(\\omega t + \\varphi)$.\n\n> **Exemple** : la prise de courant fournit **230 V efficaces**. L'amplitude vaut $230\\sqrt 2 \\approx 325\\ \\text{V}$.\n\n> **Remarque** : un voltmètre en mode AC affiche la valeur **efficace**. Les complexes du {{ch2}} utilisent eux aussi la valeur efficace comme module.",
+   "rec": "Moyenne d'une fonction sur $[0, T]$ : $\\frac{1}{T}\\int_0^T$. Et $\\int_0^T \\cos(2\\omega t + \\alpha)\\,dt = 0$ car on parcourt exactement deux périodes du cosinus.",
+   "alt": "La valeur efficace répond à la question « quelle pile ferait chauffer la résistance autant ? ». Une sinusoïde d'amplitude 10 V chauffe comme une pile de 7,07 V : elle passe peu de temps à son maximum.",
+   "pre": [
+    "1.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "La moyenne",
+     "texte": "Sur une période, la sinusoïde passe autant de temps au-dessus qu'en dessous de 0, avec la même forme : les aires se compensent. $U_{moy} = 0$.",
+     "schema": {
+      "modele": "sinus",
+      "vals": {
+       "U": "10",
+       "T": "20"
+      }
+     }
+    },
+    {
+     "titre": "L'idée de l'efficace",
+     "texte": "On cherche la tension **continue** qui ferait chauffer une résistance autant que $u(t)$. Puissance : $P = \\frac{u^2}{R}$, donc on compare les moyennes de $u^2$."
+    },
+    {
+     "titre": "Élever au carré",
+     "texte": "$u^2 = U_m^2\\sin^2(\\omega t + \\varphi)$, et $\\sin^2 x = \\frac{1 - \\cos 2x}{2}$. Donc $u^2 = \\frac{U_m^2}{2} - \\frac{U_m^2}{2}\\cos(2\\omega t + 2\\varphi)$."
+    },
+    {
+     "titre": "Faire la moyenne",
+     "texte": "La moyenne du cosinus sur une période est nulle. Il reste $\\langle u^2 \\rangle = \\frac{U_m^2}{2}$."
+    },
+    {
+     "titre": "Le résultat",
+     "texte": "$$U_{eff} = \\sqrt{\\langle u^2 \\rangle} = \\frac{U_m}{\\sqrt 2} \\approx 0{,}707\\,U_m$$ Exemple : $U_m = 10\\ \\text{V}$ → $U_{eff} \\approx 7{,}07\\ \\text{V}$."
+    },
+    {
+     "titre": "Le secteur",
+     "texte": "230 V = valeur **efficace**. Amplitude : $U_m = 230 \\times \\sqrt 2 \\approx 325\\ \\text{V}$. On écrit $u(t) = 230\\sqrt 2\\sin(100\\pi t)$."
+    }
+   ],
+   "check": {
+    "enonce": "Une tension sinusoïdale a une amplitude $U_m = 20\\ \\text{V}$. Sa valeur efficace vaut environ…",
+    "choix": [
+     "14,1 V",
+     "20 V",
+     "10 V",
+     "28,3 V"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$U_{eff} = \\frac{20}{\\sqrt 2} \\approx 14{,}1\\ \\text{V}$."
+   }
+  },
+  {
+   "id": "1.5",
+   "titre": "Lire un oscillogramme",
+   "corps": "Un **oscillogramme** affiche une ou deux tensions en fonction du temps sur une grille. Chaque carreau a une valeur : horizontalement en temps (base de temps, ex. 0,1 ms/carreau), verticalement en tension (calibre, ex. 2 V/carreau).\n\n**Méthode** (TD1 ex. 1) pour deux voies $v_A$ et $v_B$ :\n1. **Amplitudes** : hauteur d'un sommet depuis la ligne 0 → $V_{Am}$ et $V_{Bm}$.\n2. **Période** : écart entre deux sommets successifs **de la même voie** → $T$ (les deux voies ont la même).\n3. **Fréquence et pulsation** : $f = \\frac{1}{T}$, $\\omega = 2\\pi f$.\n4. **Avance ou retard** : quel sommet arrive en premier ({{1.3}}) ?\n5. **Décalage** $\\Delta t$ entre les deux sommets les plus proches, puis $\\varphi = \\pm 360° \\times \\frac{\\Delta t}{T}$.\n6. **Écriture** : $v_A(t) = V_{Am}\\sin(\\omega t)$ (on prend $v_A$ comme référence) et $v_B(t) = V_{Bm}\\sin(\\omega t + \\varphi)$.\n\nOn résume dans un tableau, **avec les unités** :\n\n| | amplitude | période | fréquence | pulsation |\n|---|---|---|---|---|\n| $v_A$ | 10 V | 0,4 ms | 2,5 kHz | 15 708 rad/s |\n| $v_B$ | 5 V | 0,4 ms | 2,5 kHz | 15 708 rad/s |\n\n> **Astuce** : pour plus de précision, mesure plusieurs périodes d'un coup et divise (ex. 3 périodes = 1,2 ms → $T = 0{,}4$ ms).\n\nLa représentation complexe de ces deux tensions est demandée au TD1 ; on la voit au {{2.3}}.",
+   "schema": {
+    "modele": "oscillo2",
+    "vals": {
+     "A": "10",
+     "B": "5",
+     "T": "0.4",
+     "P": "-45"
+    }
+   },
+   "rec": "Lien $T$, $f$, $\\omega$ : {{1.2}} ; déphasage : {{1.3}}.",
+   "alt": "Lis le graphe comme une carte : d'abord l'échelle (combien vaut un carreau), ensuite les mesures en carreaux, enfin la conversion en volts et en secondes.",
+   "pre": [
+    "1.3"
+   ],
+   "ecrans": [
+    {
+     "titre": "Les échelles",
+     "texte": "Avant toute mesure : combien vaut un carreau ? Ici, horizontalement $0{,}1\\ \\text{ms}$, verticalement $2\\ \\text{V}$ (écrit en bas à droite).",
+     "schema": {
+      "modele": "oscillo2",
+      "vals": {
+       "A": "10",
+       "B": "5",
+       "T": "0.4",
+       "P": "-45"
+      }
+     }
+    },
+    {
+     "titre": "Les amplitudes",
+     "texte": "Sommet de $v_A$ (violet) : 5 carreaux × 2 V = **10 V**. Sommet de $v_B$ (accent) : **5 V**.",
+     "schema": {
+      "modele": "oscillo2",
+      "vals": {
+       "A": "10",
+       "B": "5",
+       "T": "0.4",
+       "P": "-45"
+      }
+     }
+    },
+    {
+     "titre": "La période",
+     "texte": "Deux sommets successifs de $v_A$ sont à 4 carreaux : $T = 0{,}4\\ \\text{ms}$. Même chose pour $v_B$.",
+     "schema": {
+      "modele": "oscillo2",
+      "vals": {
+       "A": "10",
+       "B": "5",
+       "T": "0.4",
+       "P": "-45"
+      }
+     }
+    },
+    {
+     "titre": "Fréquence et pulsation",
+     "texte": "$f = \\dfrac{1}{0{,}4\\times 10^{-3}} = 2500\\ \\text{Hz}$ et $\\omega = 2\\pi f \\approx 15\\,708\\ \\text{rad/s}$."
+    },
+    {
+     "titre": "Le déphasage",
+     "texte": "Le sommet de $v_B$ arrive un demi-carreau après celui de $v_A$ : $\\Delta t = 0{,}05\\ \\text{ms}$ → $|\\varphi| = 360 \\times \\frac{0{,}05}{0{,}4} = 45°$, en **retard**.",
+     "schema": {
+      "modele": "oscillo2",
+      "vals": {
+       "A": "10",
+       "B": "5",
+       "T": "0.4",
+       "P": "-45"
+      }
+     }
+    },
+    {
+     "titre": "L'écriture finale",
+     "texte": "$v_A(t) = 10\\sin(15\\,708\\,t)$ et $v_B(t) = 5\\sin(15\\,708\\,t - 45°)$, soit $\\varphi = -\\frac{\\pi}{4}$."
+    }
+   ],
+   "check": {
+    "enonce": "Sur un oscillogramme, deux sommets successifs d'une voie sont séparés de 5 carreaux à 0,2 ms/carreau. La fréquence vaut…",
+    "choix": [
+     "1 kHz",
+     "5 kHz",
+     "200 Hz",
+     "1 Hz"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$T = 5 \\times 0{,}2 = 1\\ \\text{ms}$, donc $f = 1\\ \\text{kHz}$."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "ea1-001",
+   "type": "qcm",
+   "notion": "1.1",
+   "origine": "cours",
+   "enonce": "Que signifie « régime permanent » ?",
+   "choix": [
+    "La réponse du circuit a retrouvé des caractéristiques stables",
+    "Le circuit est alimenté en continu",
+    "Le circuit vient d'être branché",
+    "La sortie est nulle"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Après le régime transitoire, la réponse se stabilise : c'est le régime permanent."
+  },
+  {
+   "id": "ea1-002",
+   "type": "qcm-multi",
+   "notion": "1.1",
+   "origine": "cours",
+   "enonce": "Un circuit **linéaire** reçoit une tension sinusoïdale. En régime permanent, qu'est-ce qui **peut** être différent entre l'entrée et la sortie ?",
+   "choix": [
+    "L'amplitude",
+    "La phase",
+    "La pulsation",
+    "La forme (plus sinusoïdale)"
+   ],
+   "verif": {
+    "attendu": [
+     0,
+     1
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Un circuit linéaire conserve la pulsation et la forme sinusoïdale ; seules l'amplitude et la phase changent."
+  },
+  {
+   "id": "ea1-003",
+   "type": "saisie",
+   "notion": "1.2",
+   "origine": "cours",
+   "enonce": "Une tension sinusoïdale a une fréquence $f = [[F]]$. Quelle est sa période $T$ ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[TN]]",
+    "unite": "s"
+   },
+   "duree": 0.67,
+   "explication": "$T = \\frac{1}{f} = \\frac{1}{[[FT]]} = [[TT]]$.",
+   "generateur": "freq",
+   "vals": {
+    "F": "400 Hz",
+    "FT": "400\\ \\text{Hz}",
+    "FN": "400",
+    "TN": "0.0025",
+    "TT": "2{,}5\\ \\text{m}\\text{s}",
+    "W": "2513.2741228718346",
+    "WT": "2513",
+    "WPI": "800"
+   },
+   "indices": [
+    "La période est l'inverse de la fréquence.",
+    "$T = 1/f$, en secondes (préfixes acceptés : ms, µs)."
+   ]
+  },
+  {
+   "id": "ea1-004",
+   "type": "saisie",
+   "notion": "1.2",
+   "origine": "cours",
+   "enonce": "Une tension sinusoïdale a une fréquence $f = [[F]]$. Quelle est sa pulsation $\\omega$ (en rad/s) ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[W]]",
+    "tol": 1
+   },
+   "duree": 0.67,
+   "explication": "$\\omega = 2\\pi f = 2\\pi \\times [[FT]] = [[WPI]]\\pi \\approx [[WT]]\\ \\text{rad/s}$.",
+   "generateur": "freq",
+   "vals": {
+    "F": "10 kHz",
+    "FT": "10\\ \\text{k}\\text{Hz}",
+    "FN": "10000",
+    "TN": "0.0001",
+    "TT": "100\\ \\mu \\text{s}",
+    "W": "62831.853071795864",
+    "WT": "62832",
+    "WPI": "20000"
+   },
+   "indices": [
+    "$\\omega = 2\\pi f$.",
+    "$\\omega = 2 \\times 3{,}1416 \\times f$"
+   ]
+  },
+  {
+   "id": "ea1-005",
+   "type": "saisie",
+   "notion": "1.2",
+   "origine": "cours",
+   "enonce": "Une tension s'écrit $u(t) = U_m\\sin([[W]]\\,t)$ avec $\\omega$ en rad/s. Quelle est sa fréquence ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[FN]]",
+    "unite": "Hz"
+   },
+   "duree": 0.67,
+   "explication": "$f = \\frac{\\omega}{2\\pi} = \\frac{[[WT]]}{2\\pi} \\approx [[FT]]$.",
+   "generateur": "omega",
+   "vals": {
+    "W": "3142",
+    "WT": "3142",
+    "FN": "500",
+    "FT": "500\\ \\text{Hz}"
+   },
+   "indices": [
+    "$\\omega = 2\\pi f$ : isole $f$.",
+    "$f = \\omega / (2\\pi)$"
+   ]
+  },
+  {
+   "id": "ea1-006",
+   "type": "trous",
+   "notion": "1.2",
+   "origine": "cours",
+   "enonce": "$\\omega = 2\\pi$ [_] et $f = 1/$ [_]",
+   "fragments": [
+    "f",
+    "T",
+    "ω",
+    "φ"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "f",
+     "T"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "$\\omega = 2\\pi f$ et $f = \\frac{1}{T}$."
+  },
+  {
+   "id": "ea1-007",
+   "type": "qcm",
+   "notion": "1.2",
+   "origine": "cours",
+   "enonce": "Sur un écran, une sinusoïde va de $-6\\ \\text{V}$ à $+6\\ \\text{V}$. Son amplitude $U_m$ vaut…",
+   "choix": [
+    "6 V",
+    "12 V",
+    "3 V",
+    "4,24 V"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "L'amplitude se mesure de 0 au sommet : 6 V. 12 V est la valeur crête à crête."
+  },
+  {
+   "id": "ea1-008",
+   "type": "saisie",
+   "notion": "1.3",
+   "origine": "cours",
+   "enonce": "Deux sinusoïdes de période $T = [[T]]\\ \\text{ms}$ ont leurs sommets décalés de $\\Delta t = [[DT]]\\ \\text{ms}$. Que vaut $|\\varphi|$, en degrés ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[P]]",
+    "tol": 0.5
+   },
+   "duree": 0.67,
+   "explication": "$|\\varphi| = 360° \\times \\frac{\\Delta t}{T} = 360 \\times \\frac{[[DTT]]}{[[TT]]} = [[P]]°$.",
+   "generateur": "dephasage",
+   "vals": {
+    "T": "20",
+    "DT": "6,667",
+    "P": "120",
+    "TT": "20",
+    "DTT": "6{,}667"
+   },
+   "indices": [
+    "Une période entière correspond à 360°.",
+    "$|\\varphi| = 360 \\times \\Delta t / T$"
+   ]
+  },
+  {
+   "id": "ea1-009",
+   "type": "saisie",
+   "notion": "1.3",
+   "origine": "cours",
+   "enonce": "Un signal de fréquence $f = [[F]]$ est en retard de $[[P]]°$ sur un autre. De combien de temps $\\Delta t$ ses sommets sont-ils décalés ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[DTN]]",
+    "unite": "s"
+   },
+   "duree": 0.67,
+   "explication": "$\\Delta t = \\frac{[[P]]}{360} \\times T$ avec $T = [[TT]]$ : $\\Delta t = [[DTT]]$.",
+   "generateur": "dt",
+   "vals": {
+    "F": "100 Hz",
+    "P": "45",
+    "DTN": "0.00125",
+    "DTT": "1{,}25\\ \\text{m}\\text{s}",
+    "TT": "10\\ \\text{m}\\text{s}"
+   },
+   "indices": [
+    "Calcule d'abord la période $T = 1/f$.",
+    "$\\Delta t = T \\times \\varphi / 360$"
+   ]
+  },
+  {
+   "id": "ea1-010",
+   "type": "qcm",
+   "notion": "1.3",
+   "origine": "cours",
+   "enonce": "$v_1(t) = 5\\sin(\\omega t)$ et $v_2(t) = 2\\sin(\\omega t + \\frac{\\pi}{2})$. Que peut-on dire ?",
+   "choix": [
+    "$v_2$ est en avance de 90° sur $v_1$ (quadrature)",
+    "$v_2$ est en retard de 90° sur $v_1$",
+    "$v_1$ et $v_2$ sont en opposition de phase",
+    "$v_1$ et $v_2$ sont en phase"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$\\varphi = +\\frac{\\pi}{2} = +90°$ : positif → avance ; 90° → quadrature."
+  },
+  {
+   "id": "ea1-011",
+   "type": "qcm",
+   "notion": "1.3",
+   "origine": "cours",
+   "enonce": "Sur un oscillogramme, le sommet de $v_B$ arrive **avant** celui de $v_A$. Alors…",
+   "choix": [
+    "$v_B$ est en avance sur $v_A$ : $\\varphi > 0$",
+    "$v_B$ est en retard sur $v_A$ : $\\varphi < 0$",
+    "On ne peut rien dire sans les amplitudes",
+    "$\\varphi = 0$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Arriver en premier = être en avance ; dans $v_B = V_{Bm}\\sin(\\omega t + \\varphi)$, $\\varphi > 0$."
+  },
+  {
+   "id": "ea1-012",
+   "type": "qcm",
+   "notion": "1.3",
+   "origine": "cours",
+   "enonce": "Deux signaux sont en **opposition de phase**. Leur déphasage vaut…",
+   "choix": [
+    "180°",
+    "90°",
+    "0°",
+    "45°"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Opposition : le sommet de l'un tombe sur le creux de l'autre, $\\varphi = \\pm 180°$."
+  },
+  {
+   "id": "ea1-013",
+   "type": "saisie",
+   "notion": "1.3",
+   "origine": "cours",
+   "enonce": "On donne $u(t) = [[UM]]\\sin([[WPI]]\\pi t [[SG]] \\frac{\\pi}{[[K]]})$. Quelle est sa phase à l'origine, en degrés (avec son signe) ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[P]]",
+    "tol": 0.5
+   },
+   "duree": 0.67,
+   "explication": "$\\varphi = [[SG]]\\frac{\\pi}{[[K]]}$ rad $= [[SG]]\\frac{180}{[[K]]}° = [[P]]°$.",
+   "generateur": "lire-u",
+   "vals": {
+    "UM": "10",
+    "WPI": "100",
+    "K": "2",
+    "SG": "+",
+    "P": "90",
+    "FN": "50",
+    "UE": "7.071067811865475"
+   },
+   "indices": [
+    "$\\pi$ rad = 180°.",
+    "$\\varphi = 180 / K$ degrés, avec le signe de l'énoncé."
+   ]
+  },
+  {
+   "id": "ea1-014",
+   "type": "saisie",
+   "notion": "1.4",
+   "origine": "cours",
+   "enonce": "Une tension sinusoïdale a une amplitude $U_m = [[UM]]\\ \\text{V}$. Quelle est sa valeur efficace ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[EN]]",
+    "unite": "V"
+   },
+   "duree": 0.67,
+   "explication": "$U_{eff} = \\frac{U_m}{\\sqrt 2} = \\frac{[[UMT]]}{\\sqrt 2} \\approx [[ET]]\\ \\text{V}$.",
+   "generateur": "eff",
+   "vals": {
+    "UM": "10",
+    "UMT": "10",
+    "EN": "7.071067811865475",
+    "ET": "7{,}07"
+   },
+   "indices": [
+    "La valeur efficace d'une sinusoïde se déduit de l'amplitude par un facteur $\\sqrt 2$.",
+    "$U_{eff} = U_m / \\sqrt 2 \\approx 0{,}707\\,U_m$"
+   ]
+  },
+  {
+   "id": "ea1-015",
+   "type": "saisie",
+   "notion": "1.4",
+   "origine": "cours",
+   "enonce": "Un voltmètre (mode AC) indique $[[UE]]\\ \\text{V}$ aux bornes d'une source sinusoïdale. Quelle est l'amplitude $U_m$ ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[UM]]",
+    "unite": "V"
+   },
+   "duree": 0.67,
+   "explication": "Le voltmètre affiche la valeur efficace : $U_m = U_{eff}\\sqrt 2 = [[UET]] \\times \\sqrt 2 \\approx [[UMT]]\\ \\text{V}$.",
+   "generateur": "eff-inv",
+   "vals": {
+    "UE": "10",
+    "UET": "10",
+    "UM": "14.142135623730951",
+    "UMT": "14{,}1"
+   },
+   "indices": [
+    "Un voltmètre AC affiche la valeur efficace.",
+    "$U_m = U_{eff} \\times \\sqrt 2$"
+   ]
+  },
+  {
+   "id": "ea1-016",
+   "type": "qcm",
+   "notion": "1.4",
+   "origine": "cours",
+   "enonce": "La valeur moyenne d'une tension sinusoïdale $u(t) = U_m\\sin(\\omega t)$ vaut…",
+   "choix": [
+    "0",
+    "$U_m/\\sqrt 2$",
+    "$U_m/2$",
+    "$U_m$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Les alternances positive et négative se compensent : moyenne nulle (grandeur alternative)."
+  },
+  {
+   "id": "ea1-017",
+   "type": "qcm-multi",
+   "notion": "1.4",
+   "origine": "cours",
+   "enonce": "Coche les affirmations **vraies** sur la valeur efficace $U_{eff}$.",
+   "choix": [
+    "C'est la tension continue qui dissiperait la même énergie dans une résistance",
+    "Pour une sinusoïde, $U_{eff} = U_m/\\sqrt 2$",
+    "C'est ce qu'affiche un voltmètre en mode AC",
+    "Elle est nulle pour une sinusoïde",
+    "Pour une sinusoïde, $U_{eff} = U_m/2$"
+   ],
+   "verif": {
+    "attendu": [
+     0,
+     1,
+     2
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Définition énergétique, $U_m/\\sqrt 2$ pour une sinusoïde, et c'est la valeur des voltmètres AC. C'est la moyenne qui est nulle."
+  },
+  {
+   "id": "ea1-018",
+   "type": "trous",
+   "notion": "1.4",
+   "origine": "cours",
+   "enonce": "$U_{eff}^2 = \\langle u^2\\rangle$ et, avec $\\sin^2 x = \\frac{1 - \\cos 2x}{2}$ : $U_{eff} = U_m /$ [_]",
+   "fragments": [
+    "√2",
+    "2",
+    "π",
+    "2√2"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "√2"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "$\\langle u^2 \\rangle = U_m^2/2$, donc $U_{eff} = U_m/\\sqrt 2$."
+  },
+  {
+   "id": "ea1-019",
+   "type": "qcm",
+   "notion": "1.5",
+   "origine": "cours",
+   "enonce": "Sur un oscillogramme réglé à 2 V/carreau, un sommet est à 3 carreaux au-dessus de la ligne 0. L'amplitude vaut…",
+   "choix": [
+    "6 V",
+    "3 V",
+    "1,5 V",
+    "12 V"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "3 carreaux × 2 V = 6 V."
+  },
+  {
+   "id": "ea1-020",
+   "type": "saisie",
+   "notion": "1.5",
+   "origine": "cours",
+   "enonce": "Sur un oscillogramme à 0,5 ms/carreau, trois périodes complètes occupent 12 carreaux. Quelle est la fréquence ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": 500,
+    "unite": "Hz"
+   },
+   "duree": 0.67,
+   "explication": "3 périodes = 12 × 0,5 = 6 ms → $T = 2$ ms → $f = 500$ Hz.",
+   "indices": [
+    "Durée des 3 périodes = nombre de carreaux × base de temps.",
+    "$T = 6\\ \\text{ms} / 3$, puis $f = 1/T$"
+   ]
+  },
+  {
+   "id": "ea1-101",
+   "type": "exo",
+   "titre": "Lire deux sinusoïdes (TD1 ex. 1)",
+   "notion": "1.5",
+   "origine": "td",
+   "enonce": "Le but : caractériser les deux tensions $v_A(t)$ (violet) et $v_B(t)$ (accent) de l'oscillogramme, puis les écrire sous la forme $v_A(t) = a\\sin(\\omega t)$ et $v_B(t) = b\\sin(\\omega t + \\varphi)$.\n\nLes échelles sont écrites en haut à droite du graphe. Par exemple, une sinusoïde de période 0,4 ms a une fréquence de 2,5 kHz.",
+   "guidage": "1. Lire les deux amplitudes (de 0 au sommet).\n2. Lire la période sur une seule voie, puis calculer $f$ et $\\omega$.\n3. Repérer qui arrive en premier (avance / retard).\n4. Mesurer $\\Delta t$ entre les deux sommets les plus proches, puis $\\varphi = \\pm 360° \\times \\Delta t / T$.\n\n**Piège** : l'amplitude ne se lit pas du creux au sommet.",
+   "etapes": [
+    {
+     "consigne": "Repère le sommet le plus haut de la voie violette et compte les carreaux depuis la ligne 0. C'est l'amplitude $a = V_{Am}$.",
+     "question": "Amplitude de $v_A$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 12,
+      "unite": "V"
+     },
+     "corrige": "Le sommet de la voie violette est à $\\mathbf{12\\ \\text{V}}$ : c'est l'amplitude $V_{Am}$.",
+     "duree": 1,
+     "indices": [
+      "Ligne 0 → sommet, pas creux → sommet.",
+      "Nombre de carreaux × valeur d'un carreau en volts."
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Même chose pour la voie accent : l'amplitude $b = V_{Bm}$.",
+     "question": "Amplitude de $v_B$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 8,
+      "unite": "V"
+     },
+     "corrige": "La voie accent culmine à $\\mathbf{8\\ \\text{V}}$ : $V_{Bm} = 8\\ \\text{V}$.",
+     "duree": 1,
+     "indices": [
+      "Même méthode que pour $v_A$.",
+      "Compte les carreaux du 0 au sommet de la courbe accent."
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Mesure la durée entre deux sommets successifs **d'une même voie** : c'est la période $T$. Les deux voies ont la même. Donne-la en secondes (tu peux écrire « 0,4 ms »).",
+     "question": "Période $T$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.002,
+      "unite": "s"
+     },
+     "corrige": "Entre deux sommets de la même voie, on compte $T = \\mathbf{2\\ \\text{m}\\text{s}}$ (les deux voies ont la même période).",
+     "duree": 1.5,
+     "indices": [
+      "Prends deux sommets voisins de la même couleur.",
+      "Nombre de carreaux × base de temps (ms/carreau)."
+     ]
+    },
+    {
+     "consigne": "Déduis la fréquence : $f = 1/T$.",
+     "question": "Fréquence $f$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 500,
+      "unite": "Hz"
+     },
+     "corrige": "$f = \\dfrac{1}{T} = \\dfrac{1}{2\\ \\text{m}\\text{s}} = \\mathbf{500\\ \\text{Hz}}$",
+     "duree": 1,
+     "indices": [
+      "La fréquence est l'inverse de la période.",
+      "$f = 1/T$, avec $T$ en secondes."
+     ]
+    },
+    {
+     "consigne": "Puis la pulsation $\\omega = 2\\pi f$, en rad/s (arrondi à l'unité).",
+     "question": "Pulsation $\\omega$ = ? (rad/s)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 3141.592653589793,
+      "tol": 157.08
+     },
+     "corrige": "$\\omega = 2\\pi f = 2\\pi \\times 500\\ \\text{Hz} \\approx \\mathbf{3142\\ \\text{rad/s}}$",
+     "duree": 1,
+     "indices": [
+      "$\\omega = 2\\pi f$.",
+      "$\\omega = 2 \\times 3{,}1416 \\times f$"
+     ]
+    },
+    {
+     "consigne": "Regarde quelle voie atteint son sommet en premier. Si c'est $v_B$, elle est en avance ; sinon elle est en retard. Réponds par un mot : « avance » ou « retard ».",
+     "question": "$v_B$ est en avance ou en retard sur $v_A$ ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "[[AR]]"
+      ]
+     },
+     "corrige": "Le sommet de $v_B$ arrive [[AR2]] : $v_B$ est **[[AR2]]** sur $v_A$.",
+     "duree": 1,
+     "indices": [
+      "Prends un sommet de $v_A$ et le sommet de $v_B$ le plus proche.",
+      "Si le sommet de $v_B$ est à gauche, $v_B$ est en avance."
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Mesure le décalage $\\Delta t$ entre ces deux sommets (en secondes, ou en ms avec l'unité).",
+     "question": "$\\Delta t$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.00025,
+      "unite": "s"
+     },
+     "corrige": "Les sommets sont décalés de $\\Delta t = \\dfrac{45}{360} \\times T = \\mathbf{250\\ \\mu \\text{s}}$.",
+     "duree": 1.5,
+     "indices": [
+      "Écart horizontal entre les deux sommets les plus proches.",
+      "Carreaux × base de temps."
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Calcule $|\\varphi| = 360° \\times \\frac{\\Delta t}{T}$, puis mets le signe : **+** si $v_B$ est en avance, **−** si elle est en retard. Réponse en degrés.",
+     "question": "Déphasage $\\varphi$ de $v_B$ par rapport à $v_A$ (en degrés, avec son signe) = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 45,
+      "tol": 2
+     },
+     "corrige": "$|\\varphi| = 360^\\circ \\times \\dfrac{\\Delta t}{T} = 45^\\circ$ ; $v_B$ est en avance donc $\\varphi = \\mathbf{45^\\circ}$ : $v_B(t) = 8\\sin(\\omega t + 45^\\circ)$.",
+     "duree": 2,
+     "indices": [
+      "Une période = 360°.",
+      "$\\varphi = [[S]]\\,360 \\times \\Delta t / T$"
+     ]
+    }
+   ],
+   "duree": 10,
+   "generateur": "td1-ex1",
+   "schema": {
+    "modele": "oscillo2",
+    "vals": {
+     "A": "[[A]]",
+     "B": "[[B]]",
+     "T": "[[T]]",
+     "P": "[[P]]"
+    }
+   },
+   "vals": {
+    "A": "12",
+    "B": "8",
+    "T": "2",
+    "P": "45",
+    "AR": "avance",
+    "AR2": "en avance",
+    "S": "+",
+    "TS": "2\\ \\text{m}\\text{s}",
+    "FT": "500\\ \\text{Hz}",
+    "WT": "3142",
+    "DTT": "250\\ \\mu \\text{s}",
+    "PA": "45"
+   }
+  },
+  {
+   "id": "ea1-102",
+   "type": "exo",
+   "titre": "Démontrer la valeur efficace",
+   "notion": "1.4",
+   "origine": "cours",
+   "enonce": "Le but : retrouver par le calcul la valeur efficace de $u(t) = U_m\\sin(\\omega t)$ avec $U_m = [[UM]]\\ \\text{V}$.\n\nRappel : $U_{eff}^2 = \\langle u^2 \\rangle$, moyenne de $u^2$ sur une période. Par exemple, pour $U_m = 10\\ \\text{V}$ on doit trouver $U_{eff} \\approx 7{,}07\\ \\text{V}$.",
+   "guidage": "1. linéariser $\\sin^2$ · 2. moyenne de chaque terme · 3. racine carrée.",
+   "etapes": [
+    {
+     "consigne": "On linéarise : $\\sin^2 x = \\frac{1 - \\cos 2x}{2}$. Quelle est la moyenne de $\\sin^2(\\omega t)$ sur une période ? (le cosinus a une moyenne nulle)",
+     "question": "$\\langle \\sin^2(\\omega t) \\rangle$ = ?",
+     "verif": {
+      "mode": "expr",
+      "attendu": "1/2",
+      "exemple": "ex. 1/2",
+      "essais": [
+       "0,5",
+       "0.5"
+      ]
+     },
+     "corrige": "$\\langle \\sin^2 \\rangle = \\frac{1}{2} - \\frac{1}{2}\\langle \\cos 2\\omega t\\rangle = \\frac{1}{2}$.",
+     "duree": 1.5,
+     "indices": [
+      "Moyenne de $\\frac{1}{2}$ : $\\frac{1}{2}$. Moyenne de $\\cos(2\\omega t)$ : 0.",
+      "$\\frac{1}{2} - 0$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris $\\langle u^2 \\rangle = U_m^2 \\times \\langle\\sin^2\\rangle$ avec la valeur numérique de $U_m$.",
+     "question": "$\\langle u^2 \\rangle$ = ? (V²)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 8
+     },
+     "corrige": "$\\langle u^2 \\rangle = \\frac{U_m^2}{2} = \\frac{[[U2]]}{2} = [[U22]]\\ \\text{V}^2$.",
+     "duree": 1,
+     "indices": [
+      "$U_m^2 \\times \\frac{1}{2}$",
+      "$[[UM]]^2 / 2$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Il reste à prendre la racine carrée.",
+     "question": "$U_{eff}$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 2.82842712474619,
+      "unite": "V"
+     },
+     "corrige": "$U_{eff} = \\sqrt{[[U22]]} = \\frac{[[UM]]}{\\sqrt 2} \\approx [[UE]]\\ \\text{V}$.",
+     "duree": 1,
+     "indices": [
+      "$U_{eff} = \\sqrt{\\langle u^2\\rangle}$",
+      "$\\sqrt{[[U22]]}$"
+     ]
+    }
+   ],
+   "duree": 4,
+   "generateur": "eff-calc",
+   "vals": {
+    "UM": "4",
+    "U2": "16",
+    "U22": "8",
+    "UE": "2.82842712474619"
+   }
+  },
+  {
+   "id": "ea1-103",
+   "type": "exo",
+   "titre": "Écrire une tension sinusoïdale",
+   "notion": "1.2",
+   "origine": "cours",
+   "enonce": "Le but : écrire l'expression $u(t) = U_m\\sin(\\omega t + \\varphi)$ d'une tension d'amplitude $U_m = [[UM]]\\ \\text{V}$, de fréquence $f = [[FT]]$ et de phase à l'origine $\\varphi = [[P]]°$.\n\nExemple : $U_m = 10$ V, $f = 50$ Hz, $\\varphi = 90°$ donnent $u(t) = 10\\sin(100\\pi t + \\frac{\\pi}{2})$.",
+   "guidage": "1. $\\omega = 2\\pi f$ · 2. convertir $\\varphi$ en radians ($\\times \\frac{\\pi}{180}$) · 3. tout assembler.",
+   "etapes": [
+    {
+     "consigne": "Calcule la pulsation $\\omega = 2\\pi f$ (en rad/s).",
+     "question": "$\\omega$ = ? (rad/s)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 314.1592653589793,
+      "tol": 1
+     },
+     "corrige": "$\\omega = 2\\pi f = 2\\pi \\times 50 = 100\\pi \\approx \\mathbf{314\\ \\text{rad/s}}$",
+     "duree": 1,
+     "indices": [
+      "$\\omega = 2\\pi f$",
+      "$\\omega = 2\\pi \\times [[FN]] = [[WPI]]\\pi$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Convertis la phase en radians : $\\varphi_{rad} = \\varphi_{°} \\times \\frac{\\pi}{180}$.",
+     "question": "$\\varphi$ = ? (rad)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 1.5707963267948966,
+      "tol": 0.01
+     },
+     "corrige": "$\\varphi = 90^\\circ = \\dfrac{\\pi}{2} \\approx \\mathbf{1{,}571\\ \\text{rad}}$",
+     "duree": 1,
+     "indices": [
+      "180° = $\\pi$ rad.",
+      "$[[P]] \\times \\pi / 180$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris $u(t)$ en gardant $\\pi$ (tape « pi ») : par exemple « 10 sin(100 pi t + pi/2) ».",
+     "question": "$u(t)$ = ?",
+     "verif": {
+      "mode": "expr",
+      "attendu": "[[UM]]*sin([[WPI]]*pi*t [[SG]] pi/[[K]])",
+      "var": "t",
+      "domaine": [
+       0.001,
+       0.02
+      ],
+      "exemple": "ex. 10 sin(100 pi t + pi/2)",
+      "essais": [
+       "[[UM]] sin([[WPI]] pi t [[SG]] pi/[[K]])",
+       "[[UM]]sin([[WPI]]πt [[SG]] π/[[K]])"
+      ]
+     },
+     "corrige": "$u(t) = \\mathbf{10\\sin(100\\pi t + \\tfrac{\\pi}{2})}$",
+     "duree": 2,
+     "indices": [
+      "$U_m\\sin(\\omega t + \\varphi)$ avec $\\omega = [[WPI]]\\pi$.",
+      "$[[UM]]\\sin([[WPI]]\\pi t [[SG]] \\pi/[[K]])$"
+     ]
+    }
+   ],
+   "duree": 4,
+   "generateur": "ecrire-u",
+   "vals": {
+    "UM": "10",
+    "FN": "50",
+    "FT": "50\\ \\text{Hz}",
+    "P": "90",
+    "K": "2",
+    "SG": "+",
+    "WPI": "100",
+    "W": "314.1592653589793"
+   }
+  }
+ ]
+}

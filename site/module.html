@@ -195,6 +195,8 @@ function appliquerTheme(t = {}){
               ["a",x1,y1,x2,y2,"label",lx,ly] flèche de tension/courant
               ["AO",x,y,{id,haut:"-"|"+"}] ampli op (entrées en (x,y∓20), sortie en (x+80,y)) · ["C",x1,y1,x2,y2,{id,label,val,lp}] condensateur
               ["g",x,y] masse · ["B",x,y,w,h,"texte",{id}] bloc · ["c",[[x,y]…],{cls:"tr"|"tr2"|"gr"|"ax"|"pt"}] courbe (graphes)
+              ["D",x1,y1,x2,y2,{id,label,val,lp,led,zener}] diode (passante de 1 vers 2 : anode en 1, cathode en 2) · ["L",x1,y1,x2,y2,{id,label,val,lp}] bobine
+              ["AC",x1,y1,x2,y2,{id,label,val,lp}] source de tension sinusoïdale (cercle + ~)
               ["p",[[x,y]…],{cls:"aire"|"aire2"}] surface pleine · ["o",cx,cy,r,{cls:"cercle"|"pz"|"pz2"}] cercle ou point
    ===================================================================== */
 const EXT = {schemas:{}, generateurs:{}, labos:{}};
@@ -262,6 +264,12 @@ const SV = {
       if(t === "C"){ const o2 = a[4] || {}, g = SV.geo(a[0], a[1], a[2], a[3], 5), T = `transform="translate(${g.cx} ${g.cy}) rotate(${g.ang})"`;
         let s = `<g class="comp" data-id="${esc(o2.id || "")}">${g.leads}<g ${T}><line class="w" x1="-5" y1="-13" x2="-5" y2="13"/><line class="w" x1="5" y1="-13" x2="5" y2="13"/></g>${SV.labels(g, o2, g.h ? "top" : "right")}</g>`;
         if(inL(st.surligne, o2.id)) s = s.replace('class="comp', 'class="comp hl'); if(inL(st.eteint, o2.id)) s = s.replace('class="comp', 'class="comp dim'); return s; }
+      if(t === "D" || t === "L" || t === "AC"){ const o3 = a[4] || {}, g = SV.geo(a[0], a[1], a[2], a[3], t === "D" ? 10 : t === "L" ? 20 : 16), T = `transform="translate(${g.cx} ${g.cy}) rotate(${g.ang})"`;
+        const corps = t === "D" ? `<g ${T}><path class="body" d="M-10,-10 L10,0 L-10,10Z"/><polyline class="w" points="${o3.zener ? "6,-13 10,-10 10,10 14,13" : "10,-10 10,10"}"/>${o3.led ? `<path class="w" d="M2,-14 l7,-8 m-5,0 h5 v5 M9,-10 l7,-8 m-5,0 h5 v5"/>` : ""}</g>`
+          : t === "L" ? `<path class="w" ${T} d="M-20,0 a5,6 0 0 1 10,0 a5,6 0 0 1 10,0 a5,6 0 0 1 10,0 a5,6 0 0 1 10,0"/>`
+          : `<circle class="body" cx="${g.cx}" cy="${g.cy}" r="16"/><path class="w" ${T} d="M-9,0 q4.5,-9 9,0 t9,0"/>`;
+        let s = `<g class="comp${t === "AC" ? " src" : ""}" data-id="${esc(o3.id || "")}">${g.leads}${corps}${SV.labels(g, t === "AC" ? Object.assign({kind:"E"}, o3) : o3, g.h ? "top" : t === "AC" ? "left" : "right")}</g>`;
+        if(inL(st.surligne, o3.id)) s = s.replace('class="comp', 'class="comp hl'); if(inL(st.eteint, o3.id)) s = s.replace('class="comp', 'class="comp dim'); return s; }
       if(inL(st.court, o.id)){ const g = SV.geo(a[0], a[1], a[2], a[3], 0); return SV.line([[a[0],a[1]],[a[2],a[3]]]) + `<text class="val" x="${g.h ? g.cx : g.cx - 10}" y="${g.h ? g.cy - 8 : g.cy}" text-anchor="${g.h ? "middle" : "end"}">${esc((o.label || "").replace(/_/g, ""))} = 0</text>`; }
       let s = t === "R" ? SV.R(...a) : t === "S" ? SV.S(...a) : "";
       if(inL(st.surligne, o.id)) s = s.replace('class="comp', 'class="comp hl');

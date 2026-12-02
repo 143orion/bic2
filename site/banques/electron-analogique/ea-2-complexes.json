@@ -1,0 +1,1566 @@
+{
+ "id": "ea-2-complexes",
+ "module": "electron-analogique",
+ "titre": "Représentation complexe et impédances",
+ "ordre": 2,
+ "sources": [
+  "Cours 5 · Partie 2 « Représentation complexe » et « Généralisation de la loi d'Ohm »",
+  "TD1 ex. 2 et 3"
+ ],
+ "tldr": [
+  "En électricité on note $j$ le complexe tel que $j^2 = -1$ (le $i$ est réservé au courant).",
+  "$\\underline Z = a + jb = \\rho\\,e^{j\\theta}$ avec $\\rho = |\\underline Z| = \\sqrt{a^2 + b^2}$ et $\\theta = \\arg \\underline Z = \\arctan\\frac{b}{a}$ (si $a > 0$). Euler : $e^{j\\theta} = \\cos\\theta + j\\sin\\theta$.",
+  "$u(t) = U\\sqrt 2\\sin(\\omega t + \\varphi)$ ↔ $\\underline U = U e^{j\\varphi}$ : **module = valeur efficace**, **argument = phase**.",
+  "**Dériver** = multiplier par $j\\omega$ · **intégrer** = diviser par $j\\omega$ : l'équation différentielle devient une équation algébrique.",
+  "| Dipôle | $\\underline Z$ | $\\underline Y = 1/\\underline Z$ | BF ($\\omega \\to 0$) | HF ($\\omega \\to \\infty$) |\n|---|---|---|---|---|\n| $R$ | $R$ | $1/R$ | $R$ | $R$ |\n| $L$ | $jL\\omega$ | $\\frac{1}{jL\\omega}$ | fil | interrupteur ouvert |\n| $C$ | $\\frac{1}{jC\\omega}$ | $jC\\omega$ | interrupteur ouvert | fil |",
+  "**Série** : les impédances s'ajoutent. **Parallèle** : les admittances s'ajoutent. $\\underline Z = R + jX$ : $R$ résistance, $X$ réactance.",
+  "$\\underline U = \\underline Z\\,\\underline I$ et toutes les lois du continu (mailles, nœuds, diviseurs, Thévenin…) restent vraies **en complexe**.",
+  "**Fonction de transfert** $\\underline T = \\underline V_s / \\underline V_e$ : $|\\underline T|$ = rapport des amplitudes, $\\arg \\underline T$ = déphasage de la sortie. RC : $\\underline T = \\frac{1}{1 + jRC\\omega}$."
+ ],
+ "notions": [
+  {
+   "id": "2.1",
+   "titre": "Pourquoi passer aux complexes ?",
+   "corps": "Prenons le circuit RC (sortie aux bornes de $C$) attaqué par $v_E(t) = V_{Em}\\sin(\\omega t + \\varphi_E)$. La loi des mailles et $i = C\\frac{dv_S}{dt}$ donnent une **équation différentielle** :\n$$RC\\,\\frac{dv_S}{dt} + v_S = v_E$$\n\nEn régime permanent, on sait que $v_S(t) = V_{Sm}\\sin(\\omega t + \\varphi_S)$ ({{1.1}}). On remplace, on dérive :\n$$RC\\,V_{Sm}\\,\\omega\\cos(\\omega t + \\varphi_S) + V_{Sm}\\sin(\\omega t + \\varphi_S) = V_{Em}\\sin(\\omega t + \\varphi_E)$$\nEn développant et en identifiant (calcul long et sans intérêt), on finit par trouver :\n$$V_{Sm} = \\frac{V_{Em}}{\\sqrt{1 + (RC\\omega)^2}} \\qquad \\varphi_S = \\varphi_E - \\arctan(RC\\omega)$$\n\nC'est pénible pour un circuit à **deux** composants. La **représentation complexe** transforme ces équations différentielles en **équations algébriques simples** : on retrouvera ce résultat en trois lignes au {{2.4}}.\n\n> **À retenir** : représentation réelle → équations différentielles ; représentation complexe → équations algébriques. On ne l'utilise **qu'en régime sinusoïdal permanent**.",
+   "schema": {
+    "modele": "rc",
+    "vals": {
+     "R": "R",
+     "C": "C"
+    }
+   },
+   "rec": "Dérivée : $\\frac{d}{dt}\\sin(\\omega t + \\varphi) = \\omega\\cos(\\omega t + \\varphi)$. Condensateur : $i = C\\frac{du}{dt}$.",
+   "alt": "Les complexes sont un « traducteur » : on traduit le problème dans un monde où dériver devient une simple multiplication, on résout facilement, puis on retraduit.",
+   "pre": [
+    "1.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le circuit",
+     "texte": "Un RC : $R$ en série, sortie $v_S$ aux bornes de $C$, entrée sinusoïdale $v_E$.",
+     "schema": {
+      "modele": "rc",
+      "vals": {
+       "R": "R",
+       "C": "C"
+      },
+      "surligne": [
+       "E"
+      ]
+     }
+    },
+    {
+     "titre": "L'équation",
+     "texte": "Maille : $v_E = Ri + v_S$, et $i = C\\frac{dv_S}{dt}$. D'où $$RC\\frac{dv_S}{dt} + v_S = v_E$$",
+     "schema": {
+      "modele": "rc",
+      "vals": {
+       "R": "R",
+       "C": "C"
+      },
+      "surligne": [
+       "R",
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "En réel, c'est long",
+     "texte": "On injecte $v_S = V_{Sm}\\sin(\\omega t + \\varphi_S)$ : sinus et cosinus se mélangent, il faut développer et identifier. Beaucoup de trigonométrie pour un résultat simple."
+    },
+    {
+     "titre": "Le résultat",
+     "texte": "$$V_{Sm} = \\frac{V_{Em}}{\\sqrt{1 + (RC\\omega)^2}}\\qquad \\varphi_S = \\varphi_E - \\arctan(RC\\omega)$$ Amplitude réduite, sortie en retard."
+    },
+    {
+     "titre": "L'idée",
+     "texte": "Avec les complexes, dériver devient « multiplier par $j\\omega$ ». L'équation différentielle devient une équation du premier degré. On le fait au 2.4."
+    }
+   ],
+   "check": {
+    "enonce": "Pourquoi utilise-t-on la représentation complexe en régime sinusoïdal ?",
+    "choix": [
+     "Elle transforme les équations différentielles en équations algébriques",
+     "Elle permet d'étudier le régime transitoire",
+     "Elle supprime le déphasage",
+     "Elle s'applique aussi aux diodes"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "C'est son seul intérêt, mais il est énorme : plus de dérivées, seulement des multiplications par $j\\omega$."
+   }
+  },
+  {
+   "id": "2.2",
+   "titre": "Rappels sur les nombres complexes",
+   "corps": "En électricité on note $j$ le nombre tel que $j^2 = -1$ (la lettre $i$ est déjà prise par le courant).\n\nUn complexe peut s'écrire de trois façons :\n\n| forme | écriture | quand l'utiliser |\n|---|---|---|\n| cartésienne (algébrique) | $\\underline Z = a + jb$ | additions (impédances en série) |\n| polaire | $\\underline Z = [\\rho\\ ;\\ \\theta]$ | lecture rapide |\n| exponentielle | $\\underline Z = \\rho\\,e^{j\\theta}$ | multiplications, divisions |\n\nAvec :\n$$\\rho = |\\underline Z| = \\sqrt{a^2 + b^2} \\qquad \\theta = \\arg \\underline Z = \\arctan\\frac{b}{a}\\ (+\\pi \\text{ si } a < 0)$$\net dans l'autre sens $a = \\rho\\cos\\theta$, $b = \\rho\\sin\\theta$ (formule d'**Euler** : $e^{j\\theta} = \\cos\\theta + j\\sin\\theta$).\n\n**Règles utiles** :\n- $|\\underline Z_1 \\underline Z_2| = |\\underline Z_1|\\,|\\underline Z_2|$ et $\\arg(\\underline Z_1 \\underline Z_2) = \\arg \\underline Z_1 + \\arg \\underline Z_2$ ;\n- $\\left|\\frac{\\underline Z_1}{\\underline Z_2}\\right| = \\frac{|\\underline Z_1|}{|\\underline Z_2|}$ et $\\arg\\frac{\\underline Z_1}{\\underline Z_2} = \\arg \\underline Z_1 - \\arg \\underline Z_2$ ;\n- $j = e^{j\\pi/2}$ (argument +90°), $\\frac{1}{j} = -j$ (argument −90°).\n\n> **Exemple** : $\\underline Z = 3 + 4j$ → $|\\underline Z| = \\sqrt{9 + 16} = 5$, $\\arg \\underline Z = \\arctan\\frac{4}{3} \\approx 53{,}1°$, donc $\\underline Z = 5\\,e^{j\\,0{,}927}$.\n\n> **Piège** : $\\arctan\\frac{b}{a}$ ne marche directement que si $a > 0$. Place toujours le point dans le plan pour vérifier le quadrant.",
+   "schema": {
+    "modele": "plan",
+    "vals": {
+     "a": "3",
+     "b": "4",
+     "arc": "1"
+    }
+   },
+   "rec": "Pythagore : dans un triangle rectangle de côtés $a$ et $b$, l'hypoténuse vaut $\\sqrt{a^2 + b^2}$. Et $\\tan\\theta = \\frac{\\text{opposé}}{\\text{adjacent}} = \\frac{b}{a}$.",
+   "alt": "Un complexe, c'est une flèche dans le plan : $a$ = combien on va à droite, $b$ = combien on monte. Le module est la longueur de la flèche, l'argument son angle avec l'horizontale.",
+   "pre": [],
+   "ecrans": [
+    {
+     "titre": "Le nombre j",
+     "texte": "$j^2 = -1$. On écrit $j$ (et pas $i$) parce que $i$ désigne le courant."
+    },
+    {
+     "titre": "Un point du plan",
+     "texte": "$\\underline Z = a + jb$ : $a$ en abscisse (partie réelle), $b$ en ordonnée (partie imaginaire). Ici $\\underline Z = 3 + 4j$.",
+     "schema": {
+      "modele": "plan",
+      "vals": {
+       "a": "3",
+       "b": "4"
+      }
+     }
+    },
+    {
+     "titre": "Le module",
+     "texte": "La longueur de la flèche : $|\\underline Z| = \\sqrt{a^2 + b^2} = \\sqrt{9 + 16} = 5$.",
+     "schema": {
+      "modele": "plan",
+      "vals": {
+       "a": "3",
+       "b": "4"
+      }
+     }
+    },
+    {
+     "titre": "L'argument",
+     "texte": "L'angle avec l'axe réel : $\\theta = \\arctan\\frac{b}{a} = \\arctan\\frac{4}{3} \\approx 53{,}1°$ (on est bien à droite, $a > 0$).",
+     "schema": {
+      "modele": "plan",
+      "vals": {
+       "a": "3",
+       "b": "4",
+       "arc": "1"
+      }
+     }
+    },
+    {
+     "titre": "La forme exponentielle",
+     "texte": "$\\underline Z = \\rho\\,e^{j\\theta} = 5\\,e^{j\\,0{,}927}$. Euler : $e^{j\\theta} = \\cos\\theta + j\\sin\\theta$ permet de revenir à $a + jb$."
+    },
+    {
+     "titre": "Multiplier, diviser",
+     "texte": "En exponentielle, c'est facile : on **multiplie** (ou divise) les modules et on **ajoute** (ou retranche) les arguments. C'est ce qu'on fera pour les fonctions de transfert."
+    }
+   ],
+   "check": {
+    "enonce": "Quel est le module de $\\underline Z = 6 - 8j$ ?",
+    "choix": [
+     "10",
+     "14",
+     "2",
+     "100"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$\\sqrt{36 + 64} = \\sqrt{100} = 10$."
+   }
+  },
+  {
+   "id": "2.3",
+   "titre": "Grandeur complexe associée à une sinusoïde",
+   "corps": "À une tension sinusoïdale on associe un nombre complexe qui contient ses **deux** informations utiles, l'amplitude et la phase :\n$$u(t) = U\\sqrt 2\\sin(\\omega t + \\varphi) \\quad\\longleftrightarrow\\quad \\underline U = U\\,e^{j\\varphi}$$\n\n- **module** $|\\underline U| = U$ : la **valeur efficace** ;\n- **argument** $\\arg \\underline U = \\varphi$ : la **phase à l'origine**.\n\nLa pulsation $\\omega$ n'apparaît pas : elle est la même partout dans le circuit ({{1.1}}).\n\nD'où vient cette correspondance ? On considère le complexe tournant $\\underline u = U\\sqrt 2\\,e^{j(\\omega t + \\varphi)} = U\\sqrt 2\\cos(\\omega t + \\varphi) + jU\\sqrt 2\\sin(\\omega t + \\varphi)$. Sa partie imaginaire est exactement $u(t)$ : $u(t) = \\text{Im}(\\underline u)$ (ou sa partie réelle si on écrit le signal en cosinus). On factorise $e^{j\\omega t}$, qui est commun à tout le circuit, et on garde $\\underline U = U e^{j\\varphi}$.\n\n> **Exemple** : $u(t) = 10\\sqrt 2\\sin(100\\pi t - \\frac{\\pi}{6})$ ↔ $\\underline U = 10\\,e^{-j\\pi/6}$.\n\n> **Exemple** (TD1) : $v_A(t) = 10\\sin(\\omega t)$ a pour valeur efficace $\\frac{10}{\\sqrt 2} \\approx 7{,}07$ V, donc $\\underline V_A = 7{,}07\\,e^{j0}$ ; $v_B(t) = 5\\sin(\\omega t - \\frac{\\pi}{4})$ ↔ $\\underline V_B = 3{,}54\\,e^{-j\\pi/4}$.\n\n> **Remarque** : certains énoncés prennent l'**amplitude** comme module ($\\underline E = 5$ pour $e(t) = 5\\cos(\\omega t)$, TD1 ex. 3). Ça ne change rien aux rapports (fonctions de transfert, diviseurs) tant qu'on reste cohérent.",
+   "rec": "Valeur efficace : {{1.4}} ; forme exponentielle : {{2.2}}.",
+   "alt": "Le complexe associé est une « fiche d'identité » de la sinusoïde : taille (module) et décalage (argument). La fréquence est la même pour tout le monde, inutile de la noter.",
+   "pre": [
+    "1.4",
+    "2.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Deux informations",
+     "texte": "Une sinusoïde du circuit est entièrement décrite par son **amplitude** et sa **phase** (la pulsation est commune). Un complexe contient justement deux informations : un module et un argument."
+    },
+    {
+     "titre": "La correspondance",
+     "texte": "$$u(t) = U\\sqrt 2\\sin(\\omega t + \\varphi) \\longleftrightarrow \\underline U = U e^{j\\varphi}$$ Module = valeur efficace, argument = phase."
+    },
+    {
+     "titre": "Le complexe tournant",
+     "texte": "$U\\sqrt 2\\,e^{j(\\omega t + \\varphi)} = U\\sqrt 2\\cos(\\ldots) + jU\\sqrt 2\\sin(\\ldots)$ : sa partie imaginaire est $u(t)$."
+    },
+    {
+     "titre": "On enlève ce qui est commun",
+     "texte": "$e^{j(\\omega t + \\varphi)} = e^{j\\omega t}\\,e^{j\\varphi}$. Le facteur $e^{j\\omega t}$ est le même pour toutes les grandeurs du circuit : on le sous-entend."
+    },
+    {
+     "titre": "Exemple",
+     "texte": "$u(t) = 10\\sqrt 2\\sin(100\\pi t - \\frac{\\pi}{6})$ : valeur efficace 10, phase $-\\frac{\\pi}{6}$, donc $\\underline U = 10\\,e^{-j\\pi/6}$."
+    }
+   ],
+   "check": {
+    "enonce": "À $u(t) = 5\\sqrt 2\\sin(\\omega t + \\frac{\\pi}{3})$ on associe…",
+    "choix": [
+     "$\\underline U = 5\\,e^{j\\pi/3}$",
+     "$\\underline U = 5\\sqrt 2\\,e^{j\\omega t}$",
+     "$\\underline U = 5\\,e^{-j\\pi/3}$",
+     "$\\underline U = \\frac{5}{\\sqrt 2}\\,e^{j\\pi/3}$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Module = valeur efficace = 5 ; argument = phase = $\\frac{\\pi}{3}$."
+   }
+  },
+  {
+   "id": "2.4",
+   "titre": "Dériver et intégrer en complexe",
+   "corps": "C'est **la** propriété qui rend les complexes si utiles. Pour un complexe tournant $\\underline U e^{j\\omega t}$ :\n$$\\frac{d}{dt}\\left(\\underline U e^{j\\omega t}\\right) = j\\omega\\,\\underline U e^{j\\omega t} \\qquad \\int \\underline U e^{j\\omega t}\\,dt = \\frac{\\underline U e^{j\\omega t}}{j\\omega}$$\n\n> **À retenir** : **dériver** = **multiplier par $j\\omega$** ; **intégrer** = **diviser par $j\\omega$**.\n\n**Retour au RC** ({{2.1}}) : $RC\\frac{dv_S}{dt} + v_S = v_E$ devient\n$$RC\\,j\\omega\\,\\underline V_S + \\underline V_S = \\underline V_E \\;\\Longrightarrow\\; \\underline V_S\\,(1 + jRC\\omega) = \\underline V_E \\;\\Longrightarrow\\; \\underline V_S = \\frac{1}{1 + jRC\\omega}\\,\\underline V_E$$\n\nOn note $\\underline V_S = \\underline T\\,\\underline V_E$ avec $\\underline T = \\frac{1}{1 + jRC\\omega}$ : la **fonction de transfert** (ou transmittance) du circuit, qui ne dépend plus du temps.\n\nSon module et son argument redonnent exactement le résultat du calcul réel :\n$$|\\underline T| = \\frac{1}{\\sqrt{1 + (RC\\omega)^2}} \\qquad \\arg \\underline T = \\arg 1 - \\arg(1 + jRC\\omega) = -\\arctan(RC\\omega)$$",
+   "schema": {
+    "modele": "rc",
+    "vals": {
+     "R": "R",
+     "C": "C"
+    }
+   },
+   "rec": "Dérivée de l'exponentielle : $\\frac{d}{dt}e^{at} = a\\,e^{at}$, ici avec $a = j\\omega$. Module et argument d'un quotient : {{2.2}}.",
+   "alt": "Dériver une sinusoïde, c'est l'avancer d'un quart de tour (+90°) et la multiplier par $\\omega$. Or multiplier par $j$ fait tourner de +90° : $j\\omega$ fait les deux à la fois.",
+   "pre": [
+    "2.1",
+    "2.3"
+   ],
+   "ecrans": [
+    {
+     "titre": "La propriété",
+     "texte": "$\\frac{d}{dt}(\\underline U e^{j\\omega t}) = j\\omega\\,\\underline U e^{j\\omega t}$ : dériver revient à multiplier par $j\\omega$."
+    },
+    {
+     "titre": "Et l'intégrale",
+     "texte": "À l'inverse, intégrer revient à **diviser** par $j\\omega$."
+    },
+    {
+     "titre": "On traduit l'équation",
+     "texte": "$RC\\frac{dv_S}{dt} + v_S = v_E$ devient $RC\\,j\\omega\\,\\underline V_S + \\underline V_S = \\underline V_E$. Plus de dérivée !",
+     "schema": {
+      "modele": "rc",
+      "vals": {
+       "R": "R",
+       "C": "C"
+      },
+      "surligne": [
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "On factorise",
+     "texte": "$\\underline V_S(1 + jRC\\omega) = \\underline V_E$, donc $$\\underline V_S = \\frac{1}{1 + jRC\\omega}\\,\\underline V_E = \\underline T\\,\\underline V_E$$"
+    },
+    {
+     "titre": "Module",
+     "texte": "$|\\underline T| = \\frac{|1|}{|1 + jRC\\omega|} = \\frac{1}{\\sqrt{1 + (RC\\omega)^2}}$ : c'est le rapport des amplitudes $V_{Sm}/V_{Em}$."
+    },
+    {
+     "titre": "Argument",
+     "texte": "$\\arg \\underline T = 0 - \\arctan(RC\\omega)$ : la sortie est **en retard** de $\\arctan(RC\\omega)$ sur l'entrée. Même résultat qu'en réel, en trois lignes."
+    }
+   ],
+   "check": {
+    "enonce": "En représentation complexe, l'opération $\\frac{d}{dt}$ devient…",
+    "choix": [
+     "une multiplication par $j\\omega$",
+     "une division par $j\\omega$",
+     "une multiplication par $\\omega$",
+     "une multiplication par $j$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$\\frac{d}{dt}e^{j\\omega t} = j\\omega\\,e^{j\\omega t}$."
+   }
+  },
+  {
+   "id": "2.5",
+   "titre": "Impédance et admittance de R, L, C",
+   "corps": "En régime sinusoïdal, la loi d'Ohm se généralise à tous les dipôles linéaires :\n$$\\underline U = \\underline Z\\,\\underline I \\qquad \\underline I = \\underline Y\\,\\underline U \\qquad \\underline Y = \\frac{1}{\\underline Z}$$\n$\\underline Z$ est l'**impédance complexe** (en Ω), $\\underline Y$ l'**admittance** (en $\\Omega^{-1}$ ou siemens S).\n\nOn l'obtient en traduisant la loi de chaque dipôle avec la règle du {{2.4}} :\n\n| dipôle | loi réelle | complexe | $\\underline Z$ | $\\underline Y$ |\n|---|---|---|---|---|\n| résistance | $u = Ri$ | $\\underline U = R\\underline I$ | $R$ | $\\frac{1}{R}$ |\n| bobine | $u = L\\frac{di}{dt}$ | $\\underline U = jL\\omega\\,\\underline I$ | $jL\\omega$ | $\\frac{1}{jL\\omega}$ |\n| condensateur | $i = C\\frac{du}{dt}$ | $\\underline I = jC\\omega\\,\\underline U$ | $\\frac{1}{jC\\omega} = -\\frac{j}{C\\omega}$ | $jC\\omega$ |\n\nOn appelle **réactance** $X$ la partie imaginaire : $\\underline Z_L = jX_L$ avec $X_L = L\\omega > 0$ ; $\\underline Z_C = jX_C$ avec $X_C = -\\frac{1}{C\\omega} < 0$. $L$ et $C$ sont des **éléments réactifs**.\n\n**Comportement aux fréquences extrêmes** (très utile pour deviner un filtre, {{5.1}}) :\n- bobine : $|\\underline Z_L| = L\\omega$ → **0 en continu** ($\\omega \\to 0$, un fil), **infini** en haute fréquence (interrupteur ouvert) ;\n- condensateur : $|\\underline Z_C| = \\frac{1}{C\\omega}$ → **infini en continu** (interrupteur ouvert), **0** en haute fréquence (un fil).\n\n> **Exemple** : $C = 10\\ \\mu\\text{F}$ à $f = 50$ Hz : $|\\underline Z_C| = \\frac{1}{2\\pi \\times 50 \\times 10\\times 10^{-6}} \\approx 318\\ \\Omega$.\n\n> **Piège** : dans $L\\omega$ et $C\\omega$, c'est $\\omega$ (rad/s), pas $f$. Oublier le $2\\pi$ est l'erreur la plus fréquente.",
+   "rec": "Lois des dipôles : $u = Ri$, $u = L\\frac{di}{dt}$, $i = C\\frac{du}{dt}$. Et $\\frac{1}{j} = -j$ ({{2.2}}).",
+   "alt": "L'impédance est une « résistance qui dépend de la fréquence » et qui déphase. La bobine freine les variations rapides du courant (grande impédance en HF) ; le condensateur bloque le continu mais laisse passer les variations rapides.",
+   "pre": [
+    "2.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "Loi d'Ohm généralisée",
+     "texte": "$\\underline U = \\underline Z\\,\\underline I$ : même forme qu'en continu, mais $\\underline Z$ est complexe."
+    },
+    {
+     "titre": "Résistance",
+     "texte": "$u = Ri$ → $\\underline Z_R = R$ : réelle, pas de déphasage entre $u$ et $i$.",
+     "schema": {
+      "modele": "assoc",
+      "vals": {
+       "mode": "serie",
+       "a1": "R",
+       "l1": "R",
+       "a2": "R",
+       "l2": "R"
+      }
+     }
+    },
+    {
+     "titre": "Bobine",
+     "texte": "$u = L\\frac{di}{dt}$ → dériver = $\\times j\\omega$ → $\\underline U = jL\\omega\\,\\underline I$, donc $\\underline Z_L = jL\\omega$. La tension est en avance de 90° sur le courant."
+    },
+    {
+     "titre": "Condensateur",
+     "texte": "$i = C\\frac{du}{dt}$ → $\\underline I = jC\\omega\\,\\underline U$, donc $\\underline Z_C = \\frac{1}{jC\\omega} = -\\frac{j}{C\\omega}$. La tension est en retard de 90° sur le courant."
+    },
+    {
+     "titre": "En continu (ω → 0)",
+     "texte": "$|\\underline Z_L| = L\\omega \\to 0$ : la bobine est un **fil**. $|\\underline Z_C| = \\frac{1}{C\\omega} \\to \\infty$ : le condensateur est **ouvert**."
+    },
+    {
+     "titre": "En haute fréquence (ω → ∞)",
+     "texte": "C'est l'inverse : la bobine devient **ouverte**, le condensateur devient un **fil**."
+    },
+    {
+     "titre": "Admittance",
+     "texte": "$\\underline Y = \\frac{1}{\\underline Z}$, en siemens. Pratique pour les montages en parallèle (2.6)."
+    }
+   ],
+   "check": {
+    "enonce": "L'impédance complexe d'une bobine d'inductance $L$ vaut…",
+    "choix": [
+     "$jL\\omega$",
+     "$\\frac{1}{jL\\omega}$",
+     "$L\\omega$",
+     "$-jL\\omega$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$u = L\\frac{di}{dt}$ → $\\underline U = jL\\omega\\,\\underline I$."
+   }
+  },
+  {
+   "id": "2.6",
+   "titre": "Associations série et parallèle",
+   "corps": "**En série**, les impédances s'ajoutent :\n$$\\underline Z_{eq} = \\underline Z_1 + \\underline Z_2 + \\dots + \\underline Z_N$$\nExemples : $R$ et $L$ en série → $\\underline Z = R + jL\\omega$ ; $R$ et $C$ → $\\underline Z = R + \\frac{1}{jC\\omega}$ ; $R$, $L$, $C$ → $\\underline Z = R + j\\left(L\\omega - \\frac{1}{C\\omega}\\right)$.\n\nPlus généralement $\\underline Z_{eq} = R + jX$ : $R$ est la **résistance** (partie réelle), $X$ la **réactance** (partie imaginaire). $X > 0$ : circuit **inductif** ; $X < 0$ : **capacitif**.\n\n**En parallèle**, ce sont les **admittances** qui s'ajoutent :\n$$\\underline Y_{eq} = \\underline Y_1 + \\underline Y_2 + \\dots \\qquad \\underline Z_{eq} = \\frac{1}{\\underline Y_{eq}}$$\nExemples :\n- $R \\parallel C$ : $\\underline Y = \\frac{1}{R} + jC\\omega$ → $\\underline Z = \\frac{R}{1 + jRC\\omega}$ ;\n- $R \\parallel L$ : $\\underline Z = \\frac{jRL\\omega}{R + jL\\omega}$ ;\n- $L \\parallel C$ : $\\underline Y = \\frac{1}{jL\\omega} + jC\\omega$ → $\\underline Z = \\frac{jL\\omega}{1 - LC\\omega^2}$ (TD1 ex. 2) ;\n- $R \\parallel L \\parallel C$ : $\\underline Z = \\frac{jRL\\omega}{R(1 - LC\\omega^2) + jL\\omega}$.\n\nPour **deux** impédances en parallèle, la formule « produit sur somme » reste vraie : $\\underline Z = \\frac{\\underline Z_1\\underline Z_2}{\\underline Z_1 + \\underline Z_2}$.\n\n> **Exemple** : $R = 30\\ \\Omega$ en série avec $L\\omega = 40\\ \\Omega$ : $\\underline Z = 30 + 40j$, $|\\underline Z| = 50\\ \\Omega$, $\\arg \\underline Z = \\arctan\\frac{40}{30} \\approx 53{,}1°$.",
+   "schema": {
+    "modele": "assoc",
+    "vals": {
+     "mode": "par",
+     "a1": "R",
+     "l1": "R1",
+     "a2": "C",
+     "l2": "C"
+    }
+   },
+   "rec": "Mêmes règles qu'avec des résistances en continu (Complément électronique, associations), mais avec des complexes. Module et argument : {{2.2}}.",
+   "alt": "En série, le même courant traverse tout : les tensions (donc les impédances) s'additionnent. En parallèle, la même tension : les courants (donc les admittances) s'additionnent.",
+   "pre": [
+    "2.5"
+   ],
+   "ecrans": [
+    {
+     "titre": "En série",
+     "texte": "Même courant dans chaque dipôle : les tensions s'ajoutent, donc $\\underline Z_{eq} = \\underline Z_1 + \\underline Z_2$.",
+     "schema": {
+      "modele": "assoc",
+      "vals": {
+       "mode": "serie",
+       "a1": "R",
+       "l1": "R",
+       "a2": "L",
+       "l2": "L"
+      }
+     }
+    },
+    {
+     "titre": "Exemple RL",
+     "texte": "$\\underline Z = R + jL\\omega$. Avec $R = 30\\ \\Omega$, $L\\omega = 40\\ \\Omega$ : $|\\underline Z| = \\sqrt{30^2 + 40^2} = 50\\ \\Omega$.",
+     "schema": {
+      "modele": "plan",
+      "vals": {
+       "a": "30",
+       "b": "40",
+       "la": "R",
+       "lb": "Lω",
+       "arc": "1"
+      }
+     }
+    },
+    {
+     "titre": "Résistance et réactance",
+     "texte": "On écrit $\\underline Z = R + jX$. Si $X > 0$, le circuit est inductif ; si $X < 0$, capacitif ; si $X = 0$, il se comporte comme une résistance."
+    },
+    {
+     "titre": "En parallèle",
+     "texte": "Même tension aux bornes : les courants s'ajoutent, donc les **admittances** s'ajoutent : $\\underline Y_{eq} = \\underline Y_1 + \\underline Y_2$.",
+     "schema": {
+      "modele": "assoc",
+      "vals": {
+       "mode": "par",
+       "a1": "R",
+       "l1": "R1",
+       "a2": "C",
+       "l2": "C"
+      }
+     }
+    },
+    {
+     "titre": "Exemple R ∥ C",
+     "texte": "$\\underline Y = \\frac{1}{R} + jC\\omega = \\frac{1 + jRC\\omega}{R}$, donc $$\\underline Z = \\frac{R}{1 + jRC\\omega}$$"
+    },
+    {
+     "titre": "Exemple L ∥ C",
+     "texte": "$\\underline Y = \\frac{1}{jL\\omega} + jC\\omega = \\frac{1 - LC\\omega^2}{jL\\omega}$, donc $\\underline Z = \\frac{jL\\omega}{1 - LC\\omega^2}$ : une réactance pure."
+    }
+   ],
+   "check": {
+    "enonce": "Une résistance $R$ et un condensateur $C$ sont en **parallèle**. Leur impédance équivalente vaut…",
+    "choix": [
+     "$\\frac{R}{1 + jRC\\omega}$",
+     "$R + \\frac{1}{jC\\omega}$",
+     "$R + jC\\omega$",
+     "$\\frac{1 + jRC\\omega}{R}$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$\\underline Y = \\frac{1}{R} + jC\\omega$, puis $\\underline Z = 1/\\underline Y$."
+   }
+  },
+  {
+   "id": "2.7",
+   "titre": "Fonction de transfert : amplitude et phase de la sortie",
+   "corps": "Pour un circuit (quadripôle) d'entrée $\\underline V_E$ et de sortie $\\underline V_S$, la **fonction de transfert** est\n$$\\underline T = \\frac{\\underline V_S}{\\underline V_E}$$\nC'est une fonction de $j\\omega$, indépendante du temps.\n\nComme $\\underline V_S = \\underline T\\,\\underline V_E$, en prenant module et argument :\n$$V_{Sm} = |\\underline T|\\,V_{Em} \\qquad \\varphi_S = \\varphi_E + \\arg \\underline T$$\n\n> **À retenir** : en régime sinusoïdal, pour un circuit linéaire :\n> - amplitude de sortie = amplitude d'entrée × **module** de $\\underline T$ ;\n> - phase de sortie = phase d'entrée + **argument** de $\\underline T$.\n\n**Exemple du RC** : $\\underline T = \\frac{1}{1 + jRC\\omega}$ et $v_E(t) = V_{Em}\\sin(\\omega t + \\varphi_E)$ donnent\n$$v_S(t) = \\frac{V_{Em}}{\\sqrt{1 + (RC\\omega)^2}}\\sin\\big(\\omega t + \\varphi_E - \\arctan(RC\\omega)\\big)$$\n\n- en basse fréquence ($RC\\omega \\ll 1$) : $|\\underline T| \\approx 1$, la sortie recopie l'entrée ;\n- pour $RC\\omega = 1$ : $|\\underline T| = \\frac{1}{\\sqrt 2} \\approx 0{,}707$ et un retard de 45° ;\n- en haute fréquence ($RC\\omega \\gg 1$) : $|\\underline T| \\to 0$, la sortie disparaît. C'est un **filtre passe-bas** (on y revient au {{ch4}}).",
+   "schema": {
+    "modele": "rc",
+    "vals": {
+     "R": "R",
+     "C": "C"
+    }
+   },
+   "rec": "Module et argument d'un quotient : {{2.2}}. Fonction de transfert du RC : {{2.4}}.",
+   "alt": "$\\underline T$ est la « recette » du circuit : donne-lui une fréquence, il te dit par combien multiplier l'amplitude et de combien décaler la phase.",
+   "pre": [
+    "2.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "La définition",
+     "texte": "$\\underline T = \\frac{\\underline V_S}{\\underline V_E}$, rapport des tensions complexes de sortie et d'entrée.",
+     "schema": {
+      "modele": "rc",
+      "vals": {
+       "R": "R",
+       "C": "C"
+      },
+      "surligne": [
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "L'amplitude",
+     "texte": "$|\\underline V_S| = |\\underline T|\\,|\\underline V_E|$ : l'amplitude de sortie est celle d'entrée multipliée par le **module** de $\\underline T$."
+    },
+    {
+     "titre": "La phase",
+     "texte": "$\\arg \\underline V_S = \\arg \\underline T + \\arg \\underline V_E$ : la sortie est déphasée de $\\arg \\underline T$ par rapport à l'entrée."
+    },
+    {
+     "titre": "Le RC à basse fréquence",
+     "texte": "$RC\\omega \\ll 1$ : $\\underline T \\approx 1$. La sortie recopie l'entrée (le condensateur est presque ouvert)."
+    },
+    {
+     "titre": "Le RC pour RCω = 1",
+     "texte": "$\\underline T = \\frac{1}{1 + j}$ : module $\\frac{1}{\\sqrt 2} \\approx 0{,}707$, argument $-45°$."
+    },
+    {
+     "titre": "Le RC à haute fréquence",
+     "texte": "$RC\\omega \\gg 1$ : $|\\underline T| \\to 0$ et $\\arg \\underline T \\to -90°$. Le condensateur court-circuite la sortie : c'est un passe-bas."
+    }
+   ],
+   "check": {
+    "enonce": "Un circuit a $|\\underline T| = 0{,}5$ et $\\arg \\underline T = -30°$ à la fréquence de l'entrée $v_E = 8\\sin(\\omega t)$. La sortie vaut…",
+    "choix": [
+     "$4\\sin(\\omega t - 30°)$",
+     "$16\\sin(\\omega t - 30°)$",
+     "$4\\sin(\\omega t + 30°)$",
+     "$8\\sin(\\omega t - 15°)$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Amplitude $0{,}5 \\times 8 = 4$, phase $0 - 30° = -30°$."
+   }
+  },
+  {
+   "id": "2.8",
+   "titre": "Lois des circuits en complexe : diviseurs",
+   "corps": "> **À retenir** : toutes les lois de l'électricité vues en régime continu restent valables en régime sinusoïdal permanent, **à condition de les écrire en complexe** : loi des mailles, loi des nœuds, loi d'Ohm $\\underline U = \\underline Z\\underline I$, diviseurs, Thévenin, Norton, superposition, Millman.\n\n**Diviseur de tension** (deux impédances en série, même courant) :\n$$\\underline V_2 = \\underline E\\,\\frac{\\underline Z_2}{\\underline Z_1 + \\underline Z_2}$$\n\n**Diviseur de courant** (deux impédances en parallèle, même tension) :\n$$\\underline I_2 = \\underline I\\,\\frac{\\underline Z_1}{\\underline Z_1 + \\underline Z_2} = \\underline I\\,\\frac{\\underline Y_2}{\\underline Y_1 + \\underline Y_2}$$\n\n**Application (TD1 ex. 2)** : $R$ en série avec $L \\parallel C$. On regroupe d'abord $\\underline Z_{LC} = \\frac{jL\\omega}{1 - LC\\omega^2}$ ({{2.6}}), puis :\n- $\\underline V_S = \\underline V_E\\,\\frac{\\underline Z_{LC}}{R + \\underline Z_{LC}}$ (diviseur de tension) ;\n- $\\underline I_L = \\frac{\\underline V_S}{jL\\omega}$ (loi d'Ohm sur la bobine) ;\n- $\\underline I_R = \\frac{\\underline V_E}{R + \\underline Z_{LC}}$, puis on retrouve $\\underline I_L$ par le diviseur de courant entre $L$ et $C$ : $\\underline I_L = \\underline I_R\\,\\frac{\\underline Z_C}{\\underline Z_L + \\underline Z_C}$.\n\n**Application (TD1 ex. 3)** : $R$ en série avec $R_1 \\parallel C$, $e(t) = 5\\cos(\\omega t)$. On calcule $\\underline Z = \\frac{R_1}{1 + jR_1C\\omega}$ puis $\\underline S = \\underline E\\,\\frac{\\underline Z}{R + \\underline Z}$ ; $|\\underline S|$ donne l'amplitude de $s(t)$ et $\\arg \\underline S$ son déphasage par rapport à $e(t)$.\n\n> **Astuce** : pour le module d'un quotient, calcule le module du numérateur et celui du dénominateur **séparément** ; pour l'argument, fais « argument du haut − argument du bas ».",
+   "schema": {
+    "modele": "td1-ex2",
+    "vals": {}
+   },
+   "rec": "Diviseurs en continu (Complément électronique, ch. 3), puis associations {{2.6}} et quotients {{2.2}}.",
+   "alt": "Rien de nouveau dans la méthode : c'est exactement ce que tu faisais avec des résistances. Seul le calcul final (module, argument) change.",
+   "pre": [
+    "2.6",
+    "2.7"
+   ],
+   "ecrans": [
+    {
+     "titre": "Même lois qu'en continu",
+     "texte": "Mailles, nœuds, diviseurs, Thévenin… tout reste vrai en remplaçant $R$ par $\\underline Z$ et les tensions par des complexes."
+    },
+    {
+     "titre": "Le circuit du TD1 ex. 2",
+     "texte": "$R$ en série avec $L$ et $C$ en parallèle. On veut $\\underline V_S$, puis $\\underline I_L$ et $\\underline I_R$.",
+     "schema": {
+      "modele": "td1-ex2",
+      "vals": {}
+     }
+    },
+    {
+     "titre": "Regrouper L ∥ C",
+     "texte": "$\\underline Z_{LC} = \\frac{jL\\omega}{1 - LC\\omega^2}$ : on a maintenant deux impédances en série, $R$ et $\\underline Z_{LC}$.",
+     "schema": {
+      "modele": "td1-ex2",
+      "vals": {},
+      "surligne": [
+       "L",
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "Diviseur de tension",
+     "texte": "$$\\underline V_S = \\underline V_E\\,\\frac{\\underline Z_{LC}}{R + \\underline Z_{LC}}$$",
+     "schema": {
+      "modele": "td1-ex2",
+      "vals": {},
+      "surligne": [
+       "R",
+       "L",
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "Courant dans la bobine",
+     "texte": "Loi d'Ohm aux bornes de $L$ : $\\underline I_L = \\frac{\\underline V_S}{jL\\omega}$.",
+     "schema": {
+      "modele": "td1-ex2",
+      "vals": {},
+      "surligne": [
+       "L"
+      ]
+     }
+    },
+    {
+     "titre": "Courant dans R",
+     "texte": "$\\underline I_R = \\frac{\\underline V_E}{R + \\underline Z_{LC}}$. Vérification par le diviseur de courant : $\\underline I_L = \\underline I_R\\,\\frac{\\underline Z_C}{\\underline Z_L + \\underline Z_C}$.",
+     "schema": {
+      "modele": "td1-ex2",
+      "vals": {},
+      "surligne": [
+       "R"
+      ]
+     }
+    }
+   ],
+   "check": {
+    "enonce": "Deux impédances $\\underline Z_1$ et $\\underline Z_2$ en série sont alimentées par $\\underline E$. La tension aux bornes de $\\underline Z_2$ vaut…",
+    "choix": [
+     "$\\underline E\\,\\frac{\\underline Z_2}{\\underline Z_1 + \\underline Z_2}$",
+     "$\\underline E\\,\\frac{\\underline Z_1}{\\underline Z_1 + \\underline Z_2}$",
+     "$\\underline E\\,\\frac{\\underline Z_1\\underline Z_2}{\\underline Z_1 + \\underline Z_2}$",
+     "$\\underline E\\,(\\underline Z_1 + \\underline Z_2)$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Diviseur de tension : l'impédance « du haut » est celle aux bornes de laquelle on cherche la tension."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "ea2-001",
+   "type": "qcm",
+   "notion": "2.1",
+   "origine": "cours",
+   "enonce": "En représentation réelle, l'étude d'un circuit RC en régime sinusoïdal mène à…",
+   "choix": [
+    "une équation différentielle",
+    "une équation du second degré",
+    "un système linéaire",
+    "aucune équation"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$RC\\frac{dv_S}{dt} + v_S = v_E$ : c'est une équation différentielle, que les complexes rendent algébrique."
+  },
+  {
+   "id": "ea2-002",
+   "type": "qcm",
+   "notion": "2.2",
+   "origine": "cours",
+   "enonce": "Que vaut $j^2$ ?",
+   "choix": [
+    "−1",
+    "1",
+    "j",
+    "0"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Par définition, $j^2 = -1$."
+  },
+  {
+   "id": "ea2-003",
+   "type": "saisie",
+   "notion": "2.2",
+   "origine": "cours",
+   "enonce": "Quel est le module de $\\underline Z = [[A]] [[B]]j$ ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[M]]",
+    "tol": 0.01
+   },
+   "duree": 0.67,
+   "explication": "$|\\underline Z| = \\sqrt{a^2 + b^2} = [[M]]$.",
+   "generateur": "module",
+   "indices": [
+    "Pythagore : $\\sqrt{a^2 + b^2}$.",
+    "$\\sqrt{[[A]]^2 + ([[BN]])^2}$"
+   ],
+   "vals": {
+    "A": "-8",
+    "B": "- 6",
+    "BN": "-6",
+    "M": "10",
+    "ARG": "-143.13010235415598"
+   }
+  },
+  {
+   "id": "ea2-004",
+   "type": "saisie",
+   "notion": "2.2",
+   "origine": "cours",
+   "enonce": "Quel est l'argument de $\\underline Z = [[Z]]$, en degrés (entre −180° et 180°) ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[ARG]]",
+    "tol": 0.5
+   },
+   "duree": 0.67,
+   "explication": "On place le point dans le plan : $\\arg \\underline Z = [[ARG]]°$.",
+   "generateur": "arg",
+   "indices": [
+    "$\\tan\\theta = b/a$ ; regarde le quadrant.",
+    "Un point sur l'axe imaginaire positif est à 90° ; sur la bissectrice, à 45°."
+   ],
+   "vals": {
+    "Z": "1 - j",
+    "ARG": "-45"
+   }
+  },
+  {
+   "id": "ea2-005",
+   "type": "qcm",
+   "notion": "2.2",
+   "origine": "cours",
+   "enonce": "Forme exponentielle de $1 + j$ ?",
+   "choix": [
+    "$\\sqrt 2\\,e^{j\\pi/4}$",
+    "$2\\,e^{j\\pi/4}$",
+    "$\\sqrt 2\\,e^{j\\pi/2}$",
+    "$e^{j\\pi/4}$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Module $\\sqrt{1 + 1} = \\sqrt 2$, argument $\\arctan 1 = \\frac{\\pi}{4}$."
+  },
+  {
+   "id": "ea2-006",
+   "type": "qcm",
+   "notion": "2.2",
+   "origine": "cours",
+   "enonce": "$\\underline Z_1 = 2\\,e^{j\\pi/3}$ et $\\underline Z_2 = 4\\,e^{-j\\pi/6}$. Que vaut $\\underline Z_1\\underline Z_2$ ?",
+   "choix": [
+    "$8\\,e^{j\\pi/6}$",
+    "$6\\,e^{j\\pi/6}$",
+    "$8\\,e^{j\\pi/2}$",
+    "$8\\,e^{-j\\pi/18}$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "On multiplie les modules ($2 \\times 4 = 8$) et on ajoute les arguments ($\\frac{\\pi}{3} - \\frac{\\pi}{6} = \\frac{\\pi}{6}$)."
+  },
+  {
+   "id": "ea2-007",
+   "type": "qcm",
+   "notion": "2.3",
+   "origine": "cours",
+   "enonce": "Le module de la grandeur complexe $\\underline U$ associée à $u(t) = U\\sqrt 2\\sin(\\omega t + \\varphi)$ est…",
+   "choix": [
+    "la valeur efficace $U$",
+    "l'amplitude $U\\sqrt 2$",
+    "la pulsation $\\omega$",
+    "la phase $\\varphi$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$\\underline U = U e^{j\\varphi}$ : module = valeur efficace, argument = phase."
+  },
+  {
+   "id": "ea2-008",
+   "type": "qcm",
+   "notion": "2.3",
+   "origine": "cours",
+   "enonce": "Grandeur complexe associée à $u(t) = 20\\sin(100\\pi t - \\frac{\\pi}{2})$ (module = valeur efficace) ?",
+   "choix": [
+    "$14{,}1\\,e^{-j\\pi/2}$",
+    "$20\\,e^{-j\\pi/2}$",
+    "$14{,}1\\,e^{j\\pi/2}$",
+    "$14{,}1\\,e^{j100\\pi}$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Valeur efficace $\\frac{20}{\\sqrt 2} \\approx 14{,}1$, phase $-\\frac{\\pi}{2}$."
+  },
+  {
+   "id": "ea2-009",
+   "type": "trous",
+   "notion": "2.4",
+   "origine": "cours",
+   "enonce": "En complexe : dériver par rapport au temps revient à [_] par $j\\omega$ ; intégrer revient à [_] par $j\\omega$.",
+   "fragments": [
+    "multiplier",
+    "diviser",
+    "ajouter",
+    "soustraire"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "multiplier",
+     "diviser"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "$\\frac{d}{dt}e^{j\\omega t} = j\\omega\\,e^{j\\omega t}$ ; l'intégrale fait l'inverse."
+  },
+  {
+   "id": "ea2-010",
+   "type": "qcm",
+   "notion": "2.4",
+   "origine": "cours",
+   "enonce": "L'équation $RC\\frac{dv_S}{dt} + v_S = v_E$ devient en complexe…",
+   "choix": [
+    "$jRC\\omega\\,\\underline V_S + \\underline V_S = \\underline V_E$",
+    "$RC\\,\\underline V_S + \\underline V_S = \\underline V_E$",
+    "$\\frac{RC}{j\\omega}\\underline V_S + \\underline V_S = \\underline V_E$",
+    "$jRC\\omega\\,\\underline V_E = \\underline V_S$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "On remplace $\\frac{d}{dt}$ par $j\\omega$."
+  },
+  {
+   "id": "ea2-011",
+   "type": "saisie",
+   "notion": "2.5",
+   "origine": "cours",
+   "enonce": "Quel est le module de l'impédance d'un condensateur $C = [[C]]$ à la fréquence $f = [[F]]$ ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[ZN]]",
+    "unite": "Ω"
+   },
+   "duree": 0.67,
+   "explication": "$|\\underline Z_C| = \\frac{1}{C\\omega} = \\frac{1}{2\\pi f C} = [[ZT]]$.",
+   "generateur": "zc",
+   "indices": [
+    "$|\\underline Z_C| = \\frac{1}{C\\omega}$ avec $\\omega = 2\\pi f$.",
+    "$\\frac{1}{2\\pi \\times f \\times C}$, $C$ en farads."
+   ],
+   "vals": {
+    "C": "1 µF",
+    "F": "10 kHz",
+    "ZN": "15.915494309189533",
+    "ZT": "15{,}9\\ \\Omega"
+   }
+  },
+  {
+   "id": "ea2-012",
+   "type": "saisie",
+   "notion": "2.5",
+   "origine": "cours",
+   "enonce": "Quel est le module de l'impédance d'une bobine $L = [[L]]$ à la fréquence $f = [[F]]$ ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[ZN]]",
+    "unite": "Ω"
+   },
+   "duree": 0.67,
+   "explication": "$|\\underline Z_L| = L\\omega = 2\\pi f L = [[ZT]]$.",
+   "generateur": "zl",
+   "indices": [
+    "$|\\underline Z_L| = L\\omega$, avec $\\omega = 2\\pi f$.",
+    "$2\\pi \\times f \\times L$, $L$ en henrys."
+   ],
+   "vals": {
+    "L": "100 mH",
+    "F": "50 Hz",
+    "ZN": "31.41592653589793",
+    "ZT": "31{,}4\\ \\Omega"
+   }
+  },
+  {
+   "id": "ea2-013",
+   "type": "qcm",
+   "notion": "2.5",
+   "origine": "cours",
+   "enonce": "En régime **continu** ($\\omega = 0$), un condensateur se comporte comme…",
+   "choix": [
+    "un interrupteur ouvert",
+    "un fil",
+    "une résistance R",
+    "une source de tension"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$|\\underline Z_C| = \\frac{1}{C\\omega} \\to \\infty$ quand $\\omega \\to 0$."
+  },
+  {
+   "id": "ea2-014",
+   "type": "qcm",
+   "notion": "2.5",
+   "origine": "cours",
+   "enonce": "À **très haute fréquence**, une bobine se comporte comme…",
+   "choix": [
+    "un interrupteur ouvert",
+    "un fil",
+    "un condensateur",
+    "une résistance nulle"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$|\\underline Z_L| = L\\omega \\to \\infty$."
+  },
+  {
+   "id": "ea2-015",
+   "type": "qcm-multi",
+   "notion": "2.5",
+   "origine": "cours",
+   "enonce": "Coche les affirmations **vraies**.",
+   "choix": [
+    "$\\underline Z_C = -\\frac{j}{C\\omega}$",
+    "$\\underline Y_L = \\frac{1}{jL\\omega}$",
+    "L'admittance s'exprime en siemens",
+    "$\\underline Z_L = \\frac{1}{jL\\omega}$",
+    "La réactance d'un condensateur est positive"
+   ],
+   "verif": {
+    "attendu": [
+     0,
+     1,
+     2
+    ]
+   },
+   "duree": 0.5,
+   "explication": "$\\frac{1}{jC\\omega} = -\\frac{j}{C\\omega}$ ; $\\underline Y = 1/\\underline Z$ en siemens ; la réactance du condensateur $-\\frac{1}{C\\omega}$ est négative."
+  },
+  {
+   "id": "ea2-016",
+   "type": "saisie",
+   "notion": "2.6",
+   "origine": "cours",
+   "enonce": "Une résistance $R = [[R]]\\ \\Omega$ est en série avec une bobine de réactance $L\\omega = [[X]]\\ \\Omega$. Quel est le module de l'impédance équivalente ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[Z]]",
+    "unite": "Ω"
+   },
+   "duree": 0.67,
+   "explication": "$\\underline Z = R + jL\\omega$, $|\\underline Z| = \\sqrt{[[R]]^2 + [[X]]^2} = [[Z]]\\ \\Omega$.",
+   "generateur": "rl-mod",
+   "indices": [
+    "En série, les impédances s'ajoutent : $\\underline Z = R + jL\\omega$.",
+    "$\\sqrt{R^2 + (L\\omega)^2}$"
+   ],
+   "vals": {
+    "R": "100",
+    "X": "100",
+    "Z": "141.4213562373095",
+    "ARG": "45"
+   }
+  },
+  {
+   "id": "ea2-017",
+   "type": "saisie",
+   "notion": "2.6",
+   "origine": "cours",
+   "enonce": "Même montage : $R = [[R]]\\ \\Omega$ en série avec $L\\omega = [[X]]\\ \\Omega$. Argument de $\\underline Z$, en degrés ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[ARG]]",
+    "tol": 0.5
+   },
+   "duree": 0.67,
+   "explication": "$\\arg \\underline Z = \\arctan\\frac{L\\omega}{R} = \\arctan\\frac{[[X]]}{[[R]]} = [[ARG]]°$.",
+   "generateur": "rl-mod",
+   "indices": [
+    "$\\tan\\theta = \\frac{\\text{partie imaginaire}}{\\text{partie réelle}}$",
+    "$\\arctan([[X]]/[[R]])$, calculatrice en degrés."
+   ],
+   "vals": {
+    "R": "100",
+    "X": "100",
+    "Z": "141.4213562373095",
+    "ARG": "45"
+   }
+  },
+  {
+   "id": "ea2-018",
+   "type": "trous",
+   "notion": "2.6",
+   "origine": "cours",
+   "enonce": "En série, les [_] s'ajoutent ; en parallèle, ce sont les [_] qui s'ajoutent.",
+   "fragments": [
+    "impédances",
+    "admittances",
+    "tensions",
+    "pulsations"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "impédances",
+     "admittances"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Série : $\\underline Z_{eq} = \\sum \\underline Z_k$. Parallèle : $\\underline Y_{eq} = \\sum \\underline Y_k$."
+  },
+  {
+   "id": "ea2-019",
+   "type": "saisie",
+   "notion": "2.6",
+   "origine": "cours",
+   "enonce": "$R = [[R]]$ et $C = [[C]]$ sont en parallèle, à la pulsation $\\omega = [[W]]$ rad/s (on a $RC\\omega = 1$). Quel est le module de leur impédance ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[ZN]]",
+    "unite": "Ω"
+   },
+   "duree": 0.67,
+   "explication": "$\\underline Z = \\frac{R}{1 + jRC\\omega} = \\frac{R}{1 + j}$, $|\\underline Z| = \\frac{R}{\\sqrt 2} = [[ZT]]$.",
+   "generateur": "rc-par",
+   "indices": [
+    "$\\underline Z = \\frac{R}{1 + jRC\\omega}$",
+    "Avec $RC\\omega = 1$ : $|\\underline Z| = R/\\sqrt 2$."
+   ],
+   "vals": {
+    "R": "10 kΩ",
+    "C": "1 nF",
+    "W": "100000",
+    "ZN": "7071.067811865475",
+    "ZT": "7{,}07\\ \\text{k}\\Omega"
+   }
+  },
+  {
+   "id": "ea2-020",
+   "type": "qcm",
+   "notion": "2.6",
+   "origine": "cours",
+   "enonce": "$\\underline Z = 40 - 30j\\ \\Omega$. Ce dipôle est…",
+   "choix": [
+    "capacitif",
+    "inductif",
+    "purement résistif",
+    "purement réactif"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "La réactance $X = -30\\ \\Omega$ est négative : capacitif."
+  },
+  {
+   "id": "ea2-021",
+   "type": "qcm",
+   "notion": "2.7",
+   "origine": "cours",
+   "enonce": "Pour un circuit linéaire en régime sinusoïdal, l'amplitude de sortie vaut…",
+   "choix": [
+    "$|\\underline T| \\times$ amplitude d'entrée",
+    "$\\arg \\underline T \\times$ amplitude d'entrée",
+    "amplitude d'entrée $/ |\\underline T|$",
+    "toujours l'amplitude d'entrée"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$\\underline V_S = \\underline T\\,\\underline V_E$ → modules multipliés."
+  },
+  {
+   "id": "ea2-022",
+   "type": "qcm",
+   "notion": "2.7",
+   "origine": "cours",
+   "enonce": "Circuit RC (sortie sur $C$), $\\underline T = \\frac{1}{1 + jRC\\omega}$. À la pulsation $\\omega = \\frac{1}{RC}$, la sortie est…",
+   "choix": [
+    "atténuée d'un facteur $\\sqrt 2$ et en retard de 45°",
+    "identique à l'entrée",
+    "nulle",
+    "atténuée de moitié et en avance de 45°"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$\\underline T = \\frac{1}{1 + j}$ : module $\\frac{1}{\\sqrt 2}$, argument $-45°$."
+  },
+  {
+   "id": "ea2-023",
+   "type": "qcm",
+   "notion": "2.8",
+   "origine": "cours",
+   "enonce": "$\\underline Z_1$ et $\\underline Z_2$ sont en parallèle, traversées au total par $\\underline I$. Le courant dans $\\underline Z_2$ vaut…",
+   "choix": [
+    "$\\underline I\\,\\frac{\\underline Z_1}{\\underline Z_1 + \\underline Z_2}$",
+    "$\\underline I\\,\\frac{\\underline Z_2}{\\underline Z_1 + \\underline Z_2}$",
+    "$\\underline I\\,\\frac{\\underline Z_1\\underline Z_2}{\\underline Z_1 + \\underline Z_2}$",
+    "$\\underline I$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Diviseur de courant : c'est l'**autre** impédance qui est au numérateur."
+  },
+  {
+   "id": "ea2-024",
+   "type": "qcm",
+   "notion": "2.8",
+   "origine": "cours",
+   "enonce": "Les lois de Kirchhoff, Thévenin et Millman restent-elles valables en régime sinusoïdal permanent ?",
+   "choix": [
+    "Oui, écrites en complexe",
+    "Non, il faut des équations différentielles",
+    "Seulement Kirchhoff",
+    "Seulement avec des résistances"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Toutes les lois des circuits linéaires restent vraies avec les impédances complexes."
+  },
+  {
+   "id": "ea2-101",
+   "type": "exo",
+   "titre": "R en série avec R₁ ∥ C (TD1 ex. 3)",
+   "notion": "2.8",
+   "origine": "td",
+   "enonce": "Le but : calculer la tension de sortie $s(t)$ aux bornes de $R_1 \\parallel C$.\n\nLe circuit : $e(t) = [[EM]]\\cos(\\omega t)$ avec $\\omega = [[W]]$ rad/s, $R = [[R]]\\ \\Omega$ en série avec $R_1 = [[R1]]\\ \\Omega$ en parallèle sur $C = [[C]]\\ \\mu\\text{F}$. On prend $\\underline E = [[EM]]$ (module = amplitude, argument 0).\n\nExemple de méthode : si $R_1C\\omega = 1$, alors $\\underline Z = \\frac{R_1}{1 + j}$, de module $\\frac{R_1}{\\sqrt 2}$ et d'argument −45°.",
+   "guidage": "1. Impédance de $R_1 \\parallel C$ : $\\underline Z = \\frac{R_1}{1 + jR_1C\\omega}$ (calcule d'abord $R_1C\\omega$).\n2. Son module et son argument.\n3. Diviseur de tension : $\\underline S = \\underline E\\,\\frac{\\underline Z}{R + \\underline Z}$.\n4. $|\\underline S|$ = amplitude de $s(t)$, $\\arg \\underline S$ = déphasage par rapport à $e(t)$.\n\n**Piège** : pour $\\underline S$, passe $\\underline Z$ en forme cartésienne avant d'ajouter $R$.",
+   "etapes": [
+    {
+     "consigne": "Commence par le nombre sans unité $R_1C\\omega$ : il apparaît dans tout le reste ($C$ en farads !).",
+     "question": "$R_1 C\\omega$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 1.256
+     },
+     "corrige": "$R_1 C\\omega = 400 \\times 5\\times 10^{-6} \\times 628 = \\mathbf{1{,}256}$",
+     "duree": 1,
+     "indices": [
+      "$C = [[C]] \\times 10^{-6}$ F.",
+      "$[[R1]] \\times [[C]]\\times 10^{-6} \\times [[W]]$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "$R_1$ et $C$ sont en parallèle : $\\underline Z = \\frac{R_1}{1 + jR_1C\\omega}$. Calcule son module.",
+     "question": "$|\\underline Z_{R_1C}|$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 249.14812402309204,
+      "unite": "Ω"
+     },
+     "corrige": "$|\\underline Z| = \\dfrac{R_1}{\\sqrt{1 + (R_1C\\omega)^2}} = \\dfrac{400}{\\sqrt{1 + 1{,}256^2}} = \\mathbf{249\\ \\Omega}$",
+     "duree": 2,
+     "indices": [
+      "Module d'un quotient = module du haut / module du bas.",
+      "$\\frac{R_1}{\\sqrt{1 + ([[RCW]])^2}}$"
+     ]
+    },
+    {
+     "consigne": "Son argument (en degrés) : argument du haut (0) moins argument du bas.",
+     "question": "$\\arg \\underline Z_{R_1C}$ = ? (degrés)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -51.47395596867231,
+      "tol": 0.3
+     },
+     "corrige": "$\\arg \\underline Z = -\\arctan(R_1C\\omega) = -\\arctan(1{,}256) = \\mathbf{-51{,}5^\\circ}$",
+     "duree": 1.5,
+     "indices": [
+      "$\\arg(1 + jx) = \\arctan x$.",
+      "$-\\arctan([[RCW]])$"
+     ]
+    },
+    {
+     "consigne": "Diviseur de tension : $\\underline S = \\underline E\\,\\frac{\\underline Z}{R + \\underline Z}$. Écris $\\underline Z = a + jb$ (avec $a = |\\underline Z|\\cos\\theta$, $b = |\\underline Z|\\sin\\theta$), ajoute $R$, puis calcule le module de $\\underline S$ : c'est l'amplitude de $s(t)$.",
+     "question": "$|\\underline S|$ (amplitude de $s$) = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 6.880264529569828,
+      "unite": "V"
+     },
+     "corrige": "$\\underline S = \\underline E\\,\\dfrac{\\underline Z}{R + \\underline Z}$ : $|\\underline S| = \\mathbf{6{,}88\\ \\text{V}}$ (amplitude)",
+     "duree": 4,
+     "indices": [
+      "$|\\underline S| = [[EM]] \\times \\frac{|\\underline Z|}{|R + \\underline Z|}$",
+      "$|R + \\underline Z| = \\sqrt{(R + a)^2 + b^2}$"
+     ]
+    },
+    {
+     "consigne": "Argument de $\\underline S$ : $\\arg \\underline Z - \\arg(R + \\underline Z)$ (l'argument de $\\underline E$ est nul). C'est le déphasage de $s(t)$ par rapport à $e(t)$.",
+     "question": "$\\arg \\underline S$ = ? (degrés)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -18.908662924513816,
+      "tol": 0.3
+     },
+     "corrige": "$\\arg \\underline S = \\arg \\underline Z - \\arg(R + \\underline Z) = \\mathbf{-18{,}9^\\circ}$ : $s(t) = 6{,}88\\cos(628t - 0{,}33)$",
+     "duree": 2,
+     "indices": [
+      "$\\arg(R + \\underline Z) = \\arctan\\frac{b}{R + a}$",
+      "$\\arg \\underline S = \\arg \\underline Z - \\arctan\\frac{b}{R + a}$ : négatif, la sortie est en retard."
+     ]
+    }
+   ],
+   "duree": 12,
+   "generateur": "td1-ex3",
+   "schema": {
+    "modele": "td1-ex3",
+    "vals": {
+     "R": "[[R]] Ω",
+     "R1": "[[R1]] Ω",
+     "C": "[[C]] µF",
+     "E": "[[EM]] cos ωt"
+    }
+   },
+   "vals": {
+    "R": "150",
+    "R1": "400",
+    "C": "5",
+    "W": "628",
+    "EM": "10",
+    "RCW": "1,256"
+   }
+  },
+  {
+   "id": "ea2-102",
+   "type": "exo",
+   "titre": "R en série avec L ∥ C (TD1 ex. 2)",
+   "notion": "2.8",
+   "origine": "td",
+   "enonce": "Le but : calculer la tension $v_s$ aux bornes de $L \\parallel C$ et les courants $i_L$ et $i_R$.\n\nLe circuit : $V_e$ sinusoïdale d'amplitude $[[VE]]\\ \\text{V}$ et de pulsation $\\omega = [[W]]$ rad/s ; $R = [[R]]\\ \\Omega$ en série avec $L = [[L]]\\ \\text{mH}$ en parallèle sur $C = [[C]]\\ \\mu\\text{F}$. On travaille avec les amplitudes (modules).\n\nExemple : avec $L\\omega = 10\\ \\Omega$ et $LC\\omega^2 = 0{,}1$, $\\underline Z_{LC} = j\\,\\frac{10}{0{,}9} \\approx 11{,}1j\\ \\Omega$.",
+   "guidage": "1. $L\\omega$, puis $\\underline Z_{LC} = \\frac{jL\\omega}{1 - LC\\omega^2} = jX$ (réactance pure).\n2. Diviseur de tension : $|V_s| = V_e\\,\\frac{|X|}{\\sqrt{R^2 + X^2}}$.\n3. $|I_L| = \\frac{|V_s|}{L\\omega}$ (loi d'Ohm sur $L$).\n4. $|I_R| = \\frac{V_e}{\\sqrt{R^2 + X^2}}$.",
+   "etapes": [
+    {
+     "consigne": "Calcule la réactance de la bobine $L\\omega$ ($L$ en henrys).",
+     "question": "$L\\omega$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 50,
+      "unite": "Ω"
+     },
+     "corrige": "$L\\omega = 50\\times 10^{-3} \\times 1000 = \\mathbf{50\\ \\Omega}$",
+     "duree": 1,
+     "indices": [
+      "$L = [[L]] \\times 10^{-3}$ H.",
+      "$[[L]]\\times 10^{-3} \\times [[W]]$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "$L$ et $C$ en parallèle : $\\underline Z_{LC} = \\frac{jL\\omega}{1 - LC\\omega^2} = jX$. Calcule $X$ (avec son signe), sachant que $LC\\omega^2 = [[LCW]]$.",
+     "question": "$X$ (réactance de $L \\parallel C$) = ? (Ω)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 66.66666666666667,
+      "tol": 0.01
+     },
+     "corrige": "$\\underline Z_{LC} = \\dfrac{jL\\omega}{1 - LC\\omega^2}$, avec $LC\\omega^2 = 0{,}25$ : $X = \\dfrac{50}{1 - 0{,}25} = \\mathbf{66{,}67\\ \\Omega}$",
+     "duree": 2,
+     "indices": [
+      "Les admittances s'ajoutent : $\\frac{1}{jL\\omega} + jC\\omega$.",
+      "$X = \\frac{[[LW]]}{1 - [[LCW]]}$"
+     ]
+    },
+    {
+     "consigne": "Diviseur de tension entre $R$ et $jX$ : $|V_s| = V_e\\,\\frac{|X|}{\\sqrt{R^2 + X^2}}$.",
+     "question": "Amplitude de $v_s$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 3.1622776601683795,
+      "unite": "V"
+     },
+     "corrige": "$|V_s| = V_e\\,\\dfrac{|X|}{\\sqrt{R^2 + X^2}} = 10 \\times \\dfrac{66{,}67}{210{,}82} = \\mathbf{3{,}16\\ \\text{V}}$",
+     "duree": 2,
+     "indices": [
+      "$|R + jX| = \\sqrt{R^2 + X^2}$",
+      "$[[VE]] \\times \\frac{|X|}{\\sqrt{[[R]]^2 + X^2}}$"
+     ]
+    },
+    {
+     "consigne": "Le courant dans la bobine : loi d'Ohm aux bornes de $L$, $|I_L| = \\frac{|V_s|}{L\\omega}$.",
+     "question": "Amplitude de $i_L$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.0632455532033676,
+      "unite": "A"
+     },
+     "corrige": "$|I_L| = \\dfrac{|V_s|}{L\\omega} = \\dfrac{3{,}162}{50} = \\mathbf{63{,}2\\ \\text{m}\\text{A}}$",
+     "duree": 1.5,
+     "indices": [
+      "La bobine a $v_s$ à ses bornes.",
+      "$|I_L| = |V_s| / (L\\omega)$"
+     ]
+    },
+    {
+     "consigne": "Le courant dans $R$ (courant total) : $|I_R| = \\frac{V_e}{|R + jX|}$.",
+     "question": "Amplitude de $i_R$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.04743416490252569,
+      "unite": "A"
+     },
+     "corrige": "$|I_R| = \\dfrac{V_e}{|R + \\underline Z_{LC}|} = \\dfrac{10}{210{,}82} = \\mathbf{47{,}4\\ \\text{m}\\text{A}}$",
+     "duree": 1.5,
+     "indices": [
+      "Impédance totale vue par la source : $R + jX$.",
+      "$[[VE]] / \\sqrt{[[R]]^2 + X^2}$"
+     ]
+    }
+   ],
+   "duree": 12,
+   "generateur": "td1-ex2",
+   "schema": {
+    "modele": "td1-ex2",
+    "vals": {
+     "R": "[[R]] Ω",
+     "L": "[[L]] mH",
+     "C": "[[C]] µF",
+     "E": "[[VE]] V"
+    }
+   },
+   "vals": {
+    "R": "200",
+    "L": "50",
+    "C": "5",
+    "W": "1000",
+    "VE": "10",
+    "LW": "50",
+    "LCW": "0,25"
+   }
+  },
+  {
+   "id": "ea2-103",
+   "type": "exo",
+   "titre": "Fonction de transfert d'un RC",
+   "notion": "2.7",
+   "origine": "cours",
+   "enonce": "Le but : trouver l'amplitude et la phase de la sortie d'un circuit RC (sortie aux bornes de $C$).\n\nLe circuit : $R = [[R]]$, $C = [[C]]$, entrée sinusoïdale d'amplitude $[[VE]]\\ \\text{V}$ et de fréquence $f = [[F]]$. La fonction de transfert vaut $\\underline T = \\frac{1}{1 + jRC\\omega}$.\n\nExemple : si $RC\\omega = 1$, la sortie a une amplitude divisée par $\\sqrt 2$ et un retard de 45°.",
+   "guidage": "1. $\\omega = 2\\pi f$ · 2. $RC\\omega$ · 3. $|\\underline T|$ · 4. $\\arg \\underline T$ · 5. amplitude de sortie $= |\\underline T| \\times$ amplitude d'entrée.",
+   "etapes": [
+    {
+     "consigne": "Calcule la pulsation.",
+     "question": "$\\omega$ = ? (rad/s)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 628.3185307179587,
+      "tol": 1
+     },
+     "corrige": "$\\omega = 2\\pi f = \\mathbf{628\\ \\text{rad/s}}$",
+     "duree": 1,
+     "indices": [
+      "$\\omega = 2\\pi f$",
+      "$2\\pi \\times$ fréquence en Hz"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Calcule le nombre sans unité $RC\\omega$ ($R$ en Ω, $C$ en F).",
+     "question": "$RC\\omega$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.2953097094374406
+     },
+     "corrige": "$RC\\omega = 10\\ \\text{k}\\Omega \\times 47\\ \\text{n}\\text{F} \\times 628 = \\mathbf{0{,}295}$",
+     "duree": 1,
+     "indices": [
+      "Convertis : k = $10^3$, n = $10^{-9}$.",
+      "$R \\times C \\times \\omega$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Module : $|\\underline T| = \\frac{1}{\\sqrt{1 + (RC\\omega)^2}}$.",
+     "question": "$|\\underline T|$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.9590554449657784
+     },
+     "corrige": "$|\\underline T| = \\dfrac{1}{\\sqrt{1 + (RC\\omega)^2}} = \\dfrac{1}{\\sqrt{1 + 0{,}295^2}} = \\mathbf{0{,}959}$",
+     "duree": 1,
+     "indices": [
+      "Module du bas : $\\sqrt{1 + x^2}$.",
+      "$1/\\sqrt{1 + (RC\\omega)^2}$"
+     ]
+    },
+    {
+     "consigne": "Argument : $\\arg \\underline T = -\\arctan(RC\\omega)$, en degrés.",
+     "question": "$\\arg \\underline T$ = ? (degrés)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -16.452382263956583,
+      "tol": 0.3
+     },
+     "corrige": "$\\arg \\underline T = -\\arctan(RC\\omega) = \\mathbf{-16{,}5^\\circ}$",
+     "duree": 1,
+     "indices": [
+      "Argument d'un quotient : haut − bas.",
+      "$0 - \\arctan(RC\\omega)$"
+     ]
+    },
+    {
+     "consigne": "Amplitude de la sortie : $V_{Sm} = |\\underline T|\\,V_{Em}$.",
+     "question": "Amplitude de $v_S$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 9.590554449657784,
+      "unite": "V"
+     },
+     "corrige": "$V_{Sm} = |\\underline T|\\,V_{Em} = 0{,}959 \\times 10 = \\mathbf{9{,}59\\ \\text{V}}$ ; la sortie est en retard de $16{,}5^\\circ$.",
+     "duree": 1,
+     "indices": [
+      "$\\underline V_S = \\underline T\\,\\underline V_E$",
+      "$|\\underline T| \\times [[VE]]$"
+     ]
+    }
+   ],
+   "duree": 6,
+   "generateur": "rc-transfert",
+   "schema": {
+    "modele": "rc",
+    "vals": {
+     "R": "[[R]]",
+     "C": "[[C]]"
+    }
+   },
+   "vals": {
+    "R": "10 kΩ",
+    "C": "47 nF",
+    "F": "100 Hz",
+    "VE": "10"
+   }
+  },
+  {
+   "id": "ea2-104",
+   "type": "exo",
+   "titre": "Impédance d'un RLC série",
+   "notion": "2.6",
+   "origine": "cours",
+   "enonce": "Le but : calculer l'impédance d'un circuit $R$, $L$, $C$ en série et le courant qui le traverse.\n\nLe circuit : $R = [[R]]\\ \\Omega$, $L = [[L]]\\ \\text{mH}$, $C = [[C]]\\ \\mu\\text{F}$, alimentés par une source d'amplitude $E_m = [[E]]\\ \\text{V}$ et de pulsation $\\omega = [[W]]$ rad/s.\n\nRappel : $\\underline Z = R + j\\left(L\\omega - \\frac{1}{C\\omega}\\right)$. Exemple : $R = 30$, $L\\omega = 100$, $\\frac{1}{C\\omega} = 60$ donne $\\underline Z = 30 + 40j$, de module 50 Ω.",
+   "guidage": "1. $X_L = L\\omega$ · 2. $X_C = \\frac{1}{C\\omega}$ · 3. $X = X_L - X_C$ · 4. $|\\underline Z| = \\sqrt{R^2 + X^2}$ · 5. $\\arg \\underline Z = \\arctan\\frac{X}{R}$ · 6. $I_m = E_m / |\\underline Z|$.",
+   "etapes": [
+    {
+     "consigne": "Réactance de la bobine : $L\\omega$ ($L$ en H).",
+     "question": "$L\\omega$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 200,
+      "unite": "Ω"
+     },
+     "corrige": "$X_L = L\\omega = 200\\times 10^{-3}\\times 1000 = \\mathbf{200\\ \\Omega}$",
+     "duree": 1,
+     "indices": [
+      "$L = [[L]]\\times 10^{-3}$ H",
+      "$[[L]]\\times 10^{-3} \\times [[W]]$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Réactance du condensateur en valeur absolue : $\\frac{1}{C\\omega}$ ($C$ en F).",
+     "question": "$\\frac{1}{C\\omega}$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 200.00000000000003,
+      "unite": "Ω"
+     },
+     "corrige": "$X_C = \\dfrac{1}{C\\omega} = \\dfrac{1}{5\\times 10^{-6}\\times 1000} = \\mathbf{200\\ \\Omega}$",
+     "duree": 1,
+     "indices": [
+      "$C = [[C]]\\times 10^{-6}$ F",
+      "$1/([[C]]\\times 10^{-6} \\times [[W]])$"
+     ],
+     "guideSeul": true
+    },
+    {
+     "consigne": "Réactance totale $X = L\\omega - \\frac{1}{C\\omega}$ (avec son signe).",
+     "question": "$X$ = ? (Ω)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -2.842170943040401e-14,
+      "tol": 0.01
+     },
+     "corrige": "$X = X_L - X_C = 200 - 200 = \\mathbf{0\\ \\Omega}$ (capacitif)",
+     "duree": 1,
+     "indices": [
+      "En série, les impédances s'ajoutent.",
+      "$jL\\omega + \\frac{1}{jC\\omega} = j\\left(L\\omega - \\frac{1}{C\\omega}\\right)$"
+     ]
+    },
+    {
+     "consigne": "Module de l'impédance.",
+     "question": "$|\\underline Z|$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 100,
+      "unite": "Ω"
+     },
+     "corrige": "$|\\underline Z| = \\sqrt{R^2 + X^2} = \\sqrt{100^2 + 0^2} = \\mathbf{100\\ \\Omega}$",
+     "duree": 1,
+     "indices": [
+      "$\\underline Z = R + jX$",
+      "$\\sqrt{R^2 + X^2}$"
+     ]
+    },
+    {
+     "consigne": "Argument (en degrés) : positif si inductif, négatif si capacitif.",
+     "question": "$\\arg \\underline Z$ = ? (degrés)",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -1.6284439969093206e-14,
+      "tol": 0.3
+     },
+     "corrige": "$\\arg \\underline Z = \\arctan\\dfrac{X}{R} = \\mathbf{0^\\circ}$",
+     "duree": 1,
+     "indices": [
+      "$R > 0$ : $\\arg = \\arctan(X/R)$.",
+      "$\\arctan(X/[[R]])$"
+     ]
+    },
+    {
+     "consigne": "Amplitude du courant : loi d'Ohm en module.",
+     "question": "$I_m$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.12,
+      "unite": "A"
+     },
+     "corrige": "$I_m = \\dfrac{E_m}{|\\underline Z|} = \\dfrac{12}{100} = \\mathbf{120\\ \\text{m}\\text{A}}$",
+     "duree": 1,
+     "indices": [
+      "$\\underline E = \\underline Z\\,\\underline I$",
+      "$I_m = [[E]] / |\\underline Z|$"
+     ]
+    }
+   ],
+   "duree": 7,
+   "generateur": "rlc-z",
+   "schema": {
+    "modele": "rlc-serie",
+    "vals": {
+     "R": "[[R]] Ω",
+     "L": "[[L]] mH",
+     "C": "[[C]] µF",
+     "e": "e"
+    }
+   },
+   "vals": {
+    "R": "100",
+    "L": "200",
+    "C": "5",
+    "W": "1000",
+    "E": "12"
+   }
+  }
+ ]
+}
