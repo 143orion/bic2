@@ -38,6 +38,8 @@ Ids des items : `ea<chapitre>-0xx` (questions courtes), `ea<chapitre>-1xx` (exos
 - Réponses numériques avec `unite` (V, A, Ω, Hz, s) : préfixes SI acceptés, ±1 %. Angles en **degrés** (sans unité, tolérance absolue 0,3 à 2°), avec leur signe (retard = négatif).
 - $\omega$ en rad/s sans unité, tolérance ±1 %.
 - Les expressions $u(t)$ se tapent avec `pi` (mode `expr`, variable `t`).
+- **Sans calculatrice** (03/12/2026, DST) : l'extension exporte `tete: true` → interrupteur « Faisable de tête », activé par défaut. Activé, les générateurs des ch. 1 à 6 tirent des jeux de valeurs calculables à la main (pulsations rondes en rad/s, triangles 3-4-5, $RC\omega = 1$, $LC = 10^{-8}$…) ; désactivé, des valeurs quelconques. Les ch. 7 à 9 n'ont pas encore de jeux « de tête ».
+- Tout champ numérique accepte un **calcul** (lecteur, `calculNum`) : « 10/√2 », « 100π », « 1/(2π·50·10^-6) », « arctan(4/3) », « 20log(2) » (log décimal). Champ en degrés (`deg: true`, posé automatiquement quand la question dit « degrés ») : un calcul avec π ou arctan est lu en radians et converti.
 
 ## Choix et réserves
 - **TD1 ex. 1** : l'oscillogramme du TD (scanné) n'est pas lisible au carreau près ; l'exo redessine deux sinusoïdes à chaque tirage (amplitudes, période, déphasage tirés), avec les valeurs par défaut 10 V / 5 V / 0,4 ms / −45°.
