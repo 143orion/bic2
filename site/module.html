@@ -425,7 +425,8 @@ function calculNum(rep, v){
   }catch(e){ return null; }
 }
 function nombre(rep, v){
-  const s = String(rep ?? "").replace(/ /g," ").trim();
+  /* séparateur de milliers par espace : « 1 800 000 » → 1800000 */
+  const s = String(rep ?? "").replace(/[ \u202f\u2009]/g," ").trim().replace(/(\d) (?=\d{3}(?!\d))/g, "$1");
   const fr = fraction(s);
   if(fr && !fr.entier){
     let x = fr.x;
