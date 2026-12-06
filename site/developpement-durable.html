@@ -57,6 +57,13 @@ html{scrollbar-gutter:stable;overflow-y:scroll}
 .dd-prog{margin-left:auto;display:flex;gap:3px;align-items:center}
 .dd-prog i{width:12px;height:12px;border-radius:3px;background:#2a2a2a;cursor:pointer}.dd-prog i.dd-su{background:var(--dd-ok)}.dd-prog i.dd-rv{background:var(--dd-rv)}
 .dd-prog span{font-size:11px;color:var(--dd-gris);margin-left:8px}
+.dd-parts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:14px 0 0;padding:0 4px}
+.dd-parts:not([hidden]) + .dd-main{margin-top:12px}
+.dd-parts[hidden]{display:none}
+.dd-plab{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--dd-gris)}
+.dd-parts .dd-seg{background:color-mix(in srgb,var(--m-bg) 92%,transparent)}
+.dd-parts .dd-seg button{font-size:13px;padding:6px 14px}
+.dd-pinfo{font-size:11px;color:var(--dd-gris)}
 .dd-main{margin-top:16px}
 /* icônes */
 .dd-ic{width:1em;height:1em;vertical-align:-2px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -194,6 +201,7 @@ body.dd-intro .dd-mk.f2{animation:dd-pulse .7s ease-in-out 2}
   body.dd-sess-on #dd{padding-bottom:110px}
   #dd-tete{display:none}
   .dd-main{margin-top:10px}
+  .dd-parts{margin:0 0 2px}.dd-parts .dd-seg button{min-height:36px}.dd-pinfo{flex-basis:100%}
   .dd-page{padding:16px 16px 20px;border-radius:12px}
   .dd-pt{font-size:25px}.dd-nb,.dd-rep,.dd-ess{font-size:17px}
   .dd-wl{padding:2px 0}
@@ -325,13 +333,15 @@ const legende = () => `<div class="dd-leg"><span>${mk(2)}Annoncée</span><span>$
 
 /* ---------------- état ---------------- */
 const S = {cours:[], notes:{}, proprio:{}, fil:{}, questions:[], items:{}, dates:[], couleur:{},
+  tout:{cours:[], questions:[], dates:[]}, partie:1, parties:[],   /* tout = les 9 cours ; cours / questions / dates = ceux de la partie affichée */
   page:{t:"moc", id:null}, ctx:null, tree:new Set(), droite:"q", peek:null, peekHist:[],
   vue:"cours", sous:"qcm", ex:null, exCh:new Set(), cur:null, modeC:"carte",
   mqs:false, mfil:"tous"};   /* téléphone : onglet Questions ouvert, filtre de la liste */
 const MOB = matchMedia("(max-width:760px)"), mob = () => MOB.matches;
 const COUL = ["#4f9d69","#4aa3c7","#d6a23a","#c76a9b","#e0785a","#9b7fd6","#6fb3a8","#a7b85a","#c9a0dc"];
 const QN = id => S.questions.findIndex(q => q.id === id) + 1;
-const coursDe = id => S.cours.find(c => c.id === id);
+const coursDe = id => S.tout.cours.find(c => c.id === id);
+const dansPartie = id => S.cours.some(c => c.id === id);
 
 /* ---------------- texte : notes (markdown léger + [[liens]]), réponses (HTML de la banque) ---------------- */
 const lienRe = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
@@ -348,7 +358,7 @@ function md(b){
 const plain = b => String(b).replace(lienRe, (m, id, tx) => tx || (S.notes[id] ? S.notes[id].titre : id)).replace(/\*\*|\*/g, "").replace(/^- /gm, "");
 const SRC = {S:'<span class="dd-src s">slides</span>', O:'<span class="dd-src o">dit en cours</span>', C:'<span class="dd-src c">complément</span>'};
 const sansLiens = h => String(h).replace(lienRe, (m, id, tx) => tx || (S.notes[id] ? esc(S.notes[id].titre) : id));
-const html = h => String(h).replace(lienRe, (m, id, tx) => S.notes[id] ? `<a class="dd-wl" data-n="${id}" tabindex="0">${tx || esc(S.notes[id].titre)}</a>` : (tx || id)).replace(/\{([SOC])\}/g, (m, k) => SRC[k]).replace(/\{\{(dd-q-[a-z0-9-]+)\}\}/g, (m, id) => `<button class="dd-ref" data-q="${id}">cf. Q${QN(id)}</button>`)
+const html = h => String(h).replace(lienRe, (m, id, tx) => S.notes[id] ? `<a class="dd-wl" data-n="${id}" tabindex="0">${tx || esc(S.notes[id].titre)}</a>` : (tx || id)).replace(/\{([SOC])\}/g, (m, k) => SRC[k]).replace(/\{\{(dd-q-[a-z0-9-]+)\}\}/g, (m, id) => QN(id) ? `<button class="dd-ref" data-q="${id}">cf. Q${QN(id)}</button>` : `(cf. partie ${(coursDe((S.tout.questions.find(q => q.id === id) || {}).cours) || {}).partie || 1})`)
   .replace(/class="odd"/g, 'class="dd-odd"').replace(/class="piege"/g, 'class="dd-piege"').replace(/class="astuce"/g, 'class="dd-astuce"');
 const entrants = id => Object.keys(S.notes).filter(k => k !== id && [...S.notes[k].corps.matchAll(lienRe)].some(m => m[1] === id));
 const sortants = id => [...new Set([...S.notes[id].corps.matchAll(lienRe)].map(m => m[1]).filter(x => S.notes[x] && x !== id))];
@@ -692,7 +702,7 @@ function signaler(id, contexte){
    ===================================================================== */
 function menuExo(){
   const type = S.sous === "qcm" ? "qcm" : "qcm-multi";
-  const tous = Object.values(S.items).filter(it => it.type === type), der = dernierResultat();
+  const tous = Object.values(S.items).filter(it => it.type === type && dansPartie(it._c)), der = dernierResultat();
   const erreurs = tous.filter(it => der[it.id] && !der[it.id].ok);
   const pile = tous.filter(it => S.exCh.has(it._c));
   const regle = S.sous === "qcm"
@@ -842,12 +852,13 @@ function tabbar(){
 }
 function coursM(){ const id = S.page.t === "moc" ? S.page.id : S.page.t === "note" ? (S.ctx && (S.fil[S.ctx] || []).includes(S.page.id) ? S.ctx : S.proprio[S.page.id]) : S.ctx; return coursDe(id) || S.cours[0]; }
 function accueilM(){
-  const lu = lectures(), st = statuts(), parc = new Set(Object.values(S.fil).flat()), total = parc.size;
-  const nLu = Object.keys(lu).filter(n => parc.has(n)).length;
+  const st = statuts(), parc = new Set(S.cours.flatMap(c => S.fil[c.id] || [])), total = parc.size;
+  const lu = Object.fromEntries(Object.entries(lectures()).filter(([n]) => parc.has(n)));
+  const nLu = Object.keys(lu).length;
   const der = Object.entries(lu).sort((a, b) => b[1] - a[1])[0];
   let n, c;
-  if(der){ n = der[0]; c = S.proprio[n]; const f = S.fil[c] || [], i = f.indexOf(n); if(i >= 0 && lu[f[i + 1]] === undefined && f[i + 1]) n = f[i + 1]; }
-  else { c = S.cours[0].id; n = S.fil[c][0]; }
+  if(der){ n = der[0]; c = (S.cours.find(x => (S.fil[x.id] || []).includes(n)) || S.cours[0]).id; const f = S.fil[c] || [], i = f.indexOf(n); if(i >= 0 && lu[f[i + 1]] === undefined && f[i + 1]) n = f[i + 1]; }
+  else { c = coursM().id; n = S.fil[c][0]; }   /* rien de lu dans la partie : on commence par le cours affiché */
   const f = S.fil[c] || [], i = f.indexOf(n), fait = f.filter(x => lu[x]).length;
   return `<div class="dd-maccueil"><button class="dd-repr" data-go="${n}" data-c="${c}"><span class="dd-anneau" style="--p:${Math.round(fait / Math.max(1, f.length) * 100)}"></span>
     <span><small>${der ? "Reprendre" : "Commencer"} · Cours ${coursDe(c).ordre} · note ${i + 1}/${f.length}</small><b>${esc(S.notes[n].titre)}</b></span>${ic("d")}</button>
@@ -939,8 +950,26 @@ MOB.addEventListener("change", () => rendre());
 /* =====================================================================
    RENDU + DÉMARRAGE
    ===================================================================== */
+function barreParties(){
+  const z = $("#dd-parts"); if(!z) return;
+  z.hidden = S.parties.length < 2 || (S.vue === "exo" && !!S.ex);
+  if(z.hidden) return;
+  z.innerHTML = `<span class="dd-plab">Contrôle</span><div class="dd-seg" role="tablist" aria-label="Partie du module">${S.parties.map(p => `<button role="tab" data-p="${p.n}" class="${p.n === S.partie ? "on" : ""}" aria-selected="${p.n === S.partie}">Partie ${p.n} <small>cours ${p.de} à ${p.a}</small></button>`).join("")}</div>
+   <small class="dd-pinfo">${S.questions.length} questions du jour J · ${Object.values(S.items).filter(it => dansPartie(it._c)).length} exercices</small>`;
+  z.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { if(+b.dataset.p !== S.partie){ choisirPartie(+b.dataset.p); rendre(); scrollTo({top:0}); } });
+}
+function choisirPartie(n){
+  S.partie = n;
+  S.cours = S.tout.cours.filter(c => c.partie === n);
+  S.questions = S.tout.questions.filter(q => dansPartie(q.cours));
+  S.dates = S.tout.dates.filter(d => dansPartie(d.c));
+  const ann = c => S.questions.filter(q => q.cours === c.id && q.force === 2).length;   /* on ouvre le cours qui porte le plus de questions annoncées */
+  const c0 = S.cours.reduce((m, c) => ann(c) > ann(m) ? c : m, S.cours[0]).id;
+  S.page = {t:"moc", id:c0}; S.ctx = c0; S.tree = new Set([c0]); S.peek = null; S.peekHist = []; S.droite = "q";
+  S.exCh = new Set(S.cours.map(c => c.id)); S.ex = null; S.cur = null; S.mqs = false;
+}
 function rendre(){
-  tete();
+  tete(); barreParties();
   document.body.classList.toggle("dd-sess-on", mob() && S.vue === "exo" && !!S.ex);
   if(mob()){ tabbar(); if(S.vue === "cours") return S.mqs ? rendreQuestionsM() : rendreCoursM(); }
   else { const t = $(".dd-tbar"); if(t) t.remove(); fermerFeuille(); }
@@ -965,19 +994,22 @@ const cle = {"dd-1-principes":"principes","dd-2-limites":"limites","dd-3-entrepr
 chs.forEach((ch, k) => {
   ch.module = MOD; M.charger(ch);
   const id = ch.id; S.couleur[id] = COUL[k % COUL.length];
-  S.cours.push({id, ordre:ch.ordre, titre:ch.titre, sources:ch.sources, essentiel:ch.essentiel || []});
+  S.tout.cours.push({id, ordre:ch.ordre, partie:ch.partie || 1, titre:ch.titre, sources:ch.sources, essentiel:ch.essentiel || []});
   S.fil[id] = ch.fil || [];
   for(const n of ch.notions || []){ S.notes[n.id] = n; S.proprio[n.id] = id; }
-  for(const q of ch.questions || []) S.questions.push({...q, cours:id});
-  for(const d of ch.dates || []) S.dates.push({...d, c:id});
+  for(const q of ch.questions || []) S.tout.questions.push({...q, cours:id});
+  for(const d of ch.dates || []) S.tout.dates.push({...d, c:id});
   for(const it of ch.items || []) S.items[it.id] = {...it, _c:id};
 });
-S.dates.sort((a, b) => String(a.annee).localeCompare(String(b.annee)));
+S.tout.dates.sort((a, b) => String(a.annee).localeCompare(String(b.annee)));
 for(const id of Object.keys(S.fil)) S.fil[id] = S.fil[id].filter(n => S.notes[n]);
-if(!S.cours.length){ $("#dd").innerHTML = `<section class="fenetre l-vide" data-titre="erreur.log"><p><b>Le module n'a pas pu être chargé.</b></p><div class="actions"><a class="btn" href="index.html#modules">Retour au hub</a></div></section>`; return; }
-S.page = {t:"moc", id:S.cours[0].id}; S.ctx = S.cours[0].id; S.tree.add(S.cours[0].id);
-S.cours.forEach(c => S.exCh.add(c.id));
-$("#dd").innerHTML = `<header class="dd-win" id="dd-tete"></header><div class="dd-main" id="dd-main"></div>`;
+if(!S.tout.cours.length){ $("#dd").innerHTML = `<section class="fenetre l-vide" data-titre="erreur.log"><p><b>Le module n'a pas pu être chargé.</b></p><div class="actions"><a class="btn" href="index.html#modules">Retour au hub</a></div></section>`; return; }
+/* deux parties (une par contrôle) : on ouvre la dernière, sauf ?partie=n dans l'adresse */
+for(const c of S.tout.cours){ let p = S.parties.find(x => x.n === c.partie); if(!p) S.parties.push(p = {n:c.partie, de:c.ordre, a:c.ordre}); p.de = Math.min(p.de, c.ordre); p.a = Math.max(p.a, c.ordre); }
+S.parties.sort((a, b) => a.n - b.n);
+const pDem = +new URLSearchParams(location.search).get("partie");
+choisirPartie(S.parties.some(p => p.n === pDem) ? pDem : S.parties[S.parties.length - 1].n);
+$("#dd").innerHTML = `<header class="dd-win" id="dd-tete"></header><nav class="dd-parts" id="dd-parts" hidden></nav><div class="dd-main" id="dd-main"></div>`;
 await pInit;
 rendre();
 setTimeout(() => document.body.classList.remove("dd-intro"), 1500);

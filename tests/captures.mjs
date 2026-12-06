@@ -402,6 +402,12 @@ const SCENARIOS = {
   async developpementDurable(app){
     const pg = await page(app); await pg.goto(URL0 + "developpement-durable.html?mock=mia&reset");
     await pg.waitForSelector("#dd-pg", {timeout:15000}); await attendre(800);
+    /* deux parties (une par contrôle) : la page s'ouvre sur la dernière, le sélecteur change cours, questions et exercices */
+    if(!(await pg.$('#dd-parts [data-p="2"].on'))) erreurs.push(`[${app}] DD : la page ne s'ouvre pas sur la partie 2`);
+    if(!(await pg.$('[data-q="dd-q-meadows"]')) && app === "ordi") erreurs.push(`[${app}] DD : la question du rapport Meadows n'est pas dans la partie 2`);
+    if(await pg.$('[data-q="dd-q-donut"]')) erreurs.push(`[${app}] DD : une question de la partie 1 s'affiche dans la partie 2`);
+    await capture(pg, `dd-partie2-${app}`);
+    await pg.click('#dd-parts [data-p="1"]'); await attendre(300);
     await pg.click('#dd-pg [data-go="dd"]'); await attendre(200);
     if(!(await pg.$('#dd-pg .dd-wl[data-n="piliers"]'))) erreurs.push(`[${app}] DD : les liens entre notes ne s'affichent pas`);
     if(app === "ordi"){

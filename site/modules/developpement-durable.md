@@ -4,15 +4,21 @@ Cours ESILV d'introduction au développement durable (9 cours de la Direction So
 
 Identifiant **`dev-durable`** : c'est celui du placeholder créé dans le panel, que le module remplace (sa carte, son icône ☘ et l'éval du calendrier s'y rattachent). C'est une **exception au gabarit** des autres modules : il a sa **propre page**, `site/developpement-durable.html` (champ `page` de `liste.json`), qui réutilise `xp.js` mais pas le lecteur `module.html`. Rien de ce module ne s'applique aux autres.
 
+## Deux parties (une par contrôle)
+- Chaque chapitre porte `partie` (1 ou 2) : **partie 1** = cours 1 à 4 (1er contrôle), **partie 2** = cours 5 à 9 (2e contrôle, annoncé le 12/11/2026).
+- Sélecteur « Contrôle · Partie 1 / Partie 2 » sous l'en-tête (ordi et téléphone, masqué pendant une série). Il filtre **tout** : cours de la colonne de gauche, questions du jour J (numérotées Q1… dans chaque partie), dates, QCM / vérités, « Mes erreurs », flashcards, compteurs du téléphone. Les notes restent partagées : un lien `[[…]]` vers une note de l'autre partie s'ouvre normalement ; un renvoi `{{dd-q-…}}` vers une question de l'autre partie s'affiche « (cf. partie n) ».
+- La page s'ouvre sur la **dernière partie** (`?partie=1` dans l'adresse pour forcer), sur le cours qui porte le plus de questions annoncées. Le choix n'est pas mémorisé (rien en localStorage).
+- Ajouter une partie : mettre `partie: 3` dans les chapitres concernés ; le sélecteur se construit tout seul.
+
 ## Structure de la page
 - **Cours** en notes liées (style Obsidian), sur 3 colonnes :
   - gauche : les 9 cours ; le cours ouvert se déplie en **parcours** de notes (fil de lecture, « précédent / suivant ») + « Toutes les dates » ;
   - centre : la page lue (sommaire d'un cours avec « L'essentiel », une note, une question du jour J) ; liens `[[…]]` avec aperçu au survol, « Mentionné dans » (liens entrants), « Utile pour » (questions) ;
-  - droite, toujours visible : **Questions** (les 16 questions du jour J) · **Lien** (un lien cliqué s'ouvre ici sans quitter la note : « ‹ retour », « ouvrir ici ») · **Voisinage** (graphe local de la page centrale).
+  - droite, toujours visible : **Questions** (les questions du jour J de la partie) · **Lien** (un lien cliqué s'ouvre ici sans quitter la note : « ‹ retour », « ouvrir ici ») · **Voisinage** (graphe local de la page centrale).
 - **S'exercer** :
   - **QCM** (`type: "qcm"`) : 4 réponses = la bonne + 3 leurres tirés dans `choix` + `leurres` ; réponses affichées 2 s après la question.
   - **Coche les vérités** (`type: "qcm-multi"`) : 6 affirmations tirées dans `affirmations` (toujours au moins une vraie et une fausse) ; XP **au prorata** (bonnes cochées − mauvaises cochées) / nombre de vraies, envoyé au moteur par `moteur.reponse(id, juste, temps, {score})`.
-  - **Flashcards** (sans XP) : les 16 questions ; au verso, on touche dans la réponse modèle les éléments oubliés (`pts`) ; **sue à partir de 80 %** des éléments cités. Mode « Rédiger » : on écrit sa réponse puis on compare. Statut rangé dans le journal par `moteur.noter(idQuestion, sue)` (type `carte`, ignoré par le calcul d'XP).
+  - **Flashcards** (sans XP) : les questions de la partie ; au verso, on touche dans la réponse modèle les éléments oubliés (`pts`) ; **sue à partir de 80 %** des éléments cités. Mode « Rédiger » : on écrit sa réponse puis on compare. Statut rangé dans le journal par `moteur.noter(idQuestion, sue)` (type `carte`, ignoré par le calcul d'XP).
   - « Revoir la notion » ouvre la note dans une **fenêtre centrée** (fond flouté) sans quitter l'exercice ; « Signaler une erreur » sur chaque item.
 - **Téléphone (≤ 760 px)** : appli à onglets (variante A du « Proto – DD mobile », validée le 11/11/2026). La version ordi ne change pas.
   - **Barre d'onglets en bas** : Cours · Questions · S'exercer · Cartes (pastille orange = cartes « à revoir »). Masquée pendant une série de QCM / vérités (barre fine « Quitter » en haut).
@@ -20,7 +26,7 @@ Identifiant **`dev-durable`** : c'est celui du placeholder créé dans le panel,
   - **Liens `[[…]]`** : un toucher ouvre un **aperçu en feuille** (Fermer / Ouvrir la note ; un lien dans l'aperçu s'empile, « ‹ retour »). Pas d'aperçu au survol sur écran tactile.
   - **Questions** : liste par cours, filtres Toutes / Annoncées / À revoir / Pas encore vues ; une question s'ouvre en page avec « ‹ Questions ».
   - **S'exercer** : choix QCM / Coche les vérités en grandes cartes, cours cochés en une colonne, « Lancer » collé en bas ; réponses de 56 px de haut, boutons de suite collés en bas.
-  - **Cartes** : la grille des 17 numéros est remplacée par « Carte n / 17 · x sues · y à revoir » + Mélanger / Mes « à revoir » ; le pied (éléments cités, Suivante) est collé au-dessus des onglets.
+  - **Cartes** : la grille des numéros est remplacée par « Carte n / N · x sues · y à revoir » + Mélanger / Mes « à revoir » ; le pied (éléments cités, Suivante) est collé au-dessus des onglets.
 - **Notes lues** : ouvrir une note dans la page principale (ordi ou téléphone) écrit dans le journal `moteur.noter("dd-lu-<id de la note>", true)` (événement `carte`, **aucune XP**, ignoré par le calcul). Sert seulement à « Reprendre » et au compteur : même progression sur tous les appareils, rien en localStorage.
 - **Chevrons** des questions : double rouge = **Annoncée** (les notes de la classe disent qu'elle tombe ; pulse 2 fois à l'ouverture), simple gris = **Insistée** (le prof a appuyé dessus). Statut : coche verte (sue) / flèche orange (à revoir).
 
@@ -37,7 +43,7 @@ Identifiant **`dev-durable`** : c'est celui du placeholder créé dans le panel,
 ## Format des banques (`site/banques/dev-durable/<chapitre>.json`)
 Format propre au module (les notions sont des notes atomiques partagées entre cours) :
 ```js
-{ id: "dd-1-principes", module: "dev-durable", titre, ordre, sources: [...],
+{ id: "dd-1-principes", module: "dev-durable", titre, ordre, partie: 1 | 2, sources: [...],
   essentiel: ["…"],                       // « L'essentiel » du cours (HTML simple, jetons {S} {O} {C})
   fil: ["dd", "principes", …],            // ordre de lecture ; peut citer des notes rangées dans un autre cours
   notions: [ { id: "externalite", titre, o: "slides" | "dit en cours" | "complément" | "slides + complément",
@@ -64,7 +70,7 @@ Format propre au module (les notions sont des notes atomiques partagées entre c
 8. `dd-8-complexite` — Comprendre la complexité
 9. `dd-9-esprit-critique` — Construire son esprit critique
 
-Total : 64 notes, 17 questions du jour J, 44 QCM, 16 séries « Coche les vérités » (60 items comptés dans `liste.json`).
+Total : 67 notes, 24 questions du jour J (partie 1 : 16 · partie 2 : 8, dont les 7 annoncées pour le 2e contrôle : rapport Meadows / Club de Rome / limites à la croissance, économie circulaire, de la fonctionnalité, collaborative, ESS, monnaies locales, partie prenante), 63 QCM, 21 séries « Coche les vérités » (84 items comptés dans `liste.json`).
 
 ## Sources du contenu
 Slides des 9 cours, notes de cours de la classe (questions annoncées, contenu dit à l'oral), compléments sourcés (vie-publique.fr, ministère de la Transition écologique, Direction générale du Trésor, OQLF, bilan 2025 des limites planétaires de l'Institut de Potsdam, décision 2024 de l'IUGS sur l'Anthropocène).
