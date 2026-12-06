@@ -1,0 +1,4188 @@
+{
+ "id": "ml-1-langages",
+ "module": "maths-logique",
+ "titre": "Langage logique, ensembliste, applications",
+ "ordre": 1,
+ "sources": [
+  "Cours ch. 1 (S. Fathi)",
+  "TD Langage ensembliste",
+  "TD Applications"
+ ],
+ "tldr": [
+  "**Tables** : $P \\wedge Q$ = 1 ssi les deux ; $P \\vee Q$ = 0 ssi aucune (ou **inclusif**) ; $P \\oplus Q$ = 1 ssi différentes ; $P \\Rightarrow Q$ = 0 ssi $P = 1, Q = 0$ ; $P \\iff Q$ = 1 ssi égales.",
+  "**De Morgan** : $\\overline{P \\wedge Q} \\iff \\overline{P} \\vee \\overline{Q}$, $\\overline{P \\vee Q} \\iff \\overline{P} \\wedge \\overline{Q}$. **Contraposée** : $P \\Rightarrow Q \\iff \\overline{Q} \\Rightarrow \\overline{P}$. **Négation** : $\\overline{P \\Rightarrow Q} \\iff P \\wedge \\overline{Q}$.",
+  "**Quantificateurs** : nier = échanger $\\forall \\leftrightarrow \\exists$ et nier le prédicat. Nier $\\le$ donne $>$.",
+  "**Cardinaux** : $\\mathrm{Card}\\,\\mathcal{P}(E) = 2^n$ ; $\\mathrm{Card}(E \\times F) = \\mathrm{Card}\\,E \\times \\mathrm{Card}\\,F$ ; $E \\times F \\neq F \\times E$.",
+  "**Ensembles** : $\\cap$ ↔ ET, $\\cup$ ↔ OU, $\\overline{A}$ ↔ NON, $\\Delta$ ↔ XOR ; $A \\setminus B = A \\cap \\overline{B}$ ; $A = B \\iff A \\subset B$ et $B \\subset A$.",
+  "**Applications** : surjective = tout $y$ a **au moins** un antécédent (résoudre $y = f(x)$, $x$ dans le départ) ; injective = **au plus** un ($f(x_1) = f(x_2) \\Rightarrow x_1 = x_2$) ; bijective = les deux, $f^{-1}$ existe.",
+  "**Composée** : $f \\circ g(x) = f(g(x))$, $g$ d'abord ; existe si arrivée de $g$ ⊂ départ de $f$. **Piège** : $f \\circ g \\neq g \\circ f$."
+ ],
+ "notions": [
+  {
+   "id": "1.1",
+   "titre": "Proposition et négation",
+   "pre": [],
+   "corps": "Une **proposition** est une phrase mathématique à laquelle on peut donner une valeur de vérité : **vrai** (1) ou **faux** (0). On la note par une majuscule.\n\n- $A : 2^{10} = 1024$ est vraie ; $B : 2 \\le 7$ est vraie ; $C$ : « 5 est un nombre pair » est fausse.\n\nLa **négation** de $P$, notée $\\neg P$ (« non $P$ ») ou $\\overline{P}$, est vraie quand $P$ est fausse, et inversement.\n\n| $P$ | $\\overline{P}$ |\n|---|---|\n| 1 | 0 |\n| 0 | 1 |\n\nPour nier une comparaison, on change le symbole :\n\n| Symbole | $=$ | $\\le$ | $<$ | $\\ge$ | $>$ |\n|---|---|---|---|---|---|\n| Négation | $\\neq$ | $>$ | $\\ge$ | $<$ | $\\le$ |\n\n> **Piège** : la négation de $x \\le 7$ est $x > 7$, **pas** $x \\ge 7$ : le cas $x = 7$ rend $x \\le 7$ vrai, il doit rendre sa négation fausse.\n\n> **Exemple** : $\\overline{A} : 2^{10} \\neq 1024$ ; $\\overline{B} : 2 > 7$ ; $\\overline{C}$ : « 5 n'est pas un nombre pair ».",
+   "rec": "Rien à savoir avant : c'est le point de départ du module.",
+   "alt": "Pense à un interrupteur : une proposition est allumée (1) ou éteinte (0). La négation, c'est l'interrupteur inversé. Pour une comparaison, la négation recouvre **exactement** tous les cas que la proposition ne couvre pas : $x \\le 7$ et $x > 7$ se partagent toute la droite, sans trou ni chevauchement.",
+   "ecrans": [
+    {
+     "titre": "Vrai ou faux",
+     "texte": "Une proposition a **une** valeur : 1 ou 0. « $x \\ge 2$ » n'en a pas (ça dépend de $x$) : ce n'est pas une proposition, c'est un prédicat ({{1.7}})."
+    },
+    {
+     "titre": "Nier",
+     "texte": "$\\overline{P}$ vaut l'inverse de $P$. Deux négations s'annulent : $\\overline{\\overline{P}} = P$."
+    },
+    {
+     "titre": "Nier une comparaison",
+     "texte": "On prend **tout le reste** : non($x \\le 7$) = ($x > 7$). Le cas d'égalité change de camp."
+    }
+   ],
+   "check": {
+    "enonce": "La négation de $x < 3$ est…",
+    "choix": [
+     "$x \\ge 3$",
+     "$x > 3$",
+     "$x \\le 3$",
+     "$x \\neq 3$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Tout ce qui n'est pas « $x < 3$ » : $x \\ge 3$ (l'égalité passe de l'autre côté)."
+   }
+  },
+  {
+   "id": "1.2",
+   "titre": "Conjonction (ET) et disjonction (OU)",
+   "pre": [
+    "1.1"
+   ],
+   "corps": "Soient $P$ et $Q$ deux propositions.\n\n- La **conjonction** $P \\wedge Q$ (« $P$ et $Q$ ») est vraie **seulement** si les deux sont vraies.\n- La **disjonction** $P \\vee Q$ (« $P$ ou $Q$ ») est fausse **seulement** si les deux sont fausses.\n\n| $P$ | $Q$ | $P \\wedge Q$ | $P \\vee Q$ |\n|---|---|---|---|\n| 1 | 1 | 1 | 1 |\n| 1 | 0 | 0 | 1 |\n| 0 | 1 | 0 | 1 |\n| 0 | 0 | 0 | 0 |\n\n> **À retenir** : en mathématiques, le « ou » est toujours **inclusif** : l'un, l'autre, **ou les deux**.",
+   "rec": "La valeur de vérité d'une proposition et sa négation : {{1.1}}.",
+   "alt": "ET = « il faut tout » : une seule condition fausse suffit à tout faire tomber. OU = « il suffit d'un » : une seule condition vraie suffit. Dans le langage courant, « fromage ou dessert » est souvent exclusif ; en maths, jamais.",
+   "ecrans": [
+    {
+     "titre": "ET",
+     "texte": "$P \\wedge Q$ : 1 sur une seule ligne de la table, celle où $P = Q = 1$."
+    },
+    {
+     "titre": "OU",
+     "texte": "$P \\vee Q$ : 0 sur une seule ligne, celle où $P = Q = 0$."
+    },
+    {
+     "titre": "Inclusif",
+     "texte": "La ligne $P = Q = 1$ donne $P \\vee Q = 1$ : c'est ce qui fait du « ou » mathématique un ou **inclusif**."
+    }
+   ],
+   "check": {
+    "enonce": "$P$ est vraie et $Q$ est fausse. Que vaut $P \\vee Q$ ?",
+    "choix": [
+     "1 (vrai)",
+     "0 (faux)",
+     "Ça dépend du sens de « ou »"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Il suffit qu'une des deux soit vraie : $P \\vee Q = 1$."
+   }
+  },
+  {
+   "id": "1.3",
+   "titre": "Ou exclusif (XOR)",
+   "pre": [
+    "1.2"
+   ],
+   "corps": "Le **ou exclusif** $P \\oplus Q$ (noté aussi $P$ oux $Q$, ou XOR) est vrai quand **une seule** des deux propositions est vraie : soit l'une, soit l'autre, **mais pas les deux**.\n\n| $P$ | $Q$ | $P \\oplus Q$ |\n|---|---|---|\n| 1 | 1 | 0 |\n| 1 | 0 | 1 |\n| 0 | 1 | 1 |\n| 0 | 0 | 0 |\n\n> **À retenir** : $P \\oplus Q$ vaut 1 quand $P$ et $Q$ sont **différentes**.",
+   "rec": "Le ou inclusif $\\vee$ : {{1.2}}. Seule la première ligne change.",
+   "alt": "Le XOR répond à la question « $P$ et $Q$ sont-elles différentes ? ». C'est le « fromage **ou** dessert » du restaurant : pas les deux.",
+   "ecrans": [
+    {
+     "titre": "Différence avec OU",
+     "texte": "Même table que $P \\vee Q$, sauf la ligne $P = Q = 1$ qui passe à 0."
+    },
+    {
+     "titre": "Lecture rapide",
+     "texte": "$P \\oplus Q = 1 \\iff P \\neq Q$."
+    }
+   ],
+   "check": {
+    "enonce": "$P$ et $Q$ sont toutes les deux vraies. $P \\oplus Q$ vaut…",
+    "choix": [
+     "0",
+     "1"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Le ou exclusif exclut le cas « les deux » : $1 \\oplus 1 = 0$."
+   }
+  },
+  {
+   "id": "1.4",
+   "titre": "Implication",
+   "pre": [
+    "1.2"
+   ],
+   "corps": "L'**implication** $P \\Rightarrow Q$ (« si $P$ alors $Q$ ») n'est fausse que dans **un seul** cas : $P$ vraie et $Q$ fausse.\n\n| $P$ | $Q$ | $P \\Rightarrow Q$ | $Q \\Rightarrow P$ |\n|---|---|---|---|\n| 1 | 1 | 1 | 1 |\n| 1 | 0 | 0 | 1 |\n| 0 | 1 | 1 | 0 |\n| 0 | 0 | 1 | 1 |\n\n> **Piège** : quand $P$ est fausse, $P \\Rightarrow Q$ est **vraie**, quelle que soit $Q$. Et $Q \\Rightarrow P$ (la réciproque) n'a pas la même table que $P \\Rightarrow Q$.",
+   "rec": "Le ET et le OU : {{1.2}}.",
+   "alt": "Vois $P \\Rightarrow Q$ comme une promesse : « s'il fait beau, je viens ». La promesse n'est trahie que s'il fait beau **et** que je ne viens pas. S'il pleut, je n'ai rien promis : la promesse reste tenue, que je vienne ou non.",
+   "ecrans": [
+    {
+     "titre": "Le seul cas faux",
+     "texte": "$P = 1$ et $Q = 0$ : la promesse est rompue. Partout ailleurs, $P \\Rightarrow Q = 1$."
+    },
+    {
+     "titre": "Si P est fausse",
+     "texte": "$0 \\Rightarrow 0 = 1$ et $0 \\Rightarrow 1 = 1$ : une hypothèse fausse ne peut pas rendre l'implication fausse."
+    },
+    {
+     "titre": "Réciproque",
+     "texte": "$Q \\Rightarrow P$ est fausse sur la ligne $P = 0$, $Q = 1$ : ce n'est pas la même proposition que $P \\Rightarrow Q$."
+    }
+   ],
+   "check": {
+    "enonce": "$P \\Rightarrow Q$ est fausse quand…",
+    "choix": [
+     "$P$ vraie et $Q$ fausse",
+     "$P$ fausse et $Q$ vraie",
+     "$P$ et $Q$ fausses",
+     "$P$ fausse"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "C'est le seul cas où la promesse est rompue."
+   }
+  },
+  {
+   "id": "1.5",
+   "titre": "Équivalence",
+   "pre": [
+    "1.4"
+   ],
+   "corps": "L'**équivalence** $P \\iff Q$ est la **double implication** : $(P \\Rightarrow Q) \\wedge (Q \\Rightarrow P)$.\n\n| $P$ | $Q$ | $P \\Rightarrow Q$ | $Q \\Rightarrow P$ | $P \\iff Q$ |\n|---|---|---|---|---|\n| 1 | 1 | 1 | 1 | 1 |\n| 1 | 0 | 0 | 1 | 0 |\n| 0 | 1 | 1 | 0 | 0 |\n| 0 | 0 | 1 | 1 | 1 |\n\n> **À retenir** : $P \\iff Q$ vaut 1 quand $P$ et $Q$ ont la **même** valeur. C'est exactement l'inverse du ou exclusif : $\\overline{P \\iff Q} \\iff P \\oplus Q$.",
+   "rec": "L'implication et sa réciproque : {{1.4}}. Le ou exclusif : {{1.3}}.",
+   "alt": "« $P$ si et seulement si $Q$ » : les deux propositions sont soudées, elles s'allument et s'éteignent ensemble. Pour le montrer, on prouve les **deux** sens.",
+   "ecrans": [
+    {
+     "titre": "Deux sens",
+     "texte": "On fait le ET des colonnes $P \\Rightarrow Q$ et $Q \\Rightarrow P$."
+    },
+    {
+     "titre": "Même valeur",
+     "texte": "Résultat : 1 quand $P = Q$, 0 sinon. C'est la négation du XOR."
+    }
+   ],
+   "check": {
+    "enonce": "$P \\iff Q$ vaut 1 quand…",
+    "choix": [
+     "$P$ et $Q$ ont la même valeur",
+     "$P$ et $Q$ sont différentes",
+     "$P$ est vraie",
+     "au moins une des deux est vraie"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Double implication : 1 sur les lignes $(1,1)$ et $(0,0)$."
+   }
+  },
+  {
+   "id": "1.6",
+   "titre": "Propriétés : De Morgan, contraposée",
+   "pre": [
+    "1.5"
+   ],
+   "corps": "Pour trois propositions $P$, $Q$, $R$ :\n\n- **Commutativité** : $P \\wedge Q \\iff Q \\wedge P$ ; $P \\vee Q \\iff Q \\vee P$.\n- **Distributivité** : $P \\wedge (Q \\vee R) \\iff (P \\wedge Q) \\vee (P \\wedge R)$ et $P \\vee (Q \\wedge R) \\iff (P \\vee Q) \\wedge (P \\vee R)$.\n- **Lois de De Morgan** : $\\overline{P \\wedge Q} \\iff \\overline{P} \\vee \\overline{Q}$ et $\\overline{P \\vee Q} \\iff \\overline{P} \\wedge \\overline{Q}$.\n- **Contraposée** : $P \\Rightarrow Q \\iff \\overline{Q} \\Rightarrow \\overline{P}$.\n- **Négation d'une implication** : $\\overline{P \\Rightarrow Q} \\iff P \\wedge \\overline{Q}$.\n- **Négation d'une équivalence** : $\\overline{P \\iff Q} \\iff P \\oplus Q$.\n- **Neutres** : $P \\wedge \\mathcal{V} \\iff P$ (vrai) et $P \\vee \\mathcal{F} \\iff P$ (faux).\n\n> **Piège** : nier une implication ne donne **pas** une implication : $\\overline{P \\Rightarrow Q}$ n'est pas $\\overline{P} \\Rightarrow \\overline{Q}$, c'est « $P$ et non $Q$ ».\n\n> **Astuce** : De Morgan = on casse la barre et on **échange** ET et OU.",
+   "rec": "Les tables de ET, OU ({{1.2}}), de l'implication ({{1.4}}) et de l'équivalence ({{1.5}}). Deux propositions sont équivalentes quand elles ont la même table.",
+   "alt": "Pour vérifier une propriété, compare les tables : $\\overline{P \\wedge Q}$ et $\\overline{P} \\vee \\overline{Q}$ ont la même colonne. Pour la négation de « s'il fait beau, je viens » : il fait beau **et** je ne viens pas.",
+   "ecrans": [
+    {
+     "titre": "Casser la barre",
+     "texte": "$\\overline{P \\wedge Q} \\iff \\overline{P} \\vee \\overline{Q}$ : la barre se répartit sur chaque lettre, le $\\wedge$ devient $\\vee$."
+    },
+    {
+     "titre": "Contraposée",
+     "texte": "« S'il pleut, le sol est mouillé » équivaut à « si le sol n'est pas mouillé, il ne pleut pas »."
+    },
+    {
+     "titre": "Nier un ⇒",
+     "texte": "La promesse est rompue quand $P$ est vraie **et** $Q$ fausse : $\\overline{P \\Rightarrow Q} \\iff P \\wedge \\overline{Q}$."
+    }
+   ],
+   "check": {
+    "enonce": "$\\overline{P \\vee Q}$ équivaut à…",
+    "choix": [
+     "$\\overline{P} \\wedge \\overline{Q}$",
+     "$\\overline{P} \\vee \\overline{Q}$",
+     "$P \\wedge Q$",
+     "$\\overline{P} \\Rightarrow Q$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "De Morgan : la barre passe sur chaque lettre et le OU devient ET."
+   }
+  },
+  {
+   "id": "1.7",
+   "titre": "Prédicats et quantificateurs",
+   "pre": [
+    "1.6"
+   ],
+   "corps": "Un **prédicat** est une expression qui dépend d'une ou plusieurs variables : on ne peut pas lui donner de valeur de vérité tant que la variable n'est pas fixée. Exemple : $P(x) : x \\ge 2$.\n\nPour en faire une proposition, on ajoute un **quantificateur** :\n\n- $\\forall$ : « pour tout », « quel que soit » (quantificateur **universel**) ;\n- $\\exists$ : « il existe au moins un » (quantificateur **existentiel**).\n\n> **Exemple** : « $\\forall x \\in \\mathbb{R},\\ x \\ge 2$ » est **fausse** (prends $x = 0$) ; « $\\exists x \\in \\mathbb{R},\\ x \\ge 2$ » est **vraie** (prends $x = 3$).\n\n**Proposition = quantificateur + prédicat.** Pour la nier, on nie **les deux** : $\\forall$ devient $\\exists$, $\\exists$ devient $\\forall$, et on nie le prédicat.\n\n$$\\overline{\\forall x \\in \\mathbb{R},\\ x \\ge 2} \\iff \\exists x \\in \\mathbb{R},\\ x < 2$$",
+   "rec": "Nier une comparaison : {{1.1}}.",
+   "alt": "Pour contredire « tous les élèves ont la moyenne », il suffit d'**un** élève sans la moyenne : le « pour tout » devient « il existe », et « a la moyenne » devient « n'a pas la moyenne ».",
+   "ecrans": [
+    {
+     "titre": "Prédicat",
+     "texte": "$x \\ge 2$ : vrai pour $x = 5$, faux pour $x = 0$. Sans quantificateur, pas de valeur."
+    },
+    {
+     "titre": "Quantifier",
+     "texte": "$\\forall$ = pour tous ; $\\exists$ = au moins un. Un seul contre-exemple rend un $\\forall$ faux."
+    },
+    {
+     "titre": "Nier",
+     "texte": "On échange $\\forall \\leftrightarrow \\exists$ et on nie le prédicat : non($\\forall x, x \\ge 2$) = $\\exists x, x < 2$."
+    }
+   ],
+   "check": {
+    "enonce": "La négation de « $\\exists x \\in \\mathbb{R},\\ x^2 = -1$ » est…",
+    "choix": [
+     "$\\forall x \\in \\mathbb{R},\\ x^2 \\neq -1$",
+     "$\\exists x \\in \\mathbb{R},\\ x^2 \\neq -1$",
+     "$\\forall x \\in \\mathbb{R},\\ x^2 = -1$",
+     "$\\exists x \\in \\mathbb{R},\\ x^2 = 1$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "On change le quantificateur **et** on nie le prédicat."
+   }
+  },
+  {
+   "id": "1.8",
+   "titre": "Ensemble et cardinal",
+   "pre": [],
+   "corps": "Un **ensemble** est un groupe d'éléments de même nature. Exemples : $E = \\{0, 1, 5, 10\\}$, et les ensembles de nombres :\n\n- $\\mathbb{N} = \\{0, 1, 2, \\dots\\}$ et $\\mathbb{N}^* = \\mathbb{N} - \\{0\\} = \\{1, 2, \\dots\\}$ ;\n- $\\mathbb{Z} = \\{\\dots, -2, -1, 0, 1, 2, \\dots\\}$, avec $\\mathbb{Z}^+ = \\mathbb{N}$ ;\n- $\\mathbb{R} = \\,]-\\infty ; +\\infty[$ et $\\mathbb{R}^+ = [0 ; +\\infty[$.\n\nLe **cardinal** de $E$, noté $\\mathrm{Card}\\,E$ ou $|E|$, est son **nombre d'éléments**.\n\n> **Exemple** : $\\mathrm{Card}\\{0, 3\\} = 2$ ; $\\mathrm{Card}\\{-1, 3, 10, 25\\} = 4$ ; $\\mathrm{Card}\\,]0 ; 5[ = +\\infty$ (un intervalle contient une infinité de réels).",
+   "rec": "Rien à savoir avant : c'est le début de la partie « ensembles ».",
+   "alt": "Un ensemble, c'est un sac : on regarde **ce qu'il contient**, pas l'ordre ni les doublons. $\\{1, 3\\}$ et $\\{3, 1, 1\\}$ sont le même sac, de cardinal 2.",
+   "ecrans": [
+    {
+     "titre": "Éléments",
+     "texte": "$x \\in E$ : $x$ appartient à $E$. $\\{1, 3\\} = \\{3, 1\\}$ : l'ordre ne compte pas."
+    },
+    {
+     "titre": "Compter",
+     "texte": "$\\mathrm{Card}\\,E$ = nombre d'éléments distincts. Un intervalle non réduit à un point est infini."
+    }
+   ],
+   "check": {
+    "enonce": "$\\mathrm{Card}\\,[2 ; 3]$ vaut…",
+    "choix": [
+     "$+\\infty$",
+     "2",
+     "1",
+     "0"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Un intervalle contient une infinité de réels."
+   }
+  },
+  {
+   "id": "1.9",
+   "titre": "L'ensemble des parties P(E)",
+   "pre": [
+    "1.8"
+   ],
+   "corps": "$\\mathcal{P}(E)$ est l'ensemble de **toutes les parties** (sous-ensembles) de $E$, y compris $\\varnothing$ et $E$ lui-même.\n\n> **Exemple** : $E = \\{0, 1, 3\\}$, $\\mathrm{Card}\\,E = 3$.\n> $\\mathcal{P}(E) = \\{\\varnothing, \\{0\\}, \\{1\\}, \\{3\\}, \\{0,1\\}, \\{0,3\\}, \\{1,3\\}, E\\}$, et $\\mathrm{Card}\\,\\mathcal{P}(E) = 8 = 2^3$.\n\n**Proposition** : si $\\mathrm{Card}\\,E = n$, alors $\\mathrm{Card}\\,\\mathcal{P}(E) = 2^n$.\n\n> **Piège** : $\\{0\\}$ est un **élément** de $\\mathcal{P}(E)$ (on écrit $\\{0\\} \\in \\mathcal{P}(E)$), alors que $0$ est un élément de $E$.",
+   "rec": "Cardinal d'un ensemble : {{1.8}}.",
+   "alt": "Pour fabriquer une partie, on décide pour chaque élément de $E$ : « je le prends » ou « je ne le prends pas ». Deux choix par élément, $n$ éléments : $2 \\times 2 \\times \\dots \\times 2 = 2^n$ parties.",
+   "ecrans": [
+    {
+     "titre": "Lister",
+     "texte": "On classe par taille : la partie vide, les singletons, les paires… jusqu'à $E$."
+    },
+    {
+     "titre": "Compter",
+     "texte": "2 choix (dedans / dehors) par élément : $2^n$ parties."
+    }
+   ],
+   "check": {
+    "enonce": "$\\mathrm{Card}\\,E = 4$. Combien $E$ a-t-il de parties ?",
+    "choix": [
+     "16",
+     "8",
+     "4",
+     "15"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$2^4 = 16$ (en comptant $\\varnothing$ et $E$)."
+   }
+  },
+  {
+   "id": "1.10",
+   "titre": "Inclusion et égalité",
+   "pre": [
+    "1.9",
+    "1.4"
+   ],
+   "corps": "Soient $A$ et $B$ deux sous-ensembles de $E$.\n\n- **Inclusion** : $A \\subset B \\iff \\forall x \\in E,\\ (x \\in A \\Rightarrow x \\in B)$. Tout élément de $A$ est dans $B$.\n- **Égalité** : $A = B \\iff \\forall x \\in E,\\ (x \\in A \\iff x \\in B) \\iff (A \\subset B$ et $B \\subset A)$.\n\n> **À retenir** : pour montrer $A = B$, on montre les **deux inclusions** (méthode de la double inclusion).",
+   "rec": "L'implication ({{1.4}}) et le quantificateur $\\forall$ ({{1.7}}).",
+   "alt": "$A \\subset B$ : la boîte $A$ tient tout entière dans la boîte $B$. Deux boîtes qui tiennent chacune dans l'autre ont exactement le même contenu.",
+   "ecrans": [
+    {
+     "titre": "Inclusion",
+     "texte": "On prend un $x$ quelconque de $A$ et on montre qu'il est dans $B$."
+    },
+    {
+     "titre": "Double inclusion",
+     "texte": "$A \\subset B$ **et** $B \\subset A$ donnent $A = B$."
+    }
+   ],
+   "check": {
+    "enonce": "Pour montrer $A = B$, on montre…",
+    "choix": [
+     "$A \\subset B$ et $B \\subset A$",
+     "$A \\subset B$ seulement",
+     "$A \\cap B \\neq \\varnothing$",
+     "$\\mathrm{Card}\\,A = \\mathrm{Card}\\,B$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Méthode de la double inclusion. Même cardinal ne suffit pas : $\\{1\\}$ et $\\{2\\}$."
+   }
+  },
+  {
+   "id": "1.11",
+   "titre": "Intersection, union, complémentaire",
+   "pre": [
+    "1.10",
+    "1.2"
+   ],
+   "corps": "- **Intersection** : $A \\cap B = \\{x \\in E,\\ x \\in A \\wedge x \\in B\\}$ (ce qui est dans les deux).\n- **Union** : $A \\cup B = \\{x \\in E,\\ x \\in A \\vee x \\in B\\}$ (ce qui est dans l'un, l'autre ou les deux).\n- **Complémentaire** de $A$ dans $E$ : $C_E^A = \\overline{A} = \\{x \\in E,\\ x \\notin A\\}$, avec $A \\cap \\overline{A} = \\varnothing$ et $A \\cup \\overline{A} = E$.\n\n> **Exemple** : $A = [-10 ; 25]$, $B = [0 ; +\\infty[$ : $A \\cap B = [0 ; 25]$.\n> $]-\\infty ; 5[\\ \\cup\\ [5 ; 25] = \\,]-\\infty ; 25]$ ; $]-\\infty ; 5[\\ \\cup\\ [10 ; 25[$ ne se simplifie pas.\n> Dans $\\mathbb{R}$, le complémentaire de $[-5 ; +\\infty[$ est $]-\\infty ; -5[$.\n\n> **Remarque** : si $A \\subset B$, alors $A \\cap B = A$ (le plus petit) et $A \\cup B = B$ (le plus grand).",
+   "rec": "$\\cap$ correspond au ET, $\\cup$ au OU ({{1.2}}). Inclusion : {{1.10}}.",
+   "alt": "Sur un diagramme de Venn : $A \\cap B$ est la zone commune aux deux cercles ; $A \\cup B$ colorie les deux cercles en entier ; $\\overline{A}$ colorie tout l'univers **sauf** le cercle $A$.",
+   "ecrans": [
+    {
+     "titre": "∩ = ET",
+     "texte": "$x \\in A \\cap B$ : $x$ est dans $A$ **et** dans $B$."
+    },
+    {
+     "titre": "∪ = OU",
+     "texte": "$x \\in A \\cup B$ : dans $A$ **ou** dans $B$ (ou les deux)."
+    },
+    {
+     "titre": "Complémentaire",
+     "texte": "Tout $E$ sauf $A$. Avec des intervalles, attention aux crochets : le complémentaire de $[-5 ; +\\infty[$ est $]-\\infty ; -5[$, ouvert en $-5$."
+    }
+   ],
+   "check": {
+    "enonce": "$A = \\{1, 2, 3\\}$ et $B = \\{2, 3, 4\\}$. $A \\cap B$ = ?",
+    "choix": [
+     "$\\{2, 3\\}$",
+     "$\\{1, 2, 3, 4\\}$",
+     "$\\{1, 4\\}$",
+     "$\\varnothing$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Les éléments communs aux deux : 2 et 3."
+   }
+  },
+  {
+   "id": "1.12",
+   "titre": "Différence et différence symétrique",
+   "pre": [
+    "1.11",
+    "1.3"
+   ],
+   "corps": "- **Différence** : $A \\setminus B = \\{x \\in A,\\ x \\notin B\\} = A \\cap \\overline{B}$ (ce qui est dans $A$ mais pas dans $B$).\n- **Différence symétrique** : $A \\Delta B = (A \\cup B) \\setminus (A \\cap B) = (A \\setminus B) \\cup (B \\setminus A)$ : les éléments qui sont dans **un seul** des deux ensembles.\n\n> **Remarque** : la différence symétrique correspond au **ou exclusif**. Si $B \\subset A$, $A \\setminus B$ est le complémentaire de $B$ dans $A$.\n\nPropriétés de $\\Delta$ : commutative et associative ; $A \\Delta \\varnothing = A$ ; $A \\Delta A = \\varnothing$ ; $A \\Delta E = C_E^A$ ; $A \\cap (B \\Delta C) = (A \\cap B) \\Delta (A \\cap C)$.\nOn a aussi $A \\setminus B = \\varnothing \\iff A \\subset B$.",
+   "rec": "Intersection, union, complémentaire : {{1.11}}. Ou exclusif : {{1.3}}.",
+   "alt": "$A \\setminus B$ : on part de $A$ et on **gomme** tout ce qui est dans $B$. $A \\Delta B$ : on colorie les deux cercles puis on gomme la zone commune.",
+   "ecrans": [
+    {
+     "titre": "A privé de B",
+     "texte": "$A \\setminus B = A \\cap \\overline{B}$."
+    },
+    {
+     "titre": "Un seul des deux",
+     "texte": "$A \\Delta B$ = union moins intersection : le XOR des ensembles."
+    }
+   ],
+   "check": {
+    "enonce": "$A = \\{1, 2, 3\\}$, $B = \\{2, 3, 4\\}$. $A \\Delta B$ = ?",
+    "choix": [
+     "$\\{1, 4\\}$",
+     "$\\{1\\}$",
+     "$\\{2, 3\\}$",
+     "$\\{1, 2, 3, 4\\}$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Union $\\{1,2,3,4\\}$ moins intersection $\\{2,3\\}$."
+   }
+  },
+  {
+   "id": "1.13",
+   "titre": "Produit cartésien",
+   "pre": [
+    "1.8"
+   ],
+   "corps": "Le **produit cartésien** de $E$ et $F$ est l'ensemble des **couples** :\n$$E \\times F = \\{(x, y),\\ x \\in E \\text{ et } y \\in F\\}$$\n\n> **Exemple** : $E = \\{0, 1\\}$, $F = \\{0, 2, 4\\}$.\n> $E \\times F = \\{(0,0), (0,2), (0,4), (1,0), (1,2), (1,4)\\}$ ;\n> $F \\times E = \\{(0,0), (0,1), (2,0), (2,1), (4,0), (4,1)\\}$.\n\n**Proposition** : $\\mathrm{Card}(E \\times F) = \\mathrm{Card}\\,E \\times \\mathrm{Card}\\,F$ (ici $2 \\times 3 = 6$).\n\n> **Piège** : $E \\times F \\neq F \\times E$ en général : dans un couple, **l'ordre compte** ($(0,2) \\neq (2,0)$).",
+   "rec": "Ensemble et cardinal : {{1.8}}.",
+   "alt": "Un tableau à double entrée : les lignes sont les éléments de $E$, les colonnes ceux de $F$, chaque case est un couple. Nombre de cases = lignes × colonnes. $\\mathbb{R}^2 = \\mathbb{R} \\times \\mathbb{R}$ est le plan : chaque point est un couple $(x, y)$.",
+   "ecrans": [
+    {
+     "titre": "Couples",
+     "texte": "1re coordonnée dans $E$, 2e dans $F$. L'ordre compte."
+    },
+    {
+     "titre": "Compter",
+     "texte": "Pour chaque $x$ de $E$, autant de couples que d'éléments de $F$ : $\\mathrm{Card}\\,E \\times \\mathrm{Card}\\,F$."
+    }
+   ],
+   "check": {
+    "enonce": "$\\mathrm{Card}\\,E = 3$, $\\mathrm{Card}\\,F = 4$. $\\mathrm{Card}(E \\times F)$ = ?",
+    "choix": [
+     "12",
+     "7",
+     "81",
+     "64"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$3 \\times 4 = 12$ couples."
+   }
+  },
+  {
+   "id": "1.14",
+   "titre": "Propriétés des opérations ensemblistes",
+   "pre": [
+    "1.12",
+    "1.6"
+   ],
+   "corps": "Pour $A$, $B$, $C$ trois parties de $E$ :\n\n| Commutativité | $A \\cup B = B \\cup A$ | $A \\cap B = B \\cap A$ |\n|---|---|---|\n| Distributivité | $A \\cap (B \\cup C) = (A \\cap B) \\cup (A \\cap C)$ | $A \\cup (B \\cap C) = (A \\cup B) \\cap (A \\cup C)$ |\n| Vide et univers | $A \\cap \\varnothing = \\varnothing$, $A \\cup \\varnothing = A$ | $A \\cap E = A$, $A \\cup E = E$ |\n| De Morgan | $\\overline{A \\cap B} = \\overline{A} \\cup \\overline{B}$ | $\\overline{A \\cup B} = \\overline{A} \\cap \\overline{B}$ |\n| Complémentaire | $\\overline{\\overline{A}} = A$ | $A \\cap \\overline{A} = \\varnothing$, $A \\cup \\overline{A} = E$ |\n\n> **À retenir** : ce sont **les mêmes règles** qu'en logique ({{1.6}}) : $\\cap$ ↔ ET, $\\cup$ ↔ OU, complémentaire ↔ NON. Ce parallèle prépare l'algèbre de Boole ({{ch2}}).",
+   "rec": "Lois de De Morgan en logique : {{1.6}}. Opérations : {{1.11}}, {{1.12}}.",
+   "alt": "Vérifie une égalité d'ensembles avec un diagramme de Venn : colorie le membre de gauche, puis celui de droite. Si les zones coloriées sont les mêmes, l'égalité est vraie.",
+   "ecrans": [
+    {
+     "titre": "Traduire",
+     "texte": "$x \\in \\overline{A \\cap B} \\iff \\overline{x \\in A \\wedge x \\in B} \\iff x \\notin A \\vee x \\notin B$."
+    },
+    {
+     "titre": "Conclure",
+     "texte": "Donc $\\overline{A \\cap B} = \\overline{A} \\cup \\overline{B}$ : De Morgan pour les ensembles."
+    }
+   ],
+   "check": {
+    "enonce": "$\\overline{A \\cup B}$ = ?",
+    "choix": [
+     "$\\overline{A} \\cap \\overline{B}$",
+     "$\\overline{A} \\cup \\overline{B}$",
+     "$A \\cap B$",
+     "$\\overline{A} \\setminus B$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "De Morgan : la barre se répartit et l'union devient intersection."
+   }
+  },
+  {
+   "id": "1.15",
+   "titre": "Application : définition",
+   "pre": [
+    "1.7"
+   ],
+   "corps": "Une **application** $f : E \\to F$ associe à **tout** élément $x \\in E$ un **unique** élément $y = f(x) \\in F$.\n$$f \\text{ est une application} \\iff \\forall x \\in E,\\ \\exists!\\, y \\in F,\\ f(x) = y$$\n($\\exists!$ : « il existe un unique »). $x$ est un **antécédent** de $y$, et $y$ est l'**image** de $x$.\n\n> **Exemple** : à chaque client, on associe **un** numéro de commande ; à chaque personne, **un** numéro de sécurité sociale. $f(x) = 3x - 1$ est une application de $\\mathbb{R}$ dans $\\mathbb{R}$.\n\n> **Piège** : $f(x) = \\sqrt{x}$ n'est **pas** une application de $\\mathbb{R}$ dans $\\mathbb{R}$ : les $x < 0$ n'ont pas d'image. C'est une application de $\\mathbb{R}^+$ dans $\\mathbb{R}$.",
+   "rec": "Les quantificateurs $\\forall$ et $\\exists$ : {{1.7}}.",
+   "alt": "Une application est une machine : chaque entrée de $E$ doit pouvoir y entrer, et en ressort avec **exactement une** sortie. Une entrée qui bloque la machine (racine d'un négatif, division par 0) l'empêche d'être une application sur tout $E$.",
+   "ecrans": [
+    {
+     "titre": "Toute entrée",
+     "texte": "Chaque $x$ de l'ensemble de départ doit avoir une image."
+    },
+    {
+     "titre": "Une seule sortie",
+     "texte": "Cette image est unique. Vocabulaire : $x$ antécédent, $f(x)$ image."
+    }
+   ],
+   "check": {
+    "enonce": "$f(x) = \\dfrac{1}{x}$ est-elle une application de $\\mathbb{R}$ dans $\\mathbb{R}$ ?",
+    "choix": [
+     "Non : 0 n'a pas d'image",
+     "Oui",
+     "Non : 1 a deux antécédents"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$x = 0$ n'a pas d'image ; il faudrait partir de $\\mathbb{R}^*$."
+   }
+  },
+  {
+   "id": "1.16",
+   "titre": "Surjection",
+   "pre": [
+    "1.15"
+   ],
+   "corps": "$f : E \\to F$ est **surjective** si **tout** élément de $F$ a **au moins un** antécédent :\n$$\\forall y \\in F,\\ \\exists x \\in E,\\ y = f(x)$$\n\n**Méthode** : on prend $y \\in F$ quelconque, on résout $y = f(x)$ en $x$, et on vérifie que la solution est bien dans $E$.\n\n> **Exemple** : $f : \\mathbb{R} \\to \\mathbb{R}$, $f(x) = 3x - 1$. $y = 3x - 1 \\Rightarrow x = \\dfrac{y + 1}{3} \\in \\mathbb{R}$ : $f$ est surjective.\n> Avec $f : \\mathbb{N} \\to \\mathbb{R}$, même formule : pour $y = 0$, $x = \\frac{1}{3} \\notin \\mathbb{N}$ : $f$ n'est **pas** surjective.\n> $f : \\mathbb{R} \\to \\mathbb{R}$, $f(x) = 3x^2$ : un $y < 0$ n'a pas d'antécédent, donc non surjective.\n\n**Non surjective** : $\\exists y \\in F,\\ \\forall x \\in E,\\ y \\neq f(x)$ (il suffit d'**un** $y$ sans antécédent).",
+   "rec": "Antécédent et image : {{1.15}}. Nier un « pour tout » : {{1.7}}.",
+   "alt": "Surjective = l'ensemble d'arrivée est **entièrement atteint**. Imagine des flèches qui partent de $E$ : chaque point de $F$ doit recevoir au moins une flèche.",
+   "ecrans": [
+    {
+     "titre": "Prendre y",
+     "texte": "On fixe $y \\in F$ et on cherche un $x$ tel que $f(x) = y$."
+    },
+    {
+     "titre": "Résoudre",
+     "texte": "$y = 3x - 1 \\iff x = \\frac{y+1}{3}$."
+    },
+    {
+     "titre": "Vérifier",
+     "texte": "Ce $x$ doit appartenir à $E$ : dans $\\mathbb{R}$ oui, dans $\\mathbb{N}$ pas toujours."
+    }
+   ],
+   "check": {
+    "enonce": "Pour montrer qu'une application **n'est pas** surjective, il suffit…",
+    "choix": [
+     "de trouver un $y$ de $F$ sans antécédent",
+     "de trouver deux $x$ de même image",
+     "de montrer que $f$ est croissante",
+     "de trouver un $x$ sans image"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Négation de « $\\forall y, \\exists x$ » : $\\exists y, \\forall x, f(x) \\neq y$."
+   }
+  },
+  {
+   "id": "1.17",
+   "titre": "Injection",
+   "pre": [
+    "1.16"
+   ],
+   "corps": "$f : E \\to F$ est **injective** si deux éléments distincts ont des images distinctes, c'est-à-dire si toute image a **un seul** antécédent :\n$$\\forall x_1, x_2 \\in E,\\ f(x_1) = f(x_2) \\Rightarrow x_1 = x_2$$\n(ou, par contraposée : $x_1 \\neq x_2 \\Rightarrow f(x_1) \\neq f(x_2)$).\n\n> **Exemple** : $f(x) = -2x + 3$. $f(x_1) = f(x_2) \\Rightarrow -2x_1 + 3 = -2x_2 + 3 \\Rightarrow x_1 = x_2$ : injective.\n\n**Non injective** : $\\exists x_1, x_2 \\in E,\\ f(x_1) = f(x_2) \\wedge x_1 \\neq x_2$.\n\n> **Exemple** : $f(x) = 3x^2 - 1$ sur $\\mathbb{R}$. $f(x_1) = f(x_2) \\Rightarrow x_1^2 = x_2^2 \\Rightarrow x_1 = x_2$ **ou** $x_1 = -x_2$ : $f(1) = f(-1) = 2$, donc non injective.",
+   "rec": "Contraposée ({{1.6}}) ; antécédent ({{1.15}}).",
+   "alt": "Injective = **pas de collision** : jamais deux flèches n'arrivent sur le même point de $F$. Pour casser l'injectivité, un contre-exemple suffit, souvent $x$ et $-x$ avec un carré, une valeur absolue ou un cosinus.",
+   "ecrans": [
+    {
+     "titre": "Poser l'égalité",
+     "texte": "On suppose $f(x_1) = f(x_2)$."
+    },
+    {
+     "titre": "Remonter",
+     "texte": "Si on arrive à $x_1 = x_2$ : injective. Si on trouve deux solutions différentes : non injective, et on donne le couple."
+    }
+   ],
+   "check": {
+    "enonce": "$f(x) = x^2$ de $\\mathbb{R}$ dans $\\mathbb{R}$ est-elle injective ?",
+    "choix": [
+     "Non : $f(-2) = f(2)$",
+     "Oui",
+     "Non : $-1$ n'a pas d'antécédent"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Deux antécédents distincts pour 4 : pas injective. (Le $-1$ sans antécédent concerne la surjectivité.)"
+   }
+  },
+  {
+   "id": "1.18",
+   "titre": "Bijection et application réciproque",
+   "pre": [
+    "1.17"
+   ],
+   "corps": "$f : E \\to F$ est **bijective** si tout $y \\in F$ a **un unique** antécédent :\n$$\\forall y \\in F,\\ \\exists!\\, x \\in E,\\ y = f(x)$$\nAutrement dit : $f$ est bijective $\\iff$ $f$ est **injective et surjective**.\n\nSi $f$ est bijective, elle admet une **application réciproque** $f^{-1} : F \\to E$, $y \\mapsto f^{-1}(y) = x$. On renomme ensuite la variable $x$ par habitude.\n\n> **Exemple** : $f : \\mathbb{R} \\to [0 ; +\\infty[$, $f(x) = 3x^2$ est surjective mais pas injective ($f(-1) = f(1)$) : pas bijective. En revanche $f(x) = 3x - 1$ de $\\mathbb{R}$ dans $\\mathbb{R}$ est bijective, de réciproque $f^{-1}(x) = \\dfrac{x + 1}{3}$.\n\n**Théorème** : $f \\circ f^{-1} = \\mathrm{Id}_F$ et $f^{-1} \\circ f = \\mathrm{Id}_E$, où $\\mathrm{Id}_E(x) = x$.",
+   "rec": "Injection ({{1.17}}) et surjection ({{1.16}}).",
+   "alt": "Bijection = appariement parfait : chaque élément de $E$ a son partenaire dans $F$, et personne n'est seul ni en double. On peut alors faire le chemin inverse : c'est $f^{-1}$, qui « défait » ce que fait $f$.",
+   "ecrans": [
+    {
+     "titre": "Les deux",
+     "texte": "Surjective (au moins un antécédent) + injective (au plus un) = exactement un."
+    },
+    {
+     "titre": "Réciproque",
+     "texte": "On résout $y = f(x)$ en $x$ : $x = f^{-1}(y)$. Puis on renomme $y$ en $x$."
+    }
+   ],
+   "check": {
+    "enonce": "$f$ est surjective mais pas injective. Elle est…",
+    "choix": [
+     "non bijective",
+     "bijective",
+     "bijective si $E = F$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Il faut les deux propriétés."
+   }
+  },
+  {
+   "id": "1.19",
+   "titre": "Composée de deux applications",
+   "pre": [
+    "1.18"
+   ],
+   "corps": "Pour $f : E \\to F$ et $g : G \\to H$ :\n- $f \\circ g$ (« $f$ rond $g$ ») : $f \\circ g(x) = f(g(x))$, existe si $H \\subset E$ ;\n- $g \\circ f$ : $g \\circ f(x) = g(f(x))$, existe si $F \\subset G$.\n\n> **À retenir** : la composée existe si l'ensemble d'**arrivée** de la fonction de **droite** est inclus dans l'ensemble de **départ** de la fonction de **gauche**. Que $f \\circ g$ existe ne dit rien sur $g \\circ f$.\n\n> **Exemple** : $f : \\mathbb{N} \\to \\mathbb{R}$, $f(x) = 3x - 1$ et $g : \\mathbb{N} \\to \\mathbb{N}$, $g(x) = 4x^2$.\n> $f \\circ g$ existe ($\\mathbb{N} \\subset \\mathbb{N}$) : $f(g(x)) = f(4x^2) = 3(4x^2) - 1 = 12x^2 - 1$.\n> $g \\circ f$ n'existe pas ($\\mathbb{R} \\not\\subset \\mathbb{N}$).\n\n**Décomposer** : $h(x) = \\cos(\\frac{\\pi}{2} + x) = g \\circ f(x)$ avec $f(x) = \\frac{\\pi}{2} + x$ et $g(x) = \\cos x$.\n\n**Propriétés** : si $f$ et $g$ sont injectives (resp. surjectives, bijectives), $g \\circ f$ l'est aussi, et $(g \\circ f)^{-1} = f^{-1} \\circ g^{-1}$.",
+   "rec": "Application, ensemble de départ et d'arrivée : {{1.15}} ; inclusion : {{1.10}}.",
+   "alt": "Une composée, c'est une chaîne de montage : $g$ travaille d'abord, puis $f$ reprend le résultat. On lit $f \\circ g$ **de droite à gauche**. Méthode sûre : pose $X = g(x)$, calcule $f(X)$, puis remplace $X$.",
+   "ecrans": [
+    {
+     "titre": "Ordre",
+     "texte": "$f \\circ g(x) = f(g(x))$ : on applique $g$ en premier."
+    },
+    {
+     "titre": "Substituer",
+     "texte": "$X = g(x) = 4x^2$, puis $f(X) = 3X - 1 = 12x^2 - 1$."
+    },
+    {
+     "titre": "Existence",
+     "texte": "Arrivée de $g$ incluse dans le départ de $f$."
+    }
+   ],
+   "check": {
+    "enonce": "$f(x) = x + 1$ et $g(x) = x^2$. $f \\circ g(x)$ = ?",
+    "choix": [
+     "$x^2 + 1$",
+     "$(x + 1)^2$",
+     "$x^2 + x$",
+     "$2x + 1$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$f(g(x)) = f(x^2) = x^2 + 1$ : $g$ d'abord."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "ml1-001",
+   "type": "qcm",
+   "notion": "1.1",
+   "origine": "cours",
+   "enonce": "La négation de $[[X]]$ est…",
+   "choix": [
+    "$[[N]]$",
+    "$[[F1]]$",
+    "$[[F2]]$",
+    "$[[F3]]$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Négation de « $[[X]]$ » : tout le reste, soit $[[N]]$ ([[POURQ]]).",
+   "vals": {
+    "X": "x < 3",
+    "N": "x \\ge 3",
+    "F1": "x > 3",
+    "F2": "x \\le 3",
+    "F3": "x \\neq 3",
+    "POURQ": "le cas d'égalité change de camp"
+   },
+   "variantes": [
+    {
+     "X": "x < 3",
+     "N": "x \\ge 3",
+     "F1": "x > 3",
+     "F2": "x \\le 3",
+     "F3": "x \\neq 3",
+     "POURQ": "le cas d'égalité change de camp"
+    },
+    {
+     "X": "x \\le 7",
+     "N": "x > 7",
+     "F1": "x \\ge 7",
+     "F2": "x < 7",
+     "F3": "x \\neq 7",
+     "POURQ": "le cas d'égalité change de camp"
+    },
+    {
+     "X": "x \\neq 0",
+     "N": "x = 0",
+     "F1": "x > 0",
+     "F2": "x < 0",
+     "F3": "x \\ge 0",
+     "POURQ": "égal devient différent, et inversement"
+    },
+    {
+     "X": "x = 4",
+     "N": "x \\neq 4",
+     "F1": "x > 4",
+     "F2": "x < 4",
+     "F3": "x \\le 4",
+     "POURQ": "égal devient différent, et inversement"
+    },
+    {
+     "X": "x > 5",
+     "N": "x \\le 5",
+     "F1": "x < 5",
+     "F2": "x \\ge 5",
+     "F3": "x = 5",
+     "POURQ": "le cas d'égalité change de camp"
+    },
+    {
+     "X": "x \\ge -2",
+     "N": "x < -2",
+     "F1": "x \\le -2",
+     "F2": "x > -2",
+     "F3": "x \\neq -2",
+     "POURQ": "le cas d'égalité change de camp"
+    }
+   ]
+  },
+  {
+   "id": "ml1-002",
+   "type": "qcm-multi",
+   "notion": "1.1",
+   "origine": "cours",
+   "enonce": "Lesquelles sont des **propositions** (on peut dire vrai ou faux) ?",
+   "choix": [
+    "$2^{10} = 1024$",
+    "$5$ est un nombre pair",
+    "$x \\ge 2$",
+    "$2 \\le 7$"
+   ],
+   "verif": {
+    "attendu": [
+     0,
+     1,
+     3
+    ]
+   },
+   "duree": 0.5,
+   "explication": "$x \\ge 2$ dépend de $x$ : c'est un prédicat ({{1.7}}). « 5 est pair » est une proposition… fausse."
+  },
+  {
+   "id": "ml1-003",
+   "type": "saisie",
+   "notion": "1.1",
+   "origine": "cours",
+   "enonce": "Écris la négation de $[[X]]$ (tape par exemple « x > 7 », « x >= 3 », « x != 2 »).",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[M]]",
+    "exemple": "[[EX]]"
+   },
+   "duree": 0.67,
+   "explication": "On prend le cas contraire : $[[NT]]$.",
+   "vals": {
+    "X": "x > 5",
+    "M": "x\\s*(<=|≤)\\s*5",
+    "EX": "x <= 5",
+    "NT": "x \\le 5"
+   },
+   "variantes": [
+    {
+     "X": "x > 5",
+     "M": "x\\s*(<=|≤)\\s*5",
+     "EX": "x <= 5",
+     "NT": "x \\le 5"
+    },
+    {
+     "X": "x \\le 7",
+     "M": "x\\s*>\\s*7",
+     "EX": "x > 7",
+     "NT": "x > 7"
+    },
+    {
+     "X": "x \\le 0",
+     "M": "x\\s*>\\s*0",
+     "EX": "x > 0",
+     "NT": "x > 0"
+    },
+    {
+     "X": "x = 4",
+     "M": "x\\s*(!=|≠|<>)\\s*4",
+     "EX": "x != 4",
+     "NT": "x \\neq 4"
+    },
+    {
+     "X": "x < 3",
+     "M": "x\\s*(>=|≥)\\s*3",
+     "EX": "x >= 3",
+     "NT": "x \\ge 3"
+    },
+    {
+     "X": "x \\ge -2",
+     "M": "x\\s*<\\s*-\\s*2",
+     "EX": "x < -2",
+     "NT": "x < -2"
+    }
+   ]
+  },
+  {
+   "id": "ml1-010",
+   "type": "saisie",
+   "notion": "1.2",
+   "origine": "cours",
+   "enonce": "Complète la table de $P \\wedge Q$ et de $P \\vee Q$.",
+   "verif": {
+    "mode": "table",
+    "vars": [
+     "P",
+     "Q"
+    ],
+    "cols": [
+     {
+      "tex": "P \\wedge Q",
+      "e": "P.Q"
+     },
+     {
+      "tex": "P \\vee Q",
+      "e": "P+Q"
+     }
+    ]
+   },
+   "duree": 0.75,
+   "explication": "ET : 1 seulement quand les deux valent 1. OU : 0 seulement quand les deux valent 0."
+  },
+  {
+   "id": "ml1-011",
+   "type": "qcm",
+   "notion": "1.2",
+   "origine": "cours",
+   "enonce": "En mathématiques, « $P$ ou $Q$ » est vraie quand $P$ et $Q$ sont **toutes deux** vraies ?",
+   "choix": [
+    "Oui : le « ou » est inclusif",
+    "Non : le « ou » est exclusif",
+    "Ça dépend de l'exercice"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "En maths, le « ou » est toujours inclusif."
+  },
+  {
+   "id": "ml1-012",
+   "type": "qcm",
+   "notion": "1.2",
+   "origine": "cours",
+   "enonce": "$P$ : « $[[A]]$ » ; $Q$ : « $[[B]]$ ». $P \\wedge Q$ est…",
+   "choix": [
+    "[[R]]",
+    "[[NR]]"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$P$ est [[VP]], $Q$ est [[VQ]] : le ET n'est vrai que si les deux le sont, donc $P \\wedge Q$ est [[R]].",
+   "vals": {
+    "A": "7 \\text{ est premier}",
+    "B": "2 \\le 7",
+    "R": "vraie",
+    "NR": "fausse",
+    "VP": "vraie",
+    "VQ": "vraie"
+   },
+   "variantes": [
+    {
+     "A": "7 \\text{ est premier}",
+     "B": "2 \\le 7",
+     "R": "vraie",
+     "NR": "fausse",
+     "VP": "vraie",
+     "VQ": "vraie"
+    },
+    {
+     "A": "5 \\text{ est pair}",
+     "B": "7 \\text{ est premier}",
+     "R": "fausse",
+     "NR": "vraie",
+     "VP": "fausse",
+     "VQ": "vraie"
+    },
+    {
+     "A": "\\sqrt{9} = 4",
+     "B": "7 \\text{ est premier}",
+     "R": "fausse",
+     "NR": "vraie",
+     "VP": "fausse",
+     "VQ": "vraie"
+    },
+    {
+     "A": "3 > 8",
+     "B": "2 + 2 = 5",
+     "R": "fausse",
+     "NR": "vraie",
+     "VP": "fausse",
+     "VQ": "fausse"
+    },
+    {
+     "A": "3 > 8",
+     "B": "7 \\text{ est premier}",
+     "R": "fausse",
+     "NR": "vraie",
+     "VP": "fausse",
+     "VQ": "vraie"
+    },
+    {
+     "A": "\\sqrt{9} = 4",
+     "B": "5 \\text{ est pair}",
+     "R": "fausse",
+     "NR": "vraie",
+     "VP": "fausse",
+     "VQ": "fausse"
+    },
+    {
+     "A": "2 \\le 7",
+     "B": "5 \\text{ est pair}",
+     "R": "fausse",
+     "NR": "vraie",
+     "VP": "vraie",
+     "VQ": "fausse"
+    },
+    {
+     "A": "2 + 2 = 5",
+     "B": "2^{10} = 1024",
+     "R": "fausse",
+     "NR": "vraie",
+     "VP": "fausse",
+     "VQ": "vraie"
+    }
+   ]
+  },
+  {
+   "id": "ml1-015",
+   "type": "saisie",
+   "notion": "1.3",
+   "origine": "cours",
+   "enonce": "Complète la table du ou exclusif $P \\oplus Q$.",
+   "verif": {
+    "mode": "table",
+    "vars": [
+     "P",
+     "Q"
+    ],
+    "cols": [
+     {
+      "tex": "P \\oplus Q",
+      "e": "P xor Q"
+     }
+    ]
+   },
+   "duree": 0.5,
+   "explication": "1 quand $P$ et $Q$ sont différentes."
+  },
+  {
+   "id": "ml1-016",
+   "type": "trous",
+   "notion": "1.3",
+   "origine": "cours",
+   "enonce": "$P \\oplus Q$ vaut 1 quand $P$ et $Q$ sont [_].",
+   "fragments": [
+    "différentes",
+    "égales",
+    "vraies",
+    "fausses"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "différentes"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Le XOR teste la différence : $1 \\oplus 1 = 0 \\oplus 0 = 0$."
+  },
+  {
+   "id": "ml1-020",
+   "type": "saisie",
+   "notion": "1.4",
+   "origine": "cours",
+   "enonce": "Complète la table de $P \\Rightarrow Q$ et de sa réciproque $Q \\Rightarrow P$.",
+   "verif": {
+    "mode": "table",
+    "vars": [
+     "P",
+     "Q"
+    ],
+    "cols": [
+     {
+      "tex": "P \\Rightarrow Q",
+      "e": "P=>Q"
+     },
+     {
+      "tex": "Q \\Rightarrow P",
+      "e": "Q=>P"
+     }
+    ]
+   },
+   "duree": 0.75,
+   "explication": "$P \\Rightarrow Q$ n'est fausse que pour $P = 1, Q = 0$ ; $Q \\Rightarrow P$ que pour $Q = 1, P = 0$."
+  },
+  {
+   "id": "ml1-021",
+   "type": "qcm",
+   "notion": "1.4",
+   "origine": "cours",
+   "enonce": "« Si $[[A]]$, alors $[[B]]$. » $P$ est fausse. L'implication $P \\Rightarrow Q$ est…",
+   "choix": [
+    "vraie, quelle que soit $Q$",
+    "fausse",
+    "vraie seulement si $Q$ est fausse",
+    "impossible à décider"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Avec une hypothèse fausse, l'implication est toujours vraie.",
+   "vals": {
+    "A": "P",
+    "B": "Q"
+   }
+  },
+  {
+   "id": "ml1-022",
+   "type": "qcm",
+   "notion": "1.4",
+   "origine": "cours",
+   "enonce": "L'implication « $x = 2 \\Rightarrow x^2 = 4$ » est vraie. Sa **réciproque** « $x^2 = 4 \\Rightarrow x = 2$ » est…",
+   "choix": [
+    "fausse (prends $x = -2$)",
+    "vraie",
+    "la même proposition"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$x = -2$ vérifie $x^2 = 4$ mais pas $x = 2$ : la réciproque est fausse. Une implication et sa réciproque sont différentes."
+  },
+  {
+   "id": "ml1-025",
+   "type": "saisie",
+   "notion": "1.5",
+   "origine": "cours",
+   "enonce": "Complète : $P \\Rightarrow Q$, $Q \\Rightarrow P$, puis $P \\iff Q$.",
+   "verif": {
+    "mode": "table",
+    "vars": [
+     "P",
+     "Q"
+    ],
+    "cols": [
+     {
+      "tex": "P \\Rightarrow Q",
+      "e": "P=>Q"
+     },
+     {
+      "tex": "Q \\Rightarrow P",
+      "e": "Q=>P"
+     },
+     {
+      "tex": "P \\iff Q",
+      "e": "P<=>Q"
+     }
+    ]
+   },
+   "duree": 1,
+   "explication": "$P \\iff Q$ = ET des deux implications : 1 quand $P = Q$."
+  },
+  {
+   "id": "ml1-026",
+   "type": "qcm",
+   "notion": "1.5",
+   "origine": "cours",
+   "enonce": "$\\overline{P \\iff Q}$ équivaut à…",
+   "choix": [
+    "$P \\oplus Q$",
+    "$\\overline{P} \\iff \\overline{Q}$",
+    "$P \\wedge \\overline{Q}$",
+    "$P \\vee Q$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$P \\iff Q$ : même valeur ; sa négation : valeurs différentes, c'est le XOR."
+  },
+  {
+   "id": "ml1-030",
+   "type": "saisie",
+   "notion": "1.6",
+   "origine": "cours",
+   "enonce": "Écris la négation de $[[E]]$ **sans barre longue** (ex. « !P + !Q »).",
+   "verif": {
+    "mode": "bool",
+    "attendu": "[[A]]",
+    "elementaire": true,
+    "logique": true,
+    "exemple": "ex. !P + !Q"
+   },
+   "duree": 0.67,
+   "explication": "[[C]]",
+   "vals": {
+    "E": "P \\wedge \\overline{Q}",
+    "A": "!P + Q",
+    "C": "De Morgan, puis $\\overline{\\overline{Q}} = Q$ : $\\overline{P} \\vee Q$."
+   },
+   "variantes": [
+    {
+     "E": "P \\wedge \\overline{Q}",
+     "A": "!P + Q",
+     "C": "De Morgan, puis $\\overline{\\overline{Q}} = Q$ : $\\overline{P} \\vee Q$."
+    },
+    {
+     "E": "P \\vee Q",
+     "A": "!P . !Q",
+     "C": "De Morgan : $\\overline{P \\vee Q} \\iff \\overline{P} \\wedge \\overline{Q}$."
+    },
+    {
+     "E": "\\overline{P} \\wedge \\overline{Q}",
+     "A": "P + Q",
+     "C": "De Morgan : $P \\vee Q$."
+    },
+    {
+     "E": "\\overline{P} \\vee Q",
+     "A": "P . !Q",
+     "C": "De Morgan, puis $\\overline{\\overline{P}} = P$ : $P \\wedge \\overline{Q}$."
+    },
+    {
+     "E": "P \\vee \\overline{Q}",
+     "A": "!P . Q",
+     "C": "De Morgan : $\\overline{P} \\wedge Q$."
+    },
+    {
+     "E": "P \\wedge Q",
+     "A": "!P + !Q",
+     "C": "De Morgan : $\\overline{P \\wedge Q} \\iff \\overline{P} \\vee \\overline{Q}$."
+    }
+   ]
+  },
+  {
+   "id": "ml1-031",
+   "type": "saisie",
+   "notion": "1.6",
+   "origine": "cours",
+   "enonce": "Écris la négation de $P \\Rightarrow Q$ **sans implication ni barre longue**.",
+   "verif": {
+    "mode": "bool",
+    "attendu": "P.!Q",
+    "elementaire": true,
+    "logique": true,
+    "exemple": "ex. P . !Q"
+   },
+   "duree": 0.67,
+   "explication": "$\\overline{P \\Rightarrow Q} \\iff P \\wedge \\overline{Q}$ : la promesse est rompue quand $P$ est vraie et $Q$ fausse."
+  },
+  {
+   "id": "ml1-032",
+   "type": "qcm",
+   "notion": "1.6",
+   "origine": "cours",
+   "enonce": "La **contraposée** de « $[[I]]$ » est…",
+   "choix": [
+    "$[[C]]$",
+    "$[[R]]$",
+    "$[[F]]$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Contraposée de $P \\Rightarrow Q$ : $\\overline{Q} \\Rightarrow \\overline{P}$, équivalente à l'implication de départ. $[[R]]$ est la réciproque, ce n'est pas la même chose.",
+   "vals": {
+    "I": "x > 3 \\Rightarrow x > 1",
+    "C": "x \\le 1 \\Rightarrow x \\le 3",
+    "R": "x > 1 \\Rightarrow x > 3",
+    "F": "x \\le 3 \\Rightarrow x \\le 1"
+   },
+   "variantes": [
+    {
+     "I": "x > 3 \\Rightarrow x > 1",
+     "C": "x \\le 1 \\Rightarrow x \\le 3",
+     "R": "x > 1 \\Rightarrow x > 3",
+     "F": "x \\le 3 \\Rightarrow x \\le 1"
+    },
+    {
+     "I": "n \\text{ pair} \\Rightarrow n^2 \\text{ pair}",
+     "C": "n^2 \\text{ impair} \\Rightarrow n \\text{ impair}",
+     "R": "n^2 \\text{ pair} \\Rightarrow n \\text{ pair}",
+     "F": "n \\text{ impair} \\Rightarrow n^2 \\text{ impair}"
+    },
+    {
+     "I": "\\text{il pleut} \\Rightarrow \\text{le sol est mouillé}",
+     "C": "\\text{le sol est sec} \\Rightarrow \\text{il ne pleut pas}",
+     "R": "\\text{le sol est mouillé} \\Rightarrow \\text{il pleut}",
+     "F": "\\text{il ne pleut pas} \\Rightarrow \\text{le sol est sec}"
+    },
+    {
+     "I": "x = 2 \\Rightarrow x^2 = 4",
+     "C": "x^2 \\neq 4 \\Rightarrow x \\neq 2",
+     "R": "x^2 = 4 \\Rightarrow x = 2",
+     "F": "x \\neq 2 \\Rightarrow x^2 \\neq 4"
+    }
+   ]
+  },
+  {
+   "id": "ml1-033",
+   "type": "trous",
+   "notion": "1.6",
+   "origine": "cours",
+   "enonce": "$\\overline{P \\vee Q} \\iff \\overline{P}$ [_] $\\overline{Q}$ et $\\overline{P \\wedge Q} \\iff \\overline{P}$ [_] $\\overline{Q}$",
+   "fragments": [
+    "∧",
+    "∨",
+    "⇒",
+    "⇔"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "∧",
+     "∨"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "De Morgan : on casse la barre et on échange ET et OU."
+  },
+  {
+   "id": "ml1-034",
+   "type": "saisie",
+   "notion": "1.6",
+   "origine": "cours",
+   "enonce": "Montre la contraposée avec une table : complète $P \\Rightarrow Q$ et $\\overline{Q} \\Rightarrow \\overline{P}$.",
+   "verif": {
+    "mode": "table",
+    "vars": [
+     "P",
+     "Q"
+    ],
+    "cols": [
+     {
+      "tex": "P \\Rightarrow Q",
+      "e": "P=>Q"
+     },
+     {
+      "tex": "\\overline{Q} \\Rightarrow \\overline{P}",
+      "e": "!Q=>!P"
+     }
+    ]
+   },
+   "duree": 0.75,
+   "explication": "Les deux colonnes sont identiques : $P \\Rightarrow Q \\iff \\overline{Q} \\Rightarrow \\overline{P}$."
+  },
+  {
+   "id": "ml1-040",
+   "type": "qcm",
+   "notion": "1.7",
+   "origine": "cours",
+   "enonce": "La négation de « $\\forall x \\in \\mathbb{R},\\ [[P]]$ » est…",
+   "choix": [
+    "$\\exists x \\in \\mathbb{R},\\ [[NP]]$",
+    "$\\forall x \\in \\mathbb{R},\\ [[NP]]$",
+    "$\\exists x \\in \\mathbb{R},\\ [[P]]$",
+    "$\\forall x \\in \\mathbb{R},\\ [[FP]]$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "On change $\\forall$ en $\\exists$ **et** on nie le prédicat : $[[P]]$ devient $[[NP]]$.",
+   "vals": {
+    "P": "x \\ge 2",
+    "NP": "x < 2",
+    "FP": "x \\le 2"
+   },
+   "variantes": [
+    {
+     "P": "x \\ge 2",
+     "NP": "x < 2",
+     "FP": "x \\le 2"
+    },
+    {
+     "P": "x < 10",
+     "NP": "x \\ge 10",
+     "FP": "x > 10"
+    },
+    {
+     "P": "e^x > 1",
+     "NP": "e^x \\le 1",
+     "FP": "e^x < 1"
+    },
+    {
+     "P": "x^2 > 0",
+     "NP": "x^2 \\le 0",
+     "FP": "x^2 < 0"
+    },
+    {
+     "P": "x + 1 \\neq 0",
+     "NP": "x + 1 = 0",
+     "FP": "x + 1 > 0"
+    }
+   ]
+  },
+  {
+   "id": "ml1-041",
+   "type": "trous",
+   "notion": "1.7",
+   "origine": "cours",
+   "enonce": "$\\overline{\\forall x,\\ P(x)} \\iff$ [_] $x,\\ \\overline{P(x)}$ et $\\overline{\\exists x,\\ P(x)} \\iff$ [_] $x,\\ \\overline{P(x)}$",
+   "fragments": [
+    "∀",
+    "∃"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "∃",
+     "∀"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Le quantificateur s'échange, le prédicat est nié."
+  },
+  {
+   "id": "ml1-042",
+   "type": "qcm",
+   "notion": "1.7",
+   "origine": "cours",
+   "enonce": "« $[[Q]] x \\in \\mathbb{R},\\ [[P]]$ » est…",
+   "choix": [
+    "[[R]]",
+    "[[NR]]",
+    "ce n'est pas une proposition"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "[[POURQ]]",
+   "vals": {
+    "Q": "\\forall",
+    "P": "x^2 > 0",
+    "R": "fausse",
+    "NR": "vraie",
+    "POURQ": "Contre-exemple : $x = 0$."
+   },
+   "variantes": [
+    {
+     "Q": "\\forall",
+     "P": "x^2 > 0",
+     "R": "fausse",
+     "NR": "vraie",
+     "POURQ": "Contre-exemple : $x = 0$."
+    },
+    {
+     "Q": "\\forall",
+     "P": "x \\ge 2",
+     "R": "fausse",
+     "NR": "vraie",
+     "POURQ": "Un contre-exemple suffit : $x = 0$ ne vérifie pas $x \\ge 2$."
+    },
+    {
+     "Q": "\\forall",
+     "P": "x + 1 > x",
+     "R": "vraie",
+     "NR": "fausse",
+     "POURQ": "Vrai pour tout réel."
+    },
+    {
+     "Q": "\\exists",
+     "P": "x \\ge 2",
+     "R": "vraie",
+     "NR": "fausse",
+     "POURQ": "$x = 3$ convient."
+    },
+    {
+     "Q": "\\exists",
+     "P": "x^2 = -1",
+     "R": "fausse",
+     "NR": "vraie",
+     "POURQ": "Un carré réel n'est jamais négatif : aucun $x$ ne convient."
+    },
+    {
+     "Q": "\\forall",
+     "P": "x^2 \\ge 0",
+     "R": "vraie",
+     "NR": "fausse",
+     "POURQ": "Un carré est toujours positif ou nul."
+    },
+    {
+     "Q": "\\exists",
+     "P": "x^2 = 2",
+     "R": "vraie",
+     "NR": "fausse",
+     "POURQ": "$x = \\sqrt{2}$ convient."
+    }
+   ]
+  },
+  {
+   "id": "ml1-045",
+   "type": "saisie",
+   "notion": "1.8",
+   "origine": "cours",
+   "enonce": "Donne le cardinal de $[[E]]$.",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[C]]",
+    "tol": 0
+   },
+   "duree": 0.67,
+   "explication": "On compte les éléments **distincts** : [[DET]].",
+   "vals": {
+    "E": "\\{10, -6, 10, 13\\}",
+    "C": "3",
+    "DET": "3 éléments ($10$ écrit deux fois ne compte qu'une fois)"
+   },
+   "variantes": [
+    {
+     "E": "\\{10, -6, 10, 13\\}",
+     "C": "3",
+     "DET": "3 éléments ($10$ écrit deux fois ne compte qu'une fois)"
+    },
+    {
+     "E": "\\{4, -4, -8, 7, 30, 25\\}",
+     "C": "6",
+     "DET": "6 éléments"
+    },
+    {
+     "E": "\\{17, 4, 24, 24\\}",
+     "C": "3",
+     "DET": "3 éléments ($24$ écrit deux fois ne compte qu'une fois)"
+    },
+    {
+     "E": "\\{3, -9, 15, 3, 12, 18, 10\\}",
+     "C": "6",
+     "DET": "6 éléments ($3$ écrit deux fois ne compte qu'une fois)"
+    },
+    {
+     "E": "\\{-9, 14, 1, 9, 17\\}",
+     "C": "5",
+     "DET": "5 éléments"
+    },
+    {
+     "E": "\\{6, -1, 5, 5, -3, 9, 12\\}",
+     "C": "6",
+     "DET": "6 éléments ($5$ écrit deux fois ne compte qu'une fois)"
+    }
+   ]
+  },
+  {
+   "id": "ml1-046",
+   "type": "qcm",
+   "notion": "1.8",
+   "origine": "cours",
+   "enonce": "$\\mathbb{Z}^+$ est égal à…",
+   "choix": [
+    "$\\mathbb{N}$",
+    "$\\mathbb{N}^*$",
+    "$\\mathbb{R}^+$",
+    "$\\mathbb{Z}^*$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Les entiers relatifs positifs ou nuls : $\\{0, 1, 2, \\dots\\} = \\mathbb{N}$."
+  },
+  {
+   "id": "ml1-047",
+   "type": "qcm",
+   "notion": "1.8",
+   "origine": "cours",
+   "enonce": "$\\mathrm{Card}\\,]0 ; 5[$ vaut…",
+   "choix": [
+    "$+\\infty$",
+    "4",
+    "5",
+    "6"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Un intervalle de $\\mathbb{R}$ (non réduit à un point) contient une infinité d'éléments. Ce n'est pas $\\{1,2,3,4\\}$ !"
+  },
+  {
+   "id": "ml1-050",
+   "type": "saisie",
+   "notion": "1.9",
+   "origine": "cours",
+   "enonce": "$E = [[E]]$. Combien d'éléments possède $\\mathcal{P}(E)$ ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[C]]",
+    "tol": 0
+   },
+   "duree": 0.67,
+   "explication": "$\\mathrm{Card}\\,E = [[N]]$, donc $\\mathrm{Card}\\,\\mathcal{P}(E) = 2^{[[N]]} = [[C]]$.",
+   "vals": {
+    "E": "\\{0, 1, 7, 11, 12\\}",
+    "N": "5",
+    "C": "32"
+   },
+   "variantes": [
+    {
+     "E": "\\{0, 1, 7, 11, 12\\}",
+     "N": "5",
+     "C": "32"
+    },
+    {
+     "E": "\\{1, 2, 3, 7, 9, 11\\}",
+     "N": "6",
+     "C": "64"
+    },
+    {
+     "E": "\\{3, 5, 7, 9\\}",
+     "N": "4",
+     "C": "16"
+    },
+    {
+     "E": "\\{1, 2, 4, 6, 11, 12\\}",
+     "N": "6",
+     "C": "64"
+    },
+    {
+     "E": "\\{3, 11, 12\\}",
+     "N": "3",
+     "C": "8"
+    },
+    {
+     "E": "\\{0, 12\\}",
+     "N": "2",
+     "C": "4"
+    }
+   ]
+  },
+  {
+   "id": "ml1-051",
+   "type": "qcm",
+   "notion": "1.9",
+   "origine": "cours",
+   "enonce": "$E = \\{0, 1, 3\\}$. Quelle écriture est juste ?",
+   "choix": [
+    "$\\{0\\} \\in \\mathcal{P}(E)$",
+    "$0 \\in \\mathcal{P}(E)$",
+    "$\\{0\\} \\in E$",
+    "$\\mathcal{P}(E) \\subset E$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Les éléments de $\\mathcal{P}(E)$ sont des **parties** de $E$, comme $\\{0\\}$."
+  },
+  {
+   "id": "ml1-052",
+   "type": "qcm",
+   "notion": "1.9",
+   "origine": "cours",
+   "enonce": "$\\mathcal{P}(E)$ contient-il $\\varnothing$ et $E$ ?",
+   "choix": [
+    "Oui, les deux",
+    "Seulement $E$",
+    "Seulement $\\varnothing$",
+    "Aucun des deux"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$\\varnothing$ et $E$ sont deux parties de $E$ : elles comptent dans les $2^n$."
+  },
+  {
+   "id": "ml1-055",
+   "type": "qcm",
+   "notion": "1.10",
+   "origine": "cours",
+   "enonce": "$A \\subset B$ signifie…",
+   "choix": [
+    "$\\forall x \\in E,\\ x \\in A \\Rightarrow x \\in B$",
+    "$\\forall x \\in E,\\ x \\in B \\Rightarrow x \\in A$",
+    "$\\exists x \\in E,\\ x \\in A \\wedge x \\in B$",
+    "$A \\cap B = B$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Tout élément de $A$ est dans $B$."
+  },
+  {
+   "id": "ml1-056",
+   "type": "qcm",
+   "notion": "1.10",
+   "origine": "cours",
+   "enonce": "$A = \\{[[A]]\\}$, $B = \\{[[B]]\\}$. A-t-on $A \\subset B$ ?",
+   "choix": [
+    "[[R]]",
+    "[[NR]]"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "[[POURQ]]",
+   "vals": {
+    "A": "1, 4",
+    "B": "1, 2, 4, 5, 7",
+    "R": "Oui",
+    "NR": "Non",
+    "POURQ": "Tous les éléments de $A$ sont dans $B$."
+   },
+   "variantes": [
+    {
+     "A": "1, 4",
+     "B": "1, 2, 4, 5, 7",
+     "R": "Oui",
+     "NR": "Non",
+     "POURQ": "Tous les éléments de $A$ sont dans $B$."
+    },
+    {
+     "A": "3, 7",
+     "B": "1, 2, 3, 5, 7",
+     "R": "Oui",
+     "NR": "Non",
+     "POURQ": "Tous les éléments de $A$ sont dans $B$."
+    },
+    {
+     "A": "4, 6",
+     "B": "1, 3, 5, 6, 7",
+     "R": "Non",
+     "NR": "Oui",
+     "POURQ": "$4 \\in A$ mais $4 \\notin B$."
+    },
+    {
+     "A": "5, 7",
+     "B": "1, 4, 5, 6, 7",
+     "R": "Oui",
+     "NR": "Non",
+     "POURQ": "Tous les éléments de $A$ sont dans $B$."
+    },
+    {
+     "A": "1, 3",
+     "B": "1, 3, 4, 5, 7",
+     "R": "Oui",
+     "NR": "Non",
+     "POURQ": "Tous les éléments de $A$ sont dans $B$."
+    },
+    {
+     "A": "1, 7",
+     "B": "2, 4, 5, 7",
+     "R": "Non",
+     "NR": "Oui",
+     "POURQ": "$1 \\in A$ mais $1 \\notin B$."
+    }
+   ]
+  },
+  {
+   "id": "ml1-060",
+   "type": "saisie",
+   "notion": "1.11",
+   "origine": "cours",
+   "enonce": "$A = [[A]]$ et $B = [[B]]$. Donne $A \\cap B$ (ex. « {2, 5} », ou « ∅ »).",
+   "verif": {
+    "mode": "ensemble",
+    "attendu": "[[I]]"
+   },
+   "duree": 0.67,
+   "explication": "Éléments communs : $[[IT]]$.",
+   "vals": {
+    "A": "\\{4, 5, 7\\}",
+    "B": "\\{2, 4, 6\\}",
+    "I": "{4}",
+    "IT": "\\{4\\}"
+   },
+   "variantes": [
+    {
+     "A": "\\{4, 5, 7\\}",
+     "B": "\\{2, 4, 6\\}",
+     "I": "{4}",
+     "IT": "\\{4\\}"
+    },
+    {
+     "A": "\\{1, 2, 3, 4\\}",
+     "B": "\\{1, 4, 7\\}",
+     "I": "{1, 4}",
+     "IT": "\\{1, 4\\}"
+    },
+    {
+     "A": "\\{2, 3, 4\\}",
+     "B": "\\{3, 4, 5, 6\\}",
+     "I": "{3, 4}",
+     "IT": "\\{3, 4\\}"
+    },
+    {
+     "A": "\\{2, 3, 5, 7\\}",
+     "B": "\\{1, 2, 3\\}",
+     "I": "{2, 3}",
+     "IT": "\\{2, 3\\}"
+    },
+    {
+     "A": "\\{1, 2, 4, 7\\}",
+     "B": "\\{1, 5, 7\\}",
+     "I": "{1, 7}",
+     "IT": "\\{1, 7\\}"
+    },
+    {
+     "A": "\\{1, 4, 5, 6\\}",
+     "B": "\\{1, 3, 5, 6\\}",
+     "I": "{1, 5, 6}",
+     "IT": "\\{1, 5, 6\\}"
+    }
+   ]
+  },
+  {
+   "id": "ml1-061",
+   "type": "saisie",
+   "notion": "1.11",
+   "origine": "cours",
+   "enonce": "$A = [[A]]$ et $B = [[B]]$. Donne $A \\cup B$.",
+   "verif": {
+    "mode": "ensemble",
+    "attendu": "[[U]]"
+   },
+   "duree": 0.67,
+   "explication": "On réunit tout : $[[UT]]$.",
+   "vals": {
+    "A": "\\{2, 5, 7\\}",
+    "B": "\\{2, 5, 6\\}",
+    "U": "{2, 5, 6, 7}",
+    "UT": "\\{2, 5, 6, 7\\}"
+   },
+   "variantes": [
+    {
+     "A": "\\{2, 5, 7\\}",
+     "B": "\\{2, 5, 6\\}",
+     "U": "{2, 5, 6, 7}",
+     "UT": "\\{2, 5, 6, 7\\}"
+    },
+    {
+     "A": "\\{5, 7\\}",
+     "B": "\\{2, 3, 4, 7\\}",
+     "U": "{2, 3, 4, 5, 7}",
+     "UT": "\\{2, 3, 4, 5, 7\\}"
+    },
+    {
+     "A": "\\{2, 5\\}",
+     "B": "\\{2, 4, 7\\}",
+     "U": "{2, 4, 5, 7}",
+     "UT": "\\{2, 4, 5, 7\\}"
+    },
+    {
+     "A": "\\{2, 6\\}",
+     "B": "\\{3, 4, 5, 7\\}",
+     "U": "{2, 3, 4, 5, 6, 7}",
+     "UT": "\\{2, 3, 4, 5, 6, 7\\}"
+    },
+    {
+     "A": "\\{1, 2, 6\\}",
+     "B": "\\{2, 5, 6\\}",
+     "U": "{1, 2, 5, 6}",
+     "UT": "\\{1, 2, 5, 6\\}"
+    },
+    {
+     "A": "\\{3, 5, 7\\}",
+     "B": "\\{2, 3, 6\\}",
+     "U": "{2, 3, 5, 6, 7}",
+     "UT": "\\{2, 3, 5, 6, 7\\}"
+    }
+   ]
+  },
+  {
+   "id": "ml1-062",
+   "type": "saisie",
+   "notion": "1.11",
+   "origine": "cours",
+   "enonce": "$E = \\{1, \\dots, [[N]]\\}$ et $A = [[A]]$. Donne le complémentaire $\\overline{A}$ de $A$ dans $E$.",
+   "verif": {
+    "mode": "ensemble",
+    "attendu": "[[C]]"
+   },
+   "duree": 0.67,
+   "explication": "Tout $E$ sauf $A$ : $[[CT]]$.",
+   "vals": {
+    "N": "7",
+    "A": "\\{1, 6\\}",
+    "C": "{2, 3, 4, 5, 7}",
+    "CT": "\\{2, 3, 4, 5, 7\\}"
+   },
+   "variantes": [
+    {
+     "N": "7",
+     "A": "\\{1, 6\\}",
+     "C": "{2, 3, 4, 5, 7}",
+     "CT": "\\{2, 3, 4, 5, 7\\}"
+    },
+    {
+     "N": "8",
+     "A": "\\{1, 4, 5\\}",
+     "C": "{2, 3, 6, 7, 8}",
+     "CT": "\\{2, 3, 6, 7, 8\\}"
+    },
+    {
+     "N": "8",
+     "A": "\\{2, 7, 8\\}",
+     "C": "{1, 3, 4, 5, 6}",
+     "CT": "\\{1, 3, 4, 5, 6\\}"
+    },
+    {
+     "N": "6",
+     "A": "\\{1, 2, 3, 5, 6\\}",
+     "C": "{4}",
+     "CT": "\\{4\\}"
+    },
+    {
+     "N": "7",
+     "A": "\\{3, 4, 5, 6, 7\\}",
+     "C": "{1, 2}",
+     "CT": "\\{1, 2\\}"
+    },
+    {
+     "N": "9",
+     "A": "\\{5, 8\\}",
+     "C": "{1, 2, 3, 4, 6, 7, 9}",
+     "CT": "\\{1, 2, 3, 4, 6, 7, 9\\}"
+    }
+   ]
+  },
+  {
+   "id": "ml1-063",
+   "type": "qcm",
+   "notion": "1.11",
+   "origine": "cours",
+   "enonce": "$[-10 ; 25] \\cap [0 ; +\\infty[$ = ?",
+   "choix": [
+    "$[0 ; 25]$",
+    "$[-10 ; +\\infty[$",
+    "$]0 ; 25[$",
+    "$[-10 ; 0]$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Ce qui est dans les deux : de 0 (inclus) à 25 (inclus)."
+  },
+  {
+   "id": "ml1-064",
+   "type": "qcm",
+   "notion": "1.11",
+   "origine": "cours",
+   "enonce": "$]-\\infty ; 5[\\ \\cup\\ [5 ; 25]$ = ?",
+   "choix": [
+    "$]-\\infty ; 25]$",
+    "$]-\\infty ; 5[$",
+    "$[5 ; 25]$",
+    "$]-\\infty ; 25[$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Les deux intervalles se touchent en 5 (inclus dans le second) : on obtient $]-\\infty ; 25]$."
+  },
+  {
+   "id": "ml1-065",
+   "type": "qcm",
+   "notion": "1.11",
+   "origine": "cours",
+   "enonce": "Dans $\\mathbb{R}$, le complémentaire de $[-5 ; +\\infty[$ est…",
+   "choix": [
+    "$]-\\infty ; -5[$",
+    "$]-\\infty ; -5]$",
+    "$]-5 ; +\\infty[$",
+    "$[5 ; +\\infty[$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$-5$ est dans $A$, donc pas dans son complémentaire : crochet ouvert."
+  },
+  {
+   "id": "ml1-066",
+   "type": "qcm",
+   "notion": "1.11",
+   "origine": "cours",
+   "enonce": "Si $A \\subset B$, alors $A \\cup B$ = ?",
+   "choix": [
+    "$B$",
+    "$A$",
+    "$A \\cap B$",
+    "$\\varnothing$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "L'union donne le plus grand des deux."
+  },
+  {
+   "id": "ml1-070",
+   "type": "qcm",
+   "notion": "1.11",
+   "origine": "td",
+   "enonce": "D'après le diagramme de Venn ($A$, $B$, $C$ dans $E$), l'assertion $g \\in A \\cap \\overline{B}$ est…",
+   "choix": [
+    "vraie",
+    "fausse"
+   ],
+   "verif": {
+    "attendu": [
+     1
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$g$ n'est pas dans $A$.",
+   "schema": {
+    "modele": "venn",
+    "vals": {}
+   }
+  },
+  {
+   "id": "ml1-071",
+   "type": "qcm",
+   "notion": "1.11",
+   "origine": "td",
+   "enonce": "D'après le diagramme de Venn ($A$, $B$, $C$ dans $E$), l'assertion $g \\in \\overline{A} \\cap \\overline{B}$ est…",
+   "choix": [
+    "vraie",
+    "fausse"
+   ],
+   "verif": {
+    "attendu": [
+     1
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$g$ est dans $B$.",
+   "schema": {
+    "modele": "venn",
+    "vals": {}
+   }
+  },
+  {
+   "id": "ml1-072",
+   "type": "qcm",
+   "notion": "1.11",
+   "origine": "td",
+   "enonce": "D'après le diagramme de Venn ($A$, $B$, $C$ dans $E$), l'assertion $g \\in \\overline{A} \\cup \\overline{B}$ est…",
+   "choix": [
+    "vraie",
+    "fausse"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$g \\notin A$, donc $g \\in \\overline{A}$, donc dans l'union.",
+   "schema": {
+    "modele": "venn",
+    "vals": {}
+   }
+  },
+  {
+   "id": "ml1-073",
+   "type": "qcm",
+   "notion": "1.12",
+   "origine": "td",
+   "enonce": "D'après le diagramme de Venn ($A$, $B$, $C$ dans $E$), l'assertion $f \\in C \\setminus A$ est…",
+   "choix": [
+    "vraie",
+    "fausse"
+   ],
+   "verif": {
+    "attendu": [
+     1
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$f$ est dans $C$ mais aussi dans $A$.",
+   "schema": {
+    "modele": "venn",
+    "vals": {}
+   }
+  },
+  {
+   "id": "ml1-074",
+   "type": "qcm",
+   "notion": "1.11",
+   "origine": "td",
+   "enonce": "D'après le diagramme de Venn ($A$, $B$, $C$ dans $E$), l'assertion $e \\in \\overline{A} \\cap \\overline{B} \\cap \\overline{C}$ est…",
+   "choix": [
+    "vraie",
+    "fausse"
+   ],
+   "verif": {
+    "attendu": [
+     1
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$e$ est dans les trois ensembles : il n'est dans aucun complémentaire.",
+   "schema": {
+    "modele": "venn",
+    "vals": {}
+   }
+  },
+  {
+   "id": "ml1-075",
+   "type": "qcm",
+   "notion": "1.11",
+   "origine": "td",
+   "enonce": "D'après le diagramme de Venn ($A$, $B$, $C$ dans $E$), l'assertion $\\{h, b\\} \\subset \\overline{A} \\cap \\overline{B}$ est…",
+   "choix": [
+    "vraie",
+    "fausse"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$h$ est seulement dans $C$, $b$ dans aucun : aucun des deux n'est dans $A$ ni dans $B$.",
+   "schema": {
+    "modele": "venn",
+    "vals": {}
+   }
+  },
+  {
+   "id": "ml1-076",
+   "type": "qcm",
+   "notion": "1.11",
+   "origine": "td",
+   "enonce": "D'après le diagramme de Venn ($A$, $B$, $C$ dans $E$), l'assertion $\\{a, f\\} \\subset A \\cup C$ est…",
+   "choix": [
+    "vraie",
+    "fausse"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$a \\in A$ et $f \\in A$ (et $C$) : les deux sont dans $A \\cup C$.",
+   "schema": {
+    "modele": "venn",
+    "vals": {}
+   }
+  },
+  {
+   "id": "ml1-080",
+   "type": "saisie",
+   "notion": "1.12",
+   "origine": "cours",
+   "enonce": "$A = [[A]]$ et $B = [[B]]$. Donne $A \\setminus B$.",
+   "verif": {
+    "mode": "ensemble",
+    "attendu": "[[D]]"
+   },
+   "duree": 0.67,
+   "explication": "Dans $A$ mais pas dans $B$ : $[[DT]]$.",
+   "vals": {
+    "A": "\\{3, 4, 6, 7\\}",
+    "B": "\\{1, 4, 6, 7\\}",
+    "D": "{3}",
+    "DT": "\\{3\\}"
+   },
+   "variantes": [
+    {
+     "A": "\\{3, 4, 6, 7\\}",
+     "B": "\\{1, 4, 6, 7\\}",
+     "D": "{3}",
+     "DT": "\\{3\\}"
+    },
+    {
+     "A": "\\{2, 3, 4, 6\\}",
+     "B": "\\{1, 2, 3, 4\\}",
+     "D": "{6}",
+     "DT": "\\{6\\}"
+    },
+    {
+     "A": "\\{3, 6, 7\\}",
+     "B": "\\{3, 4, 6\\}",
+     "D": "{7}",
+     "DT": "\\{7\\}"
+    },
+    {
+     "A": "\\{1, 2, 3, 4, 7\\}",
+     "B": "\\{1, 2, 5, 6\\}",
+     "D": "{3, 4, 7}",
+     "DT": "\\{3, 4, 7\\}"
+    },
+    {
+     "A": "\\{1, 2, 3, 6, 7\\}",
+     "B": "\\{3, 4, 5, 6\\}",
+     "D": "{1, 2, 7}",
+     "DT": "\\{1, 2, 7\\}"
+    },
+    {
+     "A": "\\{1, 3, 4, 5, 7\\}",
+     "B": "\\{1, 2, 7\\}",
+     "D": "{3, 4, 5}",
+     "DT": "\\{3, 4, 5\\}"
+    }
+   ]
+  },
+  {
+   "id": "ml1-081",
+   "type": "saisie",
+   "notion": "1.12",
+   "origine": "cours",
+   "enonce": "$A = [[A]]$ et $B = [[B]]$. Donne $A \\Delta B$.",
+   "verif": {
+    "mode": "ensemble",
+    "attendu": "[[D]]"
+   },
+   "duree": 0.67,
+   "explication": "Dans un seul des deux : $(A \\cup B) \\setminus (A \\cap B) = [[DT]]$.",
+   "vals": {
+    "A": "\\{3, 4, 5, 7\\}",
+    "B": "\\{1, 4, 6\\}",
+    "D": "{1, 3, 5, 6, 7}",
+    "DT": "\\{1, 3, 5, 6, 7\\}"
+   },
+   "variantes": [
+    {
+     "A": "\\{3, 4, 5, 7\\}",
+     "B": "\\{1, 4, 6\\}",
+     "D": "{1, 3, 5, 6, 7}",
+     "DT": "\\{1, 3, 5, 6, 7\\}"
+    },
+    {
+     "A": "\\{1, 3, 4, 5\\}",
+     "B": "\\{1, 2, 4\\}",
+     "D": "{2, 3, 5}",
+     "DT": "\\{2, 3, 5\\}"
+    },
+    {
+     "A": "\\{1, 3, 4, 5, 6\\}",
+     "B": "\\{3, 4, 7\\}",
+     "D": "{1, 5, 6, 7}",
+     "DT": "\\{1, 5, 6, 7\\}"
+    },
+    {
+     "A": "\\{1, 4, 5, 7\\}",
+     "B": "\\{1, 3, 7\\}",
+     "D": "{3, 4, 5}",
+     "DT": "\\{3, 4, 5\\}"
+    },
+    {
+     "A": "\\{1, 2, 6\\}",
+     "B": "\\{1, 3, 7\\}",
+     "D": "{2, 3, 6, 7}",
+     "DT": "\\{2, 3, 6, 7\\}"
+    },
+    {
+     "A": "\\{1, 4, 5, 6\\}",
+     "B": "\\{3, 4, 6\\}",
+     "D": "{1, 3, 5}",
+     "DT": "\\{1, 3, 5\\}"
+    }
+   ]
+  },
+  {
+   "id": "ml1-082",
+   "type": "qcm",
+   "notion": "1.12",
+   "origine": "cours",
+   "enonce": "$A \\setminus B$ est égal à…",
+   "choix": [
+    "$A \\cap \\overline{B}$",
+    "$\\overline{A} \\cap B$",
+    "$A \\cup \\overline{B}$",
+    "$\\overline{A \\cap B}$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Dans $A$ **et** pas dans $B$."
+  },
+  {
+   "id": "ml1-083",
+   "type": "qcm",
+   "notion": "1.12",
+   "origine": "cours",
+   "enonce": "$A \\Delta A$ = ?",
+   "choix": [
+    "$\\varnothing$",
+    "$A$",
+    "$E$",
+    "$\\overline{A}$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Aucun élément n'est dans « un seul des deux » quand les deux ensembles sont égaux."
+  },
+  {
+   "id": "ml1-085",
+   "type": "saisie",
+   "notion": "1.13",
+   "origine": "cours",
+   "enonce": "$\\mathrm{Card}\\,E = [[N]]$ et $\\mathrm{Card}\\,F = [[M]]$. Combien vaut $\\mathrm{Card}(E \\times F)$ ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[P]]",
+    "tol": 0
+   },
+   "duree": 0.67,
+   "explication": "$[[N]] \\times [[M]] = [[P]]$.",
+   "vals": {
+    "N": "3",
+    "M": "9",
+    "P": "27"
+   },
+   "variantes": [
+    {
+     "N": "3",
+     "M": "9",
+     "P": "27"
+    },
+    {
+     "N": "4",
+     "M": "6",
+     "P": "24"
+    },
+    {
+     "N": "8",
+     "M": "4",
+     "P": "32"
+    },
+    {
+     "N": "4",
+     "M": "5",
+     "P": "20"
+    },
+    {
+     "N": "3",
+     "M": "6",
+     "P": "18"
+    },
+    {
+     "N": "6",
+     "M": "9",
+     "P": "54"
+    }
+   ]
+  },
+  {
+   "id": "ml1-086",
+   "type": "saisie",
+   "notion": "1.13",
+   "origine": "cours",
+   "enonce": "$E = [[E]]$ et $F = [[F]]$. Écris $E \\times F$ (couples entre parenthèses, ex. « {(1,5), (3,5)} »).",
+   "verif": {
+    "mode": "ensemble",
+    "attendu": "[[P]]",
+    "exemple": "ex. {(1,5), (3,5)}"
+   },
+   "duree": 1,
+   "explication": "Chaque élément de $E$ avec chaque élément de $F$, **dans cet ordre** : $[[PT]]$.",
+   "vals": {
+    "E": "\\{1, 5\\}",
+    "F": "\\{1, 5\\}",
+    "P": "{(1,1), (1,5), (5,1), (5,5)}",
+    "PT": "\\{(1,1), (1,5), (5,1), (5,5)\\}"
+   },
+   "variantes": [
+    {
+     "E": "\\{1, 5\\}",
+     "F": "\\{1, 5\\}",
+     "P": "{(1,1), (1,5), (5,1), (5,5)}",
+     "PT": "\\{(1,1), (1,5), (5,1), (5,5)\\}"
+    },
+    {
+     "E": "\\{1, 4\\}",
+     "F": "\\{0, 2\\}",
+     "P": "{(1,0), (1,2), (4,0), (4,2)}",
+     "PT": "\\{(1,0), (1,2), (4,0), (4,2)\\}"
+    },
+    {
+     "E": "\\{0, 3\\}",
+     "F": "\\{1, 4, 6\\}",
+     "P": "{(0,1), (0,4), (0,6), (3,1), (3,4), (3,6)}",
+     "PT": "\\{(0,1), (0,4), (0,6), (3,1), (3,4), (3,6)\\}"
+    },
+    {
+     "E": "\\{0, 1\\}",
+     "F": "\\{0, 1\\}",
+     "P": "{(0,0), (0,1), (1,0), (1,1)}",
+     "PT": "\\{(0,0), (0,1), (1,0), (1,1)\\}"
+    },
+    {
+     "E": "\\{0, 5\\}",
+     "F": "\\{4, 6\\}",
+     "P": "{(0,4), (0,6), (5,4), (5,6)}",
+     "PT": "\\{(0,4), (0,6), (5,4), (5,6)\\}"
+    },
+    {
+     "E": "\\{1, 3\\}",
+     "F": "\\{1, 4, 5\\}",
+     "P": "{(1,1), (1,4), (1,5), (3,1), (3,4), (3,5)}",
+     "PT": "\\{(1,1), (1,4), (1,5), (3,1), (3,4), (3,5)\\}"
+    }
+   ]
+  },
+  {
+   "id": "ml1-087",
+   "type": "qcm",
+   "notion": "1.13",
+   "origine": "cours",
+   "enonce": "A-t-on toujours $E \\times F = F \\times E$ ?",
+   "choix": [
+    "Non : $(0,2) \\neq (2,0)$",
+    "Oui : même cardinal",
+    "Oui : l'ordre ne compte pas dans un ensemble"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Le cardinal est le même, mais les couples diffèrent : l'ordre compte **dans un couple**."
+  },
+  {
+   "id": "ml1-090",
+   "type": "trous",
+   "notion": "1.14",
+   "origine": "cours",
+   "enonce": "$\\overline{A \\cap B} = \\overline{A}$ [_] $\\overline{B}$ et $A \\cap (B \\cup C) = (A \\cap B)$ [_] $(A \\cap C)$",
+   "fragments": [
+    "∪",
+    "∩",
+    "∖",
+    "Δ"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "∪",
+     "∪"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "De Morgan, puis distributivité de $\\cap$ sur $\\cup$."
+  },
+  {
+   "id": "ml1-091",
+   "type": "qcm",
+   "notion": "1.14",
+   "origine": "cours",
+   "enonce": "$A \\cup \\varnothing$ = ?",
+   "choix": [
+    "$A$",
+    "$\\varnothing$",
+    "$E$",
+    "$\\overline{A}$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Ajouter rien ne change rien : $\\varnothing$ est neutre pour $\\cup$ (comme « faux » pour OU)."
+  },
+  {
+   "id": "ml1-092",
+   "type": "qcm",
+   "notion": "1.14",
+   "origine": "cours",
+   "enonce": "$A \\cap E$ = ?",
+   "choix": [
+    "$A$",
+    "$E$",
+    "$\\varnothing$",
+    "$\\overline{A}$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$A \\subset E$ : l'intersection donne le plus petit."
+  },
+  {
+   "id": "ml1-095",
+   "type": "qcm-multi",
+   "notion": "1.15",
+   "origine": "td",
+   "enonce": "Lesquelles sont des applications de $\\mathbb{R}$ dans $\\mathbb{R}$ ?",
+   "choix": [
+    "$f_1(x) = |x|$",
+    "$f_2(x) = \\sqrt{x}$",
+    "$f_3(x) = \\dfrac{1}{\\sqrt{x^2 + 1}}$",
+    "$f_4(x) = \\dfrac{1}{x}$"
+   ],
+   "verif": {
+    "attendu": [
+     0,
+     2
+    ]
+   },
+   "duree": 0.5,
+   "explication": "$f_1$ : définie partout. $f_2$ : pas d'image pour $x < 0$. $f_3$ : $x^2 + 1 > 0$, toujours défini. $f_4$ : pas d'image en 0. (TD Applications, ex. 1)"
+  },
+  {
+   "id": "ml1-096",
+   "type": "qcm",
+   "notion": "1.15",
+   "origine": "cours",
+   "enonce": "$f(x) = 3x - 1$. L'**image** de $[[X]]$ est…",
+   "choix": [
+    "$[[I]]$",
+    "$[[A]]$",
+    "$[[F]]$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$f([[X]]) = 3 \\times [[X]] - 1 = [[I]]$. ([[A]] est l'antécédent de [[X]].)",
+   "vals": {
+    "X": "0",
+    "I": "-1",
+    "A": "\\frac{1}{3}",
+    "F": "1"
+   },
+   "variantes": [
+    {
+     "X": "0",
+     "I": "-1",
+     "A": "\\frac{1}{3}",
+     "F": "1"
+    },
+    {
+     "X": "-3",
+     "I": "-10",
+     "A": "\\frac{-2}{3}",
+     "F": "-8"
+    },
+    {
+     "X": "6",
+     "I": "17",
+     "A": "\\frac{7}{3}",
+     "F": "19"
+    },
+    {
+     "X": "4",
+     "I": "11",
+     "A": "\\frac{5}{3}",
+     "F": "13"
+    },
+    {
+     "X": "-1",
+     "I": "-4",
+     "A": "0",
+     "F": "-2"
+    },
+    {
+     "X": "1",
+     "I": "2",
+     "A": "\\frac{2}{3}",
+     "F": "4"
+    }
+   ]
+  },
+  {
+   "id": "ml1-100",
+   "type": "saisie",
+   "notion": "1.16",
+   "origine": "cours",
+   "enonce": "$f : \\mathbb{R} \\to \\mathbb{R}$, $f(x) = [[F]]$. Pour $y \\in \\mathbb{R}$, résous $y = f(x)$ : donne $x$ en fonction de $y$.",
+   "verif": {
+    "mode": "expr",
+    "attendu": "[[X]]",
+    "var": "y",
+    "exemple": "ex. (y + 1)/3"
+   },
+   "duree": 0.67,
+   "explication": "$y = [[F]] \\iff x = [[XT]]$, qui est un réel : $f$ est surjective.",
+   "vals": {
+    "F": "2x + 5",
+    "X": "(y - (5))/(2)",
+    "XT": "\\dfrac{y - 5}{2}"
+   },
+   "variantes": [
+    {
+     "F": "2x + 5",
+     "X": "(y - (5))/(2)",
+     "XT": "\\dfrac{y - 5}{2}"
+    },
+    {
+     "F": "5x - 1",
+     "X": "(y - (-1))/(5)",
+     "XT": "\\dfrac{y + 1}{5}"
+    },
+    {
+     "F": "-2x + 1",
+     "X": "(y - (1))/(-2)",
+     "XT": "\\dfrac{y - 1}{-2}"
+    },
+    {
+     "F": "-3x + 5",
+     "X": "(y - (5))/(-3)",
+     "XT": "\\dfrac{y - 5}{-3}"
+    },
+    {
+     "F": "2x + 2",
+     "X": "(y - (2))/(2)",
+     "XT": "\\dfrac{y - 2}{2}"
+    },
+    {
+     "F": "3x + 5",
+     "X": "(y - (5))/(3)",
+     "XT": "\\dfrac{y - 5}{3}"
+    }
+   ]
+  },
+  {
+   "id": "ml1-101",
+   "type": "qcm",
+   "notion": "1.16",
+   "origine": "cours",
+   "enonce": "$f : \\mathbb{N} \\to \\mathbb{R}$, $f(x) = 3x - 1$ est-elle surjective ?",
+   "choix": [
+    "Non : pour $y = 0$, $x = \\frac{1}{3} \\notin \\mathbb{N}$",
+    "Oui : on peut toujours résoudre",
+    "Non : $f$ n'est pas injective"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "L'antécédent doit appartenir à l'ensemble de **départ**, ici $\\mathbb{N}$."
+  },
+  {
+   "id": "ml1-102",
+   "type": "qcm",
+   "notion": "1.16",
+   "origine": "cours",
+   "enonce": "$f : \\mathbb{R} \\to \\mathbb{R}$, $f(x) = 3x^2$ est-elle surjective ?",
+   "choix": [
+    "Non : un $y < 0$ n'a pas d'antécédent",
+    "Oui",
+    "Non : $f(1) = f(-1)$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$3x^2 \\ge 0$ : les négatifs ne sont jamais atteints. ($f(1) = f(-1)$ concerne l'injectivité.)"
+  },
+  {
+   "id": "ml1-105",
+   "type": "qcm",
+   "notion": "1.17",
+   "origine": "cours",
+   "enonce": "$f(x) = [[F]]$ sur $\\mathbb{R}$ est-elle injective ?",
+   "choix": [
+    "[[R]]",
+    "[[NR]]"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "[[POURQ]]",
+   "vals": {
+    "F": "|x|",
+    "R": "Non",
+    "NR": "Oui",
+    "POURQ": "$f(2) = f(-2) = 2$."
+   },
+   "variantes": [
+    {
+     "F": "|x|",
+     "R": "Non",
+     "NR": "Oui",
+     "POURQ": "$f(2) = f(-2) = 2$."
+    },
+    {
+     "F": "3x^2 - 1",
+     "R": "Non",
+     "NR": "Oui",
+     "POURQ": "$f(1) = f(-1) = 2$ avec $1 \\neq -1$."
+    },
+    {
+     "F": "\\cos x",
+     "R": "Non",
+     "NR": "Oui",
+     "POURQ": "$f(0) = f(2\\pi) = 1$."
+    },
+    {
+     "F": "e^x",
+     "R": "Oui",
+     "NR": "Non",
+     "POURQ": "$e^{x_1} = e^{x_2} \\Rightarrow x_1 = x_2$ (on prend le logarithme)."
+    },
+    {
+     "F": "-2x + 3",
+     "R": "Oui",
+     "NR": "Non",
+     "POURQ": "$f(x_1) = f(x_2) \\Rightarrow -2x_1 = -2x_2 \\Rightarrow x_1 = x_2$."
+    },
+    {
+     "F": "5x - 4",
+     "R": "Oui",
+     "NR": "Non",
+     "POURQ": "$5x_1 - 4 = 5x_2 - 4 \\Rightarrow x_1 = x_2$."
+    },
+    {
+     "F": "x^3",
+     "R": "Oui",
+     "NR": "Non",
+     "POURQ": "$x_1^3 = x_2^3 \\Rightarrow x_1 = x_2$ (la fonction cube est strictement croissante)."
+    },
+    {
+     "F": "x^2 + 4",
+     "R": "Non",
+     "NR": "Oui",
+     "POURQ": "$f(1) = f(-1) = 5$."
+    }
+   ]
+  },
+  {
+   "id": "ml1-106",
+   "type": "saisie",
+   "notion": "1.17",
+   "origine": "cours",
+   "enonce": "$f(x) = 3x^2 - 1$ sur $\\mathbb{R}$. Donne un réel $x_2 \\neq [[X]]$ tel que $f(x_2) = f([[X]])$.",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[O]]",
+    "tol": 0
+   },
+   "duree": 0.67,
+   "explication": "$x_1^2 = x_2^2 \\Rightarrow x_2 = -x_1$ : $f([[O]]) = f([[X]])$, donc $f$ n'est pas injective.",
+   "vals": {
+    "X": "3",
+    "O": "-3"
+   },
+   "variantes": [
+    {
+     "X": "3",
+     "O": "-3"
+    },
+    {
+     "X": "4",
+     "O": "-4"
+    },
+    {
+     "X": "-1",
+     "O": "1"
+    },
+    {
+     "X": "1",
+     "O": "-1"
+    },
+    {
+     "X": "2",
+     "O": "-2"
+    },
+    {
+     "X": "5",
+     "O": "-5"
+    }
+   ]
+  },
+  {
+   "id": "ml1-107",
+   "type": "trous",
+   "notion": "1.17",
+   "origine": "cours",
+   "enonce": "$f$ est injective si : $\\forall x_1, x_2 \\in E$, $f(x_1)$ [_] $f(x_2) \\Rightarrow x_1$ [_] $x_2$",
+   "fragments": [
+    "=",
+    "≠"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "=",
+     "="
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Même image ⇒ même antécédent (ou, par contraposée : $x_1 \\neq x_2 \\Rightarrow f(x_1) \\neq f(x_2)$)."
+  },
+  {
+   "id": "ml1-110",
+   "type": "saisie",
+   "notion": "1.18",
+   "origine": "cours",
+   "enonce": "$f : \\mathbb{R} \\to \\mathbb{R}$, $f(x) = [[F]]$ est bijective. Donne $f^{-1}(x)$.",
+   "verif": {
+    "mode": "expr",
+    "attendu": "[[R]]",
+    "var": "x",
+    "exemple": "ex. (x - 1)/2"
+   },
+   "duree": 0.67,
+   "explication": "$y = [[F]] \\iff x = [[RY]]$, puis on renomme : $f^{-1}(x) = [[RT]]$.",
+   "vals": {
+    "F": "5x - 1",
+    "R": "(x - (-1))/(5)",
+    "RY": "\\frac{y + 1}{5}",
+    "RT": "\\dfrac{x + 1}{5}"
+   },
+   "variantes": [
+    {
+     "F": "5x - 1",
+     "R": "(x - (-1))/(5)",
+     "RY": "\\frac{y + 1}{5}",
+     "RT": "\\dfrac{x + 1}{5}"
+    },
+    {
+     "F": "-2x - 5",
+     "R": "(x - (-5))/(-2)",
+     "RY": "\\frac{y + 5}{-2}",
+     "RT": "\\dfrac{x + 5}{-2}"
+    },
+    {
+     "F": "3x + 3",
+     "R": "(x - (3))/(3)",
+     "RY": "\\frac{y - 3}{3}",
+     "RT": "\\dfrac{x - 3}{3}"
+    },
+    {
+     "F": "4x + 3",
+     "R": "(x - (3))/(4)",
+     "RY": "\\frac{y - 3}{4}",
+     "RT": "\\dfrac{x - 3}{4}"
+    },
+    {
+     "F": "-2x + 1",
+     "R": "(x - (1))/(-2)",
+     "RY": "\\frac{y - 1}{-2}",
+     "RT": "\\dfrac{x - 1}{-2}"
+    },
+    {
+     "F": "4x + 1",
+     "R": "(x - (1))/(4)",
+     "RY": "\\frac{y - 1}{4}",
+     "RT": "\\dfrac{x - 1}{4}"
+    }
+   ]
+  },
+  {
+   "id": "ml1-111",
+   "type": "qcm",
+   "notion": "1.18",
+   "origine": "cours",
+   "enonce": "$g : \\mathbb{R} \\to [0 ; +\\infty[$, $g(x) = 3x^2$ est…",
+   "choix": [
+    "surjective, pas injective",
+    "bijective",
+    "injective, pas surjective",
+    "ni l'un ni l'autre"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Tout $y \\ge 0$ est atteint ($x = \\sqrt{y/3}$), mais $g(-1) = g(1)$."
+  },
+  {
+   "id": "ml1-112",
+   "type": "qcm",
+   "notion": "1.18",
+   "origine": "cours",
+   "enonce": "$f$ bijective de $E$ dans $F$. $f \\circ f^{-1}$ est…",
+   "choix": [
+    "$\\mathrm{Id}_F$",
+    "$\\mathrm{Id}_E$",
+    "$f$",
+    "$f^{-1}$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$f(f^{-1}(y)) = y$ pour tout $y \\in F$."
+  },
+  {
+   "id": "ml1-115",
+   "type": "saisie",
+   "notion": "1.19",
+   "origine": "cours",
+   "enonce": "$f(x) = [[F]]$ et $g(x) = [[G]]$. Calcule $f \\circ g(x)$.",
+   "verif": {
+    "mode": "expr",
+    "attendu": "[[FG]]",
+    "var": "x",
+    "exemple": "une fonction de x"
+   },
+   "duree": 0.67,
+   "explication": "$f(g(x)) = f([[G]])$ : on remplace $x$ par $[[G]]$ dans $f$ : $[[FGT]]$.",
+   "vals": {
+    "F": "5x + 2",
+    "G": "3x^2",
+    "FG": "15x^2 + 2",
+    "FGT": "5(3x^2) + 2 = 15x^2 + 2"
+   },
+   "variantes": [
+    {
+     "F": "5x + 2",
+     "G": "3x^2",
+     "FG": "15x^2 + 2",
+     "FGT": "5(3x^2) + 2 = 15x^2 + 2"
+    },
+    {
+     "F": "5x + 1",
+     "G": "3x^2",
+     "FG": "15x^2 + 1",
+     "FGT": "5(3x^2) + 1 = 15x^2 + 1"
+    },
+    {
+     "F": "5x + 2",
+     "G": "4x^2",
+     "FG": "20x^2 + 2",
+     "FGT": "5(4x^2) + 2 = 20x^2 + 2"
+    },
+    {
+     "F": "3x - 3",
+     "G": "-x^2",
+     "FG": "-3x^2 - 3",
+     "FGT": "3(-x^2) - 3 = -3x^2 - 3"
+    },
+    {
+     "F": "5x + 1",
+     "G": "-x^2",
+     "FG": "-5x^2 + 1",
+     "FGT": "5(-x^2) + 1 = -5x^2 + 1"
+    },
+    {
+     "F": "2x + 2",
+     "G": "3x^2",
+     "FG": "6x^2 + 2",
+     "FGT": "2(3x^2) + 2 = 6x^2 + 2"
+    }
+   ]
+  },
+  {
+   "id": "ml1-116",
+   "type": "qcm",
+   "notion": "1.19",
+   "origine": "cours",
+   "enonce": "$f : \\mathbb{N} \\to \\mathbb{R}$ et $g : \\mathbb{N} \\to \\mathbb{N}$. Laquelle existe ?",
+   "choix": [
+    "$f \\circ g$ seulement",
+    "$g \\circ f$ seulement",
+    "les deux",
+    "aucune"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$f \\circ g$ : arrivée de $g$ ($\\mathbb{N}$) dans départ de $f$ ($\\mathbb{N}$), oui. $g \\circ f$ : $\\mathbb{R} \\not\\subset \\mathbb{N}$."
+  },
+  {
+   "id": "ml1-117",
+   "type": "qcm",
+   "notion": "1.19",
+   "origine": "cours",
+   "enonce": "$h(x) = \\cos\\left(\\frac{\\pi}{2} + x\\right) = g \\circ f(x)$. Alors…",
+   "choix": [
+    "$f(x) = \\frac{\\pi}{2} + x$ et $g(x) = \\cos x$",
+    "$f(x) = \\cos x$ et $g(x) = \\frac{\\pi}{2} + x$",
+    "$f(x) = \\cos x$ et $g(x) = x$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$g \\circ f$ : $f$ agit en premier (à l'intérieur), $g$ ensuite."
+  },
+  {
+   "id": "ml1-150",
+   "type": "exo",
+   "notion": "1.12",
+   "origine": "td",
+   "titre": "Opérations sur des parties (TD ensembles, ex. 1)",
+   "enonce": "Le but : calculer des ensembles construits avec $\\cap$, $\\cup$, le complémentaire et $\\Delta$.\n\nSoit $E = \\{1, 2, 3, 4, 5, 6, 7\\}$ et les parties $A = [[A]]$, $B = [[B]]$, $C = [[C]]$, $D = [[D]]$.\n\nCalcule $(A \\cap B) \\cup (C \\cap D)$, $(A \\cup C) \\cap (B \\cup D)$, $\\overline{\\overline{A} \\cap D} \\cap \\overline{B \\cup C}$ et $A \\Delta B$.\n\nÉcris chaque ensemble entre accolades, par exemple $\\{2, 5\\}$, ou ∅ s'il est vide.",
+   "guidage": "1. Calculer chaque parenthèse séparément.\n2. Combiner avec l'opération du milieu.\n3. Pour un complémentaire, prendre tout $E$ sauf l'ensemble.",
+   "duree": 6,
+   "etapes": [
+    {
+     "consigne": "Commence par la première parenthèse : les éléments communs à $A$ et $B$.",
+     "question": "$A \\cap B$ = ?",
+     "verif": {
+      "mode": "ensemble",
+      "attendu": "[[AB]]"
+     },
+     "corrige": "$A \\cap B = [[ABT]]$.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Calcule de même $C \\cap D$, puis réunis les deux résultats.",
+     "question": "$(A \\cap B) \\cup (C \\cap D)$ = ?",
+     "verif": {
+      "mode": "ensemble",
+      "attendu": "[[R1]]"
+     },
+     "corrige": "$C \\cap D = [[CDT]]$, donc $(A \\cap B) \\cup (C \\cap D) = [[R1T]]$.",
+     "indices": [
+      "$C \\cap D = [[CDT]]$.",
+      "Réunis $[[ABT]]$ et $[[CDT]]$."
+     ]
+    },
+    {
+     "consigne": "$A \\cup C$ et $B \\cup D$ d'abord, puis leur partie commune.",
+     "question": "$(A \\cup C) \\cap (B \\cup D)$ = ?",
+     "verif": {
+      "mode": "ensemble",
+      "attendu": "[[R2]]"
+     },
+     "corrige": "$A \\cup C = [[ACT]]$, $B \\cup D = [[BDT]]$, intersection : $[[R2T]]$.",
+     "indices": [
+      "$A \\cup C = [[ACT]]$.",
+      "$B \\cup D = [[BDT]]$ : garde les éléments communs."
+     ]
+    },
+    {
+     "consigne": "Pour $\\overline{\\overline{A} \\cap D}$, commence par $\\overline{A}$ : tout $E$ sauf $A$.",
+     "question": "$\\overline{A}$ = ?",
+     "verif": {
+      "mode": "ensemble",
+      "attendu": "[[NA]]"
+     },
+     "corrige": "$\\overline{A} = [[NAT]]$.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Calcule $\\overline{A} \\cap D$ puis son complémentaire. Fais de même pour $\\overline{B \\cup C}$, et termine par l'intersection des deux.",
+     "question": "$\\overline{\\overline{A} \\cap D} \\cap \\overline{B \\cup C}$ = ?",
+     "verif": {
+      "mode": "ensemble",
+      "attendu": "[[R3]]"
+     },
+     "corrige": "$\\overline{A} \\cap D = [[NADT]]$, son complémentaire $[[NNADT]]$ ; $B \\cup C = [[BCT]]$, son complémentaire $[[NBCT]]$. Intersection : $[[R3T]]$.",
+     "indices": [
+      "$\\overline{\\overline{A} \\cap D} = [[NNADT]]$.",
+      "$\\overline{B \\cup C} = [[NBCT]]$."
+     ]
+    },
+    {
+     "consigne": "$A \\Delta B$ : les éléments qui sont dans **un seul** des deux ensembles.",
+     "question": "$A \\Delta B$ = ?",
+     "verif": {
+      "mode": "ensemble",
+      "attendu": "[[R4]]"
+     },
+     "corrige": "$A \\cup B = [[AUBT]]$ moins $A \\cap B = [[ABT]]$ : $A \\Delta B = [[R4T]]$.",
+     "indices": [
+      "$A \\Delta B = (A \\cup B) \\setminus (A \\cap B)$.",
+      "$A \\cup B = [[AUBT]]$ ; enlève $[[ABT]]$."
+     ]
+    }
+   ],
+   "vals": {
+    "AT": "\\{2, 3, 4, 5, 6\\}",
+    "A": "\\{2, 3, 4, 5, 6\\}",
+    "BT": "\\{3, 4, 7\\}",
+    "B": "\\{3, 4, 7\\}",
+    "CT": "\\{2, 5, 7\\}",
+    "C": "\\{2, 5, 7\\}",
+    "DT": "\\{2, 3, 7\\}",
+    "D": "\\{2, 3, 7\\}",
+    "ABT": "\\{3, 4\\}",
+    "AB": "{3, 4}",
+    "CDT": "\\{2, 7\\}",
+    "CD": "{2, 7}",
+    "R1T": "\\{2, 3, 4, 7\\}",
+    "R1": "{2, 3, 4, 7}",
+    "ACT": "\\{2, 3, 4, 5, 6, 7\\}",
+    "AC": "{2, 3, 4, 5, 6, 7}",
+    "BDT": "\\{2, 3, 4, 7\\}",
+    "BD": "{2, 3, 4, 7}",
+    "R2T": "\\{2, 3, 4, 7\\}",
+    "R2": "{2, 3, 4, 7}",
+    "NAT": "\\{1, 7\\}",
+    "NA": "{1, 7}",
+    "NADT": "\\{7\\}",
+    "NAD": "{7}",
+    "NNADT": "\\{1, 2, 3, 4, 5, 6\\}",
+    "NNAD": "{1, 2, 3, 4, 5, 6}",
+    "BCT": "\\{2, 3, 4, 5, 7\\}",
+    "BC": "{2, 3, 4, 5, 7}",
+    "NBCT": "\\{1, 6\\}",
+    "NBC": "{1, 6}",
+    "R3T": "\\{1, 6\\}",
+    "R3": "{1, 6}",
+    "AUBT": "\\{2, 3, 4, 5, 6, 7\\}",
+    "AUB": "{2, 3, 4, 5, 6, 7}",
+    "R4T": "\\{2, 5, 6, 7\\}",
+    "R4": "{2, 5, 6, 7}"
+   },
+   "variantes": [
+    {
+     "AT": "\\{2, 3, 4, 5, 6\\}",
+     "A": "\\{2, 3, 4, 5, 6\\}",
+     "BT": "\\{3, 4, 7\\}",
+     "B": "\\{3, 4, 7\\}",
+     "CT": "\\{2, 5, 7\\}",
+     "C": "\\{2, 5, 7\\}",
+     "DT": "\\{2, 3, 7\\}",
+     "D": "\\{2, 3, 7\\}",
+     "ABT": "\\{3, 4\\}",
+     "AB": "{3, 4}",
+     "CDT": "\\{2, 7\\}",
+     "CD": "{2, 7}",
+     "R1T": "\\{2, 3, 4, 7\\}",
+     "R1": "{2, 3, 4, 7}",
+     "ACT": "\\{2, 3, 4, 5, 6, 7\\}",
+     "AC": "{2, 3, 4, 5, 6, 7}",
+     "BDT": "\\{2, 3, 4, 7\\}",
+     "BD": "{2, 3, 4, 7}",
+     "R2T": "\\{2, 3, 4, 7\\}",
+     "R2": "{2, 3, 4, 7}",
+     "NAT": "\\{1, 7\\}",
+     "NA": "{1, 7}",
+     "NADT": "\\{7\\}",
+     "NAD": "{7}",
+     "NNADT": "\\{1, 2, 3, 4, 5, 6\\}",
+     "NNAD": "{1, 2, 3, 4, 5, 6}",
+     "BCT": "\\{2, 3, 4, 5, 7\\}",
+     "BC": "{2, 3, 4, 5, 7}",
+     "NBCT": "\\{1, 6\\}",
+     "NBC": "{1, 6}",
+     "R3T": "\\{1, 6\\}",
+     "R3": "{1, 6}",
+     "AUBT": "\\{2, 3, 4, 5, 6, 7\\}",
+     "AUB": "{2, 3, 4, 5, 6, 7}",
+     "R4T": "\\{2, 5, 6, 7\\}",
+     "R4": "{2, 5, 6, 7}"
+    },
+    {
+     "AT": "\\{1, 3, 5\\}",
+     "A": "\\{1, 3, 5\\}",
+     "BT": "\\{3, 6, 7\\}",
+     "B": "\\{3, 6, 7\\}",
+     "CT": "\\{1, 2, 6\\}",
+     "C": "\\{1, 2, 6\\}",
+     "DT": "\\{2, 3, 4, 6\\}",
+     "D": "\\{2, 3, 4, 6\\}",
+     "ABT": "\\{3\\}",
+     "AB": "{3}",
+     "CDT": "\\{2, 6\\}",
+     "CD": "{2, 6}",
+     "R1T": "\\{2, 3, 6\\}",
+     "R1": "{2, 3, 6}",
+     "ACT": "\\{1, 2, 3, 5, 6\\}",
+     "AC": "{1, 2, 3, 5, 6}",
+     "BDT": "\\{2, 3, 4, 6, 7\\}",
+     "BD": "{2, 3, 4, 6, 7}",
+     "R2T": "\\{2, 3, 6\\}",
+     "R2": "{2, 3, 6}",
+     "NAT": "\\{2, 4, 6, 7\\}",
+     "NA": "{2, 4, 6, 7}",
+     "NADT": "\\{2, 4, 6\\}",
+     "NAD": "{2, 4, 6}",
+     "NNADT": "\\{1, 3, 5, 7\\}",
+     "NNAD": "{1, 3, 5, 7}",
+     "BCT": "\\{1, 2, 3, 6, 7\\}",
+     "BC": "{1, 2, 3, 6, 7}",
+     "NBCT": "\\{4, 5\\}",
+     "NBC": "{4, 5}",
+     "R3T": "\\{5\\}",
+     "R3": "{5}",
+     "AUBT": "\\{1, 3, 5, 6, 7\\}",
+     "AUB": "{1, 3, 5, 6, 7}",
+     "R4T": "\\{1, 5, 6, 7\\}",
+     "R4": "{1, 5, 6, 7}"
+    },
+    {
+     "AT": "\\{1, 2, 4, 5\\}",
+     "A": "\\{1, 2, 4, 5\\}",
+     "BT": "\\{1, 2, 4, 5, 6\\}",
+     "B": "\\{1, 2, 4, 5, 6\\}",
+     "CT": "\\{1, 2, 5\\}",
+     "C": "\\{1, 2, 5\\}",
+     "DT": "\\{3, 4, 5, 6, 7\\}",
+     "D": "\\{3, 4, 5, 6, 7\\}",
+     "ABT": "\\{1, 2, 4, 5\\}",
+     "AB": "{1, 2, 4, 5}",
+     "CDT": "\\{5\\}",
+     "CD": "{5}",
+     "R1T": "\\{1, 2, 4, 5\\}",
+     "R1": "{1, 2, 4, 5}",
+     "ACT": "\\{1, 2, 4, 5\\}",
+     "AC": "{1, 2, 4, 5}",
+     "BDT": "\\{1, 2, 3, 4, 5, 6, 7\\}",
+     "BD": "{1, 2, 3, 4, 5, 6, 7}",
+     "R2T": "\\{1, 2, 4, 5\\}",
+     "R2": "{1, 2, 4, 5}",
+     "NAT": "\\{3, 6, 7\\}",
+     "NA": "{3, 6, 7}",
+     "NADT": "\\{3, 6, 7\\}",
+     "NAD": "{3, 6, 7}",
+     "NNADT": "\\{1, 2, 4, 5\\}",
+     "NNAD": "{1, 2, 4, 5}",
+     "BCT": "\\{1, 2, 4, 5, 6\\}",
+     "BC": "{1, 2, 4, 5, 6}",
+     "NBCT": "\\{3, 7\\}",
+     "NBC": "{3, 7}",
+     "R3T": "\\varnothing",
+     "R3": "∅",
+     "AUBT": "\\{1, 2, 4, 5, 6\\}",
+     "AUB": "{1, 2, 4, 5, 6}",
+     "R4T": "\\{6\\}",
+     "R4": "{6}"
+    },
+    {
+     "AT": "\\{2, 4, 7\\}",
+     "A": "\\{2, 4, 7\\}",
+     "BT": "\\{1, 5, 6, 7\\}",
+     "B": "\\{1, 5, 6, 7\\}",
+     "CT": "\\{2, 4, 7\\}",
+     "C": "\\{2, 4, 7\\}",
+     "DT": "\\{1, 4, 5, 6, 7\\}",
+     "D": "\\{1, 4, 5, 6, 7\\}",
+     "ABT": "\\{7\\}",
+     "AB": "{7}",
+     "CDT": "\\{4, 7\\}",
+     "CD": "{4, 7}",
+     "R1T": "\\{4, 7\\}",
+     "R1": "{4, 7}",
+     "ACT": "\\{2, 4, 7\\}",
+     "AC": "{2, 4, 7}",
+     "BDT": "\\{1, 4, 5, 6, 7\\}",
+     "BD": "{1, 4, 5, 6, 7}",
+     "R2T": "\\{4, 7\\}",
+     "R2": "{4, 7}",
+     "NAT": "\\{1, 3, 5, 6\\}",
+     "NA": "{1, 3, 5, 6}",
+     "NADT": "\\{1, 5, 6\\}",
+     "NAD": "{1, 5, 6}",
+     "NNADT": "\\{2, 3, 4, 7\\}",
+     "NNAD": "{2, 3, 4, 7}",
+     "BCT": "\\{1, 2, 4, 5, 6, 7\\}",
+     "BC": "{1, 2, 4, 5, 6, 7}",
+     "NBCT": "\\{3\\}",
+     "NBC": "{3}",
+     "R3T": "\\{3\\}",
+     "R3": "{3}",
+     "AUBT": "\\{1, 2, 4, 5, 6, 7\\}",
+     "AUB": "{1, 2, 4, 5, 6, 7}",
+     "R4T": "\\{1, 2, 4, 5, 6\\}",
+     "R4": "{1, 2, 4, 5, 6}"
+    },
+    {
+     "AT": "\\{2, 3, 7\\}",
+     "A": "\\{2, 3, 7\\}",
+     "BT": "\\{1, 2, 4, 5, 6\\}",
+     "B": "\\{1, 2, 4, 5, 6\\}",
+     "CT": "\\{1, 2, 3, 5, 6\\}",
+     "C": "\\{1, 2, 3, 5, 6\\}",
+     "DT": "\\{1, 2, 5, 6, 7\\}",
+     "D": "\\{1, 2, 5, 6, 7\\}",
+     "ABT": "\\{2\\}",
+     "AB": "{2}",
+     "CDT": "\\{1, 2, 5, 6\\}",
+     "CD": "{1, 2, 5, 6}",
+     "R1T": "\\{1, 2, 5, 6\\}",
+     "R1": "{1, 2, 5, 6}",
+     "ACT": "\\{1, 2, 3, 5, 6, 7\\}",
+     "AC": "{1, 2, 3, 5, 6, 7}",
+     "BDT": "\\{1, 2, 4, 5, 6, 7\\}",
+     "BD": "{1, 2, 4, 5, 6, 7}",
+     "R2T": "\\{1, 2, 5, 6, 7\\}",
+     "R2": "{1, 2, 5, 6, 7}",
+     "NAT": "\\{1, 4, 5, 6\\}",
+     "NA": "{1, 4, 5, 6}",
+     "NADT": "\\{1, 5, 6\\}",
+     "NAD": "{1, 5, 6}",
+     "NNADT": "\\{2, 3, 4, 7\\}",
+     "NNAD": "{2, 3, 4, 7}",
+     "BCT": "\\{1, 2, 3, 4, 5, 6\\}",
+     "BC": "{1, 2, 3, 4, 5, 6}",
+     "NBCT": "\\{7\\}",
+     "NBC": "{7}",
+     "R3T": "\\{7\\}",
+     "R3": "{7}",
+     "AUBT": "\\{1, 2, 3, 4, 5, 6, 7\\}",
+     "AUB": "{1, 2, 3, 4, 5, 6, 7}",
+     "R4T": "\\{1, 3, 4, 5, 6, 7\\}",
+     "R4": "{1, 3, 4, 5, 6, 7}"
+    },
+    {
+     "AT": "\\{1, 2, 3, 6, 7\\}",
+     "A": "\\{1, 2, 3, 6, 7\\}",
+     "BT": "\\{1, 2, 3, 4, 7\\}",
+     "B": "\\{1, 2, 3, 4, 7\\}",
+     "CT": "\\{1, 3, 7\\}",
+     "C": "\\{1, 3, 7\\}",
+     "DT": "\\{2, 5, 7\\}",
+     "D": "\\{2, 5, 7\\}",
+     "ABT": "\\{1, 2, 3, 7\\}",
+     "AB": "{1, 2, 3, 7}",
+     "CDT": "\\{7\\}",
+     "CD": "{7}",
+     "R1T": "\\{1, 2, 3, 7\\}",
+     "R1": "{1, 2, 3, 7}",
+     "ACT": "\\{1, 2, 3, 6, 7\\}",
+     "AC": "{1, 2, 3, 6, 7}",
+     "BDT": "\\{1, 2, 3, 4, 5, 7\\}",
+     "BD": "{1, 2, 3, 4, 5, 7}",
+     "R2T": "\\{1, 2, 3, 7\\}",
+     "R2": "{1, 2, 3, 7}",
+     "NAT": "\\{4, 5\\}",
+     "NA": "{4, 5}",
+     "NADT": "\\{5\\}",
+     "NAD": "{5}",
+     "NNADT": "\\{1, 2, 3, 4, 6, 7\\}",
+     "NNAD": "{1, 2, 3, 4, 6, 7}",
+     "BCT": "\\{1, 2, 3, 4, 7\\}",
+     "BC": "{1, 2, 3, 4, 7}",
+     "NBCT": "\\{5, 6\\}",
+     "NBC": "{5, 6}",
+     "R3T": "\\{6\\}",
+     "R3": "{6}",
+     "AUBT": "\\{1, 2, 3, 4, 6, 7\\}",
+     "AUB": "{1, 2, 3, 4, 6, 7}",
+     "R4T": "\\{4, 6\\}",
+     "R4": "{4, 6}"
+    },
+    {
+     "AT": "\\{1, 2, 4, 6, 7\\}",
+     "A": "\\{1, 2, 4, 6, 7\\}",
+     "BT": "\\{2, 4, 7\\}",
+     "B": "\\{2, 4, 7\\}",
+     "CT": "\\{1, 5, 6\\}",
+     "C": "\\{1, 5, 6\\}",
+     "DT": "\\{1, 2, 5, 6\\}",
+     "D": "\\{1, 2, 5, 6\\}",
+     "ABT": "\\{2, 4, 7\\}",
+     "AB": "{2, 4, 7}",
+     "CDT": "\\{1, 5, 6\\}",
+     "CD": "{1, 5, 6}",
+     "R1T": "\\{1, 2, 4, 5, 6, 7\\}",
+     "R1": "{1, 2, 4, 5, 6, 7}",
+     "ACT": "\\{1, 2, 4, 5, 6, 7\\}",
+     "AC": "{1, 2, 4, 5, 6, 7}",
+     "BDT": "\\{1, 2, 4, 5, 6, 7\\}",
+     "BD": "{1, 2, 4, 5, 6, 7}",
+     "R2T": "\\{1, 2, 4, 5, 6, 7\\}",
+     "R2": "{1, 2, 4, 5, 6, 7}",
+     "NAT": "\\{3, 5\\}",
+     "NA": "{3, 5}",
+     "NADT": "\\{5\\}",
+     "NAD": "{5}",
+     "NNADT": "\\{1, 2, 3, 4, 6, 7\\}",
+     "NNAD": "{1, 2, 3, 4, 6, 7}",
+     "BCT": "\\{1, 2, 4, 5, 6, 7\\}",
+     "BC": "{1, 2, 4, 5, 6, 7}",
+     "NBCT": "\\{3\\}",
+     "NBC": "{3}",
+     "R3T": "\\{3\\}",
+     "R3": "{3}",
+     "AUBT": "\\{1, 2, 4, 6, 7\\}",
+     "AUB": "{1, 2, 4, 6, 7}",
+     "R4T": "\\{1, 6\\}",
+     "R4": "{1, 6}"
+    },
+    {
+     "AT": "\\{2, 5, 7\\}",
+     "A": "\\{2, 5, 7\\}",
+     "BT": "\\{1, 3, 4, 7\\}",
+     "B": "\\{1, 3, 4, 7\\}",
+     "CT": "\\{1, 3, 4, 6, 7\\}",
+     "C": "\\{1, 3, 4, 6, 7\\}",
+     "DT": "\\{2, 3, 7\\}",
+     "D": "\\{2, 3, 7\\}",
+     "ABT": "\\{7\\}",
+     "AB": "{7}",
+     "CDT": "\\{3, 7\\}",
+     "CD": "{3, 7}",
+     "R1T": "\\{3, 7\\}",
+     "R1": "{3, 7}",
+     "ACT": "\\{1, 2, 3, 4, 5, 6, 7\\}",
+     "AC": "{1, 2, 3, 4, 5, 6, 7}",
+     "BDT": "\\{1, 2, 3, 4, 7\\}",
+     "BD": "{1, 2, 3, 4, 7}",
+     "R2T": "\\{1, 2, 3, 4, 7\\}",
+     "R2": "{1, 2, 3, 4, 7}",
+     "NAT": "\\{1, 3, 4, 6\\}",
+     "NA": "{1, 3, 4, 6}",
+     "NADT": "\\{3\\}",
+     "NAD": "{3}",
+     "NNADT": "\\{1, 2, 4, 5, 6, 7\\}",
+     "NNAD": "{1, 2, 4, 5, 6, 7}",
+     "BCT": "\\{1, 3, 4, 6, 7\\}",
+     "BC": "{1, 3, 4, 6, 7}",
+     "NBCT": "\\{2, 5\\}",
+     "NBC": "{2, 5}",
+     "R3T": "\\{2, 5\\}",
+     "R3": "{2, 5}",
+     "AUBT": "\\{1, 2, 3, 4, 5, 7\\}",
+     "AUB": "{1, 2, 3, 4, 5, 7}",
+     "R4T": "\\{1, 2, 3, 4, 5\\}",
+     "R4": "{1, 2, 3, 4, 5}"
+    }
+   ]
+  },
+  {
+   "id": "ml1-151",
+   "type": "exo",
+   "notion": "1.13",
+   "origine": "td",
+   "titre": "Produit cartésien (TD ensembles, ex. 2)",
+   "enonce": "Le but : compter puis écrire un produit cartésien.\n\nSoient $E = [[E]]$ et $F = [[F]]$.\n\n1. Calculer le cardinal de $E \\times F$.\n2. Déterminer $E \\times F$.",
+   "guidage": "1. $\\mathrm{Card}(E \\times F) = \\mathrm{Card}\\,E \\times \\mathrm{Card}\\,F$.\n2. Écrire tous les couples $(x, y)$, $x$ dans $E$, $y$ dans $F$.",
+   "duree": 3,
+   "etapes": [
+    {
+     "consigne": "Compte les éléments de chaque ensemble et multiplie.",
+     "question": "$\\mathrm{Card}(E \\times F)$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": "[[P]]",
+      "tol": 0
+     },
+     "corrige": "$[[NE]] \\times [[NF]] = [[P]]$."
+    },
+    {
+     "consigne": "Écris tous les couples, la 1re coordonnée dans $E$, la 2e dans $F$ (ex. « {(1,5), (3,5)} »). Il doit y en avoir autant que le cardinal trouvé.",
+     "question": "$E \\times F$ = ?",
+     "verif": {
+      "mode": "ensemble",
+      "attendu": "[[L]]",
+      "exemple": "ex. {(1,5), (3,5)}"
+     },
+     "corrige": "$E \\times F = [[LT]]$.",
+     "indices": [
+      "Commence par les couples dont la 1re coordonnée est le plus petit élément de $E$.",
+      "Il y a $[[P]]$ couples."
+     ]
+    }
+   ],
+   "vals": {
+    "E": "\\{2, 5\\}",
+    "F": "\\{1, 6\\}",
+    "NE": "2",
+    "NF": "2",
+    "P": "4",
+    "L": "{(2,1), (2,6), (5,1), (5,6)}",
+    "LT": "\\{(2,1), (2,6), (5,1), (5,6)\\}"
+   },
+   "variantes": [
+    {
+     "E": "\\{2, 5\\}",
+     "F": "\\{1, 6\\}",
+     "NE": "2",
+     "NF": "2",
+     "P": "4",
+     "L": "{(2,1), (2,6), (5,1), (5,6)}",
+     "LT": "\\{(2,1), (2,6), (5,1), (5,6)\\}"
+    },
+    {
+     "E": "\\{1, 7\\}",
+     "F": "\\{7, 9\\}",
+     "NE": "2",
+     "NF": "2",
+     "P": "4",
+     "L": "{(1,7), (1,9), (7,7), (7,9)}",
+     "LT": "\\{(1,7), (1,9), (7,7), (7,9)\\}"
+    },
+    {
+     "E": "\\{2, 7\\}",
+     "F": "\\{2, 9\\}",
+     "NE": "2",
+     "NF": "2",
+     "P": "4",
+     "L": "{(2,2), (2,9), (7,2), (7,9)}",
+     "LT": "\\{(2,2), (2,9), (7,2), (7,9)\\}"
+    },
+    {
+     "E": "\\{5, 6\\}",
+     "F": "\\{0, 7\\}",
+     "NE": "2",
+     "NF": "2",
+     "P": "4",
+     "L": "{(5,0), (5,7), (6,0), (6,7)}",
+     "LT": "\\{(5,0), (5,7), (6,0), (6,7)\\}"
+    },
+    {
+     "E": "\\{3, 5\\}",
+     "F": "\\{2, 5, 8\\}",
+     "NE": "2",
+     "NF": "3",
+     "P": "6",
+     "L": "{(3,2), (3,5), (3,8), (5,2), (5,5), (5,8)}",
+     "LT": "\\{(3,2), (3,5), (3,8), (5,2), (5,5), (5,8)\\}"
+    },
+    {
+     "E": "\\{3, 7\\}",
+     "F": "\\{4, 6, 8\\}",
+     "NE": "2",
+     "NF": "3",
+     "P": "6",
+     "L": "{(3,4), (3,6), (3,8), (7,4), (7,6), (7,8)}",
+     "LT": "\\{(3,4), (3,6), (3,8), (7,4), (7,6), (7,8)\\}"
+    }
+   ]
+  },
+  {
+   "id": "ml1-152",
+   "type": "exo",
+   "notion": "1.10",
+   "origine": "td",
+   "titre": "Égalité de deux ensembles du plan (TD ensembles, ex. 3)",
+   "enonce": "Le but : montrer une égalité d'ensembles par **double inclusion**.\n\nSoit $A = \\{(x, y) \\in \\mathbb{R}^2 ;\\ [[A]]x - y = [[K]]\\}$ et $C = \\{([[XP]],\\ [[YQ]]) ;\\ t \\in \\mathbb{R}\\}$. Démontrer que $A = C$.\n\nExemple : pour $t = 0$, le point $([[P]], [[Q]])$ de $C$ vérifie $[[A]] \\times [[PP]] - [[QP]] = [[K]]$ : il est bien dans $A$.",
+   "guidage": "1. $C \\subset A$ : prendre un point de $C$ et vérifier l'équation de $A$.\n2. $A \\subset C$ : prendre $(x, y) \\in A$ et trouver le $t$ qui convient.\n3. Conclure par double inclusion.",
+   "duree": 8,
+   "etapes": [
+    {
+     "consigne": "**$C \\subset A$** : un point de $C$ s'écrit $x = [[XP]]$, $y = [[YQ]]$. Calcule $[[A]]x - y$ en fonction de $t$ et simplifie.",
+     "question": "$[[A]]x - y$ = ? (simplifié)",
+     "verif": {
+      "mode": "expr",
+      "attendu": "[[K]]",
+      "var": "t"
+     },
+     "corrige": "$[[A]]([[XP]]) - ([[YQ]]) = [[K]]$ : les $t$ s'éliminent, tout point de $C$ est dans $A$.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "**$A \\subset C$** : soit $(x, y) \\in A$. On cherche $t$ tel que $x = [[XP]]$. Exprime ce $t$ en fonction de $x$.",
+     "question": "$t$ = ? (en fonction de $x$)",
+     "verif": {
+      "mode": "expr",
+      "attendu": "[[TX]]",
+      "var": "x"
+     },
+     "corrige": "$t = [[TX]]$.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Avec ce $t$, et sachant que $y = [[A]]x - [[KP]]$ (équation de $A$), exprime $y$ en fonction de $t$. Si tu retrouves la 2e coordonnée des points de $C$, alors $(x, y) \\in C$.",
+     "question": "$y$ = ? (en fonction de $t$)",
+     "verif": {
+      "mode": "expr",
+      "attendu": "[[YQ]]",
+      "var": "t"
+     },
+     "corrige": "$y = [[A]]x - [[KP]] = [[A]]([[XP]]) - [[KP]] = [[YQ]]$ : $(x, y) = ([[XP]], [[YQ]]) \\in C$. Donc $A \\subset C$, et avec $C \\subset A$ : $A = C$.",
+     "indices": [
+      "Remplace $x$ par $[[XP]]$ dans $y = [[A]]x - [[KP]]$.",
+      "Développe $[[A]]([[XP]])$ puis regroupe les constantes."
+     ]
+    }
+   ],
+   "vals": {
+    "A": "2",
+    "P": "-2",
+    "Q": "-2",
+    "K": "-2",
+    "PP": "(-2)",
+    "QP": "(-2)",
+    "KP": "(-2)",
+    "XP": "t - 2",
+    "YQ": "2t - 2",
+    "TX": "x + 2"
+   },
+   "variantes": [
+    {
+     "A": "2",
+     "P": "-2",
+     "Q": "-2",
+     "K": "-2",
+     "PP": "(-2)",
+     "QP": "(-2)",
+     "KP": "(-2)",
+     "XP": "t - 2",
+     "YQ": "2t - 2",
+     "TX": "x + 2"
+    },
+    {
+     "A": "5",
+     "P": "3",
+     "Q": "13",
+     "K": "2",
+     "PP": "3",
+     "QP": "13",
+     "KP": "2",
+     "XP": "t + 3",
+     "YQ": "5t + 13",
+     "TX": "x - 3"
+    },
+    {
+     "A": "2",
+     "P": "2",
+     "Q": "3",
+     "K": "1",
+     "PP": "2",
+     "QP": "3",
+     "KP": "1",
+     "XP": "t + 2",
+     "YQ": "2t + 3",
+     "TX": "x - 2"
+    },
+    {
+     "A": "5",
+     "P": "3",
+     "Q": "14",
+     "K": "1",
+     "PP": "3",
+     "QP": "14",
+     "KP": "1",
+     "XP": "t + 3",
+     "YQ": "5t + 14",
+     "TX": "x - 3"
+    },
+    {
+     "A": "3",
+     "P": "3",
+     "Q": "11",
+     "K": "-2",
+     "PP": "3",
+     "QP": "11",
+     "KP": "(-2)",
+     "XP": "t + 3",
+     "YQ": "3t + 11",
+     "TX": "x - 3"
+    },
+    {
+     "A": "4",
+     "P": "3",
+     "Q": "11",
+     "K": "1",
+     "PP": "3",
+     "QP": "11",
+     "KP": "1",
+     "XP": "t + 3",
+     "YQ": "4t + 11",
+     "TX": "x - 3"
+    },
+    {
+     "A": "3",
+     "P": "-1",
+     "Q": "-6",
+     "K": "3",
+     "PP": "(-1)",
+     "QP": "(-6)",
+     "KP": "3",
+     "XP": "t - 1",
+     "YQ": "3t - 6",
+     "TX": "x + 1"
+    },
+    {
+     "A": "4",
+     "P": "-1",
+     "Q": "-5",
+     "K": "1",
+     "PP": "(-1)",
+     "QP": "(-5)",
+     "KP": "1",
+     "XP": "t - 1",
+     "YQ": "4t - 5",
+     "TX": "x + 1"
+    }
+   ]
+  },
+  {
+   "id": "ml1-153",
+   "type": "exo",
+   "notion": "1.17",
+   "origine": "td",
+   "titre": "Étude de $f(x) = \\frac{2x}{x^2+1}$ (TD Applications, ex. 2.1)",
+   "enonce": "Le but : décider si une application est injective, surjective, bijective.\n\n$f : \\mathbb{R} \\to \\mathbb{R}$, $f(x) = \\dfrac{2x}{x^2 + 1}$.",
+   "guidage": "1. Chercher deux antécédents d'une même image (injectivité).\n2. Chercher une valeur jamais atteinte (surjectivité).\n3. Conclure sur la bijectivité.",
+   "duree": 8,
+   "etapes": [
+    {
+     "consigne": "Calcule deux images qui se ressemblent : $f(2)$ et $f\\left(\\frac{1}{2}\\right)$.",
+     "question": "$f(2)$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.8,
+      "tol": 0.001
+     },
+     "corrige": "$f(2) = \\dfrac{4}{5}$ et $f\\left(\\frac12\\right) = \\dfrac{1}{\\frac54} = \\dfrac45$.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Deux réels différents ont la même image. Qu'en déduis-tu ? Réponds oui ou non.",
+     "question": "$f$ est-elle injective ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "non",
+       "n",
+       "faux"
+      ]
+     },
+     "corrige": "$f(2) = f\\left(\\frac12\\right)$ avec $2 \\neq \\frac12$ : $f$ n'est **pas injective**."
+    },
+    {
+     "consigne": "Pour la surjectivité, essaie $y = 2$ : $\\frac{2x}{x^2+1} = 2 \\iff 2x = 2x^2 + 2 \\iff x^2 - x + 1 = 0$. Calcule le discriminant.",
+     "question": "$\\Delta$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -3,
+      "tol": 0
+     },
+     "corrige": "$\\Delta = 1 - 4 = -3 < 0$ : aucune solution réelle.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "$y = 2$ n'a pas d'antécédent. Réponds oui ou non.",
+     "question": "$f$ est-elle surjective ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "non",
+       "n",
+       "faux"
+      ]
+     },
+     "corrige": "$2$ n'a pas d'antécédent : $f$ n'est **pas surjective** (en fait $-1 \\le f(x) \\le 1$)."
+    },
+    {
+     "consigne": "Bijective = injective **et** surjective.",
+     "question": "$f$ est-elle bijective ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "non",
+       "n",
+       "faux"
+      ]
+     },
+     "corrige": "Ni injective ni surjective : **pas bijective**."
+    }
+   ]
+  },
+  {
+   "id": "ml1-154",
+   "type": "exo",
+   "notion": "1.18",
+   "origine": "td",
+   "titre": "Étude de $f(x) = \\frac{x+a}{x-b}$ (TD Applications, ex. 2.2)",
+   "enonce": "Le but : étudier injectivité et surjectivité en résolvant $y = f(x)$.\n\n$f : \\mathbb{R} \\setminus \\{[[B]]\\} \\to \\mathbb{R}$, $f(x) = \\dfrac{x + [[A]]}{x - [[B]]}$.\n\nExemple : $f(0) = [[F0]]$.",
+   "guidage": "1. Résoudre $y = f(x)$ en $x$.\n2. Repérer la valeur de $y$ pour laquelle c'est impossible.\n3. Conclure : injective, surjective, bijective.",
+   "duree": 8,
+   "etapes": [
+    {
+     "consigne": "Pars de $y = \\frac{x + [[A]]}{x - [[B]]}$, fais le produit en croix et isole $x$.",
+     "question": "$x$ = ? (en fonction de $y$)",
+     "verif": {
+      "mode": "expr",
+      "attendu": "([[B]]y + [[A]])/(y - 1)",
+      "var": "y",
+      "domaine": [
+       2,
+       5
+      ]
+     },
+     "corrige": "$y(x - [[B]]) = x + [[A]] \\iff x(y - 1) = [[B]]y + [[A]] \\iff x = \\dfrac{[[B]]y + [[A]]}{y - 1}$ (si $y \\neq 1$).",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Pour quelle valeur de $y$ cette formule n'a-t-elle pas de sens ?",
+     "question": "$y$ interdit = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 1,
+      "tol": 0
+     },
+     "corrige": "$y = 1$ : l'équation devient $0 \\cdot x = [[S]]$, impossible.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Pour chaque $y \\neq 1$, la solution $x$ est **unique**. Une image a donc au plus un antécédent.",
+     "question": "$f$ est-elle injective ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "oui",
+       "o",
+       "vrai"
+      ]
+     },
+     "corrige": "$f(x_1) = f(x_2) \\Rightarrow x_1 = x_2$ (une seule solution) : **injective**."
+    },
+    {
+     "consigne": "Le réel $1$ a-t-il un antécédent ?",
+     "question": "$f$ est-elle surjective ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "non",
+       "n",
+       "faux"
+      ]
+     },
+     "corrige": "$1$ n'a pas d'antécédent : **pas surjective**, donc pas bijective (elle le serait de $\\mathbb{R} \\setminus \\{[[B]]\\}$ dans $\\mathbb{R} \\setminus \\{1\\}$).",
+     "indices": [
+      "Regarde la valeur interdite trouvée juste avant.",
+      "$y = 1$ n'est jamais atteint."
+     ]
+    }
+   ],
+   "vals": {
+    "A": "2",
+    "B": "4",
+    "S": "6",
+    "F0": "-\\frac{1}{2}"
+   },
+   "variantes": [
+    {
+     "A": "2",
+     "B": "4",
+     "S": "6",
+     "F0": "-\\frac{1}{2}"
+    },
+    {
+     "A": "3",
+     "B": "1",
+     "S": "4",
+     "F0": "-3"
+    },
+    {
+     "A": "1",
+     "B": "5",
+     "S": "6",
+     "F0": "-\\frac{1}{5}"
+    },
+    {
+     "A": "2",
+     "B": "3",
+     "S": "5",
+     "F0": "-\\frac{2}{3}"
+    },
+    {
+     "A": "4",
+     "B": "5",
+     "S": "9",
+     "F0": "-\\frac{4}{5}"
+    },
+    {
+     "A": "3",
+     "B": "6",
+     "S": "9",
+     "F0": "-\\frac{1}{2}"
+    }
+   ]
+  },
+  {
+   "id": "ml1-155",
+   "type": "exo",
+   "notion": "1.17",
+   "origine": "td",
+   "titre": "Étude de $f(x) = \\sqrt{x^2+3}$ (TD Applications, ex. 2.3)",
+   "enonce": "Le but : étudier une application dont l'ensemble d'arrivée est $\\mathbb{R}^+$.\n\n$f : \\mathbb{R} \\to \\mathbb{R}^+$, $f(x) = \\sqrt{x^2 + 3}$.",
+   "guidage": "1. Comparer $f(x)$ et $f(-x)$.\n2. Chercher le minimum de $f$.\n3. Conclure.",
+   "duree": 6,
+   "etapes": [
+    {
+     "consigne": "Calcule $f(1)$ (valeur exacte ou approchée).",
+     "question": "$f(1)$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 2,
+      "tol": 0.001
+     },
+     "corrige": "$f(1) = \\sqrt{4} = 2$, et de même $f(-1) = 2$.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "$f(1) = f(-1)$. Réponds oui ou non.",
+     "question": "$f$ est-elle injective ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "non",
+       "n",
+       "faux"
+      ]
+     },
+     "corrige": "Deux antécédents distincts pour 2 : **pas injective**."
+    },
+    {
+     "consigne": "$x^2 \\ge 0$ donc $f(x) \\ge \\sqrt{3}$. Quelle est la plus petite valeur prise par $f$ ? (valeur approchée à 0,01 près)",
+     "question": "$\\min f$ = ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 1.732,
+      "tol": 0.01
+     },
+     "corrige": "$\\min f = f(0) = \\sqrt{3} \\approx 1{,}73$.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "$0 \\in \\mathbb{R}^+$ a-t-il un antécédent ?",
+     "question": "$f$ est-elle surjective ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "non",
+       "n",
+       "faux"
+      ]
+     },
+     "corrige": "Les réels de $[0 ; \\sqrt3[$ (dont 0) n'ont pas d'antécédent : **pas surjective**, donc **pas bijective**.",
+     "indices": [
+      "$f(x) \\ge \\sqrt3$ pour tout $x$.",
+      "$0 < \\sqrt3$."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml1-156",
+   "type": "exo",
+   "notion": "1.18",
+   "origine": "td",
+   "titre": "Bijection et réciproque (TD Applications, ex. 3)",
+   "enonce": "Le but : montrer qu'une application est bijective et calculer sa réciproque.\n\n$g : [0 ; +\\infty[ \\to [0 ; 1[$, $g(x) = \\dfrac{x}{1 + x}$.\n\nExemple : $g(1) = \\frac12$, $g(3) = \\frac34$.",
+   "guidage": "1. Résoudre $y = g(x)$ pour $y \\in [0 ; 1[$.\n2. Vérifier que la solution est dans $[0 ; +\\infty[$ et qu'elle est unique.\n3. Écrire $g^{-1}$.",
+   "duree": 7,
+   "etapes": [
+    {
+     "consigne": "Pars de $y = \\frac{x}{1+x}$ : $y(1 + x) = x$. Isole $x$.",
+     "question": "$x$ = ? (en fonction de $y$)",
+     "verif": {
+      "mode": "expr",
+      "attendu": "y/(1-y)",
+      "var": "y",
+      "domaine": [
+       0.1,
+       0.9
+      ]
+     },
+     "corrige": "$y + yx = x \\iff x(1 - y) = y \\iff x = \\dfrac{y}{1 - y}$ (possible car $y \\neq 1$).",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Pour $y \\in [0 ; 1[$, $\\frac{y}{1-y}$ est-il positif ou nul ? Réponds oui ou non.",
+     "question": "$x \\ge 0$ ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "oui",
+       "o",
+       "vrai"
+      ]
+     },
+     "corrige": "$y \\ge 0$ et $1 - y > 0$ : le quotient est $\\ge 0$, donc $x \\in [0 ; +\\infty[$.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Chaque $y$ de $[0 ; 1[$ a donc **un unique** antécédent. Réponds oui ou non.",
+     "question": "$g$ est-elle bijective ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "oui",
+       "o",
+       "vrai"
+      ]
+     },
+     "corrige": "Un unique antécédent pour chaque $y$ : **bijective**."
+    },
+    {
+     "consigne": "Renomme la variable : écris $g^{-1}(x)$.",
+     "question": "$g^{-1}(x)$ = ?",
+     "verif": {
+      "mode": "expr",
+      "attendu": "x/(1-x)",
+      "var": "x",
+      "domaine": [
+       0.1,
+       0.9
+      ]
+     },
+     "corrige": "$g^{-1} : [0 ; 1[ \\to [0 ; +\\infty[$, $g^{-1}(x) = \\dfrac{x}{1 - x}$.",
+     "indices": [
+      "Reprends le $x$ trouvé à l'étape 1.",
+      "Remplace $y$ par $x$ dans $\\frac{y}{1-y}$."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml1-157",
+   "type": "exo",
+   "notion": "1.19",
+   "origine": "td",
+   "titre": "Composées $f \\circ g$ et $g \\circ f$ (TD Applications, ex. 4.1)",
+   "enonce": "Le but : calculer deux composées et voir qu'elles diffèrent.\n\nSoient $f$ et $g$ de $\\mathbb{R}$ dans $\\mathbb{R}$ : $f(x) = [[F]]$ et $g(x) = [[G]]$. Calculer $f \\circ g$ et $g \\circ f$.",
+   "guidage": "1. $f \\circ g(x) = f(g(x))$ : remplacer $x$ par $g(x)$ dans $f$.\n2. $g \\circ f(x) = g(f(x))$ : remplacer $x$ par $f(x)$ dans $g$.\n3. Développer.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "$f \\circ g(x) = f(g(x))$ : pose $X = g(x) = [[G]]$, puis calcule $f(X)$.",
+     "question": "$f \\circ g(x)$ = ?",
+     "verif": {
+      "mode": "expr",
+      "attendu": "[[FG]]",
+      "var": "x"
+     },
+     "corrige": "$f([[G]]) = [[FGT]]$.",
+     "indices": [
+      "Remplace $x$ par $([[G]])$ dans $f(x) = [[F]]$.",
+      "$[[FGD]]$."
+     ]
+    },
+    {
+     "consigne": "$g \\circ f(x) = g(f(x))$ : pose $X = f(x) = [[F]]$, puis calcule $g(X)$ et développe.",
+     "question": "$g \\circ f(x)$ = ?",
+     "verif": {
+      "mode": "expr",
+      "attendu": "[[GF]]",
+      "var": "x"
+     },
+     "corrige": "$g([[F]]) = [[GFD]] = [[GFT]]$. Différent de $f \\circ g$ : la composition n'est pas commutative.",
+     "indices": [
+      "Remplace $x$ par $([[F]])$ dans $g(x) = [[G]]$.",
+      "$[[GFD]]$, puis développe le carré."
+     ]
+    }
+   ],
+   "vals": {
+    "F": "-2x + 2",
+    "G": "x^2 - 2",
+    "FG": "-2x^2 + 6",
+    "FGT": "-2(x^2 - 2) + 2 = -2x^2 + 6",
+    "FGD": "f(x^2 - 2) = -2(x^2 - 2) + 2",
+    "GF": "4x^2 - 8x + 2",
+    "GFD": "(-2x + 2)^2 - 2",
+    "GFT": "4x^2 - 8x + 2"
+   },
+   "variantes": [
+    {
+     "F": "-2x + 2",
+     "G": "x^2 - 2",
+     "FG": "-2x^2 + 6",
+     "FGT": "-2(x^2 - 2) + 2 = -2x^2 + 6",
+     "FGD": "f(x^2 - 2) = -2(x^2 - 2) + 2",
+     "GF": "4x^2 - 8x + 2",
+     "GFD": "(-2x + 2)^2 - 2",
+     "GFT": "4x^2 - 8x + 2"
+    },
+    {
+     "F": "2x - 1",
+     "G": "x^2 + 1",
+     "FG": "2x^2 + 1",
+     "FGT": "2(x^2 + 1) - 1 = 2x^2 + 1",
+     "FGD": "f(x^2 + 1) = 2(x^2 + 1) - 1",
+     "GF": "4x^2 - 4x + 2",
+     "GFD": "(2x - 1)^2 + 1",
+     "GFT": "4x^2 - 4x + 2"
+    },
+    {
+     "F": "3x - 1",
+     "G": "x^2 - 2",
+     "FG": "3x^2 - 7",
+     "FGT": "3(x^2 - 2) - 1 = 3x^2 - 7",
+     "FGD": "f(x^2 - 2) = 3(x^2 - 2) - 1",
+     "GF": "9x^2 - 6x - 1",
+     "GFD": "(3x - 1)^2 - 2",
+     "GFT": "9x^2 - 6x - 1"
+    },
+    {
+     "F": "-2x + 2",
+     "G": "x^2 - 1",
+     "FG": "-2x^2 + 4",
+     "FGT": "-2(x^2 - 1) + 2 = -2x^2 + 4",
+     "FGD": "f(x^2 - 1) = -2(x^2 - 1) + 2",
+     "GF": "4x^2 - 8x + 3",
+     "GFD": "(-2x + 2)^2 - 1",
+     "GFT": "4x^2 - 8x + 3"
+    },
+    {
+     "F": "4x + 2",
+     "G": "x^2 - 1",
+     "FG": "4x^2 - 2",
+     "FGT": "4(x^2 - 1) + 2 = 4x^2 - 2",
+     "FGD": "f(x^2 - 1) = 4(x^2 - 1) + 2",
+     "GF": "16x^2 + 16x + 3",
+     "GFD": "(4x + 2)^2 - 1",
+     "GFT": "16x^2 + 16x + 3"
+    },
+    {
+     "F": "-2x + 1",
+     "G": "x^2 - 1",
+     "FG": "-2x^2 + 3",
+     "FGT": "-2(x^2 - 1) + 1 = -2x^2 + 3",
+     "FGD": "f(x^2 - 1) = -2(x^2 - 1) + 1",
+     "GF": "4x^2 - 4x",
+     "GFD": "(-2x + 1)^2 - 1",
+     "GFT": "4x^2 - 4x"
+    }
+   ]
+  },
+  {
+   "id": "ml1-158",
+   "type": "exo",
+   "notion": "1.19",
+   "origine": "td",
+   "titre": "Décomposer une fonction (TD Applications, ex. 4.2)",
+   "enonce": "Le but : écrire une fonction $h$ comme une composée $h = u \\circ v$ ($v$ agit en premier, $u$ ensuite).\n\n$h_1(x) = \\sqrt{3x - 1}$, $h_2(x) = \\sin\\left(x + \\frac{\\pi}{2}\\right)$, $h_3(x) = \\dfrac{1}{x + 7}$.",
+   "guidage": "1. Repérer ce qui est calculé en premier (l'intérieur) : c'est $v$.\n2. Ce qu'on applique au résultat : c'est $u$.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Pour $h_1$, on calcule d'abord $3x - 1$ : c'est $v(x)$. Quelle fonction $u$ applique-t-on ensuite ?",
+     "question": "$h_1$ : $u(x)$ = ? (avec $v(x) = 3x - 1$)",
+     "verif": {
+      "mode": "expr",
+      "attendu": "sqrt(x)",
+      "var": "x",
+      "domaine": [
+       0.5,
+       3
+      ]
+     },
+     "corrige": "$u(x) = \\sqrt{x}$ : $u(v(x)) = \\sqrt{3x - 1}$."
+    },
+    {
+     "consigne": "Pour $h_2$, $u(x) = \\sin x$. Que met-on à l'intérieur ?",
+     "question": "$h_2$ : $v(x)$ = ? (avec $u(x) = \\sin x$)",
+     "verif": {
+      "mode": "expr",
+      "attendu": "x + pi/2",
+      "var": "x"
+     },
+     "corrige": "$v(x) = x + \\frac{\\pi}{2}$."
+    },
+    {
+     "consigne": "Pour $h_3$, on calcule d'abord $x + 7$, puis on prend l'inverse.",
+     "question": "$h_3$ : $u(x)$ = ? (avec $v(x) = x + 7$)",
+     "verif": {
+      "mode": "expr",
+      "attendu": "1/x",
+      "var": "x"
+     },
+     "corrige": "$u(x) = \\dfrac{1}{x}$.",
+     "indices": [
+      "Que fait-on au nombre $x + 7$ ?",
+      "On prend son inverse."
+     ]
+    }
+   ]
+  }
+ ]
+}

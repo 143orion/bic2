@@ -2,12 +2,14 @@
    node tools/variantes/verifier.mjs programmation-c [chapitre…]
    - aucun [[CLE]] non remplacé, pas de [[ ]] dans un titre ;
    - QCM : bonnes réponses présentes dans les choix ; numérique : nombre ; regex : l'exemple passe le motif ;
+   - bool : l'attendu se lit, les « essais » passent, les « refus » (ex. l'énoncé recopié) sont refusés ; karnaugh / table : expressions lisibles, variables cohérentes ;
    - expr : la réponse attendue (et les « essais ») se lisent et passent leur propre vérification (forme exigée, + C) ;
    - mode c (interpréteur du site) : l'exemple passe tous les tests et respecte exige/interdit ; un « depart » échoue aux tests de son étape. */
 import {readFileSync, readdirSync} from "node:fs";
 import {executer} from "./picoc.mjs";
 import {instances, memeSortieC, codeNu, restes} from "./commun.mjs";
 await import(new URL("../../site/expr.js", import.meta.url));   /* globalThis.EXPR : mode « expr » */
+await import(new URL("../../site/bool.js", import.meta.url));   /* globalThis.BOOL : modes « bool », « karnaugh », « table » */
 
 const [mod, ...chaps] = process.argv.slice(2);
 const dir = new URL(`../../site/banques/${mod}/`, import.meta.url);
@@ -45,6 +47,27 @@ function verifSimple(id, it, v){
       if(!r.ok) err(id, `expr : « ${e} » refusé${r.msg ? " (" + r.msg + ")" : ""}`);
     }
     for(const e of v.refus || []){ let r; try{ r = EXPR.verifier(v, e); }catch(x){ r = {ok:false}; } if(r.ok) err(id, `expr : « ${e} » devrait être refusé`); }
+  }
+  if(v.mode === "bool" || v.mode === "karnaugh"){
+    let e; try{ e = BOOL.lire(v.attendu); }catch(x){ err(id, `${v.mode} : attendu illisible « ${v.attendu} » (${x.message})`); return; }
+    if(v.vars && [...BOOL.vars(e)].some(x => !v.vars.includes(x))) err(id, `${v.mode} : variable hors de vars dans « ${v.attendu} »`);
+    if(v.mode === "karnaugh" && !(v.vars && v.vars.length >= 2 && v.vars.length <= 4)) err(id, "karnaugh : vars (2 à 4) obligatoire");
+    if(v.mode === "bool"){
+      for(const r of [v.attendu].concat(v.essais || [])){ const q = BOOL.verifier(r, v); if(!q.ok) err(id, `bool : « ${r} » refusé (${q.msg})`); }
+      for(const r of v.refus || []){ const q = BOOL.verifier(r, v); if(q.ok) err(id, `bool : « ${r} » devrait être refusé`); }
+      if(v.simplifie && v.minimal !== false){
+        const vs = [...BOOL.vars(e)].sort(), mn = BOOL.minimal(BOOL.table(e, vs), vs);
+        if(vs.length && vs.length <= 5 && BOOL.litteraux(BOOL.lire(mn.expr)) < BOOL.litteraux(e)) err(id, `bool : « ${v.attendu} » n'est pas minimal (${mn.expr})`);
+      }
+    }
+  }
+  if(v.mode === "ensemble"){
+    try{ BOOL.ensemble(v.attendu); }catch(x){ err(id, `ensemble : attendu illisible « ${v.attendu} »`); }
+    for(const r of v.essais || []){ const q = BOOL.verifEnsemble(r, v); if(!q.ok) err(id, `ensemble : « ${r} » refusé (${q.msg})`); }
+  }
+  if(v.mode === "table"){
+    if(!Array.isArray(v.vars) || !Array.isArray(v.cols) || !v.cols.length) err(id, "table : vars et cols obligatoires");
+    else for(const c of v.cols){ try{ const e = BOOL.lire(c.e); if([...BOOL.vars(e)].some(x => !v.vars.includes(x))) err(id, `table : variable inconnue dans « ${c.e} »`); }catch(x){ err(id, `table : « ${c.e} » illisible`); } if(!c.tex) err(id, "table : tex manquant"); }
   }
   if((it.type === "qcm" || it.type === "qcm-multi") && v.attendu != null){
     for(const a of [].concat(v.attendu)) if(typeof a === "number" ? !(a >= 0 && a < (it.choix || []).length) : !(it.choix || []).some(c => norm(c) === norm(a))) err(id, `bonne réponse absente des choix : ${a}`);

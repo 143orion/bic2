@@ -44,6 +44,7 @@
 <script src="firebase-adapter.js"></script>
 <script src="xp.js"></script>
 <script src="expr.js"></script>
+<script src="bool.js"></script>
 <script>
 /* =====================================================================
    BIC2.exe — module.html : LECTEUR UNIVERSEL (module.html#<module>)
@@ -392,7 +393,7 @@ function evalsDuModule(){
 }
 
 /* =====================================================================
-   VÉRIFICATIONS : exact · numerique · regex · sql · dom · c · expr · auto
+   VÉRIFICATIONS : exact · numerique · regex · sql · dom · c · expr · bool · karnaugh · table · ensemble · auto
    ===================================================================== */
 /* fraction écrite x/y (ex. 1/200) : acceptée seulement si elle ne se simplifie pas en entier */
 function fraction(s){
@@ -476,6 +477,7 @@ async function verifier(v, rep, ctx, champ){
     case "dom": return verifDOM(v, rep, champ);
     case "c": return verifC(v, rep);
     case "expr": return window.EXPR ? EXPR.verifier(v, rep) : {ok:false, msg:"Le correcteur d'expressions n'a pas pu se charger : recharge la page."};
+    case "bool": case "karnaugh": case "table": case "ensemble": return window.BOOL ? verifLogique(v, rep, champ) : {ok:false, msg:"Le correcteur booléen n'a pas pu se charger : recharge la page."};
     default: return {auto:true};
   }
 }
@@ -685,11 +687,13 @@ function creerChamp(cont, v, x){
   const unite = mode === "numerique" && !multi && v.unite ? String(v.unite) : "";
   const PREF = unite === "Ω" ? ["", "k", "M", "m"] : ["", "m", "µ", "k", "M"];
   let ip = 0;
-  const champHtml = `<input class="entree" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="${esc(mode === "expr" ? (v.exemple || "ta réponse") : ph)}" aria-label="Ta réponse"${mode === "numerique" ? ' inputmode="decimal"' : ""}>`;
+  const champHtml = `<input class="entree" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="${esc(mode === "expr" || mode === "bool" ? (v.exemple || (mode === "bool" ? "ex. a + b'c" : "ta réponse")) : mode === "ensemble" ? (v.exemple || "ex. {1, 3, 5} (ou ∅)") : ph)}" aria-label="Ta réponse"${mode === "numerique" ? ' inputmode="decimal"' : ""}>`;
   cont.innerHTML = (multi
       ? (mode === "c"
         ? `<div class="code-wrap"><pre class="code-hl" aria-hidden="true"><code></code></pre><textarea class="entree code-entree code-c" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" placeholder="${esc(ph)}" aria-label="Ton programme C">${esc(x.depart || SQUELETTE_C)}</textarea></div>`
         : `<textarea class="entree code-entree" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="${esc(ph)}" aria-label="Ta réponse">${esc(x.depart || "")}</textarea>`)
+      : mode === "bool" ? `<div class="ex-symb" role="toolbar" aria-label="Symboles">${symbBool(v).map(([t, ins]) => `<button type="button" tabindex="-1" data-ins="${esc(ins)}">${esc(t)}</button>`).join("")}</div>${champHtml}<div class="ex-apercu" aria-live="polite"><small>aperçu</small><span class="ex-rendu"></span></div>`
+      : mode === "karnaugh" || mode === "table" ? `<input class="entree lg-val" type="hidden"><div class="lg-grille"></div><small class="aide">Clique une case pour la changer${mode === "table" ? " (? → 1 → 0)" : " (0 ↔ 1)"}, puis valide.</small>`
       : mode === "expr" ? `<div class="ex-symb" role="toolbar" aria-label="Symboles">${SYMB_EXPR.map(([t, ins]) => `<button type="button" tabindex="-1" data-ins="${esc(ins)}">${esc(t)}</button>`).join("")}</div>${champHtml}<div class="ex-apercu" aria-live="polite"><small>aperçu</small><span class="ex-rendu"></span></div>`
       : unite ? `<span class="entree-unite">${champHtml}<button type="button" class="btn-unite" title="Changer l'unité" aria-label="Unité de la réponse : ${esc(unite)}. Cliquer pour changer"></button></span>` : champHtml)
     + (mode === "auto" ? `<small class="aide">Brouillon libre : tu compareras avec la correction et tu t'auto-évalues.</small>` : "")
@@ -711,6 +715,8 @@ function creerChamp(cont, v, x){
   };
   const o = {el:champ, multi, lire, focus:() => { if(!petitEcran()) champ.focus(); }, iframe:cont.querySelector("iframe")};
   if(mode === "expr") brancherExpr(cont, champ);
+  if(mode === "bool") brancherExpr(cont, champ, s => { const e = BOOL.lire(s); return {tex:BOOL.latex(e)}; });
+  if(mode === "karnaugh" || mode === "table") brancherGrille(cont, v, o);
   if(mode === "dom"){
     let t = 0; const maj = () => majApercu(o.iframe, champ.value);
     champ.addEventListener("input", () => { clearTimeout(t); t = setTimeout(maj, 300); }); maj();
@@ -770,14 +776,14 @@ function creerChamp(cont, v, x){
 }
 /* saisie d'expressions (mode expr) : barre de symboles + aperçu LaTeX de ce qui est compris */
 const SYMB_EXPR = [["i","i"],["π","π"],["√","√("],["e^","e^("],["^","^"],["( )","("],["/","/"],["| |","|"],["ln","ln("],["sin","sin("],["cos","cos("],["arctan","arctan("],["+ C"," + C"]];
-function brancherExpr(cont, champ){
+function brancherExpr(cont, champ, lireBool){
   const rendu = cont.querySelector(".ex-rendu"); let t = 0;
   const maj = () => {
     clearTimeout(t);
     t = setTimeout(() => {
       const s = champ.value.trim();
-      if(!s || !window.EXPR){ rendu.innerHTML = ""; return; }
-      const r = EXPR.apercu(s);
+      if(!s || !(lireBool ? window.BOOL : window.EXPR)){ rendu.innerHTML = ""; return; }
+      let r; if(lireBool){ try{ r = lireBool(s); }catch(e){ r = {err:e.message}; } } else r = EXPR.apercu(s);
       if(r.err){ rendu.innerHTML = `<span class="ex-err">${esc(r.err)}</span>`; return; }
       try{ katex.render(r.tex, rendu, {throwOnError:false}); }catch(e){ rendu.textContent = r.tex; }
     }, 120);
@@ -786,10 +792,78 @@ function brancherExpr(cont, champ){
   cont.querySelector(".ex-symb").addEventListener("click", e => {
     const b = e.target.closest("button[data-ins]"); if(!b || champ.readOnly) return;
     const ins = b.dataset.ins, a = champ.selectionStart ?? champ.value.length, z = champ.selectionEnd ?? a;
-    const fermer = ins.endsWith("(") ? ")" : ins === "|" ? "|" : "";
+    const fermer = ins.endsWith("(") ? ")" : ins === "|" && !lireBool ? "|" : "";
     champ.setRangeText(ins + champ.value.slice(a, z) + fermer, a, z, "end");
     const pos = a + ins.length + (z - a); champ.setSelectionRange(pos, pos); champ.focus(); maj();
   });
+}
+/* ---- Logique / Boole (moteur bool.js) : saisie d'expression (bool), tableau de Karnaugh (karnaugh), table de vérité (table) ----
+   bool     : {mode:"bool", attendu:"a + bc", simplifie?:true, vars?:[…], exemple?}  → même table de vérité (+ pas plus de lettres que attendu si simplifie)
+   karnaugh : {mode:"karnaugh", vars:["a","b","c"], attendu:"<expression>"}       → cases du tableau (ordre du cours : bc, bc̄, b̄c̄, b̄c)
+   ensemble : {mode:"ensemble", attendu:"{1, 3, 5}"}                          → mêmes éléments, ordre et doublons ignorés (couples « (0,2) » acceptés)
+   table    : {mode:"table", vars:["P","Q"], cols:[{tex:"P \\Rightarrow Q", e:"P=>Q"}…]} → colonnes à remplir, lignes de 1…1 à 0…0
+   Réponse lue (journal, correction) : lignes « a → 1110 · ā → 1100 » (karnaugh) ou « 1 1 · 0 1 · … » (table). */
+const SYMB_BOOL = [["‾ (non)","'"],["+","+"],["·","."],["( )","("],["¬","¬"]], SYMB_LOGIQUE = [["⇒"," => "],["⇔"," <=> "],["⊕"," xor "]];
+const symbBool = v => /=>|<=>|xor|⇒|⇔|⊕/i.test(String(v.attendu || "")) || v.logique ? SYMB_BOOL.concat(SYMB_LOGIQUE) : SYMB_BOOL;
+const ktx = t => { try{ return katex.renderToString(t, {throwOnError:false}); }catch(e){ return esc(t); } };
+const varsLogique = v => v.vars || [...BOOL.vars(BOOL.lire(v.attendu))].sort();
+const lignesTable = n => [...Array(1 << n).keys()].map(k => (1 << n) - 1 - k);   /* 1…1 d'abord, comme au cours */
+const txtLab = h => h.v.map((x, k) => h.b[k] ? x : x + "̄").join("");
+function attenduLogique(v){
+  if(v.mode === "karnaugh") return BOOL.table(BOOL.lire(v.attendu), varsLogique(v));
+  const vs = v.vars, n = vs.length;
+  return lignesTable(n).map(m => { const val = {}; vs.forEach((x, k) => val[x] = (m >> (n - 1 - k)) & 1); return v.cols.map(c => BOOL.ev(BOOL.lire(c.e), val)); });
+}
+/* grille HTML : karnaugh → vals[minterme] ; table → vals[ligne][colonne] (null = ?) */
+function grilleLogique(v, vals, o = {}){
+  const faux = o.faux || [], btn = (k, x) => o.fige ? `<span class="lg-c${faux.includes(k) ? " faux" : ""}" data-v="${x ?? ""}">${x ?? "?"}</span>`
+    : `<button type="button" class="lg-c${faux.includes(k) ? " faux" : ""}" data-k="${k}" data-v="${x ?? ""}" aria-label="case ${k}">${x ?? "?"}</button>`;
+  if(v.mode === "karnaugh"){
+    const vs = varsLogique(v), g = BOOL.grille(vs);
+    return `<div class="lg-wrap"><table class="lg-k"><tr><th></th>${g.cols.map(c => `<th>${ktx(BOOL.lab(c))}</th>`).join("")}</tr>${g.lignes.map((l, li) => `<tr><th>${ktx(BOOL.lab(l))}</th>${g.cols.map((c, ci) => { const m = BOOL.caseIdx(vs, li, ci); return `<td>${btn(m, vals[m])}</td>`; }).join("")}</tr>`).join("")}</table></div>`;
+  }
+  const vs = v.vars, n = vs.length;
+  return `<div class="lg-wrap"><table class="lg-t"><tr>${vs.map(x => `<th>${ktx(x)}</th>`).join("")}${v.cols.map(c => `<th>${ktx(c.tex)}</th>`).join("")}</tr>${lignesTable(n).map((m, i) => `<tr>${vs.map((x, k) => `<td>${(m >> (n - 1 - k)) & 1}</td>`).join("")}${v.cols.map((c, j) => `<td>${btn(i + "-" + j, vals[i][j])}</td>`).join("")}</tr>`).join("")}</table></div>`;
+}
+function brancherGrille(cont, v, o){
+  const zone = cont.querySelector(".lg-grille"), el = o.el;
+  let vals, faux = [];
+  if(v.mode === "karnaugh") vals = Array(1 << varsLogique(v).length).fill(0);
+  else vals = lignesTable(v.vars.length).map(() => v.cols.map(() => null));
+  const peindre = () => { zone.innerHTML = grilleLogique(v, vals, {faux}); };
+  const lireG = () => {
+    if(v.mode === "karnaugh"){ const vs = varsLogique(v), g = BOOL.grille(vs); return g.lignes.map((l, li) => txtLab(l) + " → " + g.cols.map((c, ci) => vals[BOOL.caseIdx(vs, li, ci)]).join("")).join(" · "); }
+    return vals.some(r => r.includes(null)) ? "" : vals.map(r => r.join(" ")).join(" · ");
+  };
+  zone.addEventListener("click", e => {
+    const b = e.target.closest("[data-k]"); if(!b || el.readOnly) return;
+    const k = b.dataset.k;
+    if(v.mode === "karnaugh") vals[+k] ^= 1;
+    else { const [i, j] = k.split("-").map(Number), x = vals[i][j]; vals[i][j] = x == null ? 1 : x === 1 ? 0 : null; }
+    faux = []; peindre(); el.value = lireG();
+  });
+  o.lire = () => lireG();
+  o.marquer = f => { faux = f; peindre(); };
+  o.focus = () => { const b = zone.querySelector("[data-k]"); if(b && !petitEcran()) b.focus(); };
+  peindre(); el.value = lireG();
+}
+function verifLogique(v, rep, champ){
+  if(v.mode === "bool") return BOOL.verifier(rep, v);
+  if(v.mode === "ensemble") return BOOL.verifEnsemble(rep, v);
+  const att = attenduLogique(v);
+  if(v.mode === "karnaugh"){
+    const vs = varsLogique(v), g = BOOL.grille(vs), lignes = String(rep || "").split("·").map(x => (x.split("→")[1] || "").replace(/[^01]/g, ""));
+    const vals = Array(att.length).fill(0);
+    g.lignes.forEach((l, li) => g.cols.forEach((c, ci) => { vals[BOOL.caseIdx(vs, li, ci)] = +((lignes[li] || "")[ci] || 0); }));
+    const faux = vals.map((x, m) => x !== att[m] ? m : -1).filter(m => m >= 0);
+    if(champ && champ.marquer) champ.marquer(faux);
+    return faux.length ? {ok:false, msg:`${faux.length} case${faux.length > 1 ? "s" : ""} fausse${faux.length > 1 ? "s" : ""} (entourée${faux.length > 1 ? "s" : ""}).`} : {ok:true};
+  }
+  const lignes = String(rep || "").split("·").map(x => x.replace(/[^01?]/g, ""));
+  if(lignes.some(x => x.includes("?")) || lignes.length < att.length) return {ok:false, msg:"Il reste des cases à remplir."};
+  const faux = []; att.forEach((r, i) => r.forEach((x, j) => { if(+lignes[i][j] !== x) faux.push(i + "-" + j); }));
+  if(champ && champ.marquer) champ.marquer(faux);
+  return faux.length ? {ok:false, msg:`${faux.length} case${faux.length > 1 ? "s" : ""} fausse${faux.length > 1 ? "s" : ""} (entourée${faux.length > 1 ? "s" : ""}).`} : {ok:true};
 }
 /* indices : −30 % d'XP chacun, max réglable (2 par défaut) */
 function brancherIndices(cont, liste, onUse){
@@ -808,7 +882,7 @@ function brancherIndices(cont, liste, onUse){
 }
 function corrigeDe(x, v){
   v = v || {};
-  if(x.corrige) return md(x.corrige);
+  if(x.corrige) return md(x.corrige) + ((v.mode === "karnaugh" || v.mode === "table") && window.BOOL ? (() => { try{ return grilleLogique(v, attenduLogique(v), {fige:true}); }catch(e){ return ""; } })() : "");
   const att = [].concat(v.attendu ?? []);
   switch(v.mode){
     case "exact": return att.length ? `<code>${esc(att[0])}</code>` + (att.length > 1 ? ` <small>(aussi accepté : ${att.slice(1).map(a => `<code>${esc(a)}</code>`).join(", ")})</small>` : "") : "";
@@ -817,6 +891,9 @@ function corrigeDe(x, v){
     case "sql": return `<pre class="code"><code>${esc(v.attendu || "")}</code></pre>`;
     case "c": return v.exemple ? `<pre class="code"><code>${esc(v.exemple)}</code></pre>` : "";
     case "expr": { const r = window.EXPR ? EXPR.apercu(v.attendu) : {}; return r.tex ? `<p>$${r.tex}${v.constante ? " + C" : ""}$</p>` : `<code>${esc(v.attendu)}</code>`; }
+    case "ensemble": return `<code>${esc(v.attendu)}</code>`;
+    case "bool": try{ return `<p>$${BOOL.latex(BOOL.lire(v.attendu))}$</p>`; }catch(e){ return `<code>${esc(v.attendu)}</code>`; }
+    case "karnaugh": case "table": try{ return grilleLogique(v, attenduLogique(v), {fige:true}); }catch(e){ return `<code>${esc(v.attendu || "")}</code>`; }
     default: return "";
   }
 }

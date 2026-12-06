@@ -370,6 +370,34 @@ const SCENARIOS = {
     await capture(pg, `analyse-saisie-${app}`);
     return pg;
   },
+  /* module Maths logique : moteur booléen (bool / karnaugh / table / ensemble), labo Karnaugh, grille cliquable en Express */
+  async mathsLogique(app){
+    const pg = await page(app); await pg.goto(URL0 + "module.html?mock=mia&reset#maths-logique");
+    await pg.waitForFunction(() => window.moteur && window.moteur.etat()); await pg.waitForSelector("#n-2\\.6"); await attendre(600);
+    await capture(pg, `logique-cours-${app}`);
+    const ok = await pg.evaluate(() => [BOOL.verifier("a+bc", {attendu:"a+bc", simplifie:true}).ok, !BOOL.verifier("ab+a!b+bc", {attendu:"a+bc", simplifie:true}).ok,
+      BOOL.verifier("c(a+b)", {attendu:"ac+bc", simplifie:true}).ok, !BOOL.verifier("!(a.b)", {attendu:"!a+!b", elementaire:true}).ok, BOOL.verifEnsemble("{5, 3,4}", {attendu:"{3,4,5}"}).ok]);
+    if(ok.some(x => !x)) erreurs.push(`[${app}] logique : moteur booléen incorrect (${ok})`);
+    await pg.evaluate(() => document.querySelector("#n-2\\.6").scrollIntoView()); await attendre(400);
+    if(!(await pg.$(".lk-c"))) erreurs.push(`[${app}] logique : le labo Karnaugh ne s'affiche pas`);
+    else { const e0 = await pg.textContent(".lk-e"); await pg.click(".lk-c >> nth=3"); await attendre(200);
+      if((await pg.textContent(".lk-e")) === e0) erreurs.push(`[${app}] logique : le labo ne recalcule pas l'expression`); }
+    await capture(pg, `logique-labo-${app}`);
+    await pg.click('[data-m=tab][data-v=exos]'); await attendre(300);
+    await pg.click('.ex-n[data-id="2.5"]'); await pg.click("[data-m=exsuiv]"); await pg.click('[data-m=mode][data-v=express]'); await pg.click("[data-m=go]"); await attendre(600);
+    for(let k = 0; k < 5 && !(await pg.$(".lg-k .lg-c")); k++){
+      await pg.waitForSelector(".lg-k .lg-c, .choix button", {timeout:5000}).catch(() => {});
+      if(await pg.$(".lg-k .lg-c")) break;
+      if(await pg.$(".choix button")) await pg.click(".choix button"); else break;
+      await attendre(300); const s = await pg.$("[data-a=suivant]"); if(s){ await s.click(); await attendre(400); }
+    }
+    if(!(await pg.$(".lg-k .lg-c"))){ erreurs.push(`[${app}] logique : pas de tableau de Karnaugh cliquable en Express`); return pg; }
+    await pg.click(".lg-k .lg-c >> nth=0"); await attendre(150);
+    if((await pg.getAttribute(".lg-k .lg-c >> nth=0", "data-v")) !== "1") erreurs.push(`[${app}] logique : un clic ne met pas la case à 1`);
+    await pg.click("[data-a=valider]"); await attendre(500);
+    await capture(pg, `logique-karnaugh-${app}`);
+    return pg;
+  },
   /* module Développement durable (page dédiée) : notes liées, QCM (XP du module), « Coche les vérités » au prorata, flashcards notées sans XP */
   async developpementDurable(app){
     const pg = await page(app); await pg.goto(URL0 + "developpement-durable.html?mock=mia&reset");

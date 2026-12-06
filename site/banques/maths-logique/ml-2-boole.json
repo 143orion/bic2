@@ -1,0 +1,2351 @@
+{
+ "id": "ml-2-boole",
+ "module": "maths-logique",
+ "titre": "Algèbre de Boole",
+ "ordre": 2,
+ "sources": [
+  "Cours ch. 2 (S. Fathi)",
+  "TD 1 (Boole)",
+  "TD 2 (Boole)"
+ ],
+ "tldr": [
+  "**Traduction** : $+$ = OU, $\\cdot$ = ET, $\\bar{a}$ = NON, 0 = faux, 1 = vrai. Priorité : barre > $\\cdot$ > $+$.",
+  "**Pas de coefficient ni d'exposant** : $a + a = a$, $aa = a$. **Absorbants** : $a + 1 = 1$, $a \\cdot 0 = 0$.",
+  "**Clés** : $a + \\bar{a} = 1$ ; $a\\bar{a} = 0$ ; $a + ab = a$ ; $a(a + b) = a$ ; $a + \\bar{a}b = a + b$ ; $a + bc = (a + b)(a + c)$.",
+  "**De Morgan** : $\\overline{a + b} = \\bar{a}\\bar{b}$ ; $\\overline{ab} = \\bar{a} + \\bar{b}$. **Nand** : $a \\uparrow b = \\overline{ab}$, $a \\uparrow a = \\bar{a}$.",
+  "**Karnaugh** (3 var.) : lignes $a, \\bar{a}$ ; colonnes $bc, b\\bar{c}, \\bar{b}\\bar{c}, \\bar{b}c$ (une seule variable change, les bords se touchent).",
+  "**Boucles** : 4 cases → 1 variable ; 2 cases → 2 variables ; 1 case → 3. Les plus grandes, les moins nombreuses, tous les 1 couverts.",
+  "**Énoncé** : un profil = un produit ; tous les profils = leur somme ; on simplifie puis on retraduit."
+ ],
+ "notions": [
+  {
+   "id": "2.1",
+   "titre": "Algèbre de Boole : définition",
+   "pre": [
+    "1.14"
+   ],
+   "corps": "Un ensemble non vide $B$, muni de deux lois $+$ et $\\cdot$, d'une opération unaire $a \\mapsto \\bar{a}$ (le **complément**) et de deux éléments $0$ et $1$, est une **algèbre de Boole** si, pour tous $a, b, c$ :\n\n| Propriété | pour $+$ | pour $\\cdot$ |\n|---|---|---|\n| (1)(2) Commutativité | $a + b = b + a$ | $a \\cdot b = b \\cdot a$ |\n| (3)(4) Éléments neutres | $a + 0 = a$ | $a \\cdot 1 = a$ |\n| (5)(6) Distributivité | $a + b \\cdot c = (a + b)\\cdot(a + c)$ | $a \\cdot (b + c) = a \\cdot b + a \\cdot c$ |\n| (7) Tiers exclu / (8) Non-contradiction | $a + \\bar{a} = 1$ | $a \\cdot \\bar{a} = 0$ |\n\nOn note $(B, +, \\cdot, \\bar{\\ }, 0, 1)$ : c'est un **ensemble booléen**.\n\n> **Exemple** : $(\\mathcal{P}(E), \\cup, \\cap, C_E, \\varnothing, E)$ est une algèbre de Boole : $\\cap \\to \\cdot$, $\\cup \\to +$, complémentaire $\\to \\bar{\\ }$, $\\varnothing \\to 0$, $E \\to 1$. De même, les propositions avec $\\vee$, $\\wedge$, $\\neg$, faux, vrai.\n\n> **Piège** : la distributivité marche **dans les deux sens** : $a + bc = (a + b)(a + c)$, ce qui est faux avec les nombres ordinaires.",
+   "rec": "Les propriétés des ensembles ({{1.14}}) et de la logique ({{1.6}}) : ce sont les mêmes règles, écrites avec $+$ et $\\cdot$.",
+   "alt": "Une variable booléenne ne vaut que 0 ou 1. Pense à $+$ comme un OU et à $\\cdot$ comme un ET : $a + \\bar{a} = 1$ veut dire « $a$ est vrai ou $a$ est faux », toujours vrai.",
+   "ecrans": [
+    {
+     "titre": "Traduction",
+     "texte": "$+$ = OU (union), $\\cdot$ = ET (intersection), $\\bar{a}$ = NON (complémentaire), 0 = faux ($\\varnothing$), 1 = vrai ($E$)."
+    },
+    {
+     "titre": "Les 8 axiomes",
+     "texte": "Commutativité, neutres (0 pour $+$, 1 pour $\\cdot$), double distributivité, $a + \\bar{a} = 1$, $a\\bar{a} = 0$."
+    },
+    {
+     "titre": "Distributivité de +",
+     "texte": "$a + bc = (a + b)(a + c)$ : vrai en algèbre de Boole, à retenir car elle sert dans les simplifications."
+    }
+   ],
+   "check": {
+    "enonce": "Dans une algèbre de Boole, $a \\cdot \\bar{a}$ vaut…",
+    "choix": [
+     "0",
+     "1",
+     "$a$",
+     "$a^2$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Non-contradiction (8) : $a$ et non $a$ ne peuvent pas être vrais ensemble."
+   }
+  },
+  {
+   "id": "2.2",
+   "titre": "Priorités, pas de coefficient ni d'exposant",
+   "pre": [
+    "2.1"
+   ],
+   "corps": "**Priorités** : le complément (barre) passe avant le produit $\\cdot$, qui passe avant la somme $+$. Ainsi $a + b\\bar{c}$ se lit $a + (b \\cdot \\bar{c})$. On omet souvent le point : $ab = a \\cdot b$.\n\n**Il n'y a ni coefficient ni exposant** :\n$$a + a = a \\ (\\neq 2a) \\qquad a + a + \\dots + a = a$$\n$$a \\cdot a = a \\ (\\neq a^2) \\qquad a \\cdot a \\cdots a = a$$\n\n> **Piège** : ne réflexe pas « $a + a = 2a$ » ou « $aa = a^2$ » : en booléen, répéter une variable ne change rien (idempotence, {{2.3}}).",
+   "rec": "Les lois $+$ et $\\cdot$ de l'algèbre de Boole : {{2.1}}.",
+   "alt": "« Il pleut OU il pleut » = « il pleut ». « Il pleut ET il pleut » = « il pleut ». Une barre longue se comporte comme des parenthèses : $\\overline{a + b}$ porte sur toute la somme.",
+   "ecrans": [
+    {
+     "titre": "Ordre de lecture",
+     "texte": "Barre, puis $\\cdot$, puis $+$ : $a + b\\bar{c} = a + (b\\bar{c})$."
+    },
+    {
+     "titre": "Pas de 2a",
+     "texte": "$a + a = a$ et $aa = a$ : pas de coefficient, pas de puissance."
+    }
+   ],
+   "check": {
+    "enonce": "$a + a + a$ vaut…",
+    "choix": [
+     "$a$",
+     "$3a$",
+     "$1$",
+     "$a^3$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Pas de coefficient en algèbre de Boole : $a + a = a$."
+   }
+  },
+  {
+   "id": "2.3",
+   "titre": "Propriétés : absorption, De Morgan…",
+   "pre": [
+    "2.2"
+   ],
+   "corps": "Conséquences des axiomes, à connaître par cœur :\n\n| Nom | Formules |\n|---|---|\n| (9) Involution | $\\bar{\\bar{a}} = a$ |\n| (10)(11) Éléments absorbants | $a + 1 = 1$ ; $a \\cdot 0 = 0$ |\n| (12)(13) Idempotence | $a + a = a$ ; $a \\cdot a = a$ |\n| (14)(15) Lois de De Morgan | $\\overline{a + b} = \\bar{a}\\,\\bar{b}$ ; $\\overline{a b} = \\bar{a} + \\bar{b}$ |\n| (16)(17) Absorption | $a + ab = a$ ; $a(a + b) = a$ |\n| (18)(19) Associativité | $(a + b) + c = a + (b + c)$ ; $(ab)c = a(bc)$ |\n\nUne autre règle très utile (elle découle de la distributivité de $+$) :\n$$a + \\bar{a}\\,b = (a + \\bar{a})(a + b) = a + b$$\n\n> **Astuce** : De Morgan = « on casse la barre et on échange $+$ et $\\cdot$ ».",
+   "rec": "Les 8 axiomes ({{2.1}}), surtout la distributivité de $+$ : $a + bc = (a + b)(a + c)$. De Morgan en logique : {{1.6}}.",
+   "alt": "Absorption : « il pleut, ou il pleut et il vente » = « il pleut » (le 2e cas est déjà compris dans le 1er). Élément absorbant : « $a$ ou vrai » est toujours vrai, quoi que vaille $a$.",
+   "ecrans": [
+    {
+     "titre": "Absorption",
+     "texte": "$a + ab = a(1 + b) = a \\cdot 1 = a$."
+    },
+    {
+     "titre": "De Morgan",
+     "texte": "$\\overline{a + b} = \\bar{a}\\bar{b}$ : la barre se coupe et $+$ devient $\\cdot$."
+    },
+    {
+     "titre": "a + āb = a + b",
+     "texte": "$a + \\bar{a}b = (a + \\bar{a})(a + b) = 1 \\cdot (a + b) = a + b$."
+    }
+   ],
+   "check": {
+    "enonce": "$a + ab$ vaut…",
+    "choix": [
+     "$a$",
+     "$b$",
+     "$ab$",
+     "$a + b$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Absorption (16) : $a(1 + b) = a$."
+   }
+  },
+  {
+   "id": "2.4",
+   "titre": "Simplifier par le calcul",
+   "pre": [
+    "2.3"
+   ],
+   "corps": "**Méthode** : développer, regrouper les termes qui ont un facteur commun, puis appliquer $x + \\bar{x} = 1$, l'absorption et $a + \\bar{a}b = a + b$.\n\n> **Exemple** : $E_1 = a(a + b) = aa + ab = a + ab = a(1 + b) = a \\cdot 1 = a$.\n\n> **Exemple** : $E_2 = ab + \\bar{a}bc + a(\\bar{b} + \\bar{a}) = ab + \\bar{a}bc + a\\bar{b} + a\\bar{a}$\n> $= a(b + \\bar{b}) + \\bar{a}bc = a + \\bar{a}(bc) = (a + \\bar{a})(a + bc) = a + bc$.\n\n> **Exemple** : $E_3 = abc + a\\bar{b}c + \\bar{a}bc = ac(b + \\bar{b}) + \\bar{a}bc = ac + \\bar{a}bc$\n> $= c(a + \\bar{a}b) = c(a + b) = ac + bc$.\n\n> **À retenir** : on cherche des paires de termes qui ne diffèrent que par **une** variable ($abc$ et $a\\bar{b}c$) : cette variable disparaît.",
+   "rec": "Les propriétés ({{2.3}}) : absorption, $x + \\bar{x} = 1$, $a + \\bar{a}b = a + b$.",
+   "alt": "Simplifier, c'est écrire la même table de vérité avec moins de lettres. Si tu doutes d'une étape, teste-la sur une valeur : $a = 0$, $b = 1$… les deux côtés doivent donner le même résultat.",
+   "ecrans": [
+    {
+     "titre": "Développer",
+     "texte": "On distribue pour obtenir une somme de produits."
+    },
+    {
+     "titre": "Regrouper",
+     "texte": "$ab + a\\bar{b} = a(b + \\bar{b}) = a$ : la variable qui change disparaît."
+    },
+    {
+     "titre": "Absorber",
+     "texte": "$a + \\bar{a}x = a + x$ et $a + ax = a$ terminent le travail."
+    }
+   ],
+   "check": {
+    "enonce": "$ab + a\\bar{b}$ se simplifie en…",
+    "choix": [
+     "$a$",
+     "$b$",
+     "$1$",
+     "$a + b$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$a(b + \\bar{b}) = a \\cdot 1 = a$."
+   }
+  },
+  {
+   "id": "2.5",
+   "titre": "Tableau de Karnaugh : représenter",
+   "pre": [
+    "2.4"
+   ],
+   "corps": "Le **tableau de Karnaugh** est une table de vérité rangée en grille. Pour trois variables $a$, $b$, $c$ (ordre du cours) :\n\n| | $bc$ | $b\\bar{c}$ | $\\bar{b}\\bar{c}$ | $\\bar{b}c$ |\n|---|---|---|---|---|\n| $a$ | | | | |\n| $\\bar{a}$ | | | | |\n\nChaque case est un produit des 3 variables (ex. la case ligne $a$, colonne $\\bar{b}c$ est $a\\bar{b}c$). On met **1** dans les cases où l'expression vaut 1.\n\n> **À retenir** : un terme à **3** variables occupe **1** case, à **2** variables **2** cases, à **1** variable **4** cases.\n\n> **Exemple** : $E_1 = abc + b\\bar{c} + \\bar{a}bc + a\\bar{b}\\bar{c}$ :\n\n| | $bc$ | $b\\bar{c}$ | $\\bar{b}\\bar{c}$ | $\\bar{b}c$ |\n|---|---|---|---|---|\n| $a$ | 1 | 1 | 1 | 0 |\n| $\\bar{a}$ | 1 | 1 | 0 | 0 |\n\n($b\\bar{c}$ remplit sa colonne entière ; $abc$ et $\\bar{a}bc$ la colonne $bc$ ; $a\\bar{b}\\bar{c}$ une case.)\n\n> **Piège** : les colonnes ne sont **pas** dans l'ordre binaire : entre deux colonnes voisines, **une seule** variable change ($bc \\to b\\bar{c} \\to \\bar{b}\\bar{c} \\to \\bar{b}c$), et la dernière colonne est voisine de la première.\n\nAvec 4 variables : lignes $ab, a\\bar{b}, \\bar{a}\\bar{b}, \\bar{a}b$ et colonnes $cd, c\\bar{d}, \\bar{c}\\bar{d}, \\bar{c}d$.",
+   "rec": "Somme de produits et table de vérité : {{2.4}}, {{1.2}}.",
+   "alt": "Pour placer un terme, cherche les cases où **toutes** ses lettres sont vraies. $b\\bar{c}$ : il faut $b = 1$ et $c = 0$, peu importe $a$ : toute la colonne $b\\bar{c}$, soit 2 cases.",
+   "ecrans": [
+    {
+     "titre": "La grille",
+     "texte": "Lignes $a$ / $\\bar{a}$, colonnes $bc$, $b\\bar{c}$, $\\bar{b}\\bar{c}$, $\\bar{b}c$."
+    },
+    {
+     "titre": "Placer un terme",
+     "texte": "3 lettres → 1 case ; 2 lettres → 2 cases ; 1 lettre → 4 cases."
+    },
+    {
+     "titre": "Voisinage",
+     "texte": "D'une colonne à la voisine, une seule variable change. La 1re et la 4e colonne sont voisines aussi (le tableau « se replie »)."
+    }
+   ],
+   "check": {
+    "enonce": "Dans un tableau à 3 variables, le terme $\\bar{a}c$ occupe…",
+    "choix": [
+     "2 cases",
+     "1 case",
+     "4 cases",
+     "3 cases"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "2 lettres sur 3 : la variable absente ($b$) prend ses deux valeurs, donc 2 cases."
+   }
+  },
+  {
+   "id": "2.6",
+   "titre": "Simplifier avec Karnaugh",
+   "pre": [
+    "2.5"
+   ],
+   "labo": "karnaugh",
+   "corps": "Pour simplifier, on entoure les 1 par des **boucles** :\n\n- une boucle de **4** cases (carré ou ligne) ne garde qu'**une** variable ;\n- une boucle de **2** cases voisines (horizontale ou verticale) garde **2** variables ;\n- une case seule garde ses **3** variables.\n\nOn garde dans chaque boucle les variables qui **ne changent pas** d'une case à l'autre. On cherche des boucles **les plus grandes possibles** et **les moins nombreuses possibles**, qui couvrent tous les 1 (une case peut être dans plusieurs boucles). Le résultat est la **somme** des termes des boucles.\n\n> **Exemple** : pour $E_1$ ci-dessus ({{2.5}}), la colonne $bc$ et la colonne $b\\bar{c}$ forment un carré de 4 cases où seul $b$ ne change pas : terme $b$. Reste la case $a\\bar{b}\\bar{c}$, qu'on boucle avec sa voisine $ab\\bar{c}$ : terme $a\\bar{c}$. Donc $E_1 = b + a\\bar{c}$.\n\n> **Piège** : les bords se touchent : la colonne $\\bar{b}c$ est voisine de la colonne $bc$ (on peut boucler par-dessus le bord).\n\nEssaie dans le labo ci-dessous : clique des cases et regarde les boucles.",
+   "rec": "Représenter une expression dans le tableau : {{2.5}}.",
+   "alt": "Une boucle de 2 cases, c'est la règle $xy + x\\bar{y} = x$ faite en un coup d'œil. Une boucle de 4, c'est cette règle appliquée deux fois.",
+   "ecrans": [
+    {
+     "titre": "Grandes boucles",
+     "texte": "4 cases → 1 variable ; 2 cases → 2 variables ; 1 case → 3 variables."
+    },
+    {
+     "titre": "Ce qui reste",
+     "texte": "Dans une boucle, on garde les variables qui gardent la même valeur sur toutes ses cases."
+    },
+    {
+     "titre": "Couvrir tous les 1",
+     "texte": "Le moins de boucles possible, le plus grandes possible ; elles peuvent se chevaucher et passer par le bord."
+    }
+   ],
+   "check": {
+    "enonce": "Une boucle de 4 cases dans un tableau à 3 variables donne un terme de…",
+    "choix": [
+     "1 variable",
+     "2 variables",
+     "3 variables",
+     "4 variables"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Sur 4 cases, deux variables changent : il n'en reste qu'une."
+   }
+  },
+  {
+   "id": "2.7",
+   "titre": "Traduire un énoncé en expression",
+   "pre": [
+    "2.6"
+   ],
+   "corps": "Dans un problème, on définit des variables booléennes ($a = 1$ si…), puis on traduit chaque condition :\n\n- « et » → produit, « ou » → somme, « ne … pas » → barre ;\n- chaque cas autorisé est un **produit** ; l'ensemble des cas est leur **somme**.\n\n> **Exemple** (TD 2, ex. 1) : $a$ = plus de 5 ans d'ancienneté, $b$ = BTS-IG, $c$ = parle anglais. « Les trois conditions » : $abc$ ; « moins de 5 ans mais anglais » : $\\bar{a}c$ ; « pas l'anglais mais un BTS-IG » : $b\\bar{c}$. D'où $E = abc + \\bar{a}c + b\\bar{c}$.\n\nPuis on **simplifie** ($E = b + \\bar{a}c$) et on **retraduit** en phrase : « avoir un BTS-IG, ou avoir moins de 5 ans d'ancienneté et parler anglais ».\n\n> **Astuce** : pour décrire un produit comme $ab\\bar{c}$, lis chaque lettre : $a$ oui, $b$ oui, $c$ non.",
+   "rec": "Simplifier ({{2.4}}, {{2.6}}) ; « ou » inclusif et négation ({{1.2}}).",
+   "alt": "Fais une ligne par profil accepté, comme une liste d'invités : chaque ligne est un produit de conditions, et on accepte si on est sur au moins une ligne.",
+   "ecrans": [
+    {
+     "titre": "Variables",
+     "texte": "On lit la définition : $a = 1$ si…, $a = 0$ sinon."
+    },
+    {
+     "titre": "Un cas = un produit",
+     "texte": "« moins de 5 ans et anglais » → $\\bar{a}c$."
+    },
+    {
+     "titre": "Somme puis simplification",
+     "texte": "$E$ = somme des cas, puis Karnaugh ou calcul, puis on retraduit."
+    }
+   ],
+   "check": {
+    "enonce": "$a$ = « a un graveur », $c$ = « a un scanner ». « Graveur sans scanner » s'écrit…",
+    "choix": [
+     "$a\\bar{c}$",
+     "$\\bar{a}c$",
+     "$a + \\bar{c}$",
+     "$\\overline{ac}$"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "« sans » = barre, « avec » (et) = produit."
+   }
+  },
+  {
+   "id": "2.8",
+   "titre": "L'opérateur NAND",
+   "pre": [
+    "2.3"
+   ],
+   "corps": "L'opérateur **nand** (« non-et »), noté $\\uparrow$, est défini par :\n$$a \\uparrow b = \\overline{a\\,b}$$\nIl vaut 0 seulement si $a = b = 1$.\n\n> **Exemple** (TD 1, ex. 2) : $a \\uparrow a = \\overline{a\\,a} = \\bar{a}$ (idempotence), et $\\bar{a} \\uparrow \\bar{b} = \\overline{\\bar{a}\\,\\bar{b}} = \\bar{\\bar{a}} + \\bar{\\bar{b}} = a + b$ (De Morgan puis involution).\n\n> **À retenir** : avec le seul nand, on fabrique NON ($a \\uparrow a$), OU ($\\bar{a} \\uparrow \\bar{b}$), et donc tout le reste : c'est pour ça que les circuits électroniques sont souvent construits avec des portes NAND.",
+   "rec": "De Morgan et involution : {{2.3}}.",
+   "alt": "Le nand, c'est un ET suivi d'un NON : une porte qui répond « non » seulement quand ses deux entrées sont à 1.",
+   "ecrans": [
+    {
+     "titre": "Définition",
+     "texte": "$a \\uparrow b = \\overline{ab}$ : on fait le ET, puis on inverse."
+    },
+    {
+     "titre": "NON avec nand",
+     "texte": "$a \\uparrow a = \\overline{aa} = \\bar{a}$."
+    },
+    {
+     "titre": "OU avec nand",
+     "texte": "$\\bar{a} \\uparrow \\bar{b} = \\overline{\\bar{a}\\bar{b}} = a + b$."
+    }
+   ],
+   "check": {
+    "enonce": "$1 \\uparrow 1$ vaut…",
+    "choix": [
+     "0",
+     "1"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "$\\overline{1 \\cdot 1} = \\bar{1} = 0$ : c'est le seul cas où le nand vaut 0."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "ml2-001",
+   "type": "qcm",
+   "notion": "2.1",
+   "origine": "cours",
+   "enonce": "Dans l'algèbre de Boole $(\\mathcal{P}(E), \\cup, \\cap, C_E, \\varnothing, E)$, à quoi correspond $+$ ?",
+   "choix": [
+    "$\\cup$",
+    "$\\cap$",
+    "$C_E$",
+    "$\\varnothing$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$+$ ↔ union (OU), $\\cdot$ ↔ intersection (ET)."
+  },
+  {
+   "id": "ml2-002",
+   "type": "trous",
+   "notion": "2.1",
+   "origine": "cours",
+   "enonce": "$a + \\bar{a} =$ [_] et $a \\cdot \\bar{a} =$ [_] ; $a + 0 =$ [_]",
+   "fragments": [
+    "0",
+    "1",
+    "a"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "1",
+     "0",
+     "a"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Tiers exclu, non-contradiction, élément neutre de $+$."
+  },
+  {
+   "id": "ml2-003",
+   "type": "qcm",
+   "notion": "2.1",
+   "origine": "cours",
+   "enonce": "Laquelle de ces égalités est vraie en algèbre de Boole (et fausse avec les nombres) ?",
+   "choix": [
+    "$a + bc = (a + b)(a + c)$",
+    "$a(b + c) = ab + ac$",
+    "$a + b = b + a$",
+    "$a \\cdot 1 = a$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "La distributivité de $+$ sur $\\cdot$ est propre à l'algèbre de Boole."
+  },
+  {
+   "id": "ml2-005",
+   "type": "qcm",
+   "notion": "2.2",
+   "origine": "cours",
+   "enonce": "$a \\cdot a$ vaut…",
+   "choix": [
+    "$a$",
+    "$a^2$",
+    "$2a$",
+    "1"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Pas d'exposant : $aa = a$."
+  },
+  {
+   "id": "ml2-006",
+   "type": "qcm",
+   "notion": "2.2",
+   "origine": "cours",
+   "enonce": "L'expression $a + b\\bar{c}$ se lit…",
+   "choix": [
+    "$a + (b \\cdot \\bar{c})$",
+    "$(a + b) \\cdot \\bar{c}$",
+    "$\\overline{(a + b)c}$",
+    "$(a + b)\\bar{c}$ ou $a + b\\bar{c}$, au choix"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Barre, puis produit, puis somme."
+  },
+  {
+   "id": "ml2-007",
+   "type": "saisie",
+   "notion": "2.2",
+   "origine": "cours",
+   "enonce": "Simplifie $[[E]]$ (tape par exemple « a », « ab », « a + b »).",
+   "verif": {
+    "mode": "bool",
+    "attendu": "[[A]]",
+    "simplifie": true,
+    "elementaire": true
+   },
+   "duree": 0.67,
+   "explication": "Pas de coefficient ni d'exposant : $[[ET]] = [[AT]]$.",
+   "vals": {
+    "E": "ab + ab",
+    "ET": "ab + ab",
+    "A": "ab",
+    "AT": "ab",
+    "C": "Idempotence : $x + x = x$ avec $x = ab$."
+   },
+   "variantes": [
+    {
+     "E": "ab + ab",
+     "ET": "ab + ab",
+     "A": "ab",
+     "AT": "ab",
+     "C": "Idempotence : $x + x = x$ avec $x = ab$."
+    },
+    {
+     "E": "a + a + b",
+     "ET": "a + a + b",
+     "A": "a + b",
+     "AT": "a + b",
+     "C": "Idempotence : $a + a = a$."
+    },
+    {
+     "E": "a . b . a . c",
+     "ET": "abac",
+     "A": "abc",
+     "AT": "abc",
+     "C": "$aa = a$ : $abc$."
+    },
+    {
+     "E": "a + b + a + b",
+     "ET": "a + b + a + b",
+     "A": "a + b",
+     "AT": "a + b",
+     "C": "Idempotence, deux fois."
+    },
+    {
+     "E": "a + a + a",
+     "ET": "a + a + a",
+     "A": "a",
+     "AT": "a",
+     "C": "$a + a + a = a$."
+    },
+    {
+     "E": "a . a . b",
+     "ET": "aab",
+     "A": "ab",
+     "AT": "ab",
+     "C": "Idempotence : $aa = a$."
+    }
+   ]
+  },
+  {
+   "id": "ml2-010",
+   "type": "trous",
+   "notion": "2.3",
+   "origine": "cours",
+   "enonce": "$a + a\\,b =$ [_] et $a(a + b) =$ [_] ; $a + 1 =$ [_]",
+   "fragments": [
+    "a",
+    "b",
+    "1",
+    "0",
+    "ab"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "a",
+     "a",
+     "1"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Absorption (16)(17) et élément absorbant (10)."
+  },
+  {
+   "id": "ml2-011",
+   "type": "saisie",
+   "notion": "2.3",
+   "origine": "cours",
+   "enonce": "Écris $[[E]]$ **sans barre longue** (une barre ne porte que sur une lettre ; ex. « !a . !b » ou « a' b' »).",
+   "verif": {
+    "mode": "bool",
+    "attendu": "[[A]]",
+    "elementaire": true,
+    "exemple": "ex. a'b' ou !a.!b"
+   },
+   "duree": 0.67,
+   "explication": "De Morgan : on casse la barre et on échange $+$ et $\\cdot$ : $[[ET]] = [[AT]]$.",
+   "vals": {
+    "E": "\\overline{ab}",
+    "ET": "\\overline{ab}",
+    "A": "!a + !b",
+    "AT": "\\bar{a} + \\bar{b}"
+   },
+   "variantes": [
+    {
+     "E": "\\overline{ab}",
+     "ET": "\\overline{ab}",
+     "A": "!a + !b",
+     "AT": "\\bar{a} + \\bar{b}"
+    },
+    {
+     "E": "\\overline{a + \\bar{b}}",
+     "ET": "\\overline{a + \\bar{b}}",
+     "A": "!a.b",
+     "AT": "\\bar{a}b"
+    },
+    {
+     "E": "\\overline{\\bar{a}b}",
+     "ET": "\\overline{\\bar{a}b}",
+     "A": "a + !b",
+     "AT": "a + \\bar{b}"
+    },
+    {
+     "E": "\\overline{a + b + c}",
+     "ET": "\\overline{a + b + c}",
+     "A": "!a!b!c",
+     "AT": "\\bar{a}\\bar{b}\\bar{c}"
+    },
+    {
+     "E": "\\overline{a + b}",
+     "ET": "\\overline{a + b}",
+     "A": "!a.!b",
+     "AT": "\\bar{a}\\bar{b}"
+    },
+    {
+     "E": "\\overline{\\bar{a} + \\bar{b}}",
+     "ET": "\\overline{\\bar{a} + \\bar{b}}",
+     "A": "ab",
+     "AT": "ab"
+    },
+    {
+     "E": "\\overline{a\\bar{b}\\bar{c}}",
+     "ET": "\\overline{a\\bar{b}\\bar{c}}",
+     "A": "!a + b + c",
+     "AT": "\\bar{a} + b + c"
+    }
+   ]
+  },
+  {
+   "id": "ml2-012",
+   "type": "qcm",
+   "notion": "2.3",
+   "origine": "cours",
+   "enonce": "Quelle propriété justifie $[[F]]$ ?",
+   "choix": [
+    "[[P]]",
+    "[[F1]]",
+    "[[F2]]",
+    "[[F3]]"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "[[EX]]",
+   "vals": {
+    "F": "$a + 1 = 1$",
+    "P": "Élément absorbant",
+    "F1": "Élément neutre",
+    "F2": "Idempotence",
+    "F3": "Tiers exclu",
+    "EX": "$a + 1 = 1$ : élément absorbant."
+   },
+   "variantes": [
+    {
+     "F": "$a + 1 = 1$",
+     "P": "Élément absorbant",
+     "F1": "Élément neutre",
+     "F2": "Idempotence",
+     "F3": "Tiers exclu",
+     "EX": "$a + 1 = 1$ : élément absorbant."
+    },
+    {
+     "F": "$a(a + b) = a$",
+     "P": "Absorption",
+     "F1": "Distributivité",
+     "F2": "Idempotence",
+     "F3": "Associativité",
+     "EX": "$a(a + b) = a$ : absorption."
+    },
+    {
+     "F": "$\\overline{ab} = \\bar{a} + \\bar{b}$",
+     "P": "De Morgan",
+     "F1": "Distributivité",
+     "F2": "Involution",
+     "F3": "Absorption",
+     "EX": "$\\overline{ab} = \\bar{a} + \\bar{b}$ : de morgan."
+    },
+    {
+     "F": "$\\overline{\\overline{a}} = a$",
+     "P": "Involution",
+     "F1": "Absorption",
+     "F2": "Idempotence",
+     "F3": "De Morgan",
+     "EX": "$\\overline{\\overline{a}} = a$ : involution."
+    },
+    {
+     "F": "$a + ab = a$",
+     "P": "Absorption",
+     "F1": "Idempotence",
+     "F2": "De Morgan",
+     "F3": "Involution",
+     "EX": "$a + ab = a$ : absorption."
+    },
+    {
+     "F": "$a + a = a$",
+     "P": "Idempotence",
+     "F1": "Absorption",
+     "F2": "Involution",
+     "F3": "Élément absorbant",
+     "EX": "$a + a = a$ : idempotence."
+    },
+    {
+     "F": "$a + \\bar{a} = 1$",
+     "P": "Tiers exclu",
+     "F1": "Élément absorbant",
+     "F2": "Involution",
+     "F3": "Non-contradiction",
+     "EX": "$a + \\bar{a} = 1$ : tiers exclu."
+    }
+   ]
+  },
+  {
+   "id": "ml2-013",
+   "type": "qcm",
+   "notion": "2.3",
+   "origine": "cours",
+   "enonce": "$a + \\bar{a}\\,b$ vaut…",
+   "choix": [
+    "$a + b$",
+    "$b$",
+    "$ab$",
+    "1"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$(a + \\bar{a})(a + b) = 1 \\cdot (a + b) = a + b$."
+  },
+  {
+   "id": "ml2-015",
+   "type": "saisie",
+   "notion": "2.4",
+   "origine": "cours",
+   "enonce": "Simplifie au maximum $E = [[ET]]$ (somme de produits ; ex. « a + b'c »).",
+   "verif": {
+    "mode": "bool",
+    "attendu": "[[A]]",
+    "simplifie": true,
+    "elementaire": true,
+    "refus": [
+     "[[E]]"
+    ]
+   },
+   "duree": 1,
+   "explication": "[[C]]",
+   "vals": {
+    "E": "ab + !a!b + a!b",
+    "ET": "ab + \\bar{a}\\bar{b} + a\\bar{b}",
+    "A": "a + !b",
+    "C": "$ab + a\\bar{b} = a$, puis $a + \\bar{a}\\bar{b} = a + \\bar{b}$."
+   },
+   "variantes": [
+    {
+     "E": "ab + !a!b + a!b",
+     "ET": "ab + \\bar{a}\\bar{b} + a\\bar{b}",
+     "A": "a + !b",
+     "C": "$ab + a\\bar{b} = a$, puis $a + \\bar{a}\\bar{b} = a + \\bar{b}$."
+    },
+    {
+     "E": "abc + ab!c",
+     "ET": "abc + ab\\bar{c}",
+     "A": "ab",
+     "C": "$ab(c + \\bar{c}) = ab$."
+    },
+    {
+     "E": "a + abc",
+     "ET": "a + abc",
+     "A": "a",
+     "C": "Absorption : $a(1 + bc) = a$."
+    },
+    {
+     "E": "!a + ab",
+     "ET": "\\bar{a} + ab",
+     "A": "!a + b",
+     "C": "$\\bar{a} + \\bar{\\bar{a}}b = \\bar{a} + b$ (règle $x + \\bar{x}y = x + y$)."
+    },
+    {
+     "E": "a + !ab",
+     "ET": "a + \\bar{a}b",
+     "A": "a + b",
+     "C": "Règle $x + \\bar{x}y = x + y$."
+    },
+    {
+     "E": "a!b + !a!b",
+     "ET": "a\\bar{b} + \\bar{a}\\bar{b}",
+     "A": "!b",
+     "C": "$\\bar{b}(a + \\bar{a}) = \\bar{b}$."
+    },
+    {
+     "E": "(a+b)(!a+b)",
+     "ET": "(a + b)\\cdot (\\bar{a} + b)",
+     "A": "b",
+     "C": "$b + a\\bar{a} = b$ (distributivité de $+$)."
+    },
+    {
+     "E": "ab + a!b",
+     "ET": "ab + a\\bar{b}",
+     "A": "a",
+     "C": "$a(b + \\bar{b}) = a \\cdot 1 = a$."
+    },
+    {
+     "E": "a(a + b + c)",
+     "ET": "a\\cdot (a + b + c)",
+     "A": "a",
+     "C": "Absorption : $a \\cdot (a + \\dots) = a$."
+    },
+    {
+     "E": "ab + !ac + bc",
+     "ET": "ab + \\bar{a}c + bc",
+     "A": "ab + !ac",
+     "C": "Le terme $bc$ est couvert par $ab + \\bar{a}c$ (consensus) : $E = ab + \\bar{a}c$."
+    }
+   ]
+  },
+  {
+   "id": "ml2-016",
+   "type": "saisie",
+   "notion": "2.4",
+   "origine": "cours",
+   "enonce": "Simplifie au maximum $E_2 = ab + \\bar{a}bc + a(\\bar{b} + \\bar{a})$ (exemple du cours).",
+   "verif": {
+    "mode": "bool",
+    "attendu": "a + bc",
+    "simplifie": true,
+    "elementaire": true,
+    "refus": [
+     "ab + !abc + a(!b+!a)"
+    ]
+   },
+   "duree": 1.5,
+   "explication": "$ab + \\bar{a}bc + a\\bar{b} + a\\bar{a} = a(b + \\bar{b}) + \\bar{a}bc = a + \\bar{a}(bc) = a + bc$.",
+   "indices": [
+    "Développe $a(\\bar{b} + \\bar{a})$ ; $a\\bar{a} = 0$.",
+    "$ab + a\\bar{b} = a$, puis $a + \\bar{a}x = a + x$."
+   ]
+  },
+  {
+   "id": "ml2-017",
+   "type": "saisie",
+   "notion": "2.4",
+   "origine": "cours",
+   "enonce": "Simplifie au maximum $E_3 = abc + a\\bar{b}c + \\bar{a}bc$ (exemple du cours).",
+   "verif": {
+    "mode": "bool",
+    "attendu": "ac + bc",
+    "simplifie": true,
+    "elementaire": true,
+    "refus": [
+     "abc + a!bc + !abc"
+    ],
+    "essais": [
+     "c(a+b)"
+    ]
+   },
+   "duree": 1.5,
+   "explication": "$ac(b + \\bar{b}) + \\bar{a}bc = ac + \\bar{a}bc = c(a + \\bar{a}b) = c(a + b) = ac + bc$.",
+   "indices": [
+    "Regroupe les deux premiers termes : ils ne diffèrent que par $b$.",
+    "$ac + \\bar{a}bc = c(a + \\bar{a}b)$."
+   ]
+  },
+  {
+   "id": "ml2-020",
+   "type": "saisie",
+   "notion": "2.5",
+   "origine": "cours",
+   "enonce": "Représente $E = [[ET]]$ dans le tableau de Karnaugh (clique les cases à 1).",
+   "verif": {
+    "mode": "karnaugh",
+    "vars": [
+     "a",
+     "b",
+     "c"
+    ],
+    "attendu": "[[E]]"
+   },
+   "duree": 1,
+   "explication": "[[C]]",
+   "vals": {
+    "E": "!ac + a!b",
+    "ET": "\\bar{a}c + a\\bar{b}",
+    "C": "4 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
+   },
+   "variantes": [
+    {
+     "E": "!ac + a!b",
+     "ET": "\\bar{a}c + a\\bar{b}",
+     "C": "4 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
+    },
+    {
+     "E": "b!c + !ab!c + abc",
+     "ET": "b\\bar{c} + \\bar{a}b\\bar{c} + abc",
+     "C": "3 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
+    },
+    {
+     "E": "a!b + bc",
+     "ET": "a\\bar{b} + bc",
+     "C": "4 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
+    },
+    {
+     "E": "!a + bc",
+     "ET": "\\bar{a} + bc",
+     "C": "5 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
+    },
+    {
+     "E": "c + ab",
+     "ET": "c + ab",
+     "C": "5 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
+    },
+    {
+     "E": "!b + a!c",
+     "ET": "\\bar{b} + a\\bar{c}",
+     "C": "5 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
+    },
+    {
+     "E": "ab + !a!c",
+     "ET": "ab + \\bar{a}\\bar{c}",
+     "C": "4 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
+    },
+    {
+     "E": "a + !b!c",
+     "ET": "a + \\bar{b}\\bar{c}",
+     "C": "5 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
+    }
+   ]
+  },
+  {
+   "id": "ml2-021",
+   "type": "saisie",
+   "notion": "2.5",
+   "origine": "cours",
+   "enonce": "Représente $E_2 = bc + a\\bar{b}c + \\bar{b}\\bar{c} + \\bar{a}\\bar{b}c$ dans le tableau de Karnaugh (exemple du cours).",
+   "verif": {
+    "mode": "karnaugh",
+    "vars": [
+     "a",
+     "b",
+     "c"
+    ],
+    "attendu": "bc + a!bc + !b!c + !a!bc"
+   },
+   "duree": 1,
+   "explication": "$bc$ : colonne $bc$ ; $\\bar{b}\\bar{c}$ : colonne $\\bar{b}\\bar{c}$ ; $a\\bar{b}c$ et $\\bar{a}\\bar{b}c$ : colonne $\\bar{b}c$. Seule la colonne $b\\bar{c}$ reste à 0."
+  },
+  {
+   "id": "ml2-022",
+   "type": "qcm",
+   "notion": "2.5",
+   "origine": "cours",
+   "enonce": "Dans quel ordre sont les colonnes du tableau à 3 variables (cours) ?",
+   "choix": [
+    "$bc,\\ b\\bar{c},\\ \\bar{b}\\bar{c},\\ \\bar{b}c$",
+    "$\\bar{b}\\bar{c},\\ \\bar{b}c,\\ b\\bar{c},\\ bc$",
+    "$bc,\\ \\bar{b}c,\\ b\\bar{c},\\ \\bar{b}\\bar{c}$",
+    "n'importe lequel"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Une seule variable change entre deux colonnes voisines : c'est ce qui rend les boucles possibles."
+  },
+  {
+   "id": "ml2-023",
+   "type": "qcm",
+   "notion": "2.5",
+   "origine": "cours",
+   "enonce": "Le terme $[[T]]$ occupe combien de cases dans un tableau à 3 variables ?",
+   "choix": [
+    "[[N]]",
+    "[[F1]]",
+    "[[F2]]"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "[[EX]]",
+   "vals": {
+    "T": "\\bar{a}\\bar{b}\\bar{c}",
+    "N": "1",
+    "F1": "2",
+    "F2": "4",
+    "EX": "9 lettres sur 3 : -6 variable libre, donc $2^{-6} = 1$ case."
+   },
+   "variantes": [
+    {
+     "T": "\\bar{a}\\bar{b}\\bar{c}",
+     "N": "1",
+     "F1": "2",
+     "F2": "4",
+     "EX": "9 lettres sur 3 : -6 variable libre, donc $2^{-6} = 1$ case."
+    },
+    {
+     "T": "a",
+     "N": "4",
+     "F1": "1",
+     "F2": "2",
+     "EX": "1 lettre sur 3 : 2 variables libres, donc $2^{2} = 4$ cases."
+    },
+    {
+     "T": "ab",
+     "N": "2",
+     "F1": "1",
+     "F2": "4",
+     "EX": "2 lettres sur 3 : 1 variable libre, donc $2^{1} = 2$ cases."
+    },
+    {
+     "T": "a\\bar{b}c",
+     "N": "1",
+     "F1": "2",
+     "F2": "4",
+     "EX": "5 lettres sur 3 : -2 variable libre, donc $2^{-2} = 1$ case."
+    },
+    {
+     "T": "b\\bar{c}",
+     "N": "2",
+     "F1": "1",
+     "F2": "4",
+     "EX": "4 lettres sur 3 : -1 variable libre, donc $2^{-1} = 2$ cases."
+    },
+    {
+     "T": "\\bar{a}c",
+     "N": "2",
+     "F1": "1",
+     "F2": "4",
+     "EX": "4 lettres sur 3 : -1 variable libre, donc $2^{-1} = 2$ cases."
+    },
+    {
+     "T": "\\bar{b}",
+     "N": "4",
+     "F1": "1",
+     "F2": "2",
+     "EX": "3 lettres sur 3 : 0 variable libre, donc $2^{0} = 4$ cases."
+    },
+    {
+     "T": "c",
+     "N": "4",
+     "F1": "1",
+     "F2": "2",
+     "EX": "1 lettre sur 3 : 2 variables libres, donc $2^{2} = 4$ cases."
+    }
+   ]
+  },
+  {
+   "id": "ml2-025",
+   "type": "saisie",
+   "notion": "2.6",
+   "origine": "cours",
+   "enonce": "Voici le tableau de Karnaugh d'une expression $E$ :\n\n| | $bc$ | $b\\bar{c}$ | $\\bar{b}\\bar{c}$ | $\\bar{b}c$ |\n|---|---|---|---|---|\n| $a$ | [[L1]] |\n| $\\bar{a}$ | [[L2]] |\n\nDonne $E$ simplifiée (somme de produits).",
+   "verif": {
+    "mode": "bool",
+    "attendu": "[[A]]",
+    "simplifie": true,
+    "elementaire": true
+   },
+   "duree": 1,
+   "explication": "[[C]]",
+   "vals": {
+    "L1": "0 | 1 | 0 | 0",
+    "L2": "1 | 1 | 0 | 1",
+    "A": "a'c + bc'",
+    "C": "Boucles : $\\bar{a}c$ (2 cases) + $b\\bar{c}$ (2 cases). $E = \\bar{a}c + b\\bar{c}$."
+   },
+   "variantes": [
+    {
+     "L1": "0 | 1 | 0 | 0",
+     "L2": "1 | 1 | 0 | 1",
+     "A": "a'c + bc'",
+     "C": "Boucles : $\\bar{a}c$ (2 cases) + $b\\bar{c}$ (2 cases). $E = \\bar{a}c + b\\bar{c}$."
+    },
+    {
+     "L1": "1 | 1 | 0 | 1",
+     "L2": "0 | 1 | 1 | 1",
+     "A": "a'c' + ab + b'c",
+     "C": "Boucles : $\\bar{a}\\bar{c}$ (2 cases) + $ab$ (2 cases) + $\\bar{b}c$ (2 cases). $E = \\bar{a}\\bar{c} + ab + \\bar{b}c$."
+    },
+    {
+     "L1": "0 | 0 | 0 | 1",
+     "L2": "0 | 0 | 0 | 1",
+     "A": "b'c",
+     "C": "Boucles : $\\bar{b}c$ (2 cases). $E = \\bar{b}c$."
+    },
+    {
+     "L1": "0 | 0 | 1 | 1",
+     "L2": "0 | 1 | 1 | 0",
+     "A": "a'c' + ab'",
+     "C": "Boucles : $\\bar{a}\\bar{c}$ (2 cases) + $a\\bar{b}$ (2 cases). $E = \\bar{a}\\bar{c} + a\\bar{b}$."
+    },
+    {
+     "L1": "0 | 1 | 1 | 0",
+     "L2": "1 | 1 | 1 | 1",
+     "A": "a' + c'",
+     "C": "Boucles : $\\bar{a}$ (4 cases) + $\\bar{c}$ (4 cases). $E = \\bar{a} + \\bar{c}$."
+    },
+    {
+     "L1": "1 | 0 | 0 | 0",
+     "L2": "1 | 0 | 0 | 0",
+     "A": "bc",
+     "C": "Boucles : $bc$ (2 cases). $E = bc$."
+    },
+    {
+     "L1": "0 | 0 | 1 | 1",
+     "L2": "1 | 1 | 1 | 1",
+     "A": "a' + b'",
+     "C": "Boucles : $\\bar{a}$ (4 cases) + $\\bar{b}$ (4 cases). $E = \\bar{a} + \\bar{b}$."
+    },
+    {
+     "L1": "1 | 0 | 1 | 0",
+     "L2": "0 | 1 | 0 | 0",
+     "A": "a'bc' + ab'c' + abc",
+     "C": "Boucles : $\\bar{a}b\\bar{c}$ (1 case) + $a\\bar{b}\\bar{c}$ (1 case) + $abc$ (1 case). $E = \\bar{a}b\\bar{c} + a\\bar{b}\\bar{c} + abc$."
+    },
+    {
+     "L1": "1 | 0 | 1 | 0",
+     "L2": "1 | 1 | 0 | 0",
+     "A": "a'b + ab'c' + bc",
+     "C": "Boucles : $\\bar{a}b$ (2 cases) + $a\\bar{b}\\bar{c}$ (1 case) + $bc$ (2 cases). $E = \\bar{a}b + a\\bar{b}\\bar{c} + bc$."
+    },
+    {
+     "L1": "0 | 1 | 0 | 0",
+     "L2": "1 | 0 | 1 | 1",
+     "A": "a'b' + a'c + abc'",
+     "C": "Boucles : $\\bar{a}\\bar{b}$ (2 cases) + $\\bar{a}c$ (2 cases) + $ab\\bar{c}$ (1 case). $E = \\bar{a}\\bar{b} + \\bar{a}c + ab\\bar{c}$."
+    }
+   ]
+  },
+  {
+   "id": "ml2-026",
+   "type": "qcm",
+   "notion": "2.6",
+   "origine": "cours",
+   "enonce": "Une boucle de 2 cases dans un tableau à 3 variables donne un terme de…",
+   "choix": [
+    "2 variables",
+    "1 variable",
+    "3 variables"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Sur 2 cases voisines, une seule variable change : il en reste 2."
+  },
+  {
+   "id": "ml2-027",
+   "type": "qcm",
+   "notion": "2.6",
+   "origine": "cours",
+   "enonce": "Les cases $a\\bar{b}c$ (colonne $\\bar{b}c$) et $abc$ (colonne $bc$) sont-elles voisines ?",
+   "choix": [
+    "Oui : le tableau se replie, seul $b$ change",
+    "Non : elles sont aux deux bouts",
+    "Seulement avec 4 variables"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "La 1re et la dernière colonne ne diffèrent que par $b$ : on peut les boucler, terme $ac$."
+  },
+  {
+   "id": "ml2-028",
+   "type": "saisie",
+   "notion": "2.6",
+   "origine": "cours",
+   "enonce": "Simplifie avec Karnaugh $E_3 = abc + b\\bar{c} + \\bar{a}\\bar{b}\\bar{c} + \\bar{a}\\bar{b}c$ (exemple du cours).",
+   "verif": {
+    "mode": "bool",
+    "attendu": "ab + !a!b + b!c",
+    "simplifie": true,
+    "elementaire": true,
+    "essais": [
+     "ab + !a!b + !a!c"
+    ]
+   },
+   "duree": 2,
+   "explication": "Tableau : ligne $a$ : 1 1 0 0 ; ligne $\\bar{a}$ : 0 1 1 1. Boucles : $ab$ (2 cases), $\\bar{a}\\bar{b}$ (2 cases), et le 1 restant ($\\bar{a}b\\bar{c}$) avec $b\\bar{c}$ ou $\\bar{a}\\bar{c}$ : $E_3 = ab + \\bar{a}\\bar{b} + b\\bar{c}$ (ou $+ \\bar{a}\\bar{c}$).",
+   "indices": [
+    "Remplis d'abord le tableau : $b\\bar{c}$ prend toute sa colonne.",
+    "Trois boucles de 2 cases suffisent."
+   ]
+  },
+  {
+   "id": "ml2-030",
+   "type": "qcm",
+   "notion": "2.7",
+   "origine": "cours",
+   "enonce": "$a$ = « plus de 5 ans d'ancienneté », $b$ = « BTS-IG », $c$ = « parle anglais ». « [[P]] » s'écrit…",
+   "choix": [
+    "$[[A]]$",
+    "$[[F1]]$",
+    "$[[F2]]$",
+    "$[[F3]]$"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "[[EX]]",
+   "vals": {
+    "P": "n'a ni BTS-IG ni anglais",
+    "A": "\\bar{b}\\bar{c}",
+    "F1": "\\overline{bc}",
+    "F2": "\\bar{b} + \\bar{c}",
+    "F3": "bc",
+    "EX": "On traduit mot à mot (« mais » = et, « ne … pas » = barre) : $\\bar{b}\\bar{c}$."
+   },
+   "variantes": [
+    {
+     "P": "n'a ni BTS-IG ni anglais",
+     "A": "\\bar{b}\\bar{c}",
+     "F1": "\\overline{bc}",
+     "F2": "\\bar{b} + \\bar{c}",
+     "F3": "bc",
+     "EX": "On traduit mot à mot (« mais » = et, « ne … pas » = barre) : $\\bar{b}\\bar{c}$."
+    },
+    {
+     "P": "ne parle pas anglais mais possède un BTS-IG",
+     "A": "b\\bar{c}",
+     "F1": "\\bar{b}c",
+     "F2": "b + \\bar{c}",
+     "F3": "\\overline{bc}",
+     "EX": "On traduit mot à mot (« mais » = et, « ne … pas » = barre) : $b\\bar{c}$."
+    },
+    {
+     "P": "plus de 5 ans d'ancienneté et un BTS-IG",
+     "A": "ab",
+     "F1": "a + b",
+     "F2": "\\bar{a}b",
+     "F3": "a\\bar{b}",
+     "EX": "On traduit mot à mot (« mais » = et, « ne … pas » = barre) : $ab$."
+    },
+    {
+     "P": "moins de 5 ans d'ancienneté mais parle anglais",
+     "A": "\\bar{a}c",
+     "F1": "a\\bar{c}",
+     "F2": "\\bar{a} + c",
+     "F3": "\\overline{ac}",
+     "EX": "On traduit mot à mot (« mais » = et, « ne … pas » = barre) : $\\bar{a}c$."
+    },
+    {
+     "P": "remplit les trois conditions",
+     "A": "abc",
+     "F1": "a + b + c",
+     "F2": "\\overline{abc}",
+     "F3": "\\bar{a}\\bar{b}\\bar{c}",
+     "EX": "On traduit mot à mot (« mais » = et, « ne … pas » = barre) : $abc$."
+    }
+   ]
+  },
+  {
+   "id": "ml2-031",
+   "type": "qcm",
+   "notion": "2.7",
+   "origine": "td",
+   "enonce": "DRH : $a$ = connaissances informatiques, $b$ = expérience, $c$ = stage. Le produit $ab\\bar{c}$ décrit une personne qui…",
+   "choix": [
+    "a des connaissances informatiques et de l'expérience, sans stage",
+    "n'a ni connaissances ni expérience, mais un stage",
+    "a l'expérience ou le stage",
+    "a tout sauf l'expérience"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$a = 1$, $b = 1$, $c = 0$. (TD 2, ex. 3, question 1)"
+  },
+  {
+   "id": "ml2-032",
+   "type": "saisie",
+   "notion": "2.7",
+   "origine": "cours",
+   "enonce": "$a$ = graveur DVD, $b$ = imprimante, $c$ = scanner. Écris l'expression « [[P]] » (somme de produits).",
+   "verif": {
+    "mode": "bool",
+    "attendu": "[[A]]"
+   },
+   "duree": 0.67,
+   "explication": "[[EX]]",
+   "vals": {
+    "P": "imprimante et scanner, ou graveur sans imprimante",
+    "A": "bc + a!b",
+    "EX": "Un produit par cas, puis la somme : $bc + a\\bar{b}$."
+   },
+   "variantes": [
+    {
+     "P": "imprimante et scanner, ou graveur sans imprimante",
+     "A": "bc + a!b",
+     "EX": "Un produit par cas, puis la somme : $bc + a\\bar{b}$."
+    },
+    {
+     "P": "ni scanner ni imprimante, ou graveur et scanner",
+     "A": "!b!c + ac",
+     "EX": "Un produit par cas, puis la somme : $\\bar{b}\\bar{c} + ac$."
+    },
+    {
+     "P": "graveur sans scanner, ou ni graveur ni imprimante",
+     "A": "a!c + !a!b",
+     "EX": "Un produit par cas, puis la somme : $a\\bar{c} + \\bar{a}\\bar{b}$."
+    },
+    {
+     "P": "les trois appareils, ou aucun",
+     "A": "abc + !a!b!c",
+     "EX": "Un produit par cas, puis la somme : $abc + \\bar{a}\\bar{b}\\bar{c}$."
+    },
+    {
+     "P": "scanner sans graveur, ou imprimante sans scanner",
+     "A": "!ac + b!c",
+     "EX": "Un produit par cas, puis la somme : $\\bar{a}c + b\\bar{c}$."
+    }
+   ]
+  },
+  {
+   "id": "ml2-035",
+   "type": "saisie",
+   "notion": "2.8",
+   "origine": "cours",
+   "enonce": "Simplifie $[[E]]$, où $a \\uparrow b = \\overline{ab}$ (nand).",
+   "verif": {
+    "mode": "bool",
+    "attendu": "[[A]]",
+    "simplifie": true,
+    "elementaire": true
+   },
+   "duree": 0.67,
+   "explication": "[[C]]",
+   "vals": {
+    "E": "a \\uparrow 1",
+    "A": "!a",
+    "C": "$\\overline{a \\cdot 1} = \\bar{a}$."
+   },
+   "variantes": [
+    {
+     "E": "a \\uparrow 1",
+     "A": "!a",
+     "C": "$\\overline{a \\cdot 1} = \\bar{a}$."
+    },
+    {
+     "E": "(a \\uparrow b) \\uparrow (a \\uparrow b)",
+     "A": "ab",
+     "C": "$x \\uparrow x = \\bar{x}$ avec $x = \\overline{ab}$ : $\\overline{\\overline{ab}} = ab$."
+    },
+    {
+     "E": "\\bar{a} \\uparrow \\bar{b}",
+     "A": "a + b",
+     "C": "$\\overline{\\bar{a}\\bar{b}} = a + b$ (De Morgan + involution)."
+    },
+    {
+     "E": "a \\uparrow 0",
+     "A": "1",
+     "C": "$\\overline{a \\cdot 0} = \\bar{0} = 1$."
+    },
+    {
+     "E": "a \\uparrow a",
+     "A": "!a",
+     "C": "$\\overline{aa} = \\bar{a}$ (idempotence)."
+    },
+    {
+     "E": "a \\uparrow \\bar{a}",
+     "A": "1",
+     "C": "$\\overline{a\\bar{a}} = \\bar{0} = 1$."
+    }
+   ]
+  },
+  {
+   "id": "ml2-036",
+   "type": "qcm",
+   "notion": "2.8",
+   "origine": "cours",
+   "enonce": "$a \\uparrow b$ vaut 0…",
+   "choix": [
+    "seulement si $a = b = 1$",
+    "seulement si $a = b = 0$",
+    "si $a \\neq b$",
+    "jamais"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "$\\overline{ab} = 0 \\iff ab = 1 \\iff a = b = 1$."
+  },
+  {
+   "id": "ml2-037",
+   "type": "trous",
+   "notion": "2.8",
+   "origine": "cours",
+   "enonce": "$a \\uparrow b = \\overline{a\\,b} = \\bar{a}$ [_] $\\bar{b}$",
+   "fragments": [
+    "+",
+    "·",
+    "⊕"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "+"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "De Morgan : $\\overline{ab} = \\bar{a} + \\bar{b}$."
+  },
+  {
+   "id": "ml2-101",
+   "type": "exo",
+   "notion": "2.3",
+   "origine": "td",
+   "titre": "Simplification n° 1 (TD 1, ex. 1)",
+   "enonce": "Le but : simplifier une expression booléenne par le calcul, et contrôler avec un tableau de Karnaugh.\n\n$$E = \\overline{a + \\bar{b}} + a\\bar{b}$$",
+   "guidage": "1. Placer $E$ dans le tableau de Karnaugh (une case par produit complet).\n2. Simplifier par le calcul (développer, regrouper, absorber), en vérifiant avec les boucles.",
+   "duree": 4,
+   "etapes": [
+    {
+     "consigne": "Avec 2 variables, le tableau a une ligne par valeur de $a$ et une colonne par valeur de $b$. Mets 1 dans les cases où $E$ vaut 1.",
+     "question": "Tableau de Karnaugh de $E$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b"
+      ],
+      "attendu": "!(a+!b) + a!b"
+     },
+     "corrige": "Les cases à 1 sont celles où $E = 1$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie par le calcul (ou avec les boucles du tableau). Donne une somme de produits la plus courte possible.",
+     "question": "$E$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "!ab + a!b",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "!(a+!b) + a!b"
+      ]
+     },
+     "corrige": "$\\overline{a + \\bar{b}} = \\bar{a}b$ (De Morgan + involution), donc $E = \\bar{a}b + a\\bar{b}$ : déjà minimal (c'est $a \\oplus b$). Tableau : une diagonale, aucune boucle possible.",
+     "indices": [
+      "Cherche deux termes qui ne diffèrent que par une variable, ou une barre longue à casser avec De Morgan.",
+      "Le résultat a 4 lettres."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-102",
+   "type": "exo",
+   "notion": "2.4",
+   "origine": "td",
+   "titre": "Simplification n° 2 (TD 1, ex. 1)",
+   "enonce": "Le but : simplifier une expression booléenne par le calcul, et contrôler avec un tableau de Karnaugh.\n\n$$E = a + ab + ac$$",
+   "guidage": "1. Placer $E$ dans le tableau de Karnaugh (une case par produit complet).\n2. Simplifier par le calcul (développer, regrouper, absorber), en vérifiant avec les boucles.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Mets 1 dans les cases où $E$ vaut 1. Pour une barre longue, calcule d'abord ce qu'elle recouvre.",
+     "question": "Tableau de Karnaugh de $E$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b",
+       "c"
+      ],
+      "attendu": "a + ab + ac"
+     },
+     "corrige": "Les cases à 1 sont celles où $E = 1$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie par le calcul (ou avec les boucles du tableau). Donne une somme de produits la plus courte possible.",
+     "question": "$E$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "a",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "a + ab + ac"
+      ]
+     },
+     "corrige": "$a + ab + ac = a(1 + b + c) = a$ (absorption). Tableau : toute la ligne $a$, une boucle de 4.",
+     "indices": [
+      "Cherche deux termes qui ne diffèrent que par une variable, ou une barre longue à casser avec De Morgan.",
+      "Le résultat a 1 lettre."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-103",
+   "type": "exo",
+   "notion": "2.4",
+   "origine": "td",
+   "titre": "Simplification n° 3 (TD 1, ex. 1)",
+   "enonce": "Le but : simplifier une expression booléenne par le calcul, et contrôler avec un tableau de Karnaugh.\n\n$$E = a\\bar{b} + \\bar{a}bc + \\bar{a}\\bar{b}c$$",
+   "guidage": "1. Placer $E$ dans le tableau de Karnaugh (une case par produit complet).\n2. Simplifier par le calcul (développer, regrouper, absorber), en vérifiant avec les boucles.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Mets 1 dans les cases où $E$ vaut 1. Pour une barre longue, calcule d'abord ce qu'elle recouvre.",
+     "question": "Tableau de Karnaugh de $E$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b",
+       "c"
+      ],
+      "attendu": "a!b + !abc + !a!bc"
+     },
+     "corrige": "Les cases à 1 sont celles où $E = 1$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie par le calcul (ou avec les boucles du tableau). Donne une somme de produits la plus courte possible.",
+     "question": "$E$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "a!b + !ac",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "a!b + !abc + !a!bc"
+      ]
+     },
+     "corrige": "$\\bar{a}bc + \\bar{a}\\bar{b}c = \\bar{a}c(b + \\bar{b}) = \\bar{a}c$ : $E = a\\bar{b} + \\bar{a}c$. Tableau : $a\\bar{b}$ (2 cases ligne $a$, colonnes $\\bar{b}\\bar{c}, \\bar{b}c$) et $\\bar{a}c$ (colonnes $bc$, $\\bar{b}c$ de la ligne $\\bar{a}$).",
+     "indices": [
+      "Cherche deux termes qui ne diffèrent que par une variable, ou une barre longue à casser avec De Morgan.",
+      "Le résultat a 4 lettres."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-104",
+   "type": "exo",
+   "notion": "2.6",
+   "origine": "td",
+   "titre": "Simplification n° 4 (TD 1, ex. 1)",
+   "enonce": "Le but : simplifier une expression booléenne par le calcul, et contrôler avec un tableau de Karnaugh.\n\n$$E = abc + ab\\bar{c} + \\bar{a}b\\bar{c} + \\bar{a}\\bar{b}c$$",
+   "guidage": "1. Placer $E$ dans le tableau de Karnaugh (une case par produit complet).\n2. Simplifier par le calcul (développer, regrouper, absorber), en vérifiant avec les boucles.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Mets 1 dans les cases où $E$ vaut 1. Pour une barre longue, calcule d'abord ce qu'elle recouvre.",
+     "question": "Tableau de Karnaugh de $E$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b",
+       "c"
+      ],
+      "attendu": "abc + ab!c + !ab!c + !a!bc"
+     },
+     "corrige": "Les cases à 1 sont celles où $E = 1$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie par le calcul (ou avec les boucles du tableau). Donne une somme de produits la plus courte possible.",
+     "question": "$E$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "ab + b!c + !a!bc",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "abc + ab!c + !ab!c + !a!bc"
+      ]
+     },
+     "corrige": "$abc + ab\\bar{c} = ab$ ; $ab\\bar{c} + \\bar{a}b\\bar{c} = b\\bar{c}$ (on réutilise $ab\\bar{c}$) ; $\\bar{a}\\bar{b}c$ reste seul. $E = ab + b\\bar{c} + \\bar{a}\\bar{b}c$.",
+     "indices": [
+      "Cherche deux termes qui ne diffèrent que par une variable, ou une barre longue à casser avec De Morgan.",
+      "Le résultat a 7 lettres."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-105",
+   "type": "exo",
+   "notion": "2.3",
+   "origine": "td",
+   "titre": "Simplification n° 5 (TD 1, ex. 1)",
+   "enonce": "Le but : simplifier une expression booléenne par le calcul, et contrôler avec un tableau de Karnaugh.\n\n$$E = y\\,\\overline{(xy + z)}$$",
+   "guidage": "1. Placer $E$ dans le tableau de Karnaugh (une case par produit complet).\n2. Simplifier par le calcul (développer, regrouper, absorber), en vérifiant avec les boucles.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Mets 1 dans les cases où $E$ vaut 1. Pour une barre longue, calcule d'abord ce qu'elle recouvre.",
+     "question": "Tableau de Karnaugh de $E$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "x",
+       "y",
+       "z"
+      ],
+      "attendu": "y!(xy+z)"
+     },
+     "corrige": "Les cases à 1 sont celles où $E = 1$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie par le calcul (ou avec les boucles du tableau). Donne une somme de produits la plus courte possible.",
+     "question": "$E$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "!xy!z",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "y!(xy+z)"
+      ]
+     },
+     "corrige": "De Morgan : $\\overline{xy + z} = \\overline{xy}\\,\\bar{z} = (\\bar{x} + \\bar{y})\\bar{z}$. Donc $E = y(\\bar{x} + \\bar{y})\\bar{z} = \\bar{x}y\\bar{z} + y\\bar{y}\\bar{z} = \\bar{x}y\\bar{z}$ : une seule case.",
+     "indices": [
+      "Cherche deux termes qui ne diffèrent que par une variable, ou une barre longue à casser avec De Morgan.",
+      "Le résultat a 3 lettres."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-106",
+   "type": "exo",
+   "notion": "2.4",
+   "origine": "td",
+   "titre": "Simplification n° 6 (TD 1, ex. 1)",
+   "enonce": "Le but : simplifier une expression booléenne par le calcul, et contrôler avec un tableau de Karnaugh.\n\n$$E = (a + \\bar{b}c)(b + \\bar{c})$$",
+   "guidage": "1. Placer $E$ dans le tableau de Karnaugh (une case par produit complet).\n2. Simplifier par le calcul (développer, regrouper, absorber), en vérifiant avec les boucles.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Mets 1 dans les cases où $E$ vaut 1. Pour une barre longue, calcule d'abord ce qu'elle recouvre.",
+     "question": "Tableau de Karnaugh de $E$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b",
+       "c"
+      ],
+      "attendu": "(a + !bc)(b + !c)"
+     },
+     "corrige": "Les cases à 1 sont celles où $E = 1$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie par le calcul (ou avec les boucles du tableau). Donne une somme de produits la plus courte possible.",
+     "question": "$E$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "ab + a!c",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "(a + !bc)(b + !c)"
+      ]
+     },
+     "corrige": "$ab + a\\bar{c} + \\bar{b}cb + \\bar{b}c\\bar{c} = ab + a\\bar{c}$ (les deux derniers termes valent 0).",
+     "indices": [
+      "Cherche deux termes qui ne diffèrent que par une variable, ou une barre longue à casser avec De Morgan.",
+      "Le résultat a 4 lettres."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-107",
+   "type": "exo",
+   "notion": "2.8",
+   "origine": "td",
+   "titre": "Karnaugh, calcul direct et nand (TD 1, ex. 2)",
+   "enonce": "Le but : simplifier avec Karnaugh, vérifier par le calcul, puis manipuler l'opérateur nand.\n\n1) $E = \\bar{a}bc + ac + a\\bar{b}\\bar{c} + \\bar{a}\\bar{b}$.\na. Représenter $E$ dans un tableau de Karnaugh et en déduire sa simplification. b. Montrer par le calcul que $E = c + \\bar{b}$.\n\n2) Le nand est défini par $a \\uparrow b = \\overline{ab}$. Calculer $a \\uparrow a$, puis $\\bar{a} \\uparrow \\bar{b}$.",
+   "guidage": "1. Tableau : $\\bar{a}\\bar{b}$ et $ac$ prennent 2 cases chacun.\n2. Boucles : la colonne $\\bar{b}$ et la colonne $c$.\n3. nand : De Morgan + involution.",
+   "duree": 8,
+   "etapes": [
+    {
+     "consigne": "Place chaque terme : $\\bar{a}bc$ (1 case), $ac$ (2 cases), $a\\bar{b}\\bar{c}$ (1 case), $\\bar{a}\\bar{b}$ (2 cases).",
+     "question": "Tableau de Karnaugh de $E$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b",
+       "c"
+      ],
+      "attendu": "!abc + ac + a!b!c + !a!b"
+     },
+     "corrige": "Seules les cases $ab\\bar{c}$ et $\\bar{a}b\\bar{c}$ (colonne $b\\bar{c}$) valent 0.",
+     "guideSeul": true,
+     "duree": 2
+    },
+    {
+     "consigne": "Deux grandes boucles de 4 : les colonnes $\\bar{b}\\bar{c}$ + $\\bar{b}c$ (terme $\\bar{b}$), et les colonnes $bc$ + $\\bar{b}c$ (terme $c$).",
+     "question": "$E$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "c + !b",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "!abc + ac + a!b!c + !a!b"
+      ]
+     },
+     "corrige": "$E = c + \\bar{b}$. **Par le calcul** : $\\bar{a}bc + ac = c(a + \\bar{a}b) = c(a + b)$ et $a\\bar{b}\\bar{c} + \\bar{a}\\bar{b} = \\bar{b}(\\bar{a} + a\\bar{c}) = \\bar{b}(\\bar{a} + \\bar{c})$, donc $E = ac + bc + \\bar{a}\\bar{b} + \\bar{b}\\bar{c}$. Chaque terme contient $c$ ou $\\bar{b}$, donc $E \\subset c + \\bar{b}$ ; inversement $c = bc + \\bar{b}c$ avec $\\bar{b}c = a\\bar{b}c + \\bar{a}\\bar{b}c$ couvert par $ac$ et $\\bar{a}\\bar{b}$, et $\\bar{b} = \\bar{b}c + \\bar{b}\\bar{c}$ : tout est dans $E$. Donc $E = c + \\bar{b}$.",
+     "indices": [
+      "Tout est à 1 sauf la colonne $b\\bar{c}$.",
+      "$E = 0 \\iff b = 1$ et $c = 0$, donc $E = \\overline{b\\bar{c}}$."
+     ]
+    },
+    {
+     "consigne": "$a \\uparrow a = \\overline{a \\cdot a}$ : utilise l'idempotence.",
+     "question": "$a \\uparrow a$ = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "!a",
+      "simplifie": true,
+      "elementaire": true
+     },
+     "corrige": "$\\overline{aa} = \\bar{a}$."
+    },
+    {
+     "consigne": "$\\bar{a} \\uparrow \\bar{b} = \\overline{\\bar{a}\\,\\bar{b}}$ : applique De Morgan puis l'involution.",
+     "question": "$\\bar{a} \\uparrow \\bar{b}$ = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "a + b",
+      "simplifie": true,
+      "elementaire": true
+     },
+     "corrige": "$\\overline{\\bar{a}\\bar{b}} = \\bar{\\bar{a}} + \\bar{\\bar{b}} = a + b$.",
+     "indices": [
+      "De Morgan : $\\overline{xy} = \\bar{x} + \\bar{y}$.",
+      "$\\bar{\\bar{a}} = a$."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-110",
+   "type": "exo",
+   "notion": "2.3",
+   "origine": "td",
+   "titre": "Simplifier $F_1$ (TD 1, ex. 3)",
+   "enonce": "Le but : simplifier une fonction booléenne au maximum.\n\n$$F_1 = a \\cdot (a + b)$$",
+   "guidage": "1. Repérer les règles utiles : absorption, $x + \\bar{x} = 1$, distributivité, De Morgan.\n2. Contrôler avec le tableau de Karnaugh.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Place $F_1$ dans le tableau de Karnaugh : il te montrera la forme simplifiée.",
+     "question": "Tableau de Karnaugh de $F_1$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b"
+      ],
+      "attendu": "a(a+b)"
+     },
+     "corrige": "Les cases à 1 sont celles où $F_1 = 1$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie au maximum (somme de produits, ou 0 ou 1).",
+     "question": "$F_1$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "a",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "a(a+b)"
+      ]
+     },
+     "corrige": "Absorption (17) : $a(a + b) = a$.",
+     "indices": [
+      "Regarde les grandes boucles du tableau.",
+      "Le résultat a 1 lettre."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-111",
+   "type": "exo",
+   "notion": "2.3",
+   "origine": "td",
+   "titre": "Simplifier $F_2$ (TD 1, ex. 3)",
+   "enonce": "Le but : simplifier une fonction booléenne au maximum.\n\n$$F_2 = (a + b)(\\bar{a} + b)$$",
+   "guidage": "1. Repérer les règles utiles : absorption, $x + \\bar{x} = 1$, distributivité, De Morgan.\n2. Contrôler avec le tableau de Karnaugh.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Place $F_2$ dans le tableau de Karnaugh : il te montrera la forme simplifiée.",
+     "question": "Tableau de Karnaugh de $F_2$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b"
+      ],
+      "attendu": "(a+b)(!a+b)"
+     },
+     "corrige": "Les cases à 1 sont celles où $F_2 = 1$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie au maximum (somme de produits, ou 0 ou 1).",
+     "question": "$F_2$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "b",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "(a+b)(!a+b)"
+      ]
+     },
+     "corrige": "$a\\bar{a} + ab + \\bar{a}b + b = 0 + b(a + \\bar{a} + 1) = b$. (Ou : distributivité de $+$, $b + a\\bar{a} = b$.)",
+     "indices": [
+      "Regarde les grandes boucles du tableau.",
+      "Le résultat a 1 lettre."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-112",
+   "type": "exo",
+   "notion": "2.4",
+   "origine": "td",
+   "titre": "Simplifier $F_3$ (TD 1, ex. 3)",
+   "enonce": "Le but : simplifier une fonction booléenne au maximum.\n\n$$F_3 = a b + \\bar{c} + c(\\bar{a} + \\bar{b})$$",
+   "guidage": "1. Repérer les règles utiles : absorption, $x + \\bar{x} = 1$, distributivité, De Morgan.\n2. Contrôler avec le tableau de Karnaugh.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Place $F_3$ dans le tableau de Karnaugh : il te montrera la forme simplifiée.",
+     "question": "Tableau de Karnaugh de $F_3$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b",
+       "c"
+      ],
+      "attendu": "ab + !c + c(!a+!b)"
+     },
+     "corrige": "Les cases à 1 sont celles où $F_3 = 1$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie au maximum (somme de produits, ou 0 ou 1).",
+     "question": "$F_3$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "1",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "ab + !c + c(!a+!b)"
+      ]
+     },
+     "corrige": "$c(\\bar{a} + \\bar{b}) = c\\,\\overline{ab}$. Avec $\\bar{c} + c\\,\\overline{ab} = \\bar{c} + \\overline{ab}$, on obtient $ab + \\overline{ab} + \\bar{c} = 1 + \\bar{c} = 1$.",
+     "indices": [
+      "Regarde les grandes boucles du tableau.",
+      "Le tableau est rempli de 1."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-113",
+   "type": "exo",
+   "notion": "2.4",
+   "origine": "td",
+   "titre": "Simplifier $F_4$ (TD 1, ex. 3)",
+   "enonce": "Le but : simplifier une fonction booléenne au maximum.\n\n$$F_4 = (x\\bar{y} + z)(x + \\bar{y})z$$",
+   "guidage": "1. Repérer les règles utiles : absorption, $x + \\bar{x} = 1$, distributivité, De Morgan.\n2. Contrôler avec le tableau de Karnaugh.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Place $F_4$ dans le tableau de Karnaugh : il te montrera la forme simplifiée.",
+     "question": "Tableau de Karnaugh de $F_4$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "x",
+       "y",
+       "z"
+      ],
+      "attendu": "(x!y + z)(x + !y)z"
+     },
+     "corrige": "Les cases à 1 sont celles où $F_4 = 1$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie au maximum (somme de produits, ou 0 ou 1).",
+     "question": "$F_4$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "xz + !yz",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "(x!y + z)(x + !y)z"
+      ]
+     },
+     "corrige": "$(x\\bar{y} + z)z = x\\bar{y}z + z = z$ (absorption), donc $F_4 = z(x + \\bar{y}) = xz + \\bar{y}z$.",
+     "indices": [
+      "Regarde les grandes boucles du tableau.",
+      "Le résultat a 4 lettres."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-114",
+   "type": "exo",
+   "notion": "2.4",
+   "origine": "td",
+   "titre": "Simplifier $F_5$ (TD 1, ex. 3)",
+   "enonce": "Le but : simplifier une fonction booléenne au maximum.\n\n$$F_5 = (x + y)z + \\bar{x}(\\bar{y} + z) + \\bar{y}$$",
+   "guidage": "1. Repérer les règles utiles : absorption, $x + \\bar{x} = 1$, distributivité, De Morgan.\n2. Contrôler avec le tableau de Karnaugh.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Place $F_5$ dans le tableau de Karnaugh : il te montrera la forme simplifiée.",
+     "question": "Tableau de Karnaugh de $F_5$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "x",
+       "y",
+       "z"
+      ],
+      "attendu": "(x+y)z + !x(!y+z) + !y"
+     },
+     "corrige": "Les cases à 1 sont celles où $F_5 = 1$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie au maximum (somme de produits, ou 0 ou 1).",
+     "question": "$F_5$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "!y + z",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "(x+y)z + !x(!y+z) + !y"
+      ]
+     },
+     "corrige": "$xz + yz + \\bar{x}\\bar{y} + \\bar{x}z + \\bar{y} = z(x + \\bar{x}) + yz + \\bar{y}(\\bar{x} + 1) = z + \\bar{y}$.",
+     "indices": [
+      "Regarde les grandes boucles du tableau.",
+      "Le résultat a 2 lettres."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-115",
+   "type": "exo",
+   "notion": "2.4",
+   "origine": "td",
+   "titre": "Simplifier $F_6$ (TD 1, ex. 3)",
+   "enonce": "Le but : simplifier une fonction booléenne au maximum.\n\n$$F_6 = (a + b + c)(\\bar{a} + b + c) + ab + bc$$",
+   "guidage": "1. Repérer les règles utiles : absorption, $x + \\bar{x} = 1$, distributivité, De Morgan.\n2. Contrôler avec le tableau de Karnaugh.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Place $F_6$ dans le tableau de Karnaugh : il te montrera la forme simplifiée.",
+     "question": "Tableau de Karnaugh de $F_6$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b",
+       "c"
+      ],
+      "attendu": "(a+b+c)(!a+b+c) + ab + bc"
+     },
+     "corrige": "Les cases à 1 sont celles où $F_6 = 1$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie au maximum (somme de produits, ou 0 ou 1).",
+     "question": "$F_6$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "b + c",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "(a+b+c)(!a+b+c) + ab + bc"
+      ]
+     },
+     "corrige": "Distributivité de $+$ : $(b + c + a)(b + c + \\bar{a}) = b + c + a\\bar{a} = b + c$, et $ab$, $bc$ sont absorbés par $b$.",
+     "indices": [
+      "Regarde les grandes boucles du tableau.",
+      "Le résultat a 2 lettres."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-116",
+   "type": "exo",
+   "notion": "2.6",
+   "origine": "td",
+   "titre": "Simplifier $F_7$ (TD 1, ex. 3)",
+   "enonce": "Le but : simplifier une fonction booléenne au maximum.\n\n$$F_7 = a + abc + \\bar{a}bc + \\bar{a}b + ad + a\\bar{d}$$",
+   "guidage": "1. Repérer les règles utiles : absorption, $x + \\bar{x} = 1$, distributivité, De Morgan.\n2. Contrôler avec le tableau de Karnaugh.",
+   "duree": 7,
+   "etapes": [
+    {
+     "consigne": "Place $F_7$ dans le tableau de Karnaugh : il te montrera la forme simplifiée.",
+     "question": "Tableau de Karnaugh de $F_7$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b",
+       "c",
+       "d"
+      ],
+      "attendu": "a + abc + !abc + !ab + ad + a!d"
+     },
+     "corrige": "Les cases à 1 sont celles où $F_7 = 1$.",
+     "guideSeul": true,
+     "duree": 2.5
+    },
+    {
+     "consigne": "Simplifie au maximum (somme de produits, ou 0 ou 1).",
+     "question": "$F_7$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "a + b",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "a + abc + !abc + !ab + ad + a!d"
+      ]
+     },
+     "corrige": "Tout terme contenant $a$ est absorbé par $a$ ; $\\bar{a}bc$ est absorbé par $\\bar{a}b$ ; reste $a + \\bar{a}b = a + b$.",
+     "indices": [
+      "Regarde les grandes boucles du tableau.",
+      "Le résultat a 2 lettres."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-117",
+   "type": "exo",
+   "notion": "2.4",
+   "origine": "td",
+   "titre": "Simplifier $F_9$ (TD 1, ex. 3)",
+   "enonce": "Le but : simplifier une fonction booléenne au maximum.\n\n$$F_9 = (a + b)(a + bc) + \\bar{a}\\bar{b} + \\bar{a}\\bar{c}$$",
+   "guidage": "1. Repérer les règles utiles : absorption, $x + \\bar{x} = 1$, distributivité, De Morgan.\n2. Contrôler avec le tableau de Karnaugh.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Place $F_9$ dans le tableau de Karnaugh : il te montrera la forme simplifiée.",
+     "question": "Tableau de Karnaugh de $F_9$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b",
+       "c"
+      ],
+      "attendu": "(a+b)(a+bc) + !a!b + !a!c"
+     },
+     "corrige": "Les cases à 1 sont celles où $F_9 = 1$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie au maximum (somme de produits, ou 0 ou 1).",
+     "question": "$F_9$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "1",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "(a+b)(a+bc) + !a!b + !a!c"
+      ]
+     },
+     "corrige": "$(a + b)(a + bc) = a + b \\cdot bc = a + bc$ (distributivité de $+$). Puis $\\bar{a}\\bar{b} + \\bar{a}\\bar{c} = \\bar{a}(\\bar{b} + \\bar{c}) = \\bar{a}\\,\\overline{bc}$. $a + bc + \\bar{a}\\,\\overline{bc} = a + bc + \\overline{bc} = a + 1 = 1$.",
+     "indices": [
+      "Regarde les grandes boucles du tableau.",
+      "Le tableau est rempli de 1."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-118",
+   "type": "exo",
+   "notion": "2.4",
+   "origine": "td",
+   "titre": "Simplifier $F_8$ (5 variables, TD 1, ex. 3)",
+   "enonce": "Le but : simplifier une fonction de 5 variables sans tableau, en appliquant plusieurs fois la même règle.\n\n$$F_8 = a + \\bar{a}b + \\bar{a}\\bar{b}c + \\bar{a}\\bar{b}\\bar{c}d + \\bar{a}\\bar{b}\\bar{c}\\bar{d}e$$",
+   "guidage": "1. Utiliser $x + \\bar{x}y = x + y$ sur les deux premiers termes.\n2. Recommencer avec le terme suivant.",
+   "duree": 6,
+   "etapes": [
+    {
+     "consigne": "Commence par $a + \\bar{a}b$ : c'est la règle $x + \\bar{x}y = x + y$.",
+     "question": "$a + \\bar{a}b$ = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "a + b",
+      "simplifie": true,
+      "elementaire": true
+     },
+     "corrige": "$a + \\bar{a}b = a + b$.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Ajoute $\\bar{a}\\bar{b}c$ : $(a + b) + \\overline{a + b}\\,c$, c'est encore $x + \\bar{x}y$ avec $x = a + b$.",
+     "question": "$a + b + \\bar{a}\\bar{b}c$ = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "a + b + c",
+      "simplifie": true,
+      "elementaire": true
+     },
+     "corrige": "$\\bar{a}\\bar{b} = \\overline{a + b}$, donc $a + b + \\overline{a + b}\\,c = a + b + c$.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Continue de la même façon avec les deux derniers termes.",
+     "question": "$F_8$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "a + b + c + d + e",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "a + !ab + !a!bc + !a!b!cd + !a!b!c!de"
+      ]
+     },
+     "corrige": "À chaque étape, $x + \\bar{x}y = x + y$ : $F_8 = a + b + c + d + e$.",
+     "indices": [
+      "Chaque nouveau terme ajoute une lettre « sans barre ».",
+      "Il reste 5 lettres."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-120",
+   "type": "exo",
+   "notion": "2.7",
+   "origine": "td",
+   "titre": "Recrutement chez K-Gaz (TD 2, ex. 1)",
+   "enonce": "Le but : traduire des critères en expression booléenne, la simplifier, puis retraduire.\n\nK-Gaz recrute en interne pour sa filiale. Pour chaque employé : $a = 1$ s'il a plus de cinq ans d'ancienneté ; $b = 1$ s'il possède un BTS informatique de gestion (BTS-IG) ; $c = 1$ s'il parle couramment l'anglais.\n\nPeuvent postuler les employés : qui satisfont aux trois conditions, **ou** qui ont moins de 5 ans d'ancienneté mais maîtrisent l'anglais, **ou** qui ne maîtrisent pas l'anglais mais possèdent un BTS-IG.",
+   "guidage": "1. Un produit par profil autorisé, puis leur somme $E$.\n2. Tableau de Karnaugh.\n3. Boucles → $E$ simplifiée.\n4. Retraduire en phrase.",
+   "duree": 10,
+   "etapes": [
+    {
+     "consigne": "Traduis chacun des trois profils par un produit, puis fais-en la somme.",
+     "question": "$E$ = ? (sans simplifier)",
+     "verif": {
+      "mode": "bool",
+      "attendu": "abc + !ac + b!c"
+     },
+     "corrige": "$E = abc + \\bar{a}c + b\\bar{c}$.",
+     "guideSeul": true,
+     "indices": [
+      "« moins de 5 ans mais anglais » = $\\bar{a}c$.",
+      "« pas l'anglais mais BTS-IG » = $b\\bar{c}$."
+     ]
+    },
+    {
+     "consigne": "Représente $E$ dans le tableau de Karnaugh.",
+     "question": "Tableau de Karnaugh de $E$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b",
+       "c"
+      ],
+      "attendu": "abc + !ac + b!c"
+     },
+     "corrige": "$abc$ : 1 case ; $\\bar{a}c$ : 2 cases ; $b\\bar{c}$ : toute la colonne $b\\bar{c}$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Cherche les plus grandes boucles : un carré de 4 cases et une boucle de 2.",
+     "question": "$E$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "b + !ac",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "abc + !ac + b!c"
+      ]
+     },
+     "corrige": "Carré colonnes $bc$ + $b\\bar{c}$ : $b$ ; boucle ligne $\\bar{a}$, colonnes $bc$ + $\\bar{b}c$ : $\\bar{a}c$. $E = b + \\bar{a}c$.\n\n**Par le calcul** : $\\bar{a}c = \\bar{a}bc + \\bar{a}\\bar{b}c$, et $abc + \\bar{a}bc + b\\bar{c} = bc + b\\bar{c} = b$, donc $E = b + \\bar{a}\\bar{b}c = b + \\bar{a}c$ (règle $x + \\bar{x}y = x + y$).\n\n**Critères simplifiés** : peuvent postuler ceux qui ont un BTS-IG, ou qui ont moins de 5 ans d'ancienneté et parlent anglais.",
+     "indices": [
+      "Regarde les colonnes où $b = 1$ : elles sont pleines.",
+      "Il reste le 1 de la case $\\bar{a}\\bar{b}c$ : boucle-le avec $\\bar{a}bc$."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ml2-121",
+   "type": "exo",
+   "notion": "2.7",
+   "origine": "td",
+   "titre": "Choix des configurations informatiques (TD 2, ex. 2)",
+   "enonce": "Le but : exprimer des exclusions, puis l'acceptation par complément.\n\nUn responsable choisit des configurations : $a$ = la configuration comprend un graveur de DVD ; $b$ = une imprimante ; $c$ = un scanner. Sont **exclues** les configurations avec graveur DVD mais sans scanner, et celles sans graveur et sans imprimante.",
+   "guidage": "1. $E$ = condition d'exclusion.\n2. Tableau de Karnaugh de $E$.\n3. $F = \\bar{E}$ : les cases à 0 de $E$.\n4. Comparer $F$ à la phrase proposée.",
+   "duree": 10,
+   "etapes": [
+    {
+     "consigne": "Une exclusion par produit, puis la somme.",
+     "question": "$E$ (exclusion) = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "a!c + !a!b"
+     },
+     "corrige": "$E = a\\bar{c} + \\bar{a}\\bar{b}$.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Représente $E$ dans le tableau.",
+     "question": "Tableau de Karnaugh de $E$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b",
+       "c"
+      ],
+      "attendu": "a!c + !a!b"
+     },
+     "corrige": "$a\\bar{c}$ : ligne $a$, colonnes $b\\bar{c}$ et $\\bar{b}\\bar{c}$ ; $\\bar{a}\\bar{b}$ : ligne $\\bar{a}$, colonnes $\\bar{b}\\bar{c}$ et $\\bar{b}c$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "$\\bar{a}bc$ : pas de graveur, une imprimante, un scanner. Cette configuration est-elle acceptée ? Regarde sa case dans le tableau de $E$.",
+     "question": "$\\bar{a}bc$ acceptée ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "oui",
+       "o",
+       "vrai"
+      ]
+     },
+     "corrige": "Case $\\bar{a}bc$ : $E = 0$, elle n'est pas exclue, donc **acceptée**.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "L'acceptation $F$ est le complément de $E$ : boucle les **0** du tableau de $E$.",
+     "question": "$F$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "ac + !ab",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "!(a!c + !a!b)"
+      ]
+     },
+     "corrige": "Les 0 de $E$ : $abc$, $a\\bar{b}c$ (boucle $ac$) et $\\bar{a}bc$, $\\bar{a}b\\bar{c}$ (boucle $\\bar{a}b$). $F = ac + \\bar{a}b$.",
+     "indices": [
+      "$F = \\overline{a\\bar{c} + \\bar{a}\\bar{b}}$ : ses 1 sont les 0 de $E$.",
+      "Deux boucles de 2 cases."
+     ]
+    },
+    {
+     "consigne": "« Les configurations acceptées sont celles qui comportent soit un graveur et un scanner, soit pas de graveur et une imprimante. » Cette phrase traduit-elle $F$ ?",
+     "question": "La phrase traduit-elle $F$ ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "oui",
+       "o",
+       "vrai"
+      ]
+     },
+     "corrige": "« graveur et scanner » = $ac$ ; « pas de graveur et une imprimante » = $\\bar{a}b$ : c'est exactement $F$."
+    }
+   ]
+  },
+  {
+   "id": "ml2-122",
+   "type": "exo",
+   "notion": "2.7",
+   "origine": "td",
+   "titre": "Recrutement à la mairie (TD 2, ex. 3)",
+   "enonce": "Le but : traduire des critères de sélection, puis les simplifier en une somme de deux termes.\n\nUn DRH recrute pour la circulation en centre-ville. $a = 1$ si la personne possède des connaissances informatiques ; $b = 1$ si elle a de l'expérience dans le domaine ; $c = 1$ si elle a suivi un stage de formation spécifique.\n\nLa personne recrutée devra : avoir des connaissances informatiques et de l'expérience ; **ou** ne pas avoir de connaissances informatiques mais avoir suivi le stage ; **ou** ne pas avoir d'expérience mais avoir suivi le stage.",
+   "guidage": "1. Écrire $E$.\n2. Tableau de Karnaugh.\n3. Simplifier en une somme de deux termes, puis retraduire.",
+   "duree": 9,
+   "etapes": [
+    {
+     "consigne": "Traduis les trois critères.",
+     "question": "$E$ = ? (sans simplifier)",
+     "verif": {
+      "mode": "bool",
+      "attendu": "ab + !ac + !bc"
+     },
+     "corrige": "$E = ab + \\bar{a}c + \\bar{b}c$.",
+     "guideSeul": true
+    },
+    {
+     "consigne": "Représente $E$ dans le tableau.",
+     "question": "Tableau de Karnaugh de $E$",
+     "verif": {
+      "mode": "karnaugh",
+      "vars": [
+       "a",
+       "b",
+       "c"
+      ],
+      "attendu": "ab + !ac + !bc"
+     },
+     "corrige": "Toute la colonne $bc$ et $\\bar{b}c$, plus la case $ab\\bar{c}$.",
+     "guideSeul": true,
+     "duree": 1.5
+    },
+    {
+     "consigne": "Simplifie en une somme de **deux** termes.",
+     "question": "$E$ simplifiée = ?",
+     "verif": {
+      "mode": "bool",
+      "attendu": "ab + c",
+      "simplifie": true,
+      "elementaire": true,
+      "refus": [
+       "ab + !ac + !bc"
+      ]
+     },
+     "corrige": "$\\bar{a}c + \\bar{b}c = c(\\bar{a} + \\bar{b}) = c\\,\\overline{ab}$, puis $ab + \\overline{ab}\\,c = ab + c$. **Phrase** : on recrute une personne qui a suivi le stage, ou qui a à la fois des connaissances informatiques et de l'expérience.",
+     "indices": [
+      "Factorise $c$ dans les deux derniers termes, puis De Morgan.",
+      "$x + \\bar{x}y = x + y$ avec $x = ab$."
+     ]
+    }
+   ]
+  }
+ ]
+}
