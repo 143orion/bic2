@@ -29,16 +29,20 @@
    "alt": "Une variable booléenne ne vaut que 0 ou 1. Pense à $+$ comme un OU et à $\\cdot$ comme un ET : $a + \\bar{a} = 1$ veut dire « $a$ est vrai ou $a$ est faux », toujours vrai.",
    "ecrans": [
     {
-     "titre": "Traduction",
-     "texte": "$+$ = OU (union), $\\cdot$ = ET (intersection), $\\bar{a}$ = NON (complémentaire), 0 = faux ($\\varnothing$), 1 = vrai ($E$)."
+     "titre": "À quoi ça sert",
+     "texte": "L'algèbre de Boole est le calcul des circuits logiques : chaque variable vaut 0 ou 1. Elle réunit en un seul langage la logique ({{1.6}}) et les ensembles ({{1.14}})."
     },
     {
-     "titre": "Les 8 axiomes",
-     "texte": "Commutativité, neutres (0 pour $+$, 1 pour $\\cdot$), double distributivité, $a + \\bar{a} = 1$, $a\\bar{a} = 0$."
+     "titre": "La traduction",
+     "texte": "| Boole | Logique | Ensembles |\n|---|---|---|\n| $a + b$ | $a \\vee b$ | $A \\cup B$ |\n| $a \\cdot b$ | $a \\wedge b$ | $A \\cap B$ |\n| $\\bar{a}$ | $\\neg a$ | $\\overline{A}$ |\n| $0$ / $1$ | faux / vrai | $\\varnothing$ / $E$ |"
     },
     {
-     "titre": "Distributivité de +",
-     "texte": "$a + bc = (a + b)(a + c)$ : vrai en algèbre de Boole, à retenir car elle sert dans les simplifications."
+     "titre": "Les axiomes à reconnaître",
+     "texte": "- Neutres : $a + 0 = a$ et $a \\cdot 1 = a$.\n- Complément : $a + \\bar{a} = 1$ (tiers exclu) et $a\\bar{a} = 0$ (non-contradiction).\n- Commutativité et double distributivité.\n> **Exemple** : $a + \\bar{a} = 1$ ↔ $A \\cup \\overline{A} = E$ ↔ « $P$ ou non $P$ » est toujours vrai."
+    },
+    {
+     "titre": "Le piège : la 2e distributivité",
+     "texte": "En booléen, $+$ se distribue aussi sur $\\cdot$ :\n$$a + bc = (a + b)(a + c)$$\nFaux avec les nombres ($1 + 2 \\times 3 = 7$, mais $(1 + 2)(1 + 3) = 12$), mais vrai ici. Vérification : $(a + b)(a + c) = a + ac + ab + bc = a + bc$ (car $aa = a$)."
     }
    ],
    "check": {
@@ -54,7 +58,7 @@
       0
      ]
     },
-    "explication": "Non-contradiction (8) : $a$ et non $a$ ne peuvent pas être vrais ensemble."
+    "explication": "Axiome (8), non-contradiction : $a \\cdot \\bar{a} = 0$. Si $a = 1$, alors $\\bar{a} = 0$ ; si $a = 0$, c'est $a$ qui vaut 0 : le produit vaut toujours 0. Avec les ensembles : $A \\cap \\overline{A} = \\varnothing$.\n- 1 : c'est $a + \\bar{a}$ (tiers exclu).\n- $a$ et $a^2$ : réflexes du calcul ordinaire ; en booléen $\\bar{a}$ n'est pas « $-a$ » et il n'y a pas de carré."
    }
   },
   {
@@ -68,12 +72,20 @@
    "alt": "« Il pleut OU il pleut » = « il pleut ». « Il pleut ET il pleut » = « il pleut ». Une barre longue se comporte comme des parenthèses : $\\overline{a + b}$ porte sur toute la somme.",
    "ecrans": [
     {
-     "titre": "Ordre de lecture",
-     "texte": "Barre, puis $\\cdot$, puis $+$ : $a + b\\bar{c} = a + (b\\bar{c})$."
+     "titre": "À quoi ça sert",
+     "texte": "Lire une expression correctement est le premier pas pour la simplifier. Une erreur de priorité change tout le résultat."
     },
     {
-     "titre": "Pas de 2a",
-     "texte": "$a + a = a$ et $aa = a$ : pas de coefficient, pas de puissance."
+     "titre": "L'ordre de lecture",
+     "texte": "1. La **barre** d'abord (elle agit comme des parenthèses sur ce qu'elle couvre).\n2. Puis le **produit** $\\cdot$.\n3. Puis la **somme** $+$.\n> **Exemple** : $a + b\\bar{c}$ se lit $a + (b \\cdot \\bar{c})$, et $\\overline{a + b}\\,c$ se lit $(\\overline{a + b}) \\cdot c$."
+    },
+    {
+     "titre": "Pas de coefficient, pas d'exposant",
+     "texte": "Une variable vaut 0 ou 1, donc :\n- $a + a = a$ (0 + 0 = 0 et 1 + 1 = 1 en booléen) : pas de « $2a$ » ;\n- $a \\cdot a = a$ : pas de « $a^2$ ».\n> **Exemple** : $ab + ab + a = ab + a$, et $a \\cdot b \\cdot a = ab$."
+    },
+    {
+     "titre": "Le piège",
+     "texte": "Les réflexes du calcul ordinaire faussent tout : $a + a = 2a$, $aa = a^2$, $\\bar{a} = -a$ n'existent pas ici. En cas de doute, teste $a = 0$ puis $a = 1$."
     }
    ],
    "check": {
@@ -89,7 +101,7 @@
       0
      ]
     },
-    "explication": "Pas de coefficient en algèbre de Boole : $a + a = a$."
+    "explication": "En booléen, répéter une variable ne change rien (idempotence) : $a + a = a$, donc $a + a + a = a$. « $a$ ou $a$ ou $a$ » = « $a$ ».\n- $3a$ et $a^3$ : il n'existe ni coefficient ni exposant en algèbre de Boole.\n- 1 : ce serait $a + \\bar{a}$, mais il n'y a pas de $\\bar{a}$ ici."
    }
   },
   {
@@ -103,16 +115,24 @@
    "alt": "Absorption : « il pleut, ou il pleut et il vente » = « il pleut » (le 2e cas est déjà compris dans le 1er). Élément absorbant : « $a$ ou vrai » est toujours vrai, quoi que vaille $a$.",
    "ecrans": [
     {
+     "titre": "À quoi ça sert",
+     "texte": "Ces propriétés sont les outils de simplification. Chacune se repère dans une expression : savoir les reconnaître, c'est savoir simplifier."
+    },
+    {
      "titre": "Absorption",
-     "texte": "$a + ab = a(1 + b) = a \\cdot 1 = a$."
+     "texte": "$a + ab = a$ : le terme $ab$ est « déjà compris » dans $a$.\nPreuve : $a + ab = a(1 + b) = a \\cdot 1 = a$.\n> **Exemple** : $x\\bar{y} + x\\bar{y}z = x\\bar{y}$ (ici le « $a$ » est $x\\bar{y}$)."
     },
     {
      "titre": "De Morgan",
-     "texte": "$\\overline{a + b} = \\bar{a}\\bar{b}$ : la barre se coupe et $+$ devient $\\cdot$."
+     "texte": "$\\overline{a + b} = \\bar{a}\\,\\bar{b}$ et $\\overline{ab} = \\bar{a} + \\bar{b}$ : on casse la barre et on échange $+$ et $\\cdot$.\n> **Exemple** : $\\overline{a + \\bar{b}} = \\bar{a} \\cdot \\bar{\\bar{b}} = \\bar{a}b$ (De Morgan, puis involution)."
     },
     {
-     "titre": "a + āb = a + b",
-     "texte": "$a + \\bar{a}b = (a + \\bar{a})(a + b) = 1 \\cdot (a + b) = a + b$."
+     "titre": "La règle qui sert le plus",
+     "texte": "$$a + \\bar{a}b = a + b$$\nPreuve : $a + \\bar{a}b = (a + \\bar{a})(a + b) = 1 \\cdot (a + b)$.\n> **Exemple** : $\\bar{x} + xy = \\bar{x} + y$."
+    },
+    {
+     "titre": "Le piège",
+     "texte": "- $a + ab = a$, mais $a + \\bar{a}b = a + b$ : une barre change tout.\n- $a + 1 = 1$ (absorbant), alors que $a + 0 = a$ (neutre). Ne les inverse pas."
     }
    ],
    "check": {
@@ -128,7 +148,7 @@
       0
      ]
     },
-    "explication": "Absorption (16) : $a(1 + b) = a$."
+    "explication": "Absorption : $a + ab = a(1 + b) = a \\cdot 1 = a$. Si $a = 1$, les deux côtés valent 1 ; si $a = 0$, $ab = 0$ et les deux valent 0. Le terme $ab$ ne rajoute rien.\n- $a + b$ : confusion avec $a + \\bar{a}b = a + b$ (il faut une barre sur $a$).\n- $b$ et $ab$ : faux pour $a = 1$, $b = 0$, où l'expression vaut 1."
    }
   },
   {
@@ -142,16 +162,24 @@
    "alt": "Simplifier, c'est écrire la même table de vérité avec moins de lettres. Si tu doutes d'une étape, teste-la sur une valeur : $a = 0$, $b = 1$… les deux côtés doivent donner le même résultat.",
    "ecrans": [
     {
-     "titre": "Développer",
-     "texte": "On distribue pour obtenir une somme de produits."
+     "titre": "À quoi ça sert",
+     "texte": "Simplifier une expression, c'est obtenir un circuit plus petit (moins de portes) qui fait exactement la même chose. On écrit la même table de vérité avec moins de lettres."
     },
     {
-     "titre": "Regrouper",
-     "texte": "$ab + a\\bar{b} = a(b + \\bar{b}) = a$ : la variable qui change disparaît."
+     "titre": "Étape 1 : développer",
+     "texte": "$E_2 = ab + \\bar{a}bc + a(\\bar{b} + \\bar{a})$.\nOn développe : $a(\\bar{b} + \\bar{a}) = a\\bar{b} + a\\bar{a} = a\\bar{b}$ (car $a\\bar{a} = 0$).\n$E_2 = ab + \\bar{a}bc + a\\bar{b}$."
     },
     {
-     "titre": "Absorber",
-     "texte": "$a + \\bar{a}x = a + x$ et $a + ax = a$ terminent le travail."
+     "titre": "Étape 2 : regrouper",
+     "texte": "On cherche deux termes qui ne diffèrent que par **une** lettre : $ab$ et $a\\bar{b}$.\n$ab + a\\bar{b} = a(b + \\bar{b}) = a$. La lettre qui change disparaît.\n$E_2 = a + \\bar{a}bc$."
+    },
+    {
+     "titre": "Étape 3 : absorber",
+     "texte": "$a + \\bar{a}(bc)$ est de la forme $x + \\bar{x}y$ : elle vaut $x + y$.\n$E_2 = a + bc$.\n> **Vérification** : $a = 1$ → les deux valent 1 ; $a = 0$, $b = c = 1$ → les deux valent 1 ; $a = 0$, $b = 0$ → les deux valent 0 ✓."
+    },
+    {
+     "titre": "Le piège",
+     "texte": "S'arrêter trop tôt : $a + \\bar{a}bc$ est juste, mais pas simplifié. Teste toujours à la fin les trois outils : $x\\bar{y} + xy = x$, $x + xy = x$, $x + \\bar{x}y = x + y$."
     }
    ],
    "check": {
@@ -167,7 +195,7 @@
       0
      ]
     },
-    "explication": "$a(b + \\bar{b}) = a \\cdot 1 = a$."
+    "explication": "Les deux termes ne diffèrent que par $b$ : on factorise, $ab + a\\bar{b} = a(b + \\bar{b}) = a \\cdot 1 = a$. La variable qui change disparaît.\n- $b$ : on a gardé la mauvaise lettre.\n- 1 : $b + \\bar{b} = 1$, mais il reste le facteur $a$.\n- $a + b$ : faux pour $a = 0$, $b = 1$ ($a + b = 1$, l'expression vaut 0)."
    }
   },
   {
@@ -181,16 +209,24 @@
    "alt": "Pour placer un terme, cherche les cases où **toutes** ses lettres sont vraies. $b\\bar{c}$ : il faut $b = 1$ et $c = 0$, peu importe $a$ : toute la colonne $b\\bar{c}$, soit 2 cases.",
    "ecrans": [
     {
+     "titre": "À quoi ça sert",
+     "texte": "Le tableau de Karnaugh est une table de vérité rangée en grille. Il rend les simplifications **visibles** : des 1 voisins se regroupent ({{2.6}})."
+    },
+    {
      "titre": "La grille",
-     "texte": "Lignes $a$ / $\\bar{a}$, colonnes $bc$, $b\\bar{c}$, $\\bar{b}\\bar{c}$, $\\bar{b}c$."
+     "texte": "Pour $a$, $b$, $c$ : 2 lignes ($a$, $\\bar{a}$) et 4 colonnes dans cet ordre : $bc,\\ b\\bar{c},\\ \\bar{b}\\bar{c},\\ \\bar{b}c$.\nChaque case est un produit des trois variables : la case ligne $\\bar{a}$, colonne $b\\bar{c}$ est $\\bar{a}b\\bar{c}$.\n> D'une colonne à la voisine, **une seule** variable change ; la 1re et la 4e sont voisines aussi."
     },
     {
      "titre": "Placer un terme",
-     "texte": "3 lettres → 1 case ; 2 lettres → 2 cases ; 1 lettre → 4 cases."
+     "texte": "Un terme remplit toutes les cases où ses lettres sont vraies ; les lettres absentes sont libres.\n- $a\\bar{b}c$ (3 lettres) : 1 case.\n- $b\\bar{c}$ (2 lettres) : $a$ libre → 2 cases (colonne $b\\bar{c}$ entière).\n- $a$ (1 lettre) : $b$ et $c$ libres → 4 cases (ligne $a$ entière)."
     },
     {
-     "titre": "Voisinage",
-     "texte": "D'une colonne à la voisine, une seule variable change. La 1re et la 4e colonne sont voisines aussi (le tableau « se replie »)."
+     "titre": "Exemple déroulé",
+     "texte": "$E_1 = abc + b\\bar{c} + \\bar{a}bc + a\\bar{b}\\bar{c}$ :\n1. $abc$ → ligne $a$, colonne $bc$.\n2. $b\\bar{c}$ → colonne $b\\bar{c}$ entière.\n3. $\\bar{a}bc$ → ligne $\\bar{a}$, colonne $bc$.\n4. $a\\bar{b}\\bar{c}$ → ligne $a$, colonne $\\bar{b}\\bar{c}$.\nLigne $a$ : 1 1 1 0 ; ligne $\\bar{a}$ : 1 1 0 0."
+    },
+    {
+     "titre": "Le piège",
+     "texte": "Les colonnes ne sont **pas** dans l'ordre binaire (11, 10, 00, 01, pas 00, 01, 10, 11). Recopie toujours l'en-tête du cours avant de remplir. Et une barre longue doit être cassée (De Morgan) avant de placer les termes."
     }
    ],
    "check": {
@@ -206,7 +242,7 @@
       0
      ]
     },
-    "explication": "2 lettres sur 3 : la variable absente ($b$) prend ses deux valeurs, donc 2 cases."
+    "explication": "Un terme occupe toutes les cases où ses lettres sont vraies. $\\bar{a}c$ impose $a = 0$ et $c = 1$, mais laisse $b$ libre (0 ou 1) : **2 cases**, ligne $\\bar{a}$, colonnes $bc$ et $\\bar{b}c$.\n> **Règle** : 3 lettres → 1 case ; 2 lettres → 2 cases ; 1 lettre → 4 cases. Chaque lettre absente double le nombre de cases."
    }
   },
   {
@@ -221,16 +257,24 @@
    "alt": "Une boucle de 2 cases, c'est la règle $xy + x\\bar{y} = x$ faite en un coup d'œil. Une boucle de 4, c'est cette règle appliquée deux fois.",
    "ecrans": [
     {
-     "titre": "Grandes boucles",
-     "texte": "4 cases → 1 variable ; 2 cases → 2 variables ; 1 case → 3 variables."
+     "titre": "À quoi ça sert",
+     "texte": "Les boucles de Karnaugh donnent directement la forme la plus simple, sans chercher les bonnes factorisations à la main. C'est la méthode demandée dans les TD."
     },
     {
-     "titre": "Ce qui reste",
-     "texte": "Dans une boucle, on garde les variables qui gardent la même valeur sur toutes ses cases."
+     "titre": "Taille des boucles",
+     "texte": "On entoure des groupes de 1 **voisins** :\n- 4 cases (ligne entière ou carré) → il reste **1** variable ;\n- 2 cases → il reste **2** variables ;\n- 1 case seule → 3 variables.\nDans une boucle, on garde les variables qui ne changent pas."
     },
     {
-     "titre": "Couvrir tous les 1",
-     "texte": "Le moins de boucles possible, le plus grandes possible ; elles peuvent se chevaucher et passer par le bord."
+     "titre": "Exemple déroulé",
+     "texte": "$E_1$ : ligne $a$ : 1 1 1 0 ; ligne $\\bar{a}$ : 1 1 0 0.\n1. Les colonnes $bc$ et $b\\bar{c}$ forment un carré de 4 cases : seul $b$ ne change pas → terme $b$.\n2. Il reste le 1 de $a\\bar{b}\\bar{c}$ : on le boucle avec sa voisine $ab\\bar{c}$ (déjà utilisée, c'est permis) → seuls $a$ et $\\bar{c}$ ne changent pas → terme $a\\bar{c}$.\n3. $E_1 = b + a\\bar{c}$."
+    },
+    {
+     "titre": "Les règles",
+     "texte": "- Des boucles **les plus grandes** possible, en **nombre minimal**, qui couvrent tous les 1.\n- Une case peut appartenir à plusieurs boucles.\n- Les bords se touchent : la colonne $\\bar{b}c$ est voisine de $bc$.\n> Essaie dans le labo du cours : il colore les boucles et donne la forme minimale."
+    },
+    {
+     "titre": "Le piège",
+     "texte": "Faire des boucles trop petites : le résultat reste juste, mais pas simplifié. Et une boucle de 3 cases n'existe pas : seulement 1, 2, 4 (ou 8 avec 4 variables)."
     }
    ],
    "check": {
@@ -246,7 +290,7 @@
       0
      ]
     },
-    "explication": "Sur 4 cases, deux variables changent : il n'en reste qu'une."
+    "explication": "Dans une boucle de 4 cases, deux variables prennent toutes leurs valeurs : elles disparaissent. Il reste **une** variable, celle qui garde la même valeur sur les 4 cases.\n> **Exemple** : la ligne $a$ entière (colonnes $bc$, $b\\bar{c}$, $\\bar{b}\\bar{c}$, $\\bar{b}c$) donne le terme $a$.\n- 2 variables : c'est une boucle de 2 cases. 3 : une case seule. 4 : impossible avec 3 variables."
    }
   },
   {
@@ -260,16 +304,24 @@
    "alt": "Fais une ligne par profil accepté, comme une liste d'invités : chaque ligne est un produit de conditions, et on accepte si on est sur au moins une ligne.",
    "ecrans": [
     {
-     "titre": "Variables",
-     "texte": "On lit la définition : $a = 1$ si…, $a = 0$ sinon."
+     "titre": "À quoi ça sert",
+     "texte": "Les problèmes de TD (recrutement, configurations) se résolvent en trois temps : traduire les critères en expression, simplifier, retraduire en phrase. La simplification donne des critères plus clairs."
     },
     {
-     "titre": "Un cas = un produit",
-     "texte": "« moins de 5 ans et anglais » → $\\bar{a}c$."
+     "titre": "Traduire mot à mot",
+     "texte": "On définit les variables ($a = 1$ si plus de 5 ans d'ancienneté, $b$ = BTS-IG, $c$ = anglais), puis :\n- « et », « mais » → produit ;\n- « ou » → somme ;\n- « ne … pas », « sans », « ni » → barre sur la lettre."
     },
     {
-     "titre": "Somme puis simplification",
-     "texte": "$E$ = somme des cas, puis Karnaugh ou calcul, puis on retraduit."
+     "titre": "Un profil = un produit",
+     "texte": "« Moins de 5 ans **mais** parle anglais » → $\\bar{a}c$.\n« Ne parle pas anglais **mais** a un BTS-IG » → $b\\bar{c}$.\n« Les trois conditions » → $abc$.\nLes candidats acceptés sont sur au moins une ligne : $E = abc + \\bar{a}c + b\\bar{c}$."
+    },
+    {
+     "titre": "Simplifier puis retraduire",
+     "texte": "Avec Karnaugh, $E = b + \\bar{a}c$. On relit chaque terme :\n« peuvent postuler ceux qui ont un BTS-IG, **ou** qui ont moins de 5 ans d'ancienneté **et** parlent anglais »."
+    },
+    {
+     "titre": "Le piège",
+     "texte": "« Ni $b$ ni $c$ » s'écrit $\\bar{b}\\bar{c}$, **pas** $\\overline{bc}$ (qui veut dire « pas les deux à la fois »). Pour une exclusion, l'acceptation est le complément : ses 1 sont les 0 de l'exclusion."
     }
    ],
    "check": {
@@ -285,7 +337,7 @@
       0
      ]
     },
-    "explication": "« sans » = barre, « avec » (et) = produit."
+    "explication": "« Graveur » : $a$ ; « sans scanner » : $\\bar{c}$ ; les deux en même temps : produit. Donc $a\\bar{c}$.\n- $\\bar{a}c$ : barres inversées (« scanner sans graveur »).\n- $a + \\bar{c}$ : « graveur **ou** pas de scanner », c'est trop large.\n- $\\overline{ac}$ : « pas (graveur et scanner) », vrai aussi pour quelqu'un qui n'a rien."
    }
   },
   {
@@ -299,16 +351,20 @@
    "alt": "Le nand, c'est un ET suivi d'un NON : une porte qui répond « non » seulement quand ses deux entrées sont à 1.",
    "ecrans": [
     {
-     "titre": "Définition",
-     "texte": "$a \\uparrow b = \\overline{ab}$ : on fait le ET, puis on inverse."
+     "titre": "À quoi ça sert",
+     "texte": "Le nand (« non-et ») est la porte de base de l'électronique numérique : avec lui seul, on fabrique toutes les autres portes."
     },
     {
-     "titre": "NON avec nand",
-     "texte": "$a \\uparrow a = \\overline{aa} = \\bar{a}$."
+     "titre": "Définition et table",
+     "texte": "$a \\uparrow b = \\overline{ab}$ : on fait le ET, puis on inverse.\n| $a$ | $b$ | $ab$ | $a \\uparrow b$ |\n|---|---|---|---|\n| 1 | 1 | 1 | 0 |\n| 1 | 0 | 0 | 1 |\n| 0 | 1 | 0 | 1 |\n| 0 | 0 | 0 | 1 |"
     },
     {
-     "titre": "OU avec nand",
-     "texte": "$\\bar{a} \\uparrow \\bar{b} = \\overline{\\bar{a}\\bar{b}} = a + b$."
+     "titre": "Fabriquer NON",
+     "texte": "$a \\uparrow a = \\overline{a \\cdot a} = \\bar{a}$ (idempotence : $aa = a$).\nBrancher les deux entrées d'une porte nand ensemble donne un inverseur."
+    },
+    {
+     "titre": "Fabriquer OU",
+     "texte": "$\\bar{a} \\uparrow \\bar{b} = \\overline{\\bar{a}\\,\\bar{b}} = \\bar{\\bar{a}} + \\bar{\\bar{b}} = a + b$ (De Morgan, puis involution).\n> **Piège** : $a \\uparrow b = \\bar{a} + \\bar{b}$, pas $\\bar{a}\\bar{b}$ (ça, c'est le non-ou)."
     }
    ],
    "check": {
@@ -322,7 +378,7 @@
       0
      ]
     },
-    "explication": "$\\overline{1 \\cdot 1} = \\bar{1} = 0$ : c'est le seul cas où le nand vaut 0."
+    "explication": "$1 \\uparrow 1 = \\overline{1 \\cdot 1} = \\bar{1} = 0$. Le nand (« non-et ») vaut 0 **seulement** quand ses deux entrées valent 1 ; dans les trois autres cas, il vaut 1."
    }
   }
  ],
@@ -345,7 +401,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "$+$ ↔ union (OU), $\\cdot$ ↔ intersection (ET)."
+   "explication": "Dans $\\mathcal{P}(E)$, la traduction est : $+$ ↔ $\\cup$ (être dans $A$ **ou** dans $B$), $\\cdot$ ↔ $\\cap$ (ET), $\\bar{\\ }$ ↔ $C_E$ (complémentaire), $0$ ↔ $\\varnothing$, $1$ ↔ $E$. Vérification avec l'axiome $a + \\bar{a} = 1$ : $A \\cup \\overline{A} = E$ ✓.\n- $\\cap$ joue le rôle de $\\cdot$ (ET).\n- $C_E$ joue le rôle du complément, $\\varnothing$ celui de 0."
   },
   {
    "id": "ml2-002",
@@ -367,7 +423,7 @@
     ]
    },
    "duree": 0.5,
-   "explication": "Tiers exclu, non-contradiction, élément neutre de $+$."
+   "explication": "- $a + \\bar{a} = 1$ (tiers exclu) : l'un des deux vaut forcément 1.\n- $a \\cdot \\bar{a} = 0$ (non-contradiction) : l'un des deux vaut forcément 0.\n- $a + 0 = a$ : 0 est l'élément **neutre** de $+$ (comme $A \\cup \\varnothing = A$).\n> **Piège** : $a + 0 \\neq 0$ ; c'est $a \\cdot 0 = 0$ (0 est absorbant pour le produit, pas pour la somme)."
   },
   {
    "id": "ml2-003",
@@ -387,7 +443,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "La distributivité de $+$ sur $\\cdot$ est propre à l'algèbre de Boole."
+   "explication": "$a + bc = (a + b)(a + c)$ est la distributivité de $+$ sur $\\cdot$. Vérification : $(a + b)(a + c) = a + ac + ab + bc = a(1 + c + b) + bc = a + bc$ ✓ (car $aa = a$). Avec des nombres, c'est faux : $1 + 2 \\times 3 = 7$, mais $(1 + 2)(1 + 3) = 12$.\n- Les trois autres égalités ($a(b + c) = ab + ac$, $a + b = b + a$, $a \\cdot 1 = a$) sont vraies **aussi** avec les nombres."
   },
   {
    "id": "ml2-005",
@@ -407,7 +463,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "Pas d'exposant : $aa = a$."
+   "explication": "En algèbre de Boole, il n'y a pas d'exposant : $a \\cdot a = a$ (idempotence). Si $a = 1$ : $1 \\cdot 1 = 1$ ; si $a = 0$ : $0 \\cdot 0 = 0$. Dans les deux cas on retrouve $a$.\n- $a^2$ et $2a$ : réflexes du calcul ordinaire, sans sens ici.\n- 1 : ce n'est vrai que si $a = 1$."
   },
   {
    "id": "ml2-006",
@@ -427,7 +483,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "Barre, puis produit, puis somme."
+   "explication": "Ordre de priorité : la barre d'abord, puis le produit, puis la somme (comme $\\times$ avant $+$). $a + b\\bar{c}$ se lit donc $a + (b \\cdot \\bar{c})$.\n- $(a + b) \\cdot \\bar{c}$ : on a fait la somme avant le produit. Ce n'est pas pareil : pour $a = 1$, $c = 1$, on a $a + b\\bar{c} = 1$ mais $(a + b)\\bar{c} = 0$.\n- $\\overline{(a + b)c}$ : la barre ne porte que sur $c$.\n- « Au choix » : les priorités sont fixées, il n'y a qu'une lecture."
   },
   {
    "id": "ml2-007",
@@ -442,56 +498,56 @@
     "elementaire": true
    },
    "duree": 0.67,
-   "explication": "Pas de coefficient ni d'exposant : $[[ET]] = [[AT]]$.",
+   "explication": "[[EXPL]]",
    "vals": {
-    "E": "ab + ab",
-    "ET": "ab + ab",
+    "E": "a . a . b",
+    "ET": "aab",
     "A": "ab",
     "AT": "ab",
-    "C": "Idempotence : $x + x = x$ avec $x = ab$."
+    "EXPL": "Idempotence : $aa = a$. Donc $aab = ab$.\n> En algèbre de Boole, il n'y a ni coefficient ni exposant : pas de « $2a$ » ni de « $a^2$ ». Vérifie avec $a = 1$ puis $a = 0$ : répéter une lettre ne change pas la valeur."
    },
    "variantes": [
     {
-     "E": "ab + ab",
-     "ET": "ab + ab",
+     "E": "a . a . b",
+     "ET": "aab",
      "A": "ab",
      "AT": "ab",
-     "C": "Idempotence : $x + x = x$ avec $x = ab$."
+     "EXPL": "Idempotence : $aa = a$. Donc $aab = ab$.\n> En algèbre de Boole, il n'y a ni coefficient ni exposant : pas de « $2a$ » ni de « $a^2$ ». Vérifie avec $a = 1$ puis $a = 0$ : répéter une lettre ne change pas la valeur."
     },
     {
      "E": "a + a + b",
      "ET": "a + a + b",
      "A": "a + b",
      "AT": "a + b",
-     "C": "Idempotence : $a + a = a$."
-    },
-    {
-     "E": "a . b . a . c",
-     "ET": "abac",
-     "A": "abc",
-     "AT": "abc",
-     "C": "$aa = a$ : $abc$."
+     "EXPL": "Idempotence : $a + a = a$. Donc $a + a + b = a + b$.\n> En algèbre de Boole, il n'y a ni coefficient ni exposant : pas de « $2a$ » ni de « $a^2$ ». Vérifie avec $a = 1$ puis $a = 0$ : répéter une lettre ne change pas la valeur."
     },
     {
      "E": "a + b + a + b",
      "ET": "a + b + a + b",
      "A": "a + b",
      "AT": "a + b",
-     "C": "Idempotence, deux fois."
+     "EXPL": "Idempotence, deux fois. Donc $a + b + a + b = a + b$.\n> En algèbre de Boole, il n'y a ni coefficient ni exposant : pas de « $2a$ » ni de « $a^2$ ». Vérifie avec $a = 1$ puis $a = 0$ : répéter une lettre ne change pas la valeur."
+    },
+    {
+     "E": "ab + ab",
+     "ET": "ab + ab",
+     "A": "ab",
+     "AT": "ab",
+     "EXPL": "Idempotence : $x + x = x$ avec $x = ab$. Donc $ab + ab = ab$.\n> En algèbre de Boole, il n'y a ni coefficient ni exposant : pas de « $2a$ » ni de « $a^2$ ». Vérifie avec $a = 1$ puis $a = 0$ : répéter une lettre ne change pas la valeur."
+    },
+    {
+     "E": "a . b . a . c",
+     "ET": "abac",
+     "A": "abc",
+     "AT": "abc",
+     "EXPL": "$aa = a$ : $abc$. Donc $abac = abc$.\n> En algèbre de Boole, il n'y a ni coefficient ni exposant : pas de « $2a$ » ni de « $a^2$ ». Vérifie avec $a = 1$ puis $a = 0$ : répéter une lettre ne change pas la valeur."
     },
     {
      "E": "a + a + a",
      "ET": "a + a + a",
      "A": "a",
      "AT": "a",
-     "C": "$a + a + a = a$."
-    },
-    {
-     "E": "a . a . b",
-     "ET": "aab",
-     "A": "ab",
-     "AT": "ab",
-     "C": "Idempotence : $aa = a$."
+     "EXPL": "$a + a + a = a$. Donc $a + a + a = a$.\n> En algèbre de Boole, il n'y a ni coefficient ni exposant : pas de « $2a$ » ni de « $a^2$ ». Vérifie avec $a = 1$ puis $a = 0$ : répéter une lettre ne change pas la valeur."
     }
    ]
   },
@@ -517,7 +573,7 @@
     ]
    },
    "duree": 0.5,
-   "explication": "Absorption (16)(17) et élément absorbant (10)."
+   "explication": "- Absorption (16) : $a + ab = a(1 + b) = a$.\n- Absorption (17) : $a(a + b) = aa + ab = a + ab = a$.\n- Élément absorbant (10) : $a + 1 = 1$ (« $a$ ou vrai » est toujours vrai).\n> **Piège** : écrire $a + 1 = a$ ; l'élément neutre de $+$ est 0, pas 1."
   },
   {
    "id": "ml2-011",
@@ -532,55 +588,63 @@
     "exemple": "ex. a'b' ou !a.!b"
    },
    "duree": 0.67,
-   "explication": "De Morgan : on casse la barre et on échange $+$ et $\\cdot$ : $[[ET]] = [[AT]]$.",
+   "explication": "[[EXPL]]",
    "vals": {
-    "E": "\\overline{ab}",
-    "ET": "\\overline{ab}",
-    "A": "!a + !b",
-    "AT": "\\bar{a} + \\bar{b}"
+    "E": "\\overline{a + b + c}",
+    "ET": "\\overline{a + b + c}",
+    "A": "!a!b!c",
+    "AT": "\\bar{a}\\bar{b}\\bar{c}",
+    "EXPL": "De Morgan : on casse la barre longue, on met une barre sur **chaque** lettre et on **échange** $+$ et $\\cdot$ ; puis deux barres sur la même lettre s'annulent ($\\bar{\\bar{x}} = x$). $\\overline{a + b + c} = \\bar{a}\\bar{b}\\bar{c}$.\n> **Piège** : garder le même signe ($+$ reste $+$) ; vérifie sur une valeur : ta réponse doit toujours valoir l'inverse de ce qu'il y a sous la barre."
    },
    "variantes": [
-    {
-     "E": "\\overline{ab}",
-     "ET": "\\overline{ab}",
-     "A": "!a + !b",
-     "AT": "\\bar{a} + \\bar{b}"
-    },
-    {
-     "E": "\\overline{a + \\bar{b}}",
-     "ET": "\\overline{a + \\bar{b}}",
-     "A": "!a.b",
-     "AT": "\\bar{a}b"
-    },
-    {
-     "E": "\\overline{\\bar{a}b}",
-     "ET": "\\overline{\\bar{a}b}",
-     "A": "a + !b",
-     "AT": "a + \\bar{b}"
-    },
     {
      "E": "\\overline{a + b + c}",
      "ET": "\\overline{a + b + c}",
      "A": "!a!b!c",
-     "AT": "\\bar{a}\\bar{b}\\bar{c}"
+     "AT": "\\bar{a}\\bar{b}\\bar{c}",
+     "EXPL": "De Morgan : on casse la barre longue, on met une barre sur **chaque** lettre et on **échange** $+$ et $\\cdot$ ; puis deux barres sur la même lettre s'annulent ($\\bar{\\bar{x}} = x$). $\\overline{a + b + c} = \\bar{a}\\bar{b}\\bar{c}$.\n> **Piège** : garder le même signe ($+$ reste $+$) ; vérifie sur une valeur : ta réponse doit toujours valoir l'inverse de ce qu'il y a sous la barre."
     },
     {
      "E": "\\overline{a + b}",
      "ET": "\\overline{a + b}",
      "A": "!a.!b",
-     "AT": "\\bar{a}\\bar{b}"
+     "AT": "\\bar{a}\\bar{b}",
+     "EXPL": "De Morgan : on casse la barre longue, on met une barre sur **chaque** lettre et on **échange** $+$ et $\\cdot$ ; puis deux barres sur la même lettre s'annulent ($\\bar{\\bar{x}} = x$). $\\overline{a + b} = \\bar{a}\\bar{b}$.\n> **Piège** : garder le même signe ($+$ reste $+$) ; vérifie sur une valeur : ta réponse doit toujours valoir l'inverse de ce qu'il y a sous la barre."
     },
     {
-     "E": "\\overline{\\bar{a} + \\bar{b}}",
-     "ET": "\\overline{\\bar{a} + \\bar{b}}",
-     "A": "ab",
-     "AT": "ab"
+     "E": "\\overline{a + \\bar{b}}",
+     "ET": "\\overline{a + \\bar{b}}",
+     "A": "!a.b",
+     "AT": "\\bar{a}b",
+     "EXPL": "De Morgan : on casse la barre longue, on met une barre sur **chaque** lettre et on **échange** $+$ et $\\cdot$ ; puis deux barres sur la même lettre s'annulent ($\\bar{\\bar{x}} = x$). $\\overline{a + \\bar{b}} = \\bar{a}b$.\n> **Piège** : garder le même signe ($+$ reste $+$) ; vérifie sur une valeur : ta réponse doit toujours valoir l'inverse de ce qu'il y a sous la barre."
+    },
+    {
+     "E": "\\overline{\\bar{a}b}",
+     "ET": "\\overline{\\bar{a}b}",
+     "A": "a + !b",
+     "AT": "a + \\bar{b}",
+     "EXPL": "De Morgan : on casse la barre longue, on met une barre sur **chaque** lettre et on **échange** $+$ et $\\cdot$ ; puis deux barres sur la même lettre s'annulent ($\\bar{\\bar{x}} = x$). $\\overline{\\bar{a}b} = a + \\bar{b}$.\n> **Piège** : garder le même signe ($+$ reste $+$) ; vérifie sur une valeur : ta réponse doit toujours valoir l'inverse de ce qu'il y a sous la barre."
     },
     {
      "E": "\\overline{a\\bar{b}\\bar{c}}",
      "ET": "\\overline{a\\bar{b}\\bar{c}}",
      "A": "!a + b + c",
-     "AT": "\\bar{a} + b + c"
+     "AT": "\\bar{a} + b + c",
+     "EXPL": "De Morgan : on casse la barre longue, on met une barre sur **chaque** lettre et on **échange** $+$ et $\\cdot$ ; puis deux barres sur la même lettre s'annulent ($\\bar{\\bar{x}} = x$). $\\overline{a\\bar{b}\\bar{c}} = \\bar{a} + b + c$.\n> **Piège** : garder le même signe ($+$ reste $+$) ; vérifie sur une valeur : ta réponse doit toujours valoir l'inverse de ce qu'il y a sous la barre."
+    },
+    {
+     "E": "\\overline{\\bar{a} + \\bar{b}}",
+     "ET": "\\overline{\\bar{a} + \\bar{b}}",
+     "A": "ab",
+     "AT": "ab",
+     "EXPL": "De Morgan : on casse la barre longue, on met une barre sur **chaque** lettre et on **échange** $+$ et $\\cdot$ ; puis deux barres sur la même lettre s'annulent ($\\bar{\\bar{x}} = x$). $\\overline{\\bar{a} + \\bar{b}} = ab$.\n> **Piège** : garder le même signe ($+$ reste $+$) ; vérifie sur une valeur : ta réponse doit toujours valoir l'inverse de ce qu'il y a sous la barre."
+    },
+    {
+     "E": "\\overline{ab}",
+     "ET": "\\overline{ab}",
+     "A": "!a + !b",
+     "AT": "\\bar{a} + \\bar{b}",
+     "EXPL": "De Morgan : on casse la barre longue, on met une barre sur **chaque** lettre et on **échange** $+$ et $\\cdot$ ; puis deux barres sur la même lettre s'annulent ($\\bar{\\bar{x}} = x$). $\\overline{ab} = \\bar{a} + \\bar{b}$.\n> **Piège** : garder le même signe ($+$ reste $+$) ; vérifie sur une valeur : ta réponse doit toujours valoir l'inverse de ce qu'il y a sous la barre."
     }
    ]
   },
@@ -589,7 +653,7 @@
    "type": "qcm",
    "notion": "2.3",
    "origine": "cours",
-   "enonce": "Quelle propriété justifie $[[F]]$ ?",
+   "enonce": "Quelle propriété justifie [[F]] ?",
    "choix": [
     "[[P]]",
     "[[F1]]",
@@ -602,23 +666,23 @@
     ]
    },
    "duree": 0.33,
-   "explication": "[[EX]]",
+   "explication": "[[EXPL]]",
    "vals": {
-    "F": "$a + 1 = 1$",
-    "P": "Élément absorbant",
-    "F1": "Élément neutre",
-    "F2": "Idempotence",
-    "F3": "Tiers exclu",
-    "EX": "$a + 1 = 1$ : élément absorbant."
+    "F": "$a + a = a$",
+    "P": "Idempotence",
+    "F1": "Absorption",
+    "F2": "Involution",
+    "F3": "Élément absorbant",
+    "EXPL": "$a + a = a$ : c'est l'**idempotence** : $x + x = x$ et $x \\cdot x = x$ : répéter ne change rien.\n- Absorption : $x + xy = x$ et $x(x + y) = x$ : le second terme ne rajoute rien.\n- Involution : $\\bar{\\bar{x}} = x$ : deux barres s'annulent.\n- Élément absorbant : $x + 1 = 1$ et $x \\cdot 0 = 0$ : 1 « absorbe » tout dans une somme, 0 dans un produit."
    },
    "variantes": [
     {
-     "F": "$a + 1 = 1$",
-     "P": "Élément absorbant",
-     "F1": "Élément neutre",
-     "F2": "Idempotence",
-     "F3": "Tiers exclu",
-     "EX": "$a + 1 = 1$ : élément absorbant."
+     "F": "$a + a = a$",
+     "P": "Idempotence",
+     "F1": "Absorption",
+     "F2": "Involution",
+     "F3": "Élément absorbant",
+     "EXPL": "$a + a = a$ : c'est l'**idempotence** : $x + x = x$ et $x \\cdot x = x$ : répéter ne change rien.\n- Absorption : $x + xy = x$ et $x(x + y) = x$ : le second terme ne rajoute rien.\n- Involution : $\\bar{\\bar{x}} = x$ : deux barres s'annulent.\n- Élément absorbant : $x + 1 = 1$ et $x \\cdot 0 = 0$ : 1 « absorbe » tout dans une somme, 0 dans un produit."
     },
     {
      "F": "$a(a + b) = a$",
@@ -626,23 +690,15 @@
      "F1": "Distributivité",
      "F2": "Idempotence",
      "F3": "Associativité",
-     "EX": "$a(a + b) = a$ : absorption."
+     "EXPL": "$a(a + b) = a$ : c'est l'**absorption** : $x + xy = x$ et $x(x + y) = x$ : le second terme ne rajoute rien.\n- Distributivité : $x(y + z) = xy + xz$ et $x + yz = (x + y)(x + z)$.\n- Idempotence : $x + x = x$ et $x \\cdot x = x$ : répéter ne change rien.\n- Associativité : $(x + y) + z = x + (y + z)$ : on peut regrouper comme on veut."
     },
     {
-     "F": "$\\overline{ab} = \\bar{a} + \\bar{b}$",
-     "P": "De Morgan",
-     "F1": "Distributivité",
-     "F2": "Involution",
-     "F3": "Absorption",
-     "EX": "$\\overline{ab} = \\bar{a} + \\bar{b}$ : de morgan."
-    },
-    {
-     "F": "$\\overline{\\overline{a}} = a$",
-     "P": "Involution",
-     "F1": "Absorption",
+     "F": "$a + 1 = 1$",
+     "P": "Élément absorbant",
+     "F1": "Élément neutre",
      "F2": "Idempotence",
-     "F3": "De Morgan",
-     "EX": "$\\overline{\\overline{a}} = a$ : involution."
+     "F3": "Tiers exclu",
+     "EXPL": "$a + 1 = 1$ : c'est l'**élément absorbant** : $x + 1 = 1$ et $x \\cdot 0 = 0$ : 1 « absorbe » tout dans une somme, 0 dans un produit.\n- Élément neutre : $x + 0 = x$ et $x \\cdot 1 = x$ : ne change rien.\n- Idempotence : $x + x = x$ et $x \\cdot x = x$ : répéter ne change rien.\n- Tiers exclu : $x + \\bar{x} = 1$ : l'un des deux est forcément vrai."
     },
     {
      "F": "$a + ab = a$",
@@ -650,15 +706,15 @@
      "F1": "Idempotence",
      "F2": "De Morgan",
      "F3": "Involution",
-     "EX": "$a + ab = a$ : absorption."
+     "EXPL": "$a + ab = a$ : c'est l'**absorption** : $x + xy = x$ et $x(x + y) = x$ : le second terme ne rajoute rien.\n- Idempotence : $x + x = x$ et $x \\cdot x = x$ : répéter ne change rien.\n- De Morgan : $\\overline{x + y} = \\bar{x}\\bar{y}$ et $\\overline{xy} = \\bar{x} + \\bar{y}$ : on casse la barre et on échange $+$ et $\\cdot$.\n- Involution : $\\bar{\\bar{x}} = x$ : deux barres s'annulent."
     },
     {
-     "F": "$a + a = a$",
-     "P": "Idempotence",
+     "F": "$\\overline{\\overline{a}} = a$",
+     "P": "Involution",
      "F1": "Absorption",
-     "F2": "Involution",
-     "F3": "Élément absorbant",
-     "EX": "$a + a = a$ : idempotence."
+     "F2": "Idempotence",
+     "F3": "De Morgan",
+     "EXPL": "$\\overline{\\overline{a}} = a$ : c'est l'**involution** : $\\bar{\\bar{x}} = x$ : deux barres s'annulent.\n- Absorption : $x + xy = x$ et $x(x + y) = x$ : le second terme ne rajoute rien.\n- Idempotence : $x + x = x$ et $x \\cdot x = x$ : répéter ne change rien.\n- De Morgan : $\\overline{x + y} = \\bar{x}\\bar{y}$ et $\\overline{xy} = \\bar{x} + \\bar{y}$ : on casse la barre et on échange $+$ et $\\cdot$."
     },
     {
      "F": "$a + \\bar{a} = 1$",
@@ -666,7 +722,15 @@
      "F1": "Élément absorbant",
      "F2": "Involution",
      "F3": "Non-contradiction",
-     "EX": "$a + \\bar{a} = 1$ : tiers exclu."
+     "EXPL": "$a + \\bar{a} = 1$ : c'est le **tiers exclu** : $x + \\bar{x} = 1$ : l'un des deux est forcément vrai.\n- Élément absorbant : $x + 1 = 1$ et $x \\cdot 0 = 0$ : 1 « absorbe » tout dans une somme, 0 dans un produit.\n- Involution : $\\bar{\\bar{x}} = x$ : deux barres s'annulent.\n- Non-contradiction : $x\\bar{x} = 0$."
+    },
+    {
+     "F": "$\\overline{ab} = \\bar{a} + \\bar{b}$",
+     "P": "De Morgan",
+     "F1": "Distributivité",
+     "F2": "Involution",
+     "F3": "Absorption",
+     "EXPL": "$\\overline{ab} = \\bar{a} + \\bar{b}$ : c'est la loi de **de morgan** : $\\overline{x + y} = \\bar{x}\\bar{y}$ et $\\overline{xy} = \\bar{x} + \\bar{y}$ : on casse la barre et on échange $+$ et $\\cdot$.\n- Distributivité : $x(y + z) = xy + xz$ et $x + yz = (x + y)(x + z)$.\n- Involution : $\\bar{\\bar{x}} = x$ : deux barres s'annulent.\n- Absorption : $x + xy = x$ et $x(x + y) = x$ : le second terme ne rajoute rien."
     }
    ]
   },
@@ -688,7 +752,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "$(a + \\bar{a})(a + b) = 1 \\cdot (a + b) = a + b$."
+   "explication": "On utilise la distributivité de $+$ : $a + \\bar{a}b = (a + \\bar{a})(a + b) = 1 \\cdot (a + b) = a + b$.\nVérification : si $a = 1$, les deux côtés valent 1 ; si $a = 0$, $a + \\bar{a}b = b$ et $a + b = b$ ✓.\n- $b$ et $ab$ : faux pour $a = 1$, $b = 0$ (l'expression vaut 1).\n- 1 : faux pour $a = b = 0$."
   },
   {
    "id": "ml2-015",
@@ -706,73 +770,73 @@
     ]
    },
    "duree": 1,
-   "explication": "[[C]]",
+   "explication": "[[EXPL]]",
    "vals": {
-    "E": "ab + !a!b + a!b",
-    "ET": "ab + \\bar{a}\\bar{b} + a\\bar{b}",
-    "A": "a + !b",
-    "C": "$ab + a\\bar{b} = a$, puis $a + \\bar{a}\\bar{b} = a + \\bar{b}$."
+    "E": "a + !ab",
+    "ET": "a + \\bar{a}b",
+    "A": "a + b",
+    "EXPL": "Règle $x + \\bar{x}y = x + y$. Donc $E = a + b$.\n> **Méthode** : cherche deux termes qui ne diffèrent que par une lettre ($xy + x\\bar{y} = x$), puis applique l'absorption ($x + xy = x$) et $x + \\bar{x}y = x + y$. Vérifie sur une valeur ou deux."
    },
    "variantes": [
-    {
-     "E": "ab + !a!b + a!b",
-     "ET": "ab + \\bar{a}\\bar{b} + a\\bar{b}",
-     "A": "a + !b",
-     "C": "$ab + a\\bar{b} = a$, puis $a + \\bar{a}\\bar{b} = a + \\bar{b}$."
-    },
-    {
-     "E": "abc + ab!c",
-     "ET": "abc + ab\\bar{c}",
-     "A": "ab",
-     "C": "$ab(c + \\bar{c}) = ab$."
-    },
-    {
-     "E": "a + abc",
-     "ET": "a + abc",
-     "A": "a",
-     "C": "Absorption : $a(1 + bc) = a$."
-    },
-    {
-     "E": "!a + ab",
-     "ET": "\\bar{a} + ab",
-     "A": "!a + b",
-     "C": "$\\bar{a} + \\bar{\\bar{a}}b = \\bar{a} + b$ (règle $x + \\bar{x}y = x + y$)."
-    },
     {
      "E": "a + !ab",
      "ET": "a + \\bar{a}b",
      "A": "a + b",
-     "C": "Règle $x + \\bar{x}y = x + y$."
-    },
-    {
-     "E": "a!b + !a!b",
-     "ET": "a\\bar{b} + \\bar{a}\\bar{b}",
-     "A": "!b",
-     "C": "$\\bar{b}(a + \\bar{a}) = \\bar{b}$."
-    },
-    {
-     "E": "(a+b)(!a+b)",
-     "ET": "(a + b)\\cdot (\\bar{a} + b)",
-     "A": "b",
-     "C": "$b + a\\bar{a} = b$ (distributivité de $+$)."
-    },
-    {
-     "E": "ab + a!b",
-     "ET": "ab + a\\bar{b}",
-     "A": "a",
-     "C": "$a(b + \\bar{b}) = a \\cdot 1 = a$."
+     "EXPL": "Règle $x + \\bar{x}y = x + y$. Donc $E = a + b$.\n> **Méthode** : cherche deux termes qui ne diffèrent que par une lettre ($xy + x\\bar{y} = x$), puis applique l'absorption ($x + xy = x$) et $x + \\bar{x}y = x + y$. Vérifie sur une valeur ou deux."
     },
     {
      "E": "a(a + b + c)",
      "ET": "a\\cdot (a + b + c)",
      "A": "a",
-     "C": "Absorption : $a \\cdot (a + \\dots) = a$."
+     "EXPL": "Absorption : $a \\cdot (a + \\dots) = a$. Donc $E = a$.\n> **Méthode** : cherche deux termes qui ne diffèrent que par une lettre ($xy + x\\bar{y} = x$), puis applique l'absorption ($x + xy = x$) et $x + \\bar{x}y = x + y$. Vérifie sur une valeur ou deux."
     },
     {
      "E": "ab + !ac + bc",
      "ET": "ab + \\bar{a}c + bc",
      "A": "ab + !ac",
-     "C": "Le terme $bc$ est couvert par $ab + \\bar{a}c$ (consensus) : $E = ab + \\bar{a}c$."
+     "EXPL": "Le terme $bc$ est couvert par $ab + \\bar{a}c$ (consensus) : $E = ab + \\bar{a}c$. Donc $E = ab + \\bar{a}c$.\n> **Méthode** : cherche deux termes qui ne diffèrent que par une lettre ($xy + x\\bar{y} = x$), puis applique l'absorption ($x + xy = x$) et $x + \\bar{x}y = x + y$. Vérifie sur une valeur ou deux."
+    },
+    {
+     "E": "ab + !a!b + a!b",
+     "ET": "ab + \\bar{a}\\bar{b} + a\\bar{b}",
+     "A": "a + !b",
+     "EXPL": "$ab + a\\bar{b} = a$, puis $a + \\bar{a}\\bar{b} = a + \\bar{b}$. Donc $E = a + \\bar{b}$.\n> **Méthode** : cherche deux termes qui ne diffèrent que par une lettre ($xy + x\\bar{y} = x$), puis applique l'absorption ($x + xy = x$) et $x + \\bar{x}y = x + y$. Vérifie sur une valeur ou deux."
+    },
+    {
+     "E": "a(!a + b)",
+     "ET": "a\\cdot (\\bar{a} + b)",
+     "A": "ab",
+     "EXPL": "$a\\bar{a} + ab = 0 + ab = ab$. Donc $E = ab$.\n> **Méthode** : cherche deux termes qui ne diffèrent que par une lettre ($xy + x\\bar{y} = x$), puis applique l'absorption ($x + xy = x$) et $x + \\bar{x}y = x + y$. Vérifie sur une valeur ou deux."
+    },
+    {
+     "E": "a + abc",
+     "ET": "a + abc",
+     "A": "a",
+     "EXPL": "Absorption : $a(1 + bc) = a$. Donc $E = a$.\n> **Méthode** : cherche deux termes qui ne diffèrent que par une lettre ($xy + x\\bar{y} = x$), puis applique l'absorption ($x + xy = x$) et $x + \\bar{x}y = x + y$. Vérifie sur une valeur ou deux."
+    },
+    {
+     "E": "a!b + !a!b",
+     "ET": "a\\bar{b} + \\bar{a}\\bar{b}",
+     "A": "!b",
+     "EXPL": "$\\bar{b}(a + \\bar{a}) = \\bar{b}$. Donc $E = \\bar{b}$.\n> **Méthode** : cherche deux termes qui ne diffèrent que par une lettre ($xy + x\\bar{y} = x$), puis applique l'absorption ($x + xy = x$) et $x + \\bar{x}y = x + y$. Vérifie sur une valeur ou deux."
+    },
+    {
+     "E": "!(!a) + ab",
+     "ET": "\\overline{\\bar{a}} + ab",
+     "A": "a",
+     "EXPL": "Involution puis absorption : $a + ab = a$. Donc $E = a$.\n> **Méthode** : cherche deux termes qui ne diffèrent que par une lettre ($xy + x\\bar{y} = x$), puis applique l'absorption ($x + xy = x$) et $x + \\bar{x}y = x + y$. Vérifie sur une valeur ou deux."
+    },
+    {
+     "E": "(a+b)(!a+b)",
+     "ET": "(a + b)\\cdot (\\bar{a} + b)",
+     "A": "b",
+     "EXPL": "$b + a\\bar{a} = b$ (distributivité de $+$). Donc $E = b$.\n> **Méthode** : cherche deux termes qui ne diffèrent que par une lettre ($xy + x\\bar{y} = x$), puis applique l'absorption ($x + xy = x$) et $x + \\bar{x}y = x + y$. Vérifie sur une valeur ou deux."
+    },
+    {
+     "E": "!a + ab",
+     "ET": "\\bar{a} + ab",
+     "A": "!a + b",
+     "EXPL": "$\\bar{a} + \\bar{\\bar{a}}b = \\bar{a} + b$ (règle $x + \\bar{x}y = x + y$). Donc $E = \\bar{a} + b$.\n> **Méthode** : cherche deux termes qui ne diffèrent que par une lettre ($xy + x\\bar{y} = x$), puis applique l'absorption ($x + xy = x$) et $x + \\bar{x}y = x + y$. Vérifie sur une valeur ou deux."
     }
    ]
   },
@@ -792,7 +856,7 @@
     ]
    },
    "duree": 1.5,
-   "explication": "$ab + \\bar{a}bc + a\\bar{b} + a\\bar{a} = a(b + \\bar{b}) + \\bar{a}bc = a + \\bar{a}(bc) = a + bc$.",
+   "explication": "1. On développe : $a(\\bar{b} + \\bar{a}) = a\\bar{b} + a\\bar{a} = a\\bar{b}$ (car $a\\bar{a} = 0$).\n2. On regroupe les termes en $a$ : $ab + a\\bar{b} = a(b + \\bar{b}) = a$.\n3. Il reste $a + \\bar{a}bc$ : règle $x + \\bar{x}y = x + y$ avec $x = a$ et $y = bc$. Donc $E_2 = a + bc$.\n> **Piège** : s'arrêter à $a + \\bar{a}bc$ ; le $\\bar{a}$ disparaît grâce à $x + \\bar{x}y = x + y$.",
    "indices": [
     "Développe $a(\\bar{b} + \\bar{a})$ ; $a\\bar{a} = 0$.",
     "$ab + a\\bar{b} = a$, puis $a + \\bar{a}x = a + x$."
@@ -817,7 +881,7 @@
     ]
    },
    "duree": 1.5,
-   "explication": "$ac(b + \\bar{b}) + \\bar{a}bc = ac + \\bar{a}bc = c(a + \\bar{a}b) = c(a + b) = ac + bc$.",
+   "explication": "1. $abc$ et $a\\bar{b}c$ ne diffèrent que par $b$ : $ac(b + \\bar{b}) = ac$.\n2. $E_3 = ac + \\bar{a}bc = c(a + \\bar{a}b)$.\n3. Règle $a + \\bar{a}b = a + b$ : $E_3 = c(a + b) = ac + bc$.\nLes deux écritures, $c(a + b)$ et $ac + bc$, sont acceptées.\n> **Astuce** : dans le tableau de Karnaugh, $E_3$ forme deux boucles de 2 cases, $ac$ et $bc$.",
    "indices": [
     "Regroupe les deux premiers termes : ils ne diffèrent que par $b$.",
     "$ac + \\bar{a}bc = c(a + \\bar{a}b)$."
@@ -839,52 +903,52 @@
     "attendu": "[[E]]"
    },
    "duree": 1,
-   "explication": "[[C]]",
+   "explication": "[[EXPL]]",
    "vals": {
-    "E": "!ac + a!b",
-    "ET": "\\bar{a}c + a\\bar{b}",
-    "C": "4 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
+    "E": "b!c + !ab!c + abc",
+    "ET": "b\\bar{c} + \\bar{a}b\\bar{c} + abc",
+    "EXPL": "On place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases) :\n- $b\\bar{c}$ : ligne $a$, colonne $b\\bar{c}$ ; ligne $\\bar{a}$, colonne $b\\bar{c}$ (2 cases)\n- $\\bar{a}b\\bar{c}$ : ligne $\\bar{a}$, colonne $b\\bar{c}$ (1 case)\n- $abc$ : ligne $a$, colonne $bc$ (1 case)\n\nRésultat : ligne $a$ : 1 1 0 0 ; ligne $\\bar{a}$ : 0 1 0 0. Une case couverte deux fois reste simplement à 1."
    },
    "variantes": [
     {
-     "E": "!ac + a!b",
-     "ET": "\\bar{a}c + a\\bar{b}",
-     "C": "4 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
-    },
-    {
      "E": "b!c + !ab!c + abc",
      "ET": "b\\bar{c} + \\bar{a}b\\bar{c} + abc",
-     "C": "3 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
-    },
-    {
-     "E": "a!b + bc",
-     "ET": "a\\bar{b} + bc",
-     "C": "4 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
-    },
-    {
-     "E": "!a + bc",
-     "ET": "\\bar{a} + bc",
-     "C": "5 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
-    },
-    {
-     "E": "c + ab",
-     "ET": "c + ab",
-     "C": "5 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
-    },
-    {
-     "E": "!b + a!c",
-     "ET": "\\bar{b} + a\\bar{c}",
-     "C": "5 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
+     "EXPL": "On place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases) :\n- $b\\bar{c}$ : ligne $a$, colonne $b\\bar{c}$ ; ligne $\\bar{a}$, colonne $b\\bar{c}$ (2 cases)\n- $\\bar{a}b\\bar{c}$ : ligne $\\bar{a}$, colonne $b\\bar{c}$ (1 case)\n- $abc$ : ligne $a$, colonne $bc$ (1 case)\n\nRésultat : ligne $a$ : 1 1 0 0 ; ligne $\\bar{a}$ : 0 1 0 0. Une case couverte deux fois reste simplement à 1."
     },
     {
      "E": "ab + !a!c",
      "ET": "ab + \\bar{a}\\bar{c}",
-     "C": "4 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
+     "EXPL": "On place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases) :\n- $ab$ : ligne $a$, colonnes $bc$ et $b\\bar{c}$ (2 cases)\n- $\\bar{a}\\bar{c}$ : ligne $\\bar{a}$, colonnes $b\\bar{c}$ et $\\bar{b}\\bar{c}$ (2 cases)\n\nRésultat : ligne $a$ : 1 1 0 0 ; ligne $\\bar{a}$ : 0 1 1 0. Une case couverte deux fois reste simplement à 1."
+    },
+    {
+     "E": "!b + a!c",
+     "ET": "\\bar{b} + a\\bar{c}",
+     "EXPL": "On place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases) :\n- $\\bar{b}$ : ligne $a$, colonnes $\\bar{b}\\bar{c}$ et $\\bar{b}c$ ; ligne $\\bar{a}$, colonnes $\\bar{b}\\bar{c}$ et $\\bar{b}c$ (4 cases)\n- $a\\bar{c}$ : ligne $a$, colonnes $b\\bar{c}$ et $\\bar{b}\\bar{c}$ (2 cases)\n\nRésultat : ligne $a$ : 0 1 1 1 ; ligne $\\bar{a}$ : 0 0 1 1. Une case couverte deux fois reste simplement à 1."
+    },
+    {
+     "E": "ab!c + !a!bc + bc",
+     "ET": "ab\\bar{c} + \\bar{a}\\bar{b}c + bc",
+     "EXPL": "On place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases) :\n- $ab\\bar{c}$ : ligne $a$, colonne $b\\bar{c}$ (1 case)\n- $\\bar{a}\\bar{b}c$ : ligne $\\bar{a}$, colonne $\\bar{b}c$ (1 case)\n- $bc$ : ligne $a$, colonne $bc$ ; ligne $\\bar{a}$, colonne $bc$ (2 cases)\n\nRésultat : ligne $a$ : 1 1 0 0 ; ligne $\\bar{a}$ : 1 0 0 1. Une case couverte deux fois reste simplement à 1."
     },
     {
      "E": "a + !b!c",
      "ET": "a + \\bar{b}\\bar{c}",
-     "C": "5 cases à 1 : on place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases)."
+     "EXPL": "On place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases) :\n- $a$ : ligne $a$, colonnes $bc$ et $b\\bar{c}$ et $\\bar{b}\\bar{c}$ et $\\bar{b}c$ (4 cases)\n- $\\bar{b}\\bar{c}$ : ligne $a$, colonne $\\bar{b}\\bar{c}$ ; ligne $\\bar{a}$, colonne $\\bar{b}\\bar{c}$ (2 cases)\n\nRésultat : ligne $a$ : 1 1 1 1 ; ligne $\\bar{a}$ : 0 0 1 0. Une case couverte deux fois reste simplement à 1."
+    },
+    {
+     "E": "c + ab",
+     "ET": "c + ab",
+     "EXPL": "On place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases) :\n- $c$ : ligne $a$, colonnes $bc$ et $\\bar{b}c$ ; ligne $\\bar{a}$, colonnes $bc$ et $\\bar{b}c$ (4 cases)\n- $ab$ : ligne $a$, colonnes $bc$ et $b\\bar{c}$ (2 cases)\n\nRésultat : ligne $a$ : 1 1 0 1 ; ligne $\\bar{a}$ : 1 0 0 1. Une case couverte deux fois reste simplement à 1."
+    },
+    {
+     "E": "!ac + a!b",
+     "ET": "\\bar{a}c + a\\bar{b}",
+     "EXPL": "On place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases) :\n- $\\bar{a}c$ : ligne $\\bar{a}$, colonnes $bc$ et $\\bar{b}c$ (2 cases)\n- $a\\bar{b}$ : ligne $a$, colonnes $\\bar{b}\\bar{c}$ et $\\bar{b}c$ (2 cases)\n\nRésultat : ligne $a$ : 0 0 1 1 ; ligne $\\bar{a}$ : 1 0 0 1. Une case couverte deux fois reste simplement à 1."
+    },
+    {
+     "E": "a!b + bc",
+     "ET": "a\\bar{b} + bc",
+     "EXPL": "On place chaque produit (3 lettres → 1 case, 2 lettres → 2 cases, 1 lettre → 4 cases) :\n- $a\\bar{b}$ : ligne $a$, colonnes $\\bar{b}\\bar{c}$ et $\\bar{b}c$ (2 cases)\n- $bc$ : ligne $a$, colonne $bc$ ; ligne $\\bar{a}$, colonne $bc$ (2 cases)\n\nRésultat : ligne $a$ : 1 0 1 1 ; ligne $\\bar{a}$ : 1 0 0 0. Une case couverte deux fois reste simplement à 1."
     }
    ]
   },
@@ -904,7 +968,7 @@
     "attendu": "bc + a!bc + !b!c + !a!bc"
    },
    "duree": 1,
-   "explication": "$bc$ : colonne $bc$ ; $\\bar{b}\\bar{c}$ : colonne $\\bar{b}\\bar{c}$ ; $a\\bar{b}c$ et $\\bar{a}\\bar{b}c$ : colonne $\\bar{b}c$. Seule la colonne $b\\bar{c}$ reste à 0."
+   "explication": "On place chaque produit :\n- $bc$ (2 lettres) : 2 cases, toute la colonne $bc$ ;\n- $\\bar{b}\\bar{c}$ : toute la colonne $\\bar{b}\\bar{c}$ ;\n- $a\\bar{b}c$ et $\\bar{a}\\bar{b}c$ (3 lettres) : 1 case chacun ; ensemble, ils remplissent la colonne $\\bar{b}c$.\n\nLigne $a$ : 1 0 1 1 ; ligne $\\bar{a}$ : 1 0 1 1. Seule la colonne $b\\bar{c}$ reste à 0, ce qui donnera $E_2 = \\bar{b} + c$ après simplification ({{2.6}})."
   },
   {
    "id": "ml2-022",
@@ -924,7 +988,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "Une seule variable change entre deux colonnes voisines : c'est ce qui rend les boucles possibles."
+   "explication": "Colonnes du cours : $bc,\\ b\\bar{c},\\ \\bar{b}\\bar{c},\\ \\bar{b}c$ (en binaire 11, 10, 00, 01). Entre deux colonnes voisines, **une seule** variable change, et la dernière colonne est voisine de la première. C'est indispensable : une boucle regroupe des cases voisines, qui ne doivent différer que par une variable.\n- Les deux autres ordres font changer deux variables d'un coup à un endroit (par exemple de $\\bar{b}c$ à $b\\bar{c}$) : les boucles donneraient des résultats faux.\n- « N'importe lequel » : non, pour la même raison."
   },
   {
    "id": "ml2-023",
@@ -943,70 +1007,70 @@
     ]
    },
    "duree": 0.33,
-   "explication": "[[EX]]",
+   "explication": "[[EXPL]]",
    "vals": {
-    "T": "\\bar{a}\\bar{b}\\bar{c}",
-    "N": "1",
-    "F1": "2",
+    "T": "ab",
+    "N": "2",
+    "F1": "1",
     "F2": "4",
-    "EX": "9 lettres sur 3 : -6 variable libre, donc $2^{-6} = 1$ case."
+    "EXPL": "$ab$ fixe 2 variables sur 3. La variable libre ($c$) prend les valeurs 0 et 1 : $2^{1} = 2$ cases.\n> **Règle** : chaque lettre absente double le nombre de cases (3 lettres → 1, 2 → 2, 1 → 4)."
    },
    "variantes": [
-    {
-     "T": "\\bar{a}\\bar{b}\\bar{c}",
-     "N": "1",
-     "F1": "2",
-     "F2": "4",
-     "EX": "9 lettres sur 3 : -6 variable libre, donc $2^{-6} = 1$ case."
-    },
-    {
-     "T": "a",
-     "N": "4",
-     "F1": "1",
-     "F2": "2",
-     "EX": "1 lettre sur 3 : 2 variables libres, donc $2^{2} = 4$ cases."
-    },
     {
      "T": "ab",
      "N": "2",
      "F1": "1",
      "F2": "4",
-     "EX": "2 lettres sur 3 : 1 variable libre, donc $2^{1} = 2$ cases."
-    },
-    {
-     "T": "a\\bar{b}c",
-     "N": "1",
-     "F1": "2",
-     "F2": "4",
-     "EX": "5 lettres sur 3 : -2 variable libre, donc $2^{-2} = 1$ case."
-    },
-    {
-     "T": "b\\bar{c}",
-     "N": "2",
-     "F1": "1",
-     "F2": "4",
-     "EX": "4 lettres sur 3 : -1 variable libre, donc $2^{-1} = 2$ cases."
+     "EXPL": "$ab$ fixe 2 variables sur 3. La variable libre ($c$) prend les valeurs 0 et 1 : $2^{1} = 2$ cases.\n> **Règle** : chaque lettre absente double le nombre de cases (3 lettres → 1, 2 → 2, 1 → 4)."
     },
     {
      "T": "\\bar{a}c",
      "N": "2",
      "F1": "1",
      "F2": "4",
-     "EX": "4 lettres sur 3 : -1 variable libre, donc $2^{-1} = 2$ cases."
+     "EXPL": "$\\bar{a}c$ fixe 2 variables sur 3. La variable libre ($b$) prend les valeurs 0 et 1 : $2^{1} = 2$ cases.\n> **Règle** : chaque lettre absente double le nombre de cases (3 lettres → 1, 2 → 2, 1 → 4)."
+    },
+    {
+     "T": "a",
+     "N": "4",
+     "F1": "1",
+     "F2": "2",
+     "EXPL": "$a$ fixe 1 variable sur 3. Les variables libres ($b$ et $c$) prennent les valeurs 0 et 1 : $2^{2} = 4$ cases.\n> **Règle** : chaque lettre absente double le nombre de cases (3 lettres → 1, 2 → 2, 1 → 4)."
+    },
+    {
+     "T": "b\\bar{c}",
+     "N": "2",
+     "F1": "1",
+     "F2": "4",
+     "EXPL": "$b\\bar{c}$ fixe 2 variables sur 3. La variable libre ($a$) prend les valeurs 0 et 1 : $2^{1} = 2$ cases.\n> **Règle** : chaque lettre absente double le nombre de cases (3 lettres → 1, 2 → 2, 1 → 4)."
+    },
+    {
+     "T": "\\bar{a}\\bar{b}\\bar{c}",
+     "N": "1",
+     "F1": "2",
+     "F2": "4",
+     "EXPL": "$\\bar{a}\\bar{b}\\bar{c}$ fixe 3 variables sur 3. Aucune variable n'est libre : le terme désigne une seule case.\n> **Règle** : chaque lettre absente double le nombre de cases (3 lettres → 1, 2 → 2, 1 → 4)."
     },
     {
      "T": "\\bar{b}",
      "N": "4",
      "F1": "1",
      "F2": "2",
-     "EX": "3 lettres sur 3 : 0 variable libre, donc $2^{0} = 4$ cases."
+     "EXPL": "$\\bar{b}$ fixe 1 variable sur 3. Les variables libres ($a$ et $c$) prennent les valeurs 0 et 1 : $2^{2} = 4$ cases.\n> **Règle** : chaque lettre absente double le nombre de cases (3 lettres → 1, 2 → 2, 1 → 4)."
     },
     {
      "T": "c",
      "N": "4",
      "F1": "1",
      "F2": "2",
-     "EX": "1 lettre sur 3 : 2 variables libres, donc $2^{2} = 4$ cases."
+     "EXPL": "$c$ fixe 1 variable sur 3. Les variables libres ($a$ et $b$) prennent les valeurs 0 et 1 : $2^{2} = 4$ cases.\n> **Règle** : chaque lettre absente double le nombre de cases (3 lettres → 1, 2 → 2, 1 → 4)."
+    },
+    {
+     "T": "a\\bar{b}c",
+     "N": "1",
+     "F1": "2",
+     "F2": "4",
+     "EXPL": "$a\\bar{b}c$ fixe 3 variables sur 3. Aucune variable n'est libre : le terme désigne une seule case.\n> **Règle** : chaque lettre absente double le nombre de cases (3 lettres → 1, 2 → 2, 1 → 4)."
     }
    ]
   },
@@ -1023,73 +1087,73 @@
     "elementaire": true
    },
    "duree": 1,
-   "explication": "[[C]]",
+   "explication": "[[EXPL]]",
    "vals": {
-    "L1": "0 | 1 | 0 | 0",
-    "L2": "1 | 1 | 0 | 1",
-    "A": "a'c + bc'",
-    "C": "Boucles : $\\bar{a}c$ (2 cases) + $b\\bar{c}$ (2 cases). $E = \\bar{a}c + b\\bar{c}$."
+    "L1": "0 | 0 | 0 | 1",
+    "L2": "1 | 0 | 0 | 1",
+    "A": "a'c + b'c",
+    "EXPL": "On entoure les 1 avec les **plus grandes** boucles possibles (2 ou 4 cases voisines, bords compris), en couvrant tous les 1 : $\\bar{a}c$ (2 cases) + $\\bar{b}c$ (2 cases). Dans chaque boucle, on garde les variables qui ne changent pas. Donc $E = \\bar{a}c + \\bar{b}c$.\n> **Piège** : faire des boucles trop petites (des cases seules) : le résultat est juste mais pas simplifié."
    },
    "variantes": [
     {
-     "L1": "0 | 1 | 0 | 0",
-     "L2": "1 | 1 | 0 | 1",
-     "A": "a'c + bc'",
-     "C": "Boucles : $\\bar{a}c$ (2 cases) + $b\\bar{c}$ (2 cases). $E = \\bar{a}c + b\\bar{c}$."
-    },
-    {
-     "L1": "1 | 1 | 0 | 1",
-     "L2": "0 | 1 | 1 | 1",
-     "A": "a'c' + ab + b'c",
-     "C": "Boucles : $\\bar{a}\\bar{c}$ (2 cases) + $ab$ (2 cases) + $\\bar{b}c$ (2 cases). $E = \\bar{a}\\bar{c} + ab + \\bar{b}c$."
-    },
-    {
      "L1": "0 | 0 | 0 | 1",
-     "L2": "0 | 0 | 0 | 1",
-     "A": "b'c",
-     "C": "Boucles : $\\bar{b}c$ (2 cases). $E = \\bar{b}c$."
+     "L2": "1 | 0 | 0 | 1",
+     "A": "a'c + b'c",
+     "EXPL": "On entoure les 1 avec les **plus grandes** boucles possibles (2 ou 4 cases voisines, bords compris), en couvrant tous les 1 : $\\bar{a}c$ (2 cases) + $\\bar{b}c$ (2 cases). Dans chaque boucle, on garde les variables qui ne changent pas. Donc $E = \\bar{a}c + \\bar{b}c$.\n> **Piège** : faire des boucles trop petites (des cases seules) : le résultat est juste mais pas simplifié."
     },
     {
-     "L1": "0 | 0 | 1 | 1",
-     "L2": "0 | 1 | 1 | 0",
-     "A": "a'c' + ab'",
-     "C": "Boucles : $\\bar{a}\\bar{c}$ (2 cases) + $a\\bar{b}$ (2 cases). $E = \\bar{a}\\bar{c} + a\\bar{b}$."
+     "L1": "0 | 1 | 0 | 1",
+     "L2": "0 | 0 | 1 | 0",
+     "A": "a'b'c' + ab'c + abc'",
+     "EXPL": "On entoure les 1 avec les **plus grandes** boucles possibles (2 ou 4 cases voisines, bords compris), en couvrant tous les 1 : $\\bar{a}\\bar{b}\\bar{c}$ (1 case) + $a\\bar{b}c$ (1 case) + $ab\\bar{c}$ (1 case). Dans chaque boucle, on garde les variables qui ne changent pas. Donc $E = \\bar{a}\\bar{b}\\bar{c} + a\\bar{b}c + ab\\bar{c}$.\n> **Piège** : faire des boucles trop petites (des cases seules) : le résultat est juste mais pas simplifié."
     },
     {
      "L1": "0 | 1 | 1 | 0",
-     "L2": "1 | 1 | 1 | 1",
-     "A": "a' + c'",
-     "C": "Boucles : $\\bar{a}$ (4 cases) + $\\bar{c}$ (4 cases). $E = \\bar{a} + \\bar{c}$."
+     "L2": "1 | 1 | 1 | 0",
+     "A": "a'b + c'",
+     "EXPL": "On entoure les 1 avec les **plus grandes** boucles possibles (2 ou 4 cases voisines, bords compris), en couvrant tous les 1 : $\\bar{a}b$ (2 cases) + $\\bar{c}$ (4 cases). Dans chaque boucle, on garde les variables qui ne changent pas. Donc $E = \\bar{a}b + \\bar{c}$.\n> **Piège** : faire des boucles trop petites (des cases seules) : le résultat est juste mais pas simplifié."
     },
     {
-     "L1": "1 | 0 | 0 | 0",
-     "L2": "1 | 0 | 0 | 0",
-     "A": "bc",
-     "C": "Boucles : $bc$ (2 cases). $E = bc$."
+     "L1": "1 | 1 | 0 | 1",
+     "L2": "1 | 1 | 0 | 0",
+     "A": "ac + b",
+     "EXPL": "On entoure les 1 avec les **plus grandes** boucles possibles (2 ou 4 cases voisines, bords compris), en couvrant tous les 1 : $ac$ (2 cases) + $b$ (4 cases). Dans chaque boucle, on garde les variables qui ne changent pas. Donc $E = ac + b$.\n> **Piège** : faire des boucles trop petites (des cases seules) : le résultat est juste mais pas simplifié."
     },
     {
-     "L1": "0 | 0 | 1 | 1",
-     "L2": "1 | 1 | 1 | 1",
-     "A": "a' + b'",
-     "C": "Boucles : $\\bar{a}$ (4 cases) + $\\bar{b}$ (4 cases). $E = \\bar{a} + \\bar{b}$."
+     "L1": "0 | 0 | 0 | 1",
+     "L2": "1 | 0 | 1 | 1",
+     "A": "a'b' + a'c + b'c",
+     "EXPL": "On entoure les 1 avec les **plus grandes** boucles possibles (2 ou 4 cases voisines, bords compris), en couvrant tous les 1 : $\\bar{a}\\bar{b}$ (2 cases) + $\\bar{a}c$ (2 cases) + $\\bar{b}c$ (2 cases). Dans chaque boucle, on garde les variables qui ne changent pas. Donc $E = \\bar{a}\\bar{b} + \\bar{a}c + \\bar{b}c$.\n> **Piège** : faire des boucles trop petites (des cases seules) : le résultat est juste mais pas simplifié."
     },
     {
-     "L1": "1 | 0 | 1 | 0",
-     "L2": "0 | 1 | 0 | 0",
-     "A": "a'bc' + ab'c' + abc",
-     "C": "Boucles : $\\bar{a}b\\bar{c}$ (1 case) + $a\\bar{b}\\bar{c}$ (1 case) + $abc$ (1 case). $E = \\bar{a}b\\bar{c} + a\\bar{b}\\bar{c} + abc$."
+     "L1": "1 | 1 | 1 | 1",
+     "L2": "1 | 0 | 0 | 1",
+     "A": "a + c",
+     "EXPL": "On entoure les 1 avec les **plus grandes** boucles possibles (2 ou 4 cases voisines, bords compris), en couvrant tous les 1 : $a$ (4 cases) + $c$ (4 cases). Dans chaque boucle, on garde les variables qui ne changent pas. Donc $E = a + c$.\n> **Piège** : faire des boucles trop petites (des cases seules) : le résultat est juste mais pas simplifié."
     },
     {
      "L1": "1 | 0 | 1 | 0",
      "L2": "1 | 1 | 0 | 0",
      "A": "a'b + ab'c' + bc",
-     "C": "Boucles : $\\bar{a}b$ (2 cases) + $a\\bar{b}\\bar{c}$ (1 case) + $bc$ (2 cases). $E = \\bar{a}b + a\\bar{b}\\bar{c} + bc$."
+     "EXPL": "On entoure les 1 avec les **plus grandes** boucles possibles (2 ou 4 cases voisines, bords compris), en couvrant tous les 1 : $\\bar{a}b$ (2 cases) + $a\\bar{b}\\bar{c}$ (1 case) + $bc$ (2 cases). Dans chaque boucle, on garde les variables qui ne changent pas. Donc $E = \\bar{a}b + a\\bar{b}\\bar{c} + bc$.\n> **Piège** : faire des boucles trop petites (des cases seules) : le résultat est juste mais pas simplifié."
     },
     {
      "L1": "0 | 1 | 0 | 0",
-     "L2": "1 | 0 | 1 | 1",
-     "A": "a'b' + a'c + abc'",
-     "C": "Boucles : $\\bar{a}\\bar{b}$ (2 cases) + $\\bar{a}c$ (2 cases) + $ab\\bar{c}$ (1 case). $E = \\bar{a}\\bar{b} + \\bar{a}c + ab\\bar{c}$."
+     "L2": "1 | 0 | 1 | 0",
+     "A": "a'b'c' + a'bc + abc'",
+     "EXPL": "On entoure les 1 avec les **plus grandes** boucles possibles (2 ou 4 cases voisines, bords compris), en couvrant tous les 1 : $\\bar{a}\\bar{b}\\bar{c}$ (1 case) + $\\bar{a}bc$ (1 case) + $ab\\bar{c}$ (1 case). Dans chaque boucle, on garde les variables qui ne changent pas. Donc $E = \\bar{a}\\bar{b}\\bar{c} + \\bar{a}bc + ab\\bar{c}$.\n> **Piège** : faire des boucles trop petites (des cases seules) : le résultat est juste mais pas simplifié."
+    },
+    {
+     "L1": "0 | 1 | 0 | 1",
+     "L2": "1 | 0 | 0 | 0",
+     "A": "a'bc + ab'c + abc'",
+     "EXPL": "On entoure les 1 avec les **plus grandes** boucles possibles (2 ou 4 cases voisines, bords compris), en couvrant tous les 1 : $\\bar{a}bc$ (1 case) + $a\\bar{b}c$ (1 case) + $ab\\bar{c}$ (1 case). Dans chaque boucle, on garde les variables qui ne changent pas. Donc $E = \\bar{a}bc + a\\bar{b}c + ab\\bar{c}$.\n> **Piège** : faire des boucles trop petites (des cases seules) : le résultat est juste mais pas simplifié."
+    },
+    {
+     "L1": "1 | 1 | 1 | 1",
+     "L2": "0 | 0 | 0 | 0",
+     "A": "a",
+     "EXPL": "On entoure les 1 avec les **plus grandes** boucles possibles (2 ou 4 cases voisines, bords compris), en couvrant tous les 1 : $a$ (4 cases). Dans chaque boucle, on garde les variables qui ne changent pas. Donc $E = a$.\n> **Piège** : faire des boucles trop petites (des cases seules) : le résultat est juste mais pas simplifié."
     }
    ]
   },
@@ -1110,7 +1174,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "Sur 2 cases voisines, une seule variable change : il en reste 2."
+   "explication": "Deux cases voisines ne diffèrent que par **une** variable, qui disparaît ($xy + x\\bar{y} = x$). Avec 3 variables, il en reste 2.\n> **Exemple** : $abc$ et $ab\\bar{c}$ (ligne $a$, colonnes $bc$ et $b\\bar{c}$) donnent le terme $ab$.\n- 1 variable : c'est une boucle de 4 cases. 3 variables : une case seule."
   },
   {
    "id": "ml2-027",
@@ -1129,7 +1193,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "La 1re et la dernière colonne ne diffèrent que par $b$ : on peut les boucler, terme $ac$."
+   "explication": "Oui. La colonne $bc$ (1re) et la colonne $\\bar{b}c$ (dernière) ne diffèrent que par $b$ : le tableau « se replie », ses bords se touchent. $abc + a\\bar{b}c = ac(b + \\bar{b}) = ac$ : on peut faire une boucle de 2 cases par-dessus le bord.\n- « Aux deux bouts » : la position à l'écran ne compte pas, seul compte le nombre de variables qui changent.\n- « Seulement avec 4 variables » : le repliement existe dès 3 variables."
   },
   {
    "id": "ml2-028",
@@ -1147,7 +1211,7 @@
     ]
    },
    "duree": 2,
-   "explication": "Tableau : ligne $a$ : 1 1 0 0 ; ligne $\\bar{a}$ : 0 1 1 1. Boucles : $ab$ (2 cases), $\\bar{a}\\bar{b}$ (2 cases), et le 1 restant ($\\bar{a}b\\bar{c}$) avec $b\\bar{c}$ ou $\\bar{a}\\bar{c}$ : $E_3 = ab + \\bar{a}\\bar{b} + b\\bar{c}$ (ou $+ \\bar{a}\\bar{c}$).",
+   "explication": "1. **Tableau** : $abc$ → ligne $a$, colonne $bc$ ; $b\\bar{c}$ → toute la colonne $b\\bar{c}$ ; $\\bar{a}\\bar{b}\\bar{c}$ et $\\bar{a}\\bar{b}c$ → ligne $\\bar{a}$, colonnes $\\bar{b}\\bar{c}$ et $\\bar{b}c$. Ligne $a$ : 1 1 0 0 ; ligne $\\bar{a}$ : 0 1 1 1.\n2. **Boucles** : $abc + ab\\bar{c}$ → $ab$ ; $\\bar{a}\\bar{b}\\bar{c} + \\bar{a}\\bar{b}c$ → $\\bar{a}\\bar{b}$ ; il reste $\\bar{a}b\\bar{c}$, à boucler avec une voisine : $ab\\bar{c}$ (terme $b\\bar{c}$) ou $\\bar{a}\\bar{b}\\bar{c}$ (terme $\\bar{a}\\bar{c}$).\n3. $E_3 = ab + \\bar{a}\\bar{b} + b\\bar{c}$, ou $ab + \\bar{a}\\bar{b} + \\bar{a}\\bar{c}$ : les deux sont minimales et acceptées.",
    "indices": [
     "Remplis d'abord le tableau : $b\\bar{c}$ prend toute sa colonne.",
     "Trois boucles de 2 cases suffisent."
@@ -1171,31 +1235,23 @@
     ]
    },
    "duree": 0.33,
-   "explication": "[[EX]]",
+   "explication": "[[EXPL]]",
    "vals": {
-    "P": "n'a ni BTS-IG ni anglais",
-    "A": "\\bar{b}\\bar{c}",
-    "F1": "\\overline{bc}",
-    "F2": "\\bar{b} + \\bar{c}",
-    "F3": "bc",
-    "EX": "On traduit mot à mot (« mais » = et, « ne … pas » = barre) : $\\bar{b}\\bar{c}$."
+    "P": "moins de 5 ans d'ancienneté mais parle anglais",
+    "A": "\\bar{a}c",
+    "F1": "a\\bar{c}",
+    "F2": "\\bar{a} + c",
+    "F3": "\\overline{ac}",
+    "EXPL": "On traduit mot à mot : « et » / « mais » → produit, « ne … pas » / « ni » → barre sur la lettre. « moins de 5 ans d'ancienneté mais parle anglais » s'écrit donc $\\bar{a}c$.\n- $a\\bar{c}$ : barres inversées (« plus de 5 ans sans anglais »).\n- $\\bar{a} + c$ : « ou » au lieu de « et », trop large.\n- $\\overline{ac}$ : « pas (les deux à la fois) », ce n'est pas la même chose."
    },
    "variantes": [
     {
-     "P": "n'a ni BTS-IG ni anglais",
-     "A": "\\bar{b}\\bar{c}",
-     "F1": "\\overline{bc}",
-     "F2": "\\bar{b} + \\bar{c}",
-     "F3": "bc",
-     "EX": "On traduit mot à mot (« mais » = et, « ne … pas » = barre) : $\\bar{b}\\bar{c}$."
-    },
-    {
-     "P": "ne parle pas anglais mais possède un BTS-IG",
-     "A": "b\\bar{c}",
-     "F1": "\\bar{b}c",
-     "F2": "b + \\bar{c}",
-     "F3": "\\overline{bc}",
-     "EX": "On traduit mot à mot (« mais » = et, « ne … pas » = barre) : $b\\bar{c}$."
+     "P": "moins de 5 ans d'ancienneté mais parle anglais",
+     "A": "\\bar{a}c",
+     "F1": "a\\bar{c}",
+     "F2": "\\bar{a} + c",
+     "F3": "\\overline{ac}",
+     "EXPL": "On traduit mot à mot : « et » / « mais » → produit, « ne … pas » / « ni » → barre sur la lettre. « moins de 5 ans d'ancienneté mais parle anglais » s'écrit donc $\\bar{a}c$.\n- $a\\bar{c}$ : barres inversées (« plus de 5 ans sans anglais »).\n- $\\bar{a} + c$ : « ou » au lieu de « et », trop large.\n- $\\overline{ac}$ : « pas (les deux à la fois) », ce n'est pas la même chose."
     },
     {
      "P": "plus de 5 ans d'ancienneté et un BTS-IG",
@@ -1203,15 +1259,23 @@
      "F1": "a + b",
      "F2": "\\bar{a}b",
      "F3": "a\\bar{b}",
-     "EX": "On traduit mot à mot (« mais » = et, « ne … pas » = barre) : $ab$."
+     "EXPL": "On traduit mot à mot : « et » / « mais » → produit, « ne … pas » / « ni » → barre sur la lettre. « plus de 5 ans d'ancienneté et un BTS-IG » s'écrit donc $ab$.\n- $a + b$ : « ou » au lieu de « et ».\n- $\\bar{a}b$ : la barre dit « moins de 5 ans ».\n- $a\\bar{b}$ : la barre dit « pas de BTS-IG »."
     },
     {
-     "P": "moins de 5 ans d'ancienneté mais parle anglais",
-     "A": "\\bar{a}c",
-     "F1": "a\\bar{c}",
-     "F2": "\\bar{a} + c",
-     "F3": "\\overline{ac}",
-     "EX": "On traduit mot à mot (« mais » = et, « ne … pas » = barre) : $\\bar{a}c$."
+     "P": "ne parle pas anglais mais possède un BTS-IG",
+     "A": "b\\bar{c}",
+     "F1": "\\bar{b}c",
+     "F2": "b + \\bar{c}",
+     "F3": "\\overline{bc}",
+     "EXPL": "On traduit mot à mot : « et » / « mais » → produit, « ne … pas » / « ni » → barre sur la lettre. « ne parle pas anglais mais possède un BTS-IG » s'écrit donc $b\\bar{c}$.\n- $\\bar{b}c$ : barres inversées.\n- $b + \\bar{c}$ : « ou » au lieu de « et ».\n- $\\overline{bc}$ : « pas les deux à la fois », trop large."
+    },
+    {
+     "P": "n'a ni BTS-IG ni anglais",
+     "A": "\\bar{b}\\bar{c}",
+     "F1": "\\overline{bc}",
+     "F2": "\\bar{b} + \\bar{c}",
+     "F3": "bc",
+     "EXPL": "On traduit mot à mot : « et » / « mais » → produit, « ne … pas » / « ni » → barre sur la lettre. « n'a ni BTS-IG ni anglais » s'écrit donc $\\bar{b}\\bar{c}$.\n- $\\overline{bc}$ : « pas les deux à la fois » : vrai aussi pour quelqu'un qui a le BTS-IG mais pas l'anglais.\n- $\\bar{b} + \\bar{c}$ : c'est $\\overline{bc}$ (De Morgan), même erreur.\n- $bc$ : c'est le contraire, « les deux »."
     },
     {
      "P": "remplit les trois conditions",
@@ -1219,7 +1283,7 @@
      "F1": "a + b + c",
      "F2": "\\overline{abc}",
      "F3": "\\bar{a}\\bar{b}\\bar{c}",
-     "EX": "On traduit mot à mot (« mais » = et, « ne … pas » = barre) : $abc$."
+     "EXPL": "On traduit mot à mot : « et » / « mais » → produit, « ne … pas » / « ni » → barre sur la lettre. « remplit les trois conditions » s'écrit donc $abc$.\n- $a + b + c$ : « au moins une condition », pas les trois.\n- $\\overline{abc}$ : « pas les trois à la fois ».\n- $\\bar{a}\\bar{b}\\bar{c}$ : « aucune des trois »."
     }
    ]
   },
@@ -1241,7 +1305,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "$a = 1$, $b = 1$, $c = 0$. (TD 2, ex. 3, question 1)"
+   "explication": "On lit chaque lettre : $a$ (sans barre) → a des connaissances informatiques ; $b$ → a de l'expérience ; $\\bar{c}$ → **n'a pas** suivi le stage. Le produit veut dire que les trois sont vrais en même temps.\n- « Ni connaissances ni expérience, mais un stage » : c'est $\\bar{a}\\bar{b}c$ (barres inversées).\n- « L'expérience ou le stage » : c'est une somme, $b + c$, pas un produit.\n- « Tout sauf l'expérience » : c'est $a\\bar{b}c$.\n\n(TD 2, ex. 3, question 1)"
   },
   {
    "id": "ml2-032",
@@ -1254,37 +1318,37 @@
     "attendu": "[[A]]"
    },
    "duree": 0.67,
-   "explication": "[[EX]]",
+   "explication": "[[EXPL]]",
    "vals": {
     "P": "imprimante et scanner, ou graveur sans imprimante",
     "A": "bc + a!b",
-    "EX": "Un produit par cas, puis la somme : $bc + a\\bar{b}$."
+    "EXPL": "Chaque cas est un **produit** (« et », « sans » = barre), et le « ou » entre les cas devient une **somme** : « imprimante et scanner » = $bc$ ; « graveur sans imprimante » = $a\\bar{b}$. Donc $bc + a\\bar{b}$."
    },
    "variantes": [
     {
      "P": "imprimante et scanner, ou graveur sans imprimante",
      "A": "bc + a!b",
-     "EX": "Un produit par cas, puis la somme : $bc + a\\bar{b}$."
-    },
-    {
-     "P": "ni scanner ni imprimante, ou graveur et scanner",
-     "A": "!b!c + ac",
-     "EX": "Un produit par cas, puis la somme : $\\bar{b}\\bar{c} + ac$."
-    },
-    {
-     "P": "graveur sans scanner, ou ni graveur ni imprimante",
-     "A": "a!c + !a!b",
-     "EX": "Un produit par cas, puis la somme : $a\\bar{c} + \\bar{a}\\bar{b}$."
-    },
-    {
-     "P": "les trois appareils, ou aucun",
-     "A": "abc + !a!b!c",
-     "EX": "Un produit par cas, puis la somme : $abc + \\bar{a}\\bar{b}\\bar{c}$."
+     "EXPL": "Chaque cas est un **produit** (« et », « sans » = barre), et le « ou » entre les cas devient une **somme** : « imprimante et scanner » = $bc$ ; « graveur sans imprimante » = $a\\bar{b}$. Donc $bc + a\\bar{b}$."
     },
     {
      "P": "scanner sans graveur, ou imprimante sans scanner",
      "A": "!ac + b!c",
-     "EX": "Un produit par cas, puis la somme : $\\bar{a}c + b\\bar{c}$."
+     "EXPL": "Chaque cas est un **produit** (« et », « sans » = barre), et le « ou » entre les cas devient une **somme** : « scanner sans graveur » = $\\bar{a}c$ ; « imprimante sans scanner » = $b\\bar{c}$. Donc $\\bar{a}c + b\\bar{c}$."
+    },
+    {
+     "P": "graveur sans scanner, ou ni graveur ni imprimante",
+     "A": "a!c + !a!b",
+     "EXPL": "Chaque cas est un **produit** (« et », « sans » = barre), et le « ou » entre les cas devient une **somme** : « graveur sans scanner » = $a\\bar{c}$ ; « ni graveur ni imprimante » = $\\bar{a}\\bar{b}$. Donc $a\\bar{c} + \\bar{a}\\bar{b}$."
+    },
+    {
+     "P": "ni scanner ni imprimante, ou graveur et scanner",
+     "A": "!b!c + ac",
+     "EXPL": "Chaque cas est un **produit** (« et », « sans » = barre), et le « ou » entre les cas devient une **somme** : « ni scanner ni imprimante » = $\\bar{b}\\bar{c}$ ; « graveur et scanner » = $ac$. Donc $\\bar{b}\\bar{c} + ac$."
+    },
+    {
+     "P": "les trois appareils, ou aucun",
+     "A": "abc + !a!b!c",
+     "EXPL": "Chaque cas est un **produit** (« et », « sans » = barre), et le « ou » entre les cas devient une **somme** : « les trois appareils » = $abc$ ; « aucun » = $\\bar{a}\\bar{b}\\bar{c}$. Donc $abc + \\bar{a}\\bar{b}\\bar{c}$."
     }
    ]
   },
@@ -1301,42 +1365,49 @@
     "elementaire": true
    },
    "duree": 0.67,
-   "explication": "[[C]]",
+   "explication": "[[EXPL]]",
    "vals": {
-    "E": "a \\uparrow 1",
-    "A": "!a",
-    "C": "$\\overline{a \\cdot 1} = \\bar{a}$."
+    "E": "a \\uparrow \\bar{a}",
+    "A": "1",
+    "C": "$\\overline{a\\bar{a}} = \\bar{0} = 1$.",
+    "EXPL": "On remplace le nand par sa définition, $x \\uparrow y = \\overline{xy}$, puis on simplifie : $\\overline{a\\bar{a}} = \\bar{0} = 1$.\n> **Rappel** : le nand vaut 0 seulement quand ses deux entrées valent 1."
    },
    "variantes": [
     {
-     "E": "a \\uparrow 1",
-     "A": "!a",
-     "C": "$\\overline{a \\cdot 1} = \\bar{a}$."
+     "E": "a \\uparrow \\bar{a}",
+     "A": "1",
+     "C": "$\\overline{a\\bar{a}} = \\bar{0} = 1$.",
+     "EXPL": "On remplace le nand par sa définition, $x \\uparrow y = \\overline{xy}$, puis on simplifie : $\\overline{a\\bar{a}} = \\bar{0} = 1$.\n> **Rappel** : le nand vaut 0 seulement quand ses deux entrées valent 1."
     },
     {
      "E": "(a \\uparrow b) \\uparrow (a \\uparrow b)",
      "A": "ab",
-     "C": "$x \\uparrow x = \\bar{x}$ avec $x = \\overline{ab}$ : $\\overline{\\overline{ab}} = ab$."
+     "C": "$x \\uparrow x = \\bar{x}$ avec $x = \\overline{ab}$ : $\\overline{\\overline{ab}} = ab$.",
+     "EXPL": "On remplace le nand par sa définition, $x \\uparrow y = \\overline{xy}$, puis on simplifie : $x \\uparrow x = \\bar{x}$ avec $x = \\overline{ab}$ : $\\overline{\\overline{ab}} = ab$.\n> **Rappel** : le nand vaut 0 seulement quand ses deux entrées valent 1."
     },
     {
-     "E": "\\bar{a} \\uparrow \\bar{b}",
-     "A": "a + b",
-     "C": "$\\overline{\\bar{a}\\bar{b}} = a + b$ (De Morgan + involution)."
-    },
-    {
-     "E": "a \\uparrow 0",
-     "A": "1",
-     "C": "$\\overline{a \\cdot 0} = \\bar{0} = 1$."
+     "E": "a \\uparrow 1",
+     "A": "!a",
+     "C": "$\\overline{a \\cdot 1} = \\bar{a}$.",
+     "EXPL": "On remplace le nand par sa définition, $x \\uparrow y = \\overline{xy}$, puis on simplifie : $\\overline{a \\cdot 1} = \\bar{a}$.\n> **Rappel** : le nand vaut 0 seulement quand ses deux entrées valent 1."
     },
     {
      "E": "a \\uparrow a",
      "A": "!a",
-     "C": "$\\overline{aa} = \\bar{a}$ (idempotence)."
+     "C": "$\\overline{aa} = \\bar{a}$ (idempotence).",
+     "EXPL": "On remplace le nand par sa définition, $x \\uparrow y = \\overline{xy}$, puis on simplifie : $\\overline{aa} = \\bar{a}$ (idempotence).\n> **Rappel** : le nand vaut 0 seulement quand ses deux entrées valent 1."
     },
     {
-     "E": "a \\uparrow \\bar{a}",
+     "E": "\\bar{a} \\uparrow \\bar{b}",
+     "A": "a + b",
+     "C": "$\\overline{\\bar{a}\\bar{b}} = a + b$ (De Morgan + involution).",
+     "EXPL": "On remplace le nand par sa définition, $x \\uparrow y = \\overline{xy}$, puis on simplifie : $\\overline{\\bar{a}\\bar{b}} = a + b$ (De Morgan + involution).\n> **Rappel** : le nand vaut 0 seulement quand ses deux entrées valent 1."
+    },
+    {
+     "E": "a \\uparrow 0",
      "A": "1",
-     "C": "$\\overline{a\\bar{a}} = \\bar{0} = 1$."
+     "C": "$\\overline{a \\cdot 0} = \\bar{0} = 1$.",
+     "EXPL": "On remplace le nand par sa définition, $x \\uparrow y = \\overline{xy}$, puis on simplifie : $\\overline{a \\cdot 0} = \\bar{0} = 1$.\n> **Rappel** : le nand vaut 0 seulement quand ses deux entrées valent 1."
     }
    ]
   },
@@ -1358,7 +1429,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "$\\overline{ab} = 0 \\iff ab = 1 \\iff a = b = 1$."
+   "explication": "$a \\uparrow b = \\overline{ab}$ vaut 0 quand $ab = 1$, c'est-à-dire **seulement** si $a = 1$ et $b = 1$. Table : $1 \\uparrow 1 = 0$, et $1 \\uparrow 0 = 0 \\uparrow 1 = 0 \\uparrow 0 = 1$.\n- $a = b = 0$ : $\\overline{0 \\cdot 0} = \\bar{0} = 1$.\n- $a \\neq b$ : $\\overline{1 \\cdot 0} = 1$ ; c'est le ou exclusif qui dépend de $a \\neq b$.\n- « Jamais » : $1 \\uparrow 1 = 0$."
   },
   {
    "id": "ml2-037",
@@ -1378,7 +1449,7 @@
     ]
    },
    "duree": 0.5,
-   "explication": "De Morgan : $\\overline{ab} = \\bar{a} + \\bar{b}$."
+   "explication": "De Morgan : $\\overline{ab} = \\bar{a} + \\bar{b}$ (on casse la barre et le produit devient une somme). Donc $a \\uparrow b = \\bar{a} + \\bar{b}$ : le nand vaut 1 dès qu'**au moins une** entrée vaut 0.\n> **Piège** : $\\bar{a} \\cdot \\bar{b}$ est $\\overline{a + b}$ (le « non-ou »), pas le nand."
   },
   {
    "id": "ml2-101",
@@ -1401,7 +1472,7 @@
       ],
       "attendu": "!(a+!b) + a!b"
      },
-     "corrige": "Les cases à 1 sont celles où $E = 1$.",
+     "corrige": "On commence par la barre longue : $\\overline{a + \\bar{b}} = \\bar{a} \\cdot \\bar{\\bar{b}} = \\bar{a}b$ (De Morgan puis involution). Donc $E = \\bar{a}b + a\\bar{b}$ : 1 quand $a$ et $b$ sont différents. Dans le tableau ($a$ en ligne, $b$ en colonne), ce sont les deux cases $a\\bar{b}$ et $\\bar{a}b$, en diagonale.",
      "guideSeul": true,
      "duree": 1.5
     },
@@ -1447,7 +1518,7 @@
       ],
       "attendu": "a + ab + ac"
      },
-     "corrige": "Les cases à 1 sont celles où $E = 1$.",
+     "corrige": "$a$ seul occupe toute la ligne $a$ (4 cases). $ab$ et $ac$ sont déjà dans cette ligne : ils n'ajoutent aucune case. Ligne $a$ : 1 1 1 1 ; ligne $\\bar{a}$ : 0 0 0 0.",
      "guideSeul": true,
      "duree": 1.5
     },
@@ -1493,7 +1564,7 @@
       ],
       "attendu": "a!b + !abc + !a!bc"
      },
-     "corrige": "Les cases à 1 sont celles où $E = 1$.",
+     "corrige": "- $a\\bar{b}$ : ligne $a$, colonnes $\\bar{b}\\bar{c}$ et $\\bar{b}c$ (2 cases) ;\n- $\\bar{a}bc$ : ligne $\\bar{a}$, colonne $bc$ ;\n- $\\bar{a}\\bar{b}c$ : ligne $\\bar{a}$, colonne $\\bar{b}c$.\n\nLigne $a$ : 0 0 1 1 ; ligne $\\bar{a}$ : 1 0 0 1.",
      "guideSeul": true,
      "duree": 1.5
     },
@@ -1539,7 +1610,7 @@
       ],
       "attendu": "abc + ab!c + !ab!c + !a!bc"
      },
-     "corrige": "Les cases à 1 sont celles où $E = 1$.",
+     "corrige": "Quatre produits complets, une case chacun : $abc$ (ligne $a$, colonne $bc$), $ab\\bar{c}$ (ligne $a$, colonne $b\\bar{c}$), $\\bar{a}b\\bar{c}$ (ligne $\\bar{a}$, colonne $b\\bar{c}$), $\\bar{a}\\bar{b}c$ (ligne $\\bar{a}$, colonne $\\bar{b}c$).\nLigne $a$ : 1 1 0 0 ; ligne $\\bar{a}$ : 0 1 0 1.",
      "guideSeul": true,
      "duree": 1.5
     },
@@ -1585,7 +1656,7 @@
       ],
       "attendu": "y!(xy+z)"
      },
-     "corrige": "Les cases à 1 sont celles où $E = 1$.",
+     "corrige": "Développe d'abord : $\\overline{xy + z} = \\overline{xy}\\,\\bar{z} = (\\bar{x} + \\bar{y})\\bar{z}$, donc $E = y(\\bar{x} + \\bar{y})\\bar{z} = \\bar{x}y\\bar{z}$ (car $y\\bar{y} = 0$). Une seule case : ligne $\\bar{x}$, colonne $y\\bar{z}$.",
      "guideSeul": true,
      "duree": 1.5
     },
@@ -1631,7 +1702,7 @@
       ],
       "attendu": "(a + !bc)(b + !c)"
      },
-     "corrige": "Les cases à 1 sont celles où $E = 1$.",
+     "corrige": "Développe : $(a + \\bar{b}c)(b + \\bar{c}) = ab + a\\bar{c} + \\bar{b}cb + \\bar{b}c\\bar{c} = ab + a\\bar{c}$ (les deux derniers termes valent 0). Puis $ab$ → ligne $a$, colonnes $bc$ et $b\\bar{c}$ ; $a\\bar{c}$ → ligne $a$, colonnes $b\\bar{c}$ et $\\bar{b}\\bar{c}$.\nLigne $a$ : 1 1 1 0 ; ligne $\\bar{a}$ : 0 0 0 0.",
      "guideSeul": true,
      "duree": 1.5
     },
@@ -1748,7 +1819,7 @@
       ],
       "attendu": "a(a+b)"
      },
-     "corrige": "Les cases à 1 sont celles où $F_1 = 1$.",
+     "corrige": "Développe : $a(a + b) = a + ab$. $a$ occupe toute la ligne $a$ ; $ab$ y est déjà. Ligne $a$ : 1 1 ; ligne $\\bar{a}$ : 0 0.",
      "guideSeul": true,
      "duree": 1.5
     },
@@ -1793,7 +1864,7 @@
       ],
       "attendu": "(a+b)(!a+b)"
      },
-     "corrige": "Les cases à 1 sont celles où $F_2 = 1$.",
+     "corrige": "Développe : $(a + b)(\\bar{a} + b) = a\\bar{a} + ab + \\bar{a}b + b = ab + \\bar{a}b + b$. Tout est dans la colonne $b$ : 1 sur les cases $ab$ et $\\bar{a}b$, 0 sur la colonne $\\bar{b}$.",
      "guideSeul": true,
      "duree": 1.5
     },
@@ -1839,7 +1910,7 @@
       ],
       "attendu": "ab + !c + c(!a+!b)"
      },
-     "corrige": "Les cases à 1 sont celles où $F_3 = 1$.",
+     "corrige": "- $ab$ : ligne $a$, colonnes $bc$ et $b\\bar{c}$ ;\n- $\\bar{c}$ : les colonnes $b\\bar{c}$ et $\\bar{b}\\bar{c}$ (4 cases) ;\n- $c(\\bar{a} + \\bar{b}) = \\bar{a}c + \\bar{b}c$ : ligne $\\bar{a}$, colonnes $bc$ et $\\bar{b}c$, plus toute la colonne $\\bar{b}c$.\n\nToutes les cases sont à 1 : $F_3 = 1$.",
      "guideSeul": true,
      "duree": 1.5
     },
@@ -1885,7 +1956,7 @@
       ],
       "attendu": "(x!y + z)(x + !y)z"
      },
-     "corrige": "Les cases à 1 sont celles où $F_4 = 1$.",
+     "corrige": "Simplifie d'abord : $(x\\bar{y} + z)z = x\\bar{y}z + z = z$ (absorption), donc $F_4 = z(x + \\bar{y}) = xz + \\bar{y}z$. Puis $xz$ → ligne $x$, colonnes $yz$ et $\\bar{y}z$ ; $\\bar{y}z$ → toute la colonne $\\bar{y}z$.\nLigne $x$ : 1 0 0 1 ; ligne $\\bar{x}$ : 0 0 0 1.",
      "guideSeul": true,
      "duree": 1.5
     },
@@ -1931,7 +2002,7 @@
       ],
       "attendu": "(x+y)z + !x(!y+z) + !y"
      },
-     "corrige": "Les cases à 1 sont celles où $F_5 = 1$.",
+     "corrige": "Développe : $F_5 = xz + yz + \\bar{x}\\bar{y} + \\bar{x}z + \\bar{y}$. $\\bar{y}$ remplit les colonnes $\\bar{y}\\bar{z}$ et $\\bar{y}z$ ; $xz$, $yz$ et $\\bar{x}z$ remplissent les colonnes $yz$ et $\\bar{y}z$ ; $\\bar{x}\\bar{y}$ est déjà couvert.\nSeule la colonne $y\\bar{z}$ reste à 0.",
      "guideSeul": true,
      "duree": 1.5
     },
@@ -1977,7 +2048,7 @@
       ],
       "attendu": "(a+b+c)(!a+b+c) + ab + bc"
      },
-     "corrige": "Les cases à 1 sont celles où $F_6 = 1$.",
+     "corrige": "$(a + b + c)(\\bar{a} + b + c) = b + c$ (distributivité de $+$ : $(x + a)(x + \\bar{a}) = x + a\\bar{a} = x$ avec $x = b + c$). $ab$ et $bc$ n'ajoutent rien. $b + c$ ne vaut 0 que si $b = c = 0$ : la colonne $\\bar{b}\\bar{c}$ est à 0, tout le reste à 1.",
      "guideSeul": true,
      "duree": 1.5
     },
@@ -2024,7 +2095,7 @@
       ],
       "attendu": "a + abc + !abc + !ab + ad + a!d"
      },
-     "corrige": "Les cases à 1 sont celles où $F_7 = 1$.",
+     "corrige": "$a$, $abc$, $ad$ et $a\\bar{d}$ : toutes les cases des lignes $ab$ et $a\\bar{b}$. $\\bar{a}b$ et $\\bar{a}bc$ : toute la ligne $\\bar{a}b$. Seule la ligne $\\bar{a}\\bar{b}$ reste à 0.",
      "guideSeul": true,
      "duree": 2.5
     },
@@ -2070,7 +2141,7 @@
       ],
       "attendu": "(a+b)(a+bc) + !a!b + !a!c"
      },
-     "corrige": "Les cases à 1 sont celles où $F_9 = 1$.",
+     "corrige": "$(a + b)(a + bc) = a + bc$ (distributivité de $+$). Puis $a$ → toute la ligne $a$ ; $bc$ → toute la colonne $bc$ ; $\\bar{a}\\bar{b}$ → ligne $\\bar{a}$, colonnes $\\bar{b}\\bar{c}$ et $\\bar{b}c$ ; $\\bar{a}\\bar{c}$ → ligne $\\bar{a}$, colonnes $b\\bar{c}$ et $\\bar{b}\\bar{c}$. Toutes les cases sont à 1.",
      "guideSeul": true,
      "duree": 1.5
     },
@@ -2323,7 +2394,7 @@
       ],
       "attendu": "ab + !ac + !bc"
      },
-     "corrige": "Toute la colonne $bc$ et $\\bar{b}c$, plus la case $ab\\bar{c}$.",
+     "corrige": "- $ab$ : ligne $a$, colonnes $bc$ et $b\\bar{c}$ ;\n- $\\bar{a}c$ : ligne $\\bar{a}$, colonnes $bc$ et $\\bar{b}c$ ;\n- $\\bar{b}c$ : toute la colonne $\\bar{b}c$.\n\nLigne $a$ : 1 1 0 1 ; ligne $\\bar{a}$ : 1 0 0 1.",
      "guideSeul": true,
      "duree": 1.5
     },

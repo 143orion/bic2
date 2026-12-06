@@ -35,6 +35,13 @@ Ids des items : `ml<chapitre>-0xx` (questions courtes), `ml<chapitre>-1xx` (exos
 - **labos** : `karnaugh` (notion 2.6 : on coche des cases, le labo colore les boucles et donne la forme minimale ; 3 ou 4 variables ; exemples $E_1$ à $E_4$ du cours).
 - Pas de `generateurs` : variantes écrites par les specs `tools/variantes/specs/ml-1.mjs` et `ml-2.mjs` (ensembles tirés au hasard, listes « de tête » ; réponses booléennes calculées par `bool.js`).
 
+## Rédaction des corrections (revue du 06/12/2026)
+- **QCM et checks** : la méthode appliquée aux valeurs de la question, puis une ligne par mauvais choix qui nomme l'erreur typique qu'il représente.
+- **Saisies** : la démarche pas à pas, une vérification sur une valeur, puis le piège le plus fréquent.
+- **Items à variantes** : correction calculée par la spec pour chaque jeu de valeurs (clé `[[EXPL]]`, specs `ml-1.mjs` / `ml-2.mjs`).
+- **Étapes « Tableau de Karnaugh »** : placement de chaque terme, puis les deux lignes du tableau.
+- **Follow-along** : 3 à 5 écrans par notion (« À quoi ça sert », un exemple fil rouge déroulé, puis le piège).
+
 ## Rédaction des exos
 - Exos de TD en Guidé : étapes intermédiaires `guideSeul` (tableau de Karnaugh, sous-calculs), réponse finale avec 2 indices. Classique / Mock : énoncé + réponse(s) finale(s).
 - Questions « oui / non » (injective ? surjective ?) en `exact` (oui, o, vrai / non, n, faux).
