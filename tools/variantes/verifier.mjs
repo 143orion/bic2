@@ -65,6 +65,7 @@ function verifSimple(id, it, v){
     try{ BOOL.ensemble(v.attendu); }catch(x){ err(id, `ensemble : attendu illisible « ${v.attendu} »`); }
     for(const r of v.essais || []){ const q = BOOL.verifEnsemble(r, v); if(!q.ok) err(id, `ensemble : « ${r} » refusé (${q.msg})`); }
   }
+  if(v.kmap && !(Array.isArray(v.kmap) && v.kmap.length >= 2 && v.kmap.length <= 4)) err(id, "bool : kmap = 2 à 4 variables");
   if(v.mode === "table"){
     if(!Array.isArray(v.vars) || !Array.isArray(v.cols) || !v.cols.length) err(id, "table : vars et cols obligatoires");
     else for(const c of v.cols){ try{ const e = BOOL.lire(c.e); if([...BOOL.vars(e)].some(x => !v.vars.includes(x))) err(id, `table : variable inconnue dans « ${c.e} »`); }catch(x){ err(id, `table : « ${c.e} » illisible`); } if(!c.tex) err(id, "table : tex manquant"); }

@@ -191,6 +191,7 @@ function appliquerTheme(t = {}){
 /* =====================================================================
    SCHÉMAS SVG (circuits…) — format des banques : schema = {modele, vals, surligne, eteint, court}
    ou {vb:"x y w h", el:[…]} ; les modèles viennent du fichier d'extension du module.
+   Ou {vb, svg(état)} : schéma dessiné par une fonction (ex. BOOL.schemaKarnaugh), qui reçoit {surligne, eteint}.
    Éléments : ["w",[[x,y]…]] fil · ["n",x,y] nœud · ["t",x,y,"txt",{a,cls}] texte
               ["R",x1,y1,x2,y2,{id,label,val,lp}] résistance · ["S",x1,y1,x2,y2,{id,kind:"E"|"I",label,val,lp}] source (flèche de 1 vers 2)
               ["a",x1,y1,x2,y2,"label",lx,ly] flèche de tension/courant
@@ -247,6 +248,8 @@ const SV = {
       base = f(sc.vals || {});
     }
     const st = Object.assign({surligne:[], eteint:[], court:[]}, sc.modele ? {surligne:sc.surligne || [], eteint:sc.eteint || [], court:sc.court || []} : {}, etat);
+    /* schéma dessiné par une fonction (ex. tableau de Karnaugh de bool.js) : base = {vb, svg(état) → éléments SVG} */
+    if(typeof base.svg === "function") return `<div class="schema"><svg class="circ" viewBox="${esc(base.vb || "0 0 460 215")}" role="img" aria-label="Schéma">${base.svg(st)}</svg></div>`;
     const inL = (l, id) => id && (l || []).includes(id);
     const parts = (base.el || []).map(e => {
       const [t, ...a] = e, o = (t === "R" || t === "S") ? (a[4] || {}) : {};
@@ -798,7 +801,8 @@ function brancherExpr(cont, champ, lireBool){
   });
 }
 /* ---- Logique / Boole (moteur bool.js) : saisie d'expression (bool), tableau de Karnaugh (karnaugh), table de vérité (table) ----
-   bool     : {mode:"bool", attendu:"a + bc", simplifie?:true, vars?:[…], exemple?}  → même table de vérité (+ pas plus de lettres que attendu si simplifie)
+   bool     : {mode:"bool", attendu:"a + bc", simplifie?:true, vars?:[…], exemple?, kmap?:["a","b","c"]}  → même table de vérité (+ pas plus de lettres que attendu si simplifie) ;
+              kmap : la correction montre le tableau de Karnaugh de l'attendu avec les boucles de la forme minimale
    karnaugh : {mode:"karnaugh", vars:["a","b","c"], attendu:"<expression>"}       → cases du tableau (ordre du cours : bc, bc̄, b̄c̄, b̄c)
    ensemble : {mode:"ensemble", attendu:"{1, 3, 5}"}                          → mêmes éléments, ordre et doublons ignorés (couples « (0,2) » acceptés)
    table    : {mode:"table", vars:["P","Q"], cols:[{tex:"P \\Rightarrow Q", e:"P=>Q"}…]} → colonnes à remplir, lignes de 1…1 à 0…0
@@ -847,6 +851,13 @@ function brancherGrille(cont, v, o){
   o.focus = () => { const b = zone.querySelector("[data-k]"); if(b && !petitEcran()) b.focus(); };
   peindre(); el.value = lireG();
 }
+/* correction dessinée : tableau de Karnaugh juste (mode karnaugh) ; avec les boucles de la forme minimale (mode bool + kmap:[vars]) */
+function schemaLogique(v){
+  if(!window.BOOL || !BOOL.schemaKarnaugh) return "";
+  if(v.mode === "karnaugh") return SV.rendre(BOOL.schemaKarnaugh({vars:varsLogique(v), e:v.attendu}));
+  if(v.mode === "bool" && v.kmap) return SV.rendre(BOOL.schemaKarnaugh({vars:v.kmap, e:v.attendu, boucles:"auto"}));
+  return "";
+}
 function verifLogique(v, rep, champ){
   if(v.mode === "bool") return BOOL.verifier(rep, v);
   if(v.mode === "ensemble") return BOOL.verifEnsemble(rep, v);
@@ -882,7 +893,7 @@ function brancherIndices(cont, liste, onUse){
 }
 function corrigeDe(x, v){
   v = v || {};
-  if(x.corrige) return md(x.corrige) + ((v.mode === "karnaugh" || v.mode === "table") && window.BOOL ? (() => { try{ return grilleLogique(v, attenduLogique(v), {fige:true}); }catch(e){ return ""; } })() : "");
+  if(x.corrige) return md(x.corrige) + ((v.mode === "karnaugh" || v.mode === "table" || v.mode === "bool") && window.BOOL ? (() => { try{ return schemaLogique(v) || (v.mode === "bool" ? "" : grilleLogique(v, attenduLogique(v), {fige:true})); }catch(e){ return ""; } })() : "");
   const att = [].concat(v.attendu ?? []);
   switch(v.mode){
     case "exact": return att.length ? `<code>${esc(att[0])}</code>` + (att.length > 1 ? ` <small>(aussi accepté : ${att.slice(1).map(a => `<code>${esc(a)}</code>`).join(", ")})</small>` : "") : "";
@@ -892,8 +903,8 @@ function corrigeDe(x, v){
     case "c": return v.exemple ? `<pre class="code"><code>${esc(v.exemple)}</code></pre>` : "";
     case "expr": { const r = window.EXPR ? EXPR.apercu(v.attendu) : {}; return r.tex ? `<p>$${r.tex}${v.constante ? " + C" : ""}$</p>` : `<code>${esc(v.attendu)}</code>`; }
     case "ensemble": return `<code>${esc(v.attendu)}</code>`;
-    case "bool": try{ return `<p>$${BOOL.latex(BOOL.lire(v.attendu))}$</p>`; }catch(e){ return `<code>${esc(v.attendu)}</code>`; }
-    case "karnaugh": case "table": try{ return grilleLogique(v, attenduLogique(v), {fige:true}); }catch(e){ return `<code>${esc(v.attendu || "")}</code>`; }
+    case "bool": try{ return `<p>$${BOOL.latex(BOOL.lire(v.attendu))}$</p>` + schemaLogique(v); }catch(e){ return `<code>${esc(v.attendu)}</code>`; }
+    case "karnaugh": case "table": try{ return schemaLogique(v) || grilleLogique(v, attenduLogique(v), {fige:true}); }catch(e){ return `<code>${esc(v.attendu || "")}</code>`; }
     default: return "";
   }
 }

@@ -68,5 +68,8 @@ if(!document.getElementById("lk-style")){
   document.head.appendChild(st);
 }
 
-window.EXT_MODULE = {schemas:{venn}, labos:{karnaugh:laboKarnaugh}};
+/* ---- schéma « kmap » : tableau de Karnaugh dessiné (moteur BOOL.schemaKarnaugh, voir site/bool.js) ---- */
+const kmap = v => window.BOOL && BOOL.schemaKarnaugh ? BOOL.schemaKarnaugh(v) : {vb:"0 0 200 40", el:[["t", 100, 24, "(moteur booléen absent)"]]};
+
+window.EXT_MODULE = {schemas:{venn, kmap}, labos:{karnaugh:laboKarnaugh}};
 })();

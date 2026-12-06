@@ -154,6 +154,68 @@ function verifEnsemble(rep, verif){
   if(!manque && !trop) return {ok:true};
   return {ok:false, msg:[manque ? `il manque ${manque} élément${manque > 1 ? "s" : ""}` : "", trop ? `${trop} élément${trop > 1 ? "s" : ""} en trop` : ""].filter(Boolean).join(", ").replace(/^./, c => c.toUpperCase()) + "."};
 }
-G.BOOL = {lire, vars, ev, table, litteraux, verifier, latex, grille, lab, caseIdx, minimal, ensemble, verifEnsemble};
+/* ---- tableau de Karnaugh dessiné en SVG (schémas du cours, Follow-along, corrections) ----
+   v = {vars:"abc" | ["a","b","c"], e?:"<expression>" | cases?:"01101100" (ordre de table()), vide?:true,
+        boucles?:"auto" | ["b", "a!c", …] (une boucle par terme), termes?:["ab", …] (cases à colorer quand t1, t2… sont surlignés),
+        legende?:false}
+   États (écrans, étapes) : surligne:["b1","t2"] → boucle n°1 / cases du terme n°2 mises en avant, les autres boucles estompées. */
+const KCOUL = ["#FF5C8A", "#5CC8FF", "#F5C542", "#4ade80", "#c084fc", "#fb923c"];
+let kNum = 0;
+function schemaKarnaugh(v){
+  const vs = typeof v.vars === "string" ? v.vars.split("") : v.vars, n = vs.length, g = grille(vs);
+  const nb = 1 << n;
+  const vals = v.vide ? Array(nb).fill(null) : v.cases ? String(v.cases).replace(/[^01]/g, "").split("").map(Number) : v.e ? table(lire(v.e), vs) : Array(nb).fill(0);
+  const cube = t => { const tt = t === "1" ? Array(nb).fill(1) : table(lire(t), vs); return [...Array(nb).keys()].filter(m => tt[m]); };
+  let boucles = [];
+  if(v.boucles === "auto"){ const mn = minimal(vals.map(x => x ? 1 : 0), vs); boucles = mn.termes.map(t => ({cases:t.cubes, nom:t.txt.replace(/\s/g, "")})); }
+  else if(Array.isArray(v.boucles)) boucles = v.boucles.map(t => ({cases:cube(t), nom:t}));
+  const termes = (v.termes || []).map(t => ({cases:cube(t), nom:t}));
+  const W = 58, H = 44, X0 = 64, Y0 = 36, NL = g.lignes.length, NC = g.cols.length, GW = NC * W, GH = NL * H;
+  const pos = m => { for(let li = 0; li < NL; li++) for(let ci = 0; ci < NC; ci++) if(caseIdx(vs, li, ci) === m) return [li, ci]; };
+  /* étiquette « b̄c » : une lettre par tspan, barre dessinée au-dessus */
+  const etiq = (h, cx, cy) => { const L = h.v.map((x, k) => [x, !h.b[k]]), w = 10.5, x0 = cx - (L.length * w) / 2 + w / 2;
+    return L.map(([x, barre], k) => `<text x="${x0 + k * w}" y="${cy}" text-anchor="middle" style="font:italic 17px 'Times New Roman',serif;fill:var(--m-fg,#ddd)">${x}</text>` + (barre ? `<line x1="${x0 + k * w - 4.5}" y1="${cy - 15}" x2="${x0 + k * w + 4.5}" y2="${cy - 15}" style="stroke:var(--m-fg,#ddd);stroke-width:1.3"/>` : "")).join(""); };
+  const nomTex = t => { const out = []; let i = 0, s = t.replace(/\s/g, "");   /* « a!c » ou « ac' » → [[a,false],[c,true]] */
+    while(i < s.length){ let barre = false; if(s[i] === "!"){ barre = true; i++; } const x = s[i++]; if(s[i] === "'"){ barre = true; i++; } if(x && /[a-zA-Z01]/.test(x)) out.push([x, barre]); }
+    return out; };
+  const etiqTerme = (t, x, y) => nomTex(t).map(([c, barre], k) => `<text x="${x + k * 10.5}" y="${y}" style="font:italic 16px 'Times New Roman',serif;fill:var(--m-fg,#ddd)">${c}</text>` + (barre ? `<line x1="${x + k * 10.5}" y1="${y - 14}" x2="${x + k * 10.5 + 8}" y2="${y - 14}" style="stroke:var(--m-fg,#ddd);stroke-width:1.2"/>` : "")).join("");
+  /* segments d'un ensemble d'indices sur un axe cyclique de longueur N : [[début, fin, ouvert avant, ouvert après]] */
+  const segs = (idx, N) => { const S = [...new Set(idx)].sort((x, y) => x - y);
+    if(S.length === N) return [[0, N - 1, false, false]];
+    if(S.length > 1 && S[0] === 0 && S[S.length - 1] === N - 1 && N > 2){
+      let k = 0; while(S[k + 1] === S[k] + 1) k++;
+      return [[S[k + 1], N - 1, false, true], [0, S[k], true, false]]; }
+    return [[S[0], S[S.length - 1], false, false]]; };
+  const id = "k" + (++kNum), LW = X0 + GW + 16, PAR = LW >= 300 ? 2 : 1;   /* légende : 2 boucles par ligne si la place le permet */
+  return {vb:`0 0 ${LW} ${Y0 + GH + 14 + (boucles.length && v.legende !== false ? 26 * Math.ceil(boucles.length / PAR) + 6 : 0)}`, svg(st){
+    const sur = (st && st.surligne) || [], focusB = sur.some(x => /^b\d/.test(x));
+    let o = `<defs><clipPath id="${id}"><rect x="${X0}" y="${Y0}" width="${GW}" height="${GH}"/></clipPath></defs>`;
+    /* en-têtes */
+    g.cols.forEach((c, ci) => { o += etiq(c, X0 + ci * W + W / 2, Y0 - 12); });
+    g.lignes.forEach((l, li) => { o += etiq(l, X0 - 26, Y0 + li * H + H / 2 + 6); });
+    /* cases colorées (termes surlignés) */
+    termes.forEach((t, k) => { if(!sur.includes("t" + (k + 1))) return;
+      t.cases.forEach(m => { const [li, ci] = pos(m); o += `<rect x="${X0 + ci * W + 2}" y="${Y0 + li * H + 2}" width="${W - 4}" height="${H - 4}" rx="4" style="fill:${KCOUL[k % 6]};fill-opacity:.32"/>`; }); });
+    /* grille */
+    for(let li = 0; li <= NL; li++) o += `<line x1="${X0}" y1="${Y0 + li * H}" x2="${X0 + GW}" y2="${Y0 + li * H}" style="stroke:var(--m-fg,#ddd);stroke-opacity:.35"/>`;
+    for(let ci = 0; ci <= NC; ci++) o += `<line x1="${X0 + ci * W}" y1="${Y0}" x2="${X0 + ci * W}" y2="${Y0 + GH}" style="stroke:var(--m-fg,#ddd);stroke-opacity:.35"/>`;
+    /* valeurs */
+    for(let li = 0; li < NL; li++) for(let ci = 0; ci < NC; ci++){ const x = vals[caseIdx(vs, li, ci)]; if(x == null) continue;
+      o += `<text x="${X0 + ci * W + W / 2}" y="${Y0 + li * H + H / 2 + 6}" text-anchor="middle" style="font:600 17px ui-monospace,monospace;fill:var(--m-fg,#ddd);fill-opacity:${x ? 1 : .35}">${x}</text>`; }
+    /* boucles */
+    boucles.forEach((b, k) => { const on = !focusB || sur.includes("b" + (k + 1)), c = KCOUL[k % 6], pad = 4 + 4 * k;
+      const L = b.cases.map(pos), RS = segs(L.map(p => p[0]), NL), CS = segs(L.map(p => p[1]), NC);
+      let g2 = "";
+      RS.forEach(([r0, r1, rh, rb]) => CS.forEach(([c0, c1, cg, cd]) => {
+        const x = X0 + c0 * W + pad - (cg ? 30 : 0), y = Y0 + r0 * H + pad - (rh ? 30 : 0);
+        const w = (c1 - c0 + 1) * W - 2 * pad + (cg ? 30 : 0) + (cd ? 30 : 0), h = (r1 - r0 + 1) * H - 2 * pad + (rh ? 30 : 0) + (rb ? 30 : 0);
+        g2 += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="14" style="fill:${c};fill-opacity:${on ? .13 : .03};stroke:${c};stroke-width:${on && focusB ? 3.2 : 2.4};stroke-opacity:${on ? 1 : .25}"/>`; }));
+      o += `<g clip-path="url(#${id})" data-id="b${k + 1}">${g2}</g>`; });
+    /* légende */
+    if(boucles.length && v.legende !== false) boucles.forEach((b, k) => { const on = !focusB || sur.includes("b" + (k + 1)), x = 14 + (k % PAR) * ((X0 + GW) / 2), y = Y0 + GH + 30 + Math.floor(k / PAR) * 26;
+      o += `<g style="opacity:${on ? 1 : .3}"><rect x="${x}" y="${y - 13}" width="14" height="14" rx="3" style="fill:${KCOUL[k % 6]}"/>${b.nom === "1" ? `<text x="${x + 22}" y="${y}" style="font:italic 16px 'Times New Roman',serif;fill:var(--m-fg,#ddd)">1</text>` : etiqTerme(b.nom, x + 22, y)}<text x="${x + 26 + nomTex(b.nom).length * 10.5}" y="${y}" style="font:12px ui-monospace,monospace;fill:var(--m-fg,#ddd);fill-opacity:.6">${b.cases.length} case${b.cases.length > 1 ? "s" : ""}</text></g>`; });
+    return o; }};
+}
+G.BOOL = {lire, vars, ev, table, litteraux, verifier, latex, grille, lab, caseIdx, minimal, ensemble, verifEnsemble, schemaKarnaugh};
 if(typeof module !== "undefined") module.exports = G.BOOL;
 })(typeof window !== "undefined" ? window : globalThis);
