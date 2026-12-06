@@ -40,7 +40,7 @@ Ids des items : `ml<chapitre>-0xx` (questions courtes), `ml<chapitre>-1xx` (exos
 - **Saisies** : la démarche pas à pas, une vérification sur une valeur, puis le piège le plus fréquent.
 - **Items à variantes** : correction calculée par la spec pour chaque jeu de valeurs (clé `[[EXPL]]`, specs `ml-1.mjs` / `ml-2.mjs`).
 - **Étapes « Tableau de Karnaugh »** : placement de chaque terme, puis les deux lignes du tableau.
-- **Follow-along** : 3 à 5 écrans par notion (« À quoi ça sert », un exemple fil rouge déroulé, puis le piège).
+- **Follow-along** : autant d'écrans que la notion en demande selon sa difficulté (« À quoi ça sert », un exemple fil rouge déroulé, puis le piège).
 
 ## Rédaction des exos
 - Exos de TD en Guidé : étapes intermédiaires `guideSeul` (tableau de Karnaugh, sous-calculs), réponse finale avec 2 indices. Classique / Mock : énoncé + réponse(s) finale(s).
