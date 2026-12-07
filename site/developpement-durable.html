@@ -74,6 +74,13 @@ body.dd-intro .dd-mk.f2{animation:dd-pulse .7s ease-in-out 2}
 .dd-stt{width:15px;height:15px;margin-left:auto;stroke-width:2.4}.dd-stt.dd-su{color:var(--dd-ok)}.dd-stt.dd-rv{color:var(--dd-rv)}
 .dd-force{display:inline-flex;align-items:center;font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:1px 8px;border-radius:999px;white-space:nowrap;vertical-align:2px;border:1px solid #7d827b;color:#a3a8a1}
 .dd-force.f2{background:rgba(255,77,77,.15);border-color:var(--dd-rouge);color:#ff8a8a}
+.dd-force.ret{gap:4px;background:rgba(245,194,74,.14);border-color:#f5c24a;color:#ffd77a}.dd-force.ret svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dd-ti.dd-ret{background:rgba(245,194,74,.09);box-shadow:inset 3px 0 0 #f5c24a}.dd-ti.dd-ret:hover{background:rgba(245,194,74,.15)}.dd-ti.dd-ret.on{border-color:#f5c24a}
+.dd-chipq.dd-ret{border-color:#f5c24a;background:rgba(245,194,74,.09)}
+.dd-deck .g button.dd-ret{border-color:#f5c24a;background:rgba(245,194,74,.12)}
+.dd-legret{color:#ffd77a}.dd-legret::before{content:"";width:10px;height:10px;border-radius:3px;background:rgba(245,194,74,.35);box-shadow:inset 2px 0 0 #f5c24a}
+.dd-btnret{color:#ffd77a}
+.dd-retc{position:absolute;top:42px;right:18px}.dd-recto .dd-retc .dd-force{position:static}
 .dd-leg{display:flex;gap:12px;font-size:11px;color:var(--dd-gris);margin:2px 6px 6px;flex-wrap:wrap}.dd-leg span{display:flex;align-items:center;gap:4px}.dd-leg .dd-mk{width:14px;height:14px}
 /* trois colonnes du cours */
 .dd-cours{display:grid;grid-template-columns:270px minmax(0,1fr) 330px;gap:18px}
@@ -329,7 +336,12 @@ const CHEV = {2:'<path d="m6 17 6-6 6 6"/><path d="m6 11 6-6 6 6"/>', 1:'<path d
 const mk = f => `<svg class="dd-mk f${f}" viewBox="0 0 24 24" role="img" aria-label="${f === 2 ? "Annoncée" : "Insistée"}"><title>${f === 2 ? "Annoncée" : "Insistée"}</title>${CHEV[f]}</svg>`;
 const stt = s => s ? `<svg class="dd-ic dd-stt dd-${s}" viewBox="0 0 24 24" role="img" aria-label="${s === "su" ? "Sue" : "À revoir"}">${IC[s]}</svg>` : "";
 const pastille = f => `<span class="dd-force f${f}">${f === 2 ? "Annoncée" : "Insistée"}</span>`;
-const legende = () => `<div class="dd-leg"><span>${mk(2)}Annoncée</span><span>${mk(1)}Insistée</span><span style="color:var(--dd-ok)">${stt("su")}sue</span><span style="color:var(--dd-rv)">${stt("rv")}à revoir</span></div>`;
+/* « peut retomber » : questions déjà tombées au contrôle précédent, susceptibles de revenir (champ retombe de la banque) */
+const RET = '<path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/>';
+const rt = q => q.retombe ? " dd-ret" : "";
+const pRet = q => q.retombe ? `<span class="dd-force ret"><svg viewBox="0 0 24 24" aria-hidden="true">${RET}</svg>Peut retomber</span>` : "";
+const aRet = () => S.questions.some(q => q.retombe);
+const legende = () => `<div class="dd-leg"><span>${mk(2)}Annoncée</span><span>${mk(1)}Insistée</span>${aRet() ? `<span class="dd-legret">Peut retomber</span>` : ""}<span style="color:var(--dd-ok)">${stt("su")}sue</span><span style="color:var(--dd-rv)">${stt("rv")}à revoir</span></div>`;
 
 /* ---------------- état ---------------- */
 const S = {cours:[], notes:{}, proprio:{}, fil:{}, questions:[], items:{}, dates:[], couleur:{},
@@ -364,7 +376,7 @@ const entrants = id => Object.keys(S.notes).filter(k => k !== id && [...S.notes[
 const sortants = id => [...new Set([...S.notes[id].corps.matchAll(lienRe)].map(m => m[1]).filter(x => S.notes[x] && x !== id))];
 const qDeNote = id => S.questions.filter(q => (q.notes || []).includes(id));
 const chipN = id => `<a class="dd-chipn dd-wl-chip" data-n="${id}" tabindex="0" style="--c:${S.couleur[S.proprio[id]] || "#888"}">${esc(S.notes[id].titre)}</a>`;
-const chipQ = q => `<a class="dd-chipq" data-q="${q.id}" tabindex="0">${mk(q.force)}Q${QN(q.id)} ${esc(q.q)}</a>`;
+const chipQ = q => `<a class="dd-chipq${rt(q)}" data-q="${q.id}" tabindex="0">${mk(q.force)}Q${QN(q.id)} ${esc(q.q)}</a>`;
 const srcHTML = q => q.src && q.src.length ? `<div class="dd-bl"><b>Sources</b>${q.src.map(s => `<a href="${esc(s[1])}" target="_blank" rel="noopener" style="display:block;font-size:12px">${esc(s[0])}</a>`).join("")}</div>` : "";
 
 /* ---------------- schémas (SVG redessinés d'après les schémas de référence ; champ `schema` d'une note ou d'une question) ----------------
@@ -585,7 +597,7 @@ function pageHTML(p, compact){
   if(p.t === "q"){
     const q = S.questions.find(x => x.id === p.id), c = coursDe(q.cours);
     return `${(q.notes || []).length ? `<div class="dd-mob"><b>Notions mobilisées</b><div class="dd-chips">${q.notes.map(chipN).join("")}</div></div>` : ""}
-    <small style="color:var(--dd-gris)">Q${QN(q.id)} · Cours ${c.ordre} · ${esc(c.titre)}</small> ${pastille(q.force)}<h2 class="dd-pt">${esc(q.q)}</h2>
+    <small style="color:var(--dd-gris)">Q${QN(q.id)} · Cours ${c.ordre} · ${esc(c.titre)}</small> ${pastille(q.force)} ${pRet(q)}<h2 class="dd-pt">${esc(q.q)}</h2>
     <div class="dd-rep">${html(q.rep)}</div>${schemaHTML(q.schema)}${srcHTML(q)}`;
   }
   const n = S.notes[p.id], c = S.ctx && (S.fil[S.ctx] || []).includes(p.id) ? S.ctx : S.proprio[p.id], f = S.fil[c] || [], i = f.indexOf(p.id);
@@ -634,7 +646,7 @@ function lienVers(id){
 function rendreCours(){
   const st = statuts();
   const qs = S.cours.filter(c => S.questions.some(q => q.cours === c.id)).map(c => `<div class="dd-grp">${esc(c.titre)}</div>` + S.questions.filter(q => q.cours === c.id)
-    .map(q => `<button class="dd-ti ${S.page.t === "q" && S.page.id === q.id ? "on" : ""} ${st[q.id] ? "dd-" + st[q.id] : ""}" data-q="${q.id}">${mk(q.force)}<span><b style="color:var(--dd-gris)">Q${QN(q.id)}</b> ${esc(q.q)}</span>${stt(st[q.id])}</button>`).join("")).join("");
+    .map(q => `<button class="dd-ti ${S.page.t === "q" && S.page.id === q.id ? "on" : ""} ${st[q.id] ? "dd-" + st[q.id] : ""}${rt(q)}" data-q="${q.id}">${mk(q.force)}<span><b style="color:var(--dd-gris)">Q${QN(q.id)}</b> ${esc(q.q)}</span>${stt(st[q.id])}</button>`).join("")).join("");
   const onglets = `<div class="dd-rtabs" role="tablist"><button class="${S.droite === "q" ? "on" : ""}" data-r="q">Questions <small>${S.questions.filter(q => st[q.id] === "su").length}/${S.questions.length}</small></button>${S.peek ? `<button class="${S.droite === "lien" ? "on" : ""}" data-r="lien">Lien</button>` : ""}<button class="${S.droite === "graphe" ? "on" : ""}" data-r="graphe">Voisinage</button></div>`;
   let corps;
   if(S.droite === "lien" && S.peek) corps = `<div class="dd-pkh">${S.peekHist.length ? `<button class="dd-ref" data-a="ret">‹ retour</button>` : ""}<span style="flex:1"></span><button class="dd-ref" data-a="ici">ouvrir ici</button><button class="dd-ref" data-a="fermer" aria-label="Fermer">${ic("x")}</button></div>${pageHTML({t:"note", id:S.peek}, true)}`;
@@ -802,18 +814,19 @@ function rendreCartes(){
   const q = S.questions.find(x => x.id === S.cur), c = coursDe(q.cours), n = (q.pts || []).length;
   $("#dd-main").innerHTML = `<div class="dd-fc"><nav class="dd-deck dd-win" aria-label="Cartes"><b style="font-size:12px">${S.questions.length} cartes</b>${legende()}
    <span class="dd-mpos" hidden>Carte ${QN(q.id)} / ${S.questions.length}<span>${S.questions.filter(x => st[x.id] === "su").length} sues · ${S.questions.filter(x => st[x.id] === "rv").length} à revoir</span></span>
-   <div class="g">${S.questions.map(x => `<button class="${x.id === S.cur ? "on" : ""} ${st[x.id] ? "dd-" + st[x.id] : ""}" data-q="${x.id}" aria-label="Q${QN(x.id)}">${mk(x.force)}Q${QN(x.id)}</button>`).join("")}</div>
-   <div class="dd-acts"><button class="dd-btn sec" data-a="mel" style="width:100%">${ic("shuffle")} Mélanger</button><button class="dd-btn sec" data-a="rev" style="width:100%" ${S.questions.some(x => st[x.id] === "rv" && x.id !== S.cur) ? "" : "disabled"}>${stt("rv")} Mes « à revoir »</button></div>
+   <div class="g">${S.questions.map(x => `<button class="${x.id === S.cur ? "on" : ""} ${st[x.id] ? "dd-" + st[x.id] : ""}${rt(x)}" data-q="${x.id}" aria-label="Q${QN(x.id)}${x.retombe ? ", peut retomber" : ""}">${mk(x.force)}Q${QN(x.id)}</button>`).join("")}</div>
+   <div class="dd-acts"><button class="dd-btn sec" data-a="mel" style="width:100%">${ic("shuffle")} Mélanger</button><button class="dd-btn sec" data-a="rev" style="width:100%" ${S.questions.some(x => st[x.id] === "rv" && x.id !== S.cur) ? "" : "disabled"}>${stt("rv")} Mes « à revoir »</button>${aRet() ? `<button class="dd-btn sec dd-btnret" data-a="ret" style="width:100%"><svg class="dd-ic" viewBox="0 0 24 24" aria-hidden="true">${RET}</svg> Peuvent retomber</button>` : ""}</div>
    <div class="dd-seg" style="margin-top:12px"><button class="${S.modeC === "carte" ? "on" : ""}" data-m="carte">${ic("card")} Carte</button><button class="${S.modeC === "jj" ? "on" : ""}" data-m="jj">${ic("pen")} Rédiger</button></div></nav>
    <div><div id="dd-zone"></div><div style="text-align:center;margin-top:10px"><button class="dd-ref" data-a="voirc">Revoir dans le cours (sans quitter)</button></div></div></div>`;
   $$(".dd-deck .g button").forEach(b => b.onclick = () => { S.cur = b.dataset.q; rendre(); });
   $("[data-a=mel]").onclick = () => { const r = S.questions.filter(x => x.id !== S.cur); S.cur = r[Math.floor(Math.random()*r.length)].id; rendre(); };
+  const bR = $("[data-a=ret]"); if(bR) bR.onclick = () => { const r = melange(S.questions.filter(x => x.retombe && x.id !== S.cur))[0]; if(r){ S.cur = r.id; rendre(); } };
   $("[data-a=rev]").onclick = () => { const r = melange(S.questions.filter(x => st[x.id] === "rv" && x.id !== S.cur))[0]; if(r){ S.cur = r.id; rendre(); } };
   $$(".dd-deck .dd-seg button").forEach(b => b.onclick = () => { S.modeC = b.dataset.m; rendre(); });
   $("[data-a=voirc]").onclick = () => tiroir({t:"q", id:S.cur});
   const z = $("#dd-zone"), fin = () => { const i = S.questions.findIndex(x => x.id === S.cur); S.cur = S.questions[(i + 1) % S.questions.length].id; rendre(); };
   if(S.modeC === "carte"){
-    z.innerHTML = `<div class="dd-scene"><div class="dd-carte" id="dd-crt"><div class="dd-face dd-recto" tabindex="0" role="button" aria-label="Retourner la carte"><span class="meta">Q${QN(q.id)} · ${esc(c.titre)}</span>${pastille(q.force)}<h2>${esc(q.q)}</h2><span style="font-size:12px;color:var(--dd-gris)">Réponds de tête (${n} éléments attendus), puis clique ou Espace pour retourner</span></div>
+    z.innerHTML = `<div class="dd-scene"><div class="dd-carte" id="dd-crt"><div class="dd-face dd-recto" tabindex="0" role="button" aria-label="Retourner la carte"><span class="meta">Q${QN(q.id)} · ${esc(c.titre)}</span>${pastille(q.force)}${q.retombe ? `<span class="dd-retc">${pRet(q)}</span>` : ""}<h2>${esc(q.q)}</h2><span style="font-size:12px;color:var(--dd-gris)">Réponds de tête (${n} éléments attendus), puis clique ou Espace pour retourner</span></div>
      <div class="dd-face v"><div class="dd-consigne">Touche dans la réponse ce que tu <b>avais oublié</b>. Le reste compte comme cité · sue à partir de 80 %.</div><div class="dd-rep">${repPts(q)}</div></div></div></div><div data-a="pied" style="visibility:hidden">${pied(n)}</div>`;
     const crt = $("#dd-crt"), rec = crt.querySelector(".dd-recto");
     const flip = () => { if(crt.classList.contains("flip")) return; crt.classList.add("flip"); $("[data-a=pied]").style.visibility = "visible"; crt.style.minHeight = Math.max(420, crt.querySelector(".v").scrollHeight + 4) + "px"; };
@@ -821,7 +834,7 @@ function rendreCartes(){
     document.onkeydown = e => { if(e.code === "Space" && $("#dd-crt") && !/TEXTAREA|INPUT|BUTTON/.test(e.target.tagName) && !$(".dd-fond")){ e.preventDefault(); flip(); } };
     brancherCit(crt.querySelector(".v"), $("[data-a=pied]"), q, fin);
   } else {
-    z.innerHTML = `<div class="dd-win" style="padding:16px 20px;margin-bottom:12px"><small style="color:var(--dd-gris)">Q${QN(q.id)} · question ouverte · ${n} éléments attendus</small> ${pastille(q.force)}<h2 style="color:#fff;margin:6px 0 0;font:600 22px/1.35 var(--dd-serif)">${esc(q.q)}</h2></div>
+    z.innerHTML = `<div class="dd-win" style="padding:16px 20px;margin-bottom:12px"><small style="color:var(--dd-gris)">Q${QN(q.id)} · question ouverte · ${n} éléments attendus</small> ${pastille(q.force)} ${pRet(q)}<h2 style="color:#fff;margin:6px 0 0;font:600 22px/1.35 var(--dd-serif)">${esc(q.q)}</h2></div>
      <textarea class="dd-ta" aria-label="Ta réponse" placeholder="Définition, développement, exemples, dates…"></textarea><div class="dd-acts"><button class="dd-btn" data-a="cmp">Comparer avec la réponse modèle</button></div><div id="dd-mod"></div>`;
     $("[data-a=cmp]").onclick = () => { const m = $("#dd-mod");
       m.innerHTML = `<div class="dd-win" style="padding:18px;margin-top:12px"><div class="dd-consigne">Compare avec ta réponse : touche ce que tu n'as <b>pas écrit</b>.</div><div class="dd-rep">${repPts(q)}</div></div><div data-a="pied">${pied(n)}</div>`;
@@ -935,12 +948,12 @@ function rendreQuestionsM(){
     brancherPage($("#dd-main")); $("[data-a=liste]").onclick = () => { S.page = {t:"moc", id:coursM().id}; rendre(); scrollTo({top:0}); };
     return;
   }
-  const st = statuts(), F = {tous:() => true, f2:q => q.force === 2, rv:q => st[q.id] === "rv", non:q => !st[q.id]};
+  const st = statuts(), F = {tous:() => true, ret:q => q.retombe, f2:q => q.force === 2, rv:q => st[q.id] === "rv", non:q => !st[q.id]};
   const fl = S.questions.filter(F[S.mfil]);
   const liste = S.cours.filter(c => fl.some(q => q.cours === c.id)).map(c => `<div class="dd-grp">Cours ${c.ordre} · ${esc(c.titre)}</div>` + fl.filter(q => q.cours === c.id)
-    .map(q => `<button class="dd-ti ${st[q.id] ? "dd-" + st[q.id] : ""}" data-q="${q.id}">${mk(q.force)}<span><b style="color:var(--dd-gris)">Q${QN(q.id)}</b> ${esc(q.q)}</span>${stt(st[q.id])}</button>`).join("")).join("");
+    .map(q => `<button class="dd-ti ${st[q.id] ? "dd-" + st[q.id] : ""}${rt(q)}" data-q="${q.id}">${mk(q.force)}<span><b style="color:var(--dd-gris)">Q${QN(q.id)}</b> ${esc(q.q)}</span>${stt(st[q.id])}</button>`).join("")).join("");
   $("#dd-main").innerHTML = `<div class="dd-mq dd-win"><h2 class="dd-pt" style="margin-top:0">Questions du jour J</h2>${legende()}
-    <div class="dd-filt">${[["tous","Toutes"],["f2","Annoncées"],["rv","À revoir"],["non","Pas encore vues"]].map(([k, t]) => `<button class="${S.mfil === k ? "on" : ""}" data-f="${k}">${t}</button>`).join("")}</div>
+    <div class="dd-filt">${[["tous","Toutes"], ...(aRet() ? [["ret","Peuvent retomber"]] : []),["f2","Annoncées"],["rv","À revoir"],["non","Pas encore vues"]].map(([k, t]) => `<button class="${S.mfil === k ? "on" : ""}" data-f="${k}">${t}</button>`).join("")}</div>
     ${liste || `<p class="dd-vide">Aucune question ici.</p>`}</div>`;
   $$(".dd-filt button").forEach(b => b.onclick = () => { S.mfil = b.dataset.f; rendre(); });
   $$(".dd-mq .dd-ti").forEach(b => b.onclick = () => { S.page = {t:"q", id:b.dataset.q}; rendre(); scrollTo({top:0}); });

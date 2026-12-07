@@ -10,6 +10,10 @@ Identifiant **`dev-durable`** : c'est celui du placeholder créé dans le panel,
 - La page s'ouvre sur la **dernière partie** (`?partie=1` dans l'adresse pour forcer), sur le cours qui porte le plus de questions annoncées. Le choix n'est pas mémorisé (rien en localStorage).
 - Ajouter une partie : mettre `partie: 3` dans les chapitres concernés ; le sélecteur se construit tout seul.
 
+## Questions qui peuvent retomber
+- Champ `retombe: true` sur une question : elle est déjà tombée à un contrôle et peut revenir. Partie 1 (liste d'Adam du 07/12/2026) : définition du DD, Donut, Agenda 2030, loi PACTE, limites planétaires, Anthropocène, ODD, loi NRE (Agenda 2030, PACTE et NRE ont chacune leur question, en plus de « Qu'est-ce qu'un ODD ? » et « Quelles sont les grandes lois… »).
+- Affichage : pastille dorée « Peut retomber » (page de la question, recto de la carte, Rédiger), liste et chips surlignées en or (barre à gauche), cases dorées dans la grille des cartes, légende ; filtre « Peuvent retomber » (Questions sur téléphone) et bouton « Peuvent retomber » dans les Cartes. Rien de tout ça n'apparaît si la partie n'a aucune question `retombe`.
+
 ## Structure de la page
 - **Cours** en notes liées (style Obsidian), sur 3 colonnes :
   - gauche : les 9 cours ; le cours ouvert se déplie en **parcours** de notes (fil de lecture, « précédent / suivant ») + « Toutes les dates » ;
@@ -70,7 +74,7 @@ Format propre au module (les notions sont des notes atomiques partagées entre c
 8. `dd-8-complexite` — Comprendre la complexité
 9. `dd-9-esprit-critique` — Construire son esprit critique
 
-Total : 67 notes, 24 questions du jour J (partie 1 : 16 · partie 2 : 8, dont les 7 annoncées pour le 2e contrôle : rapport Meadows / Club de Rome / limites à la croissance, économie circulaire, de la fonctionnalité, collaborative, ESS, monnaies locales, partie prenante), 63 QCM, 21 séries « Coche les vérités » (84 items comptés dans `liste.json`).
+Total : 67 notes, 27 questions du jour J (partie 1 : 19 · partie 2 : 8, dont les 7 annoncées pour le 2e contrôle : rapport Meadows / Club de Rome / limites à la croissance, économie circulaire, de la fonctionnalité, collaborative, ESS, monnaies locales, partie prenante), 63 QCM, 21 séries « Coche les vérités » (84 items comptés dans `liste.json`).
 
 ## Sources du contenu
 Slides des 9 cours, notes de cours de la classe (questions annoncées, contenu dit à l'oral), compléments sourcés (vie-publique.fr, ministère de la Transition écologique, Direction générale du Trésor, OQLF, bilan 2025 des limites planétaires de l'Institut de Potsdam, décision 2024 de l'IUGS sur l'Anthropocène).
