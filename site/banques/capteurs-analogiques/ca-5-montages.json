@@ -5,85 +5,104 @@
  "ordre": 5,
  "sources": [
   "Cours 2 · I.3.2 (montages usuels, calculateur)",
-  "TD AOP · ex. 2, 3"
+  "TD AOP · ex. 2, 3",
+  "TP3 · AOP en mode linéaire (LM358)"
  ],
  "tldr": [
-  "**Méthode** (AOP idéal, contre-réaction sur −) : $i^+ = i^- = 0$ et $V^+ = V^-$, puis **Millman** au nœud de l'entrée −.",
-  "**Suiveur** : $V_s = V_e$ ($A_v = 1$) · grande impédance d'entrée, il isole la source de la charge.",
-  "**Inverseur** ($R_1$ à l'entrée, $R_2$ en contre-réaction) : $A_v = -\\dfrac{R_2}{R_1}$ · déphasage $\\pi$ (180°).",
-  "**Non-inverseur** ($R_1$ vers la masse, $R_2$ en contre-réaction) : $A_v = 1 + \\dfrac{R_2}{R_1} \\geq 1$ · en phase.",
-  "**Cascade** : $A_v = A_1 \\times A_2 \\times \\dots$ (produit des gains des étages).",
-  "**Sommateur** : $V_s = -R\\left(\\dfrac{V_1}{R_1} + \\dfrac{V_2}{R_2}\\right)$ · **dérivateur** : $V_s = -RC\\,\\dfrac{dV_e}{dt}$.",
-  "Sortie toujours bornée à $\\pm V_{cc}$ : au-delà, **saturation** (écrêtage)."
+  "**Méthode** (AOP idéal, contre-réaction sur −) : 1. $i^+ = i^- = 0$ · 2. $V^+ = V^-$ · 3. calcule $V^+$ · 4. **Millman** au nœud de l'entrée − · 5. égalise et isole $V_s$ · $A_v = \\dfrac{V_s}{V_e}$.",
+  "**Suiveur** (sortie reliée à −, $V_e$ sur +) : $V_s = V_e$, $A_v = 1$ · sert à **isoler** une source fragile de sa charge.",
+  "**Inverseur** ($R_1$ entre $V_e$ et −, $R_2$ de la sortie à −, + à la masse) : $A_v = -\\dfrac{R_2}{R_1}$ · $V^- = 0$ (masse virtuelle) · déphasage $\\pi$ (180°) · $|A_v|$ peut être < 1.",
+  "**Non-inverseur** ($V_e$ sur +, $R_1$ de − à la masse, $R_2$ de la sortie à −) : $A_v = 1 + \\dfrac{R_2}{R_1} \\geq 1$ · en phase. Retiens : **1 + (contre-réaction)/(vers la masse)**.",
+  "**Cascade** : $A_v = A_1 \\times A_2 \\times \\dots$ (les signes se multiplient aussi : deux inverseurs → en phase).",
+  "**Sommateur** : $V_s = -R\\left(\\dfrac{V_1}{R_1} + \\dfrac{V_2}{R_2} + \\dots\\right)$ ; toutes résistances égales : $V_s = -(V_1 + V_2 + \\dots)$.",
+  "**Dérivateur** ($C$ à l'entrée, $R$ en contre-réaction) : $V_s = -RC\\,\\dfrac{dV_e}{dt}$ · un triangle donne un carré.",
+  "**Saturation** : si $|A_v V_e| > V_{cc}$, la sortie est **écrêtée** à $\\pm V_{cc}$ (signal déformé). Amplitude d'entrée max : $\\dfrac{V_{cc}}{|A_v|}$.",
+  "**Sinusoïde** : $V_e = E\\cos(\\omega t)$ → $V_s = A_v E\\cos(\\omega t)$ : même fréquence, amplitude $|A_v|E$, déphasage 0 si $A_v > 0$, $\\pi$ si $A_v < 0$."
  ],
  "notions": [
   {
    "id": "5.1",
    "titre": "La méthode de calcul",
-   "corps": "Pour un AOP idéal **avec contre-réaction sur l'entrée −** :\n1. **pas de courant** dans les entrées : $i^+ = i^- = 0$ ({{4.3}}) ;\n2. **régime linéaire** : $V^+ = V^-$ ({{4.4}}) ;\n3. on calcule $V^+$ (souvent direct) puis on écrit **Millman au nœud de l'entrée −** ({{0.4}}) — l'entrée − elle-même ne compte pas comme une branche puisque $i^- = 0$ ;\n4. on égalise et on isole $V_s$ ; le **gain en tension** est $A_v = \\dfrac{V_s}{V_e}$.",
-   "rec": "Millman : {{0.4}} ; règles de l'AOP idéal : {{4.3}}, {{4.4}}.",
-   "alt": "Les deux règles d'or, $i = 0$ dans les entrées et $V^+ = V^-$, suffisent pour presque tous les montages.",
+   "corps": "Tous les montages de ce chapitre ont une **contre-réaction sur l'entrée −** : l'AOP idéal est en régime linéaire ({{4.4}}). On les calcule toujours de la même façon.\n\n**Les deux règles d'or**\n1. **Pas de courant** dans les entrées : $i^+ = i^- = 0$ ({{4.3}}).\n2. **Régime linéaire** : $V^+ = V^-$ ({{4.4}}).\n\n**La méthode en 5 temps**\n1. Vérifie qu'il y a une contre-réaction sur − (sinon, c'est un comparateur : {{4.5}}).\n2. Calcule $V^+$ : souvent direct ($V^+ = 0$ si l'entrée + est à la masse, $V^+ = V_e$ si le signal y arrive).\n3. Écris **Millman au nœud de l'entrée −** ({{0.4}}) : chaque branche qui arrive au nœud apporte $\\frac{V_k}{R_k}$ en haut et $\\frac{1}{R_k}$ en bas. L'entrée − elle-même n'est **pas** une branche, puisque $i^- = 0$.\n$$V_N = \\frac{\\dfrac{V_1}{R_1} + \\dfrac{V_2}{R_2} + \\dots}{\\dfrac{1}{R_1} + \\dfrac{1}{R_2} + \\dots}$$\n4. Égalise : $V^- = V^+$.\n5. Isole $V_s$ et calcule le **gain en tension** $A_v = \\dfrac{V_s}{V_e}$ (sans unité).\n\n> **Astuce** : quand $V^- = 0$, tu peux sauter le dénominateur de Millman : seul le **numérateur** doit être nul.\n\n> **Exemple** (TD AOP ex. 2) : on retrouve le gain de l'inverseur avec cette méthode en {{5.3}}.",
+   "rec": "**Millman** ({{0.4}}) : le potentiel d'un nœud relié à plusieurs potentiels $V_k$ par des résistances $R_k$ est la moyenne des $V_k$ pondérée par $\\frac{1}{R_k}$. Une branche reliée à la masse apporte $\\frac{0}{R_k} = 0$ en haut, mais $\\frac{1}{R_k}$ en bas. Règles de l'AOP idéal : {{4.3}}, {{4.4}}.",
+   "alt": "Imagine le nœud de l'entrée − comme un carrefour : l'AOP est une impasse (aucun courant n'y entre). Tout le courant qui arrive par une route doit repartir par une autre. Et l'AOP règle sa sortie pour que ce carrefour soit exactement au même potentiel que l'entrée +. Ces deux idées suffisent pour tous les montages du chapitre.",
    "pre": [
     "0.4",
     "4.4"
    ],
    "ecrans": [
     {
-     "titre": "Règle 1",
-     "texte": "$i^+ = i^- = 0$."
+     "titre": "Avant tout : le régime",
+     "texte": "La méthode ne marche que s'il y a une **contre-réaction** (sortie → entrée −). Pas de retour sur − ? C'est un comparateur, $V_s = \\pm V_{cc}$ (4.5) : on n'utilise pas Millman."
     },
     {
-     "titre": "Règle 2",
-     "texte": "$V^+ = V^-$."
+     "titre": "Règle 1 : i⁺ = i⁻ = 0",
+     "texte": "Aucun courant n'entre dans l'AOP. Au nœud de l'entrée −, les courants des branches s'équilibrent entre eux. Conséquence pratique : une résistance placée en série avec une entrée ne crée **aucune** chute de tension."
     },
     {
-     "titre": "Outil",
-     "texte": "Millman sur l'entrée −, puis on isole $V_s$."
+     "titre": "Règle 2 : V⁺ = V⁻",
+     "texte": "La contre-réaction force $\\varepsilon = 0$. On calcule donc le côté le plus simple (souvent $V^+$ : 0 V si + est à la masse, $V_e$ si le signal y arrive) et on sait que $V^-$ vaut la même chose."
+    },
+    {
+     "titre": "Millman au nœud −",
+     "texte": "Chaque branche qui touche le nœud − apporte $\\frac{V_k}{R_k}$ au numérateur et $\\frac{1}{R_k}$ au dénominateur. L'entrée − de l'AOP ne compte pas (courant nul). On égale le résultat à $V^+$."
+    },
+    {
+     "titre": "Isoler V_s",
+     "texte": "Il ne reste qu'une inconnue, $V_s$. On l'isole et on forme $A_v = \\frac{V_s}{V_e}$, un nombre sans unité. Si $V^- = 0$, le numérateur seul doit être nul : le calcul tient en une ligne."
     }
    ],
    "check": {
     "enonce": "Pour calculer le gain d'un montage linéaire à AOP idéal, on utilise…",
     "choix": [
-     "$V^+ = V^-$, $i^\\pm = 0$ et Millman",
-     "seulement la loi d'Ohm",
+     "$i^\\pm = 0$, $V^+ = V^-$ et Millman au nœud −",
+     "seulement la loi d'Ohm sur la sortie",
      "$V_s = \\pm V_{cc}$",
-     "le théorème de Thévenin uniquement"
+     "le théorème de Thévenin sur l'AOP"
     ],
     "verif": {
      "attendu": [
       0
      ]
     },
-    "explication": "Ce sont les deux règles de l'AOP idéal + Millman."
+    "explication": "Les deux règles de l'AOP idéal en linéaire ($i^\\pm = 0$, $V^+ = V^-$) puis Millman au nœud de l'entrée − donnent $V_s$ en fonction de $V_e$.\n- « seulement la loi d'Ohm sur la sortie » : elle ne dit rien du lien entre $V^+$ et $V^-$, indispensable ici.\n- « $V_s = \\pm V_{cc}$ » : c'est le régime saturé (comparateur), pas le linéaire.\n- « le théorème de Thévenin sur l'AOP » : l'AOP idéal se traite avec ses deux règles, pas en le remplaçant par un générateur."
    }
   },
   {
    "id": "5.2",
    "titre": "Le montage suiveur",
-   "corps": "La sortie est reliée **directement** à l'entrée −, le signal arrive sur l'entrée + :\n$$V^+ = V_e \\qquad V^- = V_s \\qquad V^+ = V^- \\Rightarrow V_s = V_e$$\nGain $A_v = 1$. À quoi bon ? Son impédance d'entrée est (idéalement) **infinie** : il ne prélève aucun courant sur la source (un capteur fragile, par exemple) tout en fournissant du courant à la charge. Il **isole** les deux.",
+   "corps": "La sortie est reliée **directement** (par un fil) à l'entrée −, le signal arrive sur l'entrée + :\n$$V^+ = V_e \\qquad V^- = V_s \\qquad V^+ = V^- \\;\\Rightarrow\\; \\boxed{V_s = V_e}$$\nGain $A_v = 1$ : la sortie **recopie** l'entrée.\n\n**À quoi bon ?** Son impédance d'entrée est (idéalement) **infinie** : il ne prélève **aucun courant** sur la source ($i^+ = 0$). En sortie, en revanche, il fournit tout le courant que demande la charge ($Z_{out} = 0$). Il **isole** donc la source de la charge : c'est un **adaptateur d'impédance**, aussi appelé **tampon** (*buffer*).\n\n> **Exemple** : un capteur de résistance interne 10 kΩ délivre 2 V à vide. Branché directement sur une charge de 10 kΩ, il ne donne plus que 1 V (pont diviseur). Avec un suiveur entre les deux, la charge reçoit bien 2 V.\n\n> **Remarque** (TD AOP ex. 1, montage 2 ; TP3, montage 1) : même avec une résistance sur le fil de retour, on obtient encore $V_s = V_e$, car aucun courant ne la traverse.",
    "schema": {
     "modele": "suiveur"
    },
-   "rec": "Contre-réaction : {{4.4}}.",
-   "alt": "C'est un « photocopieur » de tension : même tension, mais c'est lui qui fournit le courant.",
+   "rec": "Règles : $V^+ = V^-$ grâce à la contre-réaction ({{4.4}}), $i^+ = 0$ grâce à $Z_{in}$ infinie ({{4.3}}). Méthode générale : {{5.1}}.",
+   "alt": "Le suiveur, c'est un interprète : il répète exactement ce que dit la source (même tension), mais c'est lui qui « parle fort » devant le public (il fournit le courant). La source peut chuchoter, elle ne se fatigue pas.",
    "pre": [
     "5.1"
    ],
    "ecrans": [
     {
      "titre": "Le montage",
-     "texte": "Fil de la sortie vers −, $V_e$ sur +.",
+     "texte": "Le signal $V_e$ arrive sur l'entrée **+**. Un simple fil relie la sortie à l'entrée **−** : c'est une contre-réaction, le régime est linéaire.",
      "schema": {
       "modele": "suiveur"
      }
     },
     {
      "titre": "Le calcul",
-     "texte": "$V^+ = V_e$, $V^- = V_s$, et $V^+ = V^-$ : $V_s = V_e$."
+     "texte": "$V^+ = V_e$ (le signal y arrive directement). $V^- = V_s$ (un fil relie les deux). La règle $V^+ = V^-$ donne immédiatement $V_s = V_e$, soit $A_v = 1$."
+    },
+    {
+     "titre": "Pourquoi s'en servir",
+     "texte": "Il ne prend **aucun courant** à la source ($i^+ = 0$) mais fournit le courant à la charge. Exemple : un capteur (résistance interne 10 kΩ, 2 V à vide) branché sur 10 kΩ ne donne plus que 1 V ; avec un suiveur intercalé, la charge reçoit bien 2 V."
+    },
+    {
+     "titre": "Variante du TD",
+     "texte": "Une résistance sur le fil de retour ne change rien : comme $i^- = 0$, aucun courant ne la traverse et $V^- = V_s$ quand même. On retrouve $V_s = V_e$."
     }
    ],
    "check": {
-    "enonce": "Le gain d'un suiveur vaut…",
+    "enonce": "Le gain d'un montage suiveur vaut…",
     "choix": [
      "1",
      "0",
@@ -95,39 +114,39 @@
       0
      ]
     },
-    "explication": "$V_s = V_e$."
+    "explication": "$V^+ = V_e$, $V^- = V_s$ et $V^+ = V^-$ : $V_s = V_e$, donc $A_v = 1$.\n- « 0 » : la sortie recopie l'entrée, elle n'est pas nulle.\n- « −1 » : le suiveur ne change pas le signe (pas d'inversion).\n- « l'infini » : c'est le gain $A$ de l'AOP **seul**, pas celui du montage."
    }
   },
   {
    "id": "5.3",
    "titre": "L'amplificateur inverseur",
-   "corps": "$V_e$ arrive sur l'entrée − à travers $R_1$ ; $R_2$ relie la sortie à l'entrée − ; l'entrée + est à la masse.\n\n**Calcul** : $V^+ = 0$, donc $V^- = 0$. Millman au nœud −, deux branches ($V_e$ via $R_1$, $V_s$ via $R_2$) :\n$$V^- = \\frac{\\dfrac{V_e}{R_1} + \\dfrac{V_s}{R_2}}{\\dfrac{1}{R_1} + \\dfrac{1}{R_2}} = 0 \\;\\Rightarrow\\; \\frac{V_e}{R_1} = -\\frac{V_s}{R_2} \\;\\Rightarrow\\; \\boxed{A_v = \\frac{V_s}{V_e} = -\\frac{R_2}{R_1}}$$\n\n> **Exemple** (TD AOP ex. 2) : $R_1 = 2\\ \\text{k}\\Omega$, $R_2 = 6\\ \\text{k}\\Omega$ : $A_v = -3$.\n\nLe signe − **inverse** le signal : une sinusoïde ressort en **opposition de phase** ({{5.8}}). Le module de gain peut être inférieur à 1 (atténuation) si $R_2 < R_1$.\n\nTeste-le dans le labo : change $R_1$, $R_2$ et l'amplitude, jusqu'à la saturation.",
+   "corps": "**Le montage** : $V_e$ arrive sur l'entrée − à travers $R_1$ ; $R_2$ relie la sortie à l'entrée − (contre-réaction) ; l'entrée + est à la masse.\n\n**Calcul par Millman** (TD AOP ex. 2)\n1. $V^+ = 0$ (masse), donc $V^- = 0$ : l'entrée − est une **masse virtuelle** (à 0 V sans être reliée à la masse).\n2. Au nœud −, deux branches : $V_e$ via $R_1$, $V_s$ via $R_2$ :\n$$V^- = \\frac{\\dfrac{V_e}{R_1} + \\dfrac{V_s}{R_2}}{\\dfrac{1}{R_1} + \\dfrac{1}{R_2}}$$\n3. $V^- = 0$, donc le numérateur est nul : $\\dfrac{V_e}{R_1} + \\dfrac{V_s}{R_2} = 0$.\n4. On isole : $V_s = -\\dfrac{R_2}{R_1}V_e$, d'où\n$$\\boxed{A_v = \\frac{V_s}{V_e} = -\\frac{R_2}{R_1}}$$\n\n**Lecture du résultat**\n- le signe **−** inverse le signal : une sinusoïde ressort en **opposition de phase** ({{5.8}}) ;\n- $|A_v| = \\frac{R_2}{R_1}$ peut être **inférieur à 1** (atténuation) si $R_2 < R_1$ ;\n- seul le **rapport** des résistances compte : 2 kΩ / 6 kΩ et 1 kΩ / 3 kΩ donnent le même gain.\n\n> **Exemple** (TD AOP ex. 2) : $R_1 = 2\\ \\text{k}\\Omega$, $R_2 = 6\\ \\text{k}\\Omega$ : $A_v = -\\frac{6}{2} = -3$. Une entrée de 1 V donne −3 V.\n\n> **Piège** : $R_1$ est la résistance **d'entrée**, $R_2$ celle de **contre-réaction**. Inverser les deux donne $-\\frac{1}{3}$ au lieu de $-3$.\n\nTeste-le dans le labo : change $R_1$, $R_2$ et l'amplitude, jusqu'à voir la saturation.",
    "labo": "aop",
-   "rec": "Millman : {{0.4}} ; méthode : {{5.1}}.",
-   "alt": "Le courant qui arrive par $R_1$ ne peut pas entrer dans l'AOP : il continue dans $R_2$. Comme $V^- = 0$, $\\frac{V_e}{R_1} = -\\frac{V_s}{R_2}$.",
+   "rec": "Millman ({{0.4}}) au nœud de l'entrée − ; méthode complète : {{5.1}}. La masse virtuelle vient de $V^+ = V^-$ avec $V^+ = 0$.",
+   "alt": "Version « courants » : le courant qui arrive par $R_1$ vaut $\\frac{V_e - 0}{R_1}$ (l'entrée − est à 0 V). Il ne peut pas entrer dans l'AOP ($i^- = 0$), il continue donc dans $R_2$ jusqu'à la sortie : $\\frac{0 - V_s}{R_2} = \\frac{V_e}{R_1}$. Même résultat, $V_s = -\\frac{R_2}{R_1}V_e$.",
    "pre": [
     "5.1"
    ],
    "ecrans": [
     {
      "titre": "Le montage",
-     "texte": "$R_1$ à l'entrée, $R_2$ de la sortie vers −, + à la masse.",
+     "texte": "$R_1$ entre le signal $V_e$ et l'entrée −, $R_2$ de la sortie à l'entrée −, entrée + à la masse. Le retour arrive sur − : régime linéaire. Fil rouge du TD : $R_1 = 2\\ \\text{k}\\Omega$, $R_2 = 6\\ \\text{k}\\Omega$.",
      "schema": {
       "modele": "inverseur",
       "vals": {
-       "R1": "",
-       "R2": ""
+       "R1": "2 kΩ",
+       "R2": "6 kΩ"
       }
      }
     },
     {
-     "titre": "1 · Entrée +",
-     "texte": "$V^+ = 0$ (masse), donc $V^- = 0$.",
+     "titre": "1 · Masse virtuelle",
+     "texte": "L'entrée + est à la masse : $V^+ = 0$. La règle $V^+ = V^-$ donne $V^- = 0$. L'entrée − est à 0 V sans être reliée à la masse : c'est une **masse virtuelle**.",
      "schema": {
       "modele": "inverseur",
       "vals": {
-       "R1": "",
-       "R2": ""
+       "R1": "2 kΩ",
+       "R2": "6 kΩ"
       },
       "surligne": [
        "AO"
@@ -136,12 +155,12 @@
     },
     {
      "titre": "2 · Millman sur −",
-     "texte": "$$V^- = \\frac{V_e/R_1 + V_s/R_2}{1/R_1 + 1/R_2} = 0$$",
+     "texte": "Deux branches arrivent au nœud − : $V_e$ par $R_1$ et $V_s$ par $R_2$. $$V^- = \\frac{V_e/R_1 + V_s/R_2}{1/R_1 + 1/R_2} = 0$$ Une fraction est nulle quand son numérateur l'est.",
      "schema": {
       "modele": "inverseur",
       "vals": {
-       "R1": "",
-       "R2": ""
+       "R1": "2 kΩ",
+       "R2": "6 kΩ"
       },
       "surligne": [
        "R1",
@@ -150,12 +169,20 @@
      }
     },
     {
-     "titre": "3 · On isole",
-     "texte": "Numérateur nul : $\\frac{V_e}{R_1} = -\\frac{V_s}{R_2}$, donc $$A_v = -\\frac{R_2}{R_1}$$"
+     "titre": "3 · On isole V_s",
+     "texte": "$\\frac{V_e}{R_1} + \\frac{V_s}{R_2} = 0$ donne $V_s = -\\frac{R_2}{R_1}V_e$, donc $$A_v = -\\frac{R_2}{R_1}$$ Fil rouge : $A_v = -\\frac{6}{2} = -3$."
+    },
+    {
+     "titre": "Ce que dit le résultat",
+     "texte": "Le **signe −** inverse le signal (1 V donne −3 V ; une sinusoïde est retournée). Le **module** $\\frac{R_2}{R_1}$ peut être plus petit que 1 : avec $R_2 = 1\\ \\text{k}\\Omega$ et $R_1 = 4\\ \\text{k}\\Omega$, $A_v = -0{,}25$."
+    },
+    {
+     "titre": "Le piège",
+     "texte": "Ne confonds pas les rôles : $R_1$ = résistance **d'entrée** (côté $V_e$), $R_2$ = résistance de **contre-réaction** (côté $V_s$). La contre-réaction est **en haut** de la fraction. Inverser donne $-\\frac{1}{3}$ au lieu de $-3$."
     }
    ],
    "check": {
-    "enonce": "Inverseur avec $R_1 = 1\\ \\text{k}\\Omega$ et $R_2 = 10\\ \\text{k}\\Omega$ : $A_v$ = ?",
+    "enonce": "Inverseur avec $R_1 = 1\\ \\text{k}\\Omega$ (entrée) et $R_2 = 10\\ \\text{k}\\Omega$ (contre-réaction) : $A_v$ = ?",
     "choix": [
      "−10",
      "10",
@@ -167,38 +194,38 @@
       0
      ]
     },
-    "explication": "$-R_2/R_1 = -10$."
+    "explication": "$A_v = -\\frac{R_2}{R_1} = -\\frac{10}{1} = -10$.\n- « 10 » : signe oublié : l'inverseur inverse.\n- « 11 » : formule du non-inverseur ($1 + R_2/R_1$).\n- « −0,1 » : rapport à l'envers ($R_1/R_2$)."
    }
   },
   {
    "id": "5.4",
    "titre": "L'amplificateur non inverseur",
-   "corps": "$V_e$ arrive directement sur l'entrée + ; l'entrée − est reliée à un pont diviseur : $R_1$ vers la masse, $R_2$ vers la sortie.\n\n**Calcul** : $V^+ = V_e$. Pont diviseur (ou Millman) sur l'entrée − :\n$$V^- = V_s\\,\\frac{R_1}{R_1 + R_2}$$\n$V^+ = V^-$ donne\n$$\\boxed{A_v = \\frac{V_s}{V_e} = 1 + \\frac{R_2}{R_1}}$$\nLe gain est **positif** (pas d'inversion) et **toujours ≥ 1**.\n\n> **Piège** : le poly du cours nomme les résistances dans l'autre sens ($R_1$ en contre-réaction, $R_2$ vers la masse : $A_v = 1 + \\frac{R_1}{R_2}$). Retiens la règle : **1 + (résistance de contre-réaction) / (résistance vers la masse)**.\n\n> **Remarque** (TD AOP ex. 3b) : une résistance $R_3$ entre l'entrée + et la masse ne change rien quand $V_e$ attaque directement l'entrée + : $i^+ = 0$, donc aucune chute de tension.",
-   "rec": "Pont diviseur de tension ({{0.4}} avec une seule source) ; méthode : {{5.1}}.",
-   "alt": "La sortie doit être assez grande pour que sa « fraction » renvoyée sur − égale $V_e$ : si on renvoie un quart de $V_s$, il faut $V_s = 4 V_e$.",
+   "corps": "**Le montage** : $V_e$ arrive **directement** sur l'entrée + ; l'entrée − est au milieu d'un pont diviseur : $R_1$ vers la masse, $R_2$ vers la sortie (contre-réaction).\n\n**Calcul**\n1. $V^+ = V_e$.\n2. Pont diviseur sur l'entrée − (aucun courant ne part dans l'AOP, donc $R_1$ et $R_2$ sont parcourues par le même courant) :\n$$V^- = V_s\\,\\frac{R_1}{R_1 + R_2}$$\n(c'est aussi Millman avec une branche à la masse : $V^- = \\frac{0/R_1 + V_s/R_2}{1/R_1 + 1/R_2}$).\n3. $V^+ = V^-$ : $V_e = V_s\\,\\frac{R_1}{R_1 + R_2}$, d'où\n$$\\boxed{A_v = \\frac{V_s}{V_e} = \\frac{R_1 + R_2}{R_1} = 1 + \\frac{R_2}{R_1}}$$\n\n**Lecture** : gain **positif** (pas d'inversion, sortie **en phase**) et **toujours ≥ 1**. Avec $R_2 = 0$ (fil) ou $R_1$ infinie (pas de résistance vers la masse), on retrouve le suiveur, $A_v = 1$.\n\n> **Exemple** (TP3, montage 2) : $R_1 = 10\\ \\text{k}\\Omega$, $R_2 = 1\\ \\text{M}\\Omega$ : $A_v = 1 + \\frac{1000}{10} = 101$.\n\n> **Piège** : le poly du cours nomme les résistances dans l'autre sens ($R_1$ en contre-réaction, $R_2$ vers la masse : $A_v = 1 + \\frac{R_1}{R_2}$). Le TD, le TP et ce module suivent la convention ci-dessus. Retiens la règle sans les noms : **1 + (résistance de contre-réaction) / (résistance vers la masse)**.\n\n> **Remarque** (TD AOP ex. 3b) : une résistance $R_3$ entre l'entrée + et la masse ne change rien quand $V_e$ attaque directement l'entrée + : la source impose $V^+ = V_e$ quoi qu'il arrive.",
+   "rec": "**Pont diviseur** : deux résistances en série parcourues par le même courant se partagent la tension proportionnellement à leur valeur : la tension aux bornes de $R_1$ vaut $V_s\\frac{R_1}{R_1 + R_2}$ (cas particulier de Millman, {{0.4}}). Méthode : {{5.1}}.",
+   "alt": "L'AOP ne « voit » qu'une fraction de sa sortie sur l'entrée − (ici $\\frac{R_1}{R_1 + R_2}$). Pour que cette fraction égale $V_e$, la sortie doit être plus grande que $V_e$ dans le rapport inverse. Si on renvoie un quart de $V_s$, il faut $V_s = 4V_e$.",
    "pre": [
     "5.1"
    ],
    "ecrans": [
     {
      "titre": "Le montage",
-     "texte": "$V_e$ sur +, pont $R_1$ / $R_2$ sur −.",
+     "texte": "$V_e$ directement sur l'entrée **+**. Sur l'entrée −, un pont : $R_1$ vers la masse, $R_2$ vers la sortie. Fil rouge : $R_1 = 1\\ \\text{k}\\Omega$, $R_2 = 4\\ \\text{k}\\Omega$.",
      "schema": {
       "modele": "non-inverseur",
       "vals": {
-       "R1": "",
-       "R2": ""
+       "R1": "1 kΩ",
+       "R2": "4 kΩ"
       }
      }
     },
     {
-     "titre": "1 · Le pont",
-     "texte": "$V^- = V_s\\,\\frac{R_1}{R_1 + R_2}$.",
+     "titre": "1 · Le pont diviseur",
+     "texte": "Aucun courant n'entre dans l'entrée −, donc $R_1$ et $R_2$ sont en série : $V^- = V_s\\frac{R_1}{R_1 + R_2}$. Fil rouge : $V^- = V_s \\times \\frac{1}{5}$, l'AOP ne voit qu'un cinquième de sa sortie.",
      "schema": {
       "modele": "non-inverseur",
       "vals": {
-       "R1": "",
-       "R2": ""
+       "R1": "1 kΩ",
+       "R2": "4 kΩ"
       },
       "surligne": [
        "R1",
@@ -208,11 +235,19 @@
     },
     {
      "titre": "2 · On égalise",
-     "texte": "$V_e = V_s\\,\\frac{R_1}{R_1+R_2}$ donc $A_v = \\frac{R_1 + R_2}{R_1} = 1 + \\frac{R_2}{R_1}$."
+     "texte": "$V^+ = V_e$ et $V^+ = V^-$ : $V_e = \\frac{V_s}{5}$, donc $V_s = 5V_e$. En général $A_v = \\frac{R_1 + R_2}{R_1} = 1 + \\frac{R_2}{R_1}$. Fil rouge : $1 + \\frac{4}{1} = 5$."
+    },
+    {
+     "titre": "Ce que dit le résultat",
+     "texte": "Gain **positif** : pas d'inversion, la sortie est en phase. Gain **toujours ≥ 1** : impossible d'atténuer avec ce montage. Avec $R_2 = 0$, on retombe sur le suiveur ($A_v = 1$)."
+    },
+    {
+     "titre": "Le piège des noms",
+     "texte": "Le poly du cours appelle $R_1$ la contre-réaction et $R_2$ la résistance vers la masse. Pas de panique : retiens **1 + (contre-réaction)/(vers la masse)**. Au TP3 : $1 + \\frac{1\\ \\text{M}\\Omega}{10\\ \\text{k}\\Omega} = 101$."
     }
    ],
    "check": {
-    "enonce": "Non-inverseur, $R_1 = 1\\ \\text{k}\\Omega$ (vers la masse), $R_2 = 4\\ \\text{k}\\Omega$ (contre-réaction) : $A_v$ = ?",
+    "enonce": "Non-inverseur : $R_1 = 1\\ \\text{k}\\Omega$ (vers la masse), $R_2 = 4\\ \\text{k}\\Omega$ (contre-réaction). $A_v$ = ?",
     "choix": [
      "5",
      "4",
@@ -224,15 +259,15 @@
       0
      ]
     },
-    "explication": "$1 + 4/1 = 5$."
+    "explication": "$A_v = 1 + \\frac{R_2}{R_1} = 1 + \\frac{4}{1} = 5$.\n- « 4 » : le « 1 + » a été oublié.\n- « −4 » : formule de l'inverseur : le non-inverseur ne change pas le signe.\n- « 0,25 » : rapport inversé et « 1 + » oublié ; un non-inverseur ne peut pas atténuer."
    }
   },
   {
    "id": "5.5",
    "titre": "Montages en cascade",
-   "corps": "On peut enchaîner plusieurs étages : la sortie de l'un attaque l'entrée du suivant. Comme la sortie d'un AOP idéal a une impédance nulle, chaque étage n'est pas perturbé par le suivant :\n$$A_v = \\frac{V_o}{V_i} = A_1 \\times A_2 \\times A_3 \\times \\dots$$\n\n> **Exemple** (TD AOP ex. 3a) : suiveur ($A_1 = 1$) puis inverseur ($A_2 = -\\frac{R_2}{R_1}$) : $A_v = -\\frac{R_2}{R_1}$. Avec $R_1 = 1\\ \\text{k}\\Omega$ et $R_2 = 20\\ \\text{k}\\Omega$ : $A_v = -20$.\n\nLes signes se multiplient aussi : deux inverseurs à la suite redonnent un signal en phase.",
-   "rec": "Gains des montages : {{5.2}}, {{5.3}}, {{5.4}}.",
-   "alt": "Un zoom ×2 puis un zoom ×3 font un zoom ×6.",
+   "corps": "On peut enchaîner plusieurs étages : la sortie de l'un attaque l'entrée du suivant. Comme la sortie d'un AOP idéal a une impédance **nulle** ({{4.3}}), brancher l'étage suivant ne modifie pas sa tension : chaque étage se calcule **seul**, puis\n$$A_v = \\frac{V_o}{V_i} = A_1 \\times A_2 \\times A_3 \\times \\dots$$\n\n**Méthode**\n1. Découpe le schéma en étages : un AOP = un étage. Repère pour chacun son entrée, sa sortie et sa contre-réaction.\n2. Reconnais chaque montage (suiveur, inverseur, non-inverseur) et écris son gain.\n3. Multiplie, **signes compris** : un nombre impair d'inverseurs donne un gain négatif.\n\n> **Exemple** (TD AOP ex. 3a, $R_1 = 1\\ \\text{k}\\Omega$, $R_2 = 20\\ \\text{k}\\Omega$) : suiveur ($A_1 = 1$) puis inverseur ($A_2 = -\\frac{20}{1} = -20$) : $A_v = 1 \\times (-20) = -20$.\n\n> **Exemple** (TD AOP ex. 3c) : suiveur, inverseur, non-inverseur : $A_v = 1 \\times (-20) \\times 21 = -420$.\n\n> **Piège** : additionner les gains au lieu de les multiplier. Et deux inverseurs à la suite redonnent un signal **en phase** : $(-3) \\times (-3) = +9$.\n\nPourquoi un suiveur en premier ? Il protège la source (le capteur) : l'inverseur seul aurait une impédance d'entrée de $R_1$ seulement.",
+   "rec": "Gains des trois montages : suiveur {{5.2}} ($1$), inverseur {{5.3}} ($-\\frac{R_2}{R_1}$), non-inverseur {{5.4}} ($1 + \\frac{R_2}{R_1}$). L'impédance de sortie nulle vient de l'AOP idéal ({{4.3}}).",
+   "alt": "C'est comme deux zooms successifs sur une photo : un zoom ×2 puis un zoom ×3 font un zoom ×6. Un étage inverseur, c'est en plus un retournement de la photo ; deux retournements la remettent à l'endroit.",
    "pre": [
     "5.3",
     "5.4"
@@ -240,7 +275,7 @@
    "ecrans": [
     {
      "titre": "Le montage",
-     "texte": "Suiveur puis inverseur.",
+     "texte": "TD AOP ex. 3a : un **suiveur**, puis un **inverseur**. La sortie du premier AOP attaque $R_1$, l'entrée du second. Valeurs du TD : $R_1 = 1\\ \\text{k}\\Omega$, $R_2 = 20\\ \\text{k}\\Omega$.",
      "schema": {
       "modele": "td-ex3a",
       "vals": {
@@ -250,12 +285,32 @@
      }
     },
     {
-     "titre": "Le produit",
-     "texte": "$A_v = 1 \\times (-20) = -20$."
+     "titre": "Étage par étage",
+     "texte": "Premier AOP : sortie reliée à −, signal sur + → suiveur, $A_1 = 1$. Second : $R_1$ en entrée, $R_2$ en contre-réaction, + à la masse → inverseur, $A_2 = -\\frac{20}{1} = -20$.",
+     "schema": {
+      "modele": "td-ex3a",
+      "vals": {
+       "R1": "1 kΩ",
+       "R2": "20 kΩ"
+      },
+      "surligne": [
+       "A2",
+       "R1",
+       "R2"
+      ]
+     }
+    },
+    {
+     "titre": "On multiplie",
+     "texte": "$A_v = A_1 \\times A_2 = 1 \\times (-20) = -20$. Ça marche parce que la sortie d'un AOP idéal ($Z_{out} = 0$) n'est pas perturbée par l'étage qui suit : chaque étage se calcule seul."
+    },
+    {
+     "titre": "Les signes",
+     "texte": "Les signes se multiplient aussi. Deux inverseurs de gain −3 : $(-3) \\times (-3) = +9$, le signal ressort **en phase**. TD ex. 3c (suiveur, inverseur, non-inverseur) : $1 \\times (-20) \\times 21 = -420$."
     }
    ],
    "check": {
-    "enonce": "Deux inverseurs de gain −3 en cascade donnent…",
+    "enonce": "Deux inverseurs de gain −3 en cascade donnent un gain total de…",
     "choix": [
      "+9",
      "−9",
@@ -267,49 +322,70 @@
       0
      ]
     },
-    "explication": "$(-3) \\times (-3) = 9$."
+    "explication": "En cascade, les gains se **multiplient** : $(-3) \\times (-3) = +9$.\n- « −9 » : signe faux : moins par moins donne plus (deux inversions s'annulent).\n- « −6 » : les gains ont été additionnés au lieu d'être multipliés.\n- « +6 » : addition des valeurs absolues : on multiplie."
    }
   },
   {
    "id": "5.6",
    "titre": "Le calculateur : sommateur et dérivateur",
-   "corps": "### Sommateur (inverseur)\nPlusieurs tensions $V_1, \\dots, V_n$ arrivent sur l'entrée − à travers $R_1, \\dots, R_n$ ; $R$ en contre-réaction. Millman avec $V^- = 0$ :\n$$V_s = -R\\left(\\frac{V_1}{R_1} + \\frac{V_2}{R_2} + \\dots + \\frac{V_n}{R_n}\\right)$$\nSi toutes les résistances sont égales : $V_s = -(V_1 + V_2 + \\dots + V_n)$ : l'AOP **additionne**.\n\n### Dérivateur\nOn remplace la résistance d'entrée de l'inverseur par un condensateur $C$ (et $R$ en contre-réaction). Le courant dans $C$ vaut $i = C\\frac{dV_e}{dt}$ ; il traverse $R$ ; avec $V^- = 0$ :\n$$V_s = -RC\\,\\frac{dV_e}{dt}$$\nUn triangle en entrée donne un signal carré en sortie (la dérivée d'une pente constante est constante).",
-   "rec": "Inverseur : {{5.3}} ; impédance du condensateur : {{0.2}}.",
-   "alt": "Le sommateur, c'est un inverseur à plusieurs entrées : chaque courant $\\frac{V_k}{R_k}$ arrive au nœud − et tous repartent ensemble dans $R$.",
+   "corps": "Le cours appelle « calculateur » les montages qui réalisent une opération mathématique.\n\n### Sommateur (inverseur)\nPlusieurs tensions $V_1, \\dots, V_n$ arrivent sur l'entrée − à travers $R_1, \\dots, R_n$ ; $R$ en contre-réaction ; entrée + à la masse.\n\n1. $V^+ = 0$ donc $V^- = 0$.\n2. Millman au nœud −, numérateur nul : $\\dfrac{V_1}{R_1} + \\dots + \\dfrac{V_n}{R_n} + \\dfrac{V_s}{R} = 0$.\n3. D'où\n$$V_s = -R\\left(\\frac{V_1}{R_1} + \\frac{V_2}{R_2} + \\dots + \\frac{V_n}{R_n}\\right)$$\n\nSi **toutes** les résistances sont égales : $V_s = -(V_1 + V_2 + \\dots + V_n)$ : l'AOP **additionne** (au signe près). Avec des résistances différentes, il fait une somme **pondérée**.\n\n> **Exemple** : $R = 20\\ \\text{k}\\Omega$, $R_1 = 10\\ \\text{k}\\Omega$, $R_2 = 5\\ \\text{k}\\Omega$, $V_1 = 1\\ \\text{V}$, $V_2 = 0{,}5\\ \\text{V}$ : $V_s = -20\\left(\\frac{1}{10} + \\frac{0{,}5}{5}\\right) = -20 \\times 0{,}2 = -4\\ \\text{V}$.\n\n### Dérivateur\nOn remplace la résistance d'entrée de l'inverseur par un condensateur $C$ ; $R$ en contre-réaction.\n\n1. $V^- = 0$ : la tension aux bornes de $C$ est $V_e$, le courant qui le traverse est $i = C\\dfrac{dV_e}{dt}$.\n2. Ce courant ne peut pas entrer dans l'AOP : il traverse $R$ jusqu'à la sortie, $0 - V_s = R\\,i$.\n3. D'où\n$$V_s = -RC\\,\\frac{dV_e}{dt}$$\n\n> **Exemple** : un signal **triangulaire** monte puis descend à pente constante. Sa dérivée est une constante positive pendant la montée, négative pendant la descente : la sortie est un **signal carré**. Une entrée constante (continue) donne $V_s = 0$.",
+   "rec": "Le sommateur est un inverseur ({{5.3}}) à plusieurs entrées. Pour le dérivateur : la relation courant-tension du condensateur, $i = C\\frac{du}{dt}$, et son impédance $\\frac{1}{jC\\omega}$ ({{0.2}}).",
+   "alt": "Sommateur : chaque entrée envoie un courant $\\frac{V_k}{R_k}$ vers le nœud − (qui reste à 0 V). Tous ces courants se rejoignent et repartent ensemble dans $R$ : la sortie « pèse » leur total. Dérivateur : le condensateur ne laisse passer du courant que quand sa tension **change** ; plus elle change vite, plus la sortie est grande.",
    "pre": [
     "5.3"
    ],
    "ecrans": [
     {
-     "titre": "Sommateur",
-     "texte": "Plusieurs entrées vers le même nœud −.",
+     "titre": "Sommateur : le montage",
+     "texte": "Deux entrées $V_1$ (via $R_1$) et $V_2$ (via $R_2$) arrivent sur le même nœud −, $R$ en contre-réaction, + à la masse. C'est un inverseur à plusieurs entrées.",
      "schema": {
       "modele": "sommateur",
       "vals": {
-       "R1": "",
-       "R2": "",
-       "R": ""
+       "R1": "10 kΩ",
+       "R2": "5 kΩ",
+       "R": "20 kΩ"
       }
      }
     },
     {
-     "titre": "Le résultat",
-     "texte": "$V_s = -R\\left(\\frac{V_1}{R_1} + \\frac{V_2}{R_2}\\right)$."
+     "titre": "Sommateur : le calcul",
+     "texte": "$V^- = 0$, donc le numérateur de Millman est nul : $\\frac{V_1}{R_1} + \\frac{V_2}{R_2} + \\frac{V_s}{R} = 0$. D'où $V_s = -R\\left(\\frac{V_1}{R_1} + \\frac{V_2}{R_2}\\right)$.",
+     "schema": {
+      "modele": "sommateur",
+      "vals": {
+       "R1": "10 kΩ",
+       "R2": "5 kΩ",
+       "R": "20 kΩ"
+      },
+      "surligne": [
+       "R1",
+       "R2",
+       "R"
+      ]
+     }
     },
     {
-     "titre": "Dérivateur",
-     "texte": "$C$ à l'entrée : $V_s = -RC\\frac{dV_e}{dt}$.",
+     "titre": "Sommateur : l'exemple",
+     "texte": "$V_1 = 1\\ \\text{V}$, $V_2 = 0{,}5\\ \\text{V}$ : $\\frac{1}{10} + \\frac{0{,}5}{5} = 0{,}2$ (en mA, avec des kΩ), puis $V_s = -20 \\times 0{,}2 = -4\\ \\text{V}$. Si toutes les résistances étaient égales : $V_s = -(V_1 + V_2) = -1{,}5\\ \\text{V}$."
+    },
+    {
+     "titre": "Dérivateur : le montage",
+     "texte": "Même schéma que l'inverseur, mais un **condensateur** $C$ à l'entrée et $R$ en contre-réaction. Le courant dans $C$ vaut $C\\frac{dV_e}{dt}$ (car $V^- = 0$) et il traverse $R$.",
      "schema": {
       "modele": "derivateur",
       "vals": {
-       "C": "",
-       "R": ""
+       "C": "C",
+       "R": "R"
       }
      }
+    },
+    {
+     "titre": "Dérivateur : le résultat",
+     "texte": "$V_s = -RC\\frac{dV_e}{dt}$. Un triangle (pente constante qui change de signe) donne un **carré** ; une tension continue donne 0. Plus le signal varie vite, plus la sortie est grande."
     }
    ],
    "check": {
-    "enonce": "Sommateur avec $R = R_1 = R_2$, $V_1 = 1\\ \\text{V}$, $V_2 = 2\\ \\text{V}$ : $V_s$ = ?",
+    "enonce": "Sommateur avec $R = R_1 = R_2$, $V_1 = 1\\ \\text{V}$ et $V_2 = 2\\ \\text{V}$ : $V_s$ = ?",
     "choix": [
      "−3 V",
      "3 V",
@@ -321,30 +397,41 @@
       0
      ]
     },
-    "explication": "$V_s = -(1 + 2) = -3\\ \\text{V}$."
+    "explication": "Résistances égales : $V_s = -(V_1 + V_2) = -(1 + 2) = -3\\ \\text{V}$.\n- « 3 V » : signe oublié : ce sommateur est inverseur.\n- « −1 V » : différence $V_1 - V_2$ au lieu de la somme.\n- « 1,5 V » : moyenne des deux tensions, sans le signe −."
    }
   },
   {
    "id": "5.7",
    "titre": "Saturation d'un montage",
-   "corps": "Un montage linéaire reste linéaire **tant que la sortie ne dépasse pas** $\\pm V_{cc}$. Si $|A_v \\times V_e| > V_{cc}$, la sortie est **écrêtée** à $\\pm V_{cc}$ : l'AOP sature, le signal est déformé.\n\n> **Exemple** : inverseur de gain −10 alimenté en ±15 V : $V_e = 1\\ \\text{V}$ donne $-10\\ \\text{V}$ (linéaire) ; $V_e = 2\\ \\text{V}$ donnerait $-20\\ \\text{V}$, impossible : la sortie reste à $-15\\ \\text{V}$.",
-   "rec": "Saturation : {{4.4}}.",
-   "alt": "Le gain promet une tension, l'alimentation fixe le plafond.",
+   "corps": "Un montage linéaire reste linéaire **tant que la sortie reste entre** $-V_{cc}$ et $+V_{cc}$. La formule $V_s = A_v V_e$ n'est qu'une **promesse** : si $|A_v V_e| > V_{cc}$, la sortie est bloquée au plafond, l'AOP **sature**.\n\n**Méthode**\n1. Calcule $A_v V_e$ comme si tout était linéaire.\n2. Compare $|A_v V_e|$ à $V_{cc}$.\n3. Si c'est plus petit : $V_s = A_v V_e$. Sinon : $V_s = +V_{cc}$ ou $-V_{cc}$, du signe de $A_v V_e$.\n\nPour une sinusoïde, les sommets qui dépassent sont **coupés à plat** : on parle d'**écrêtage**, et le signal de sortie est **distordu** (déformé). L'amplitude d'entrée maximale sans écrêtage est\n$$E_{max} = \\frac{V_{cc}}{|A_v|}$$\n\n> **Exemple** : inverseur de gain −10 alimenté en ±15 V. $V_e = 1\\ \\text{V}$ → $-10\\ \\text{V}$ (linéaire). $V_e = 2\\ \\text{V}$ → le calcul donne $-20\\ \\text{V}$, impossible : $V_s = -15\\ \\text{V}$. Sans écrêtage, l'amplitude d'entrée doit rester sous $\\frac{15}{10} = 1{,}5\\ \\text{V}$.\n\n> **Exemple** (TP3) : non-inverseur du LM358 avec $R_1 = 10\\ \\text{k}\\Omega$, $R_2 = 1\\ \\text{M}\\Omega$ ($A_v = 101$) alimenté en +5 V, entrée 500 mV : le calcul donne 50,5 V, la sortie reste collée en haut. Il faut choisir des résistances qui donnent un gain inférieur à $\\frac{5}{0{,}5} = 10$.\n\n> **Remarque** : un AOP réel sature un peu avant $V_{cc}$ (pour le LM358 sous 5 V, la sortie plafonne vers 3,5 V). Dans les exercices, l'AOP est idéal et sature exactement à $\\pm V_{cc}$.",
+   "rec": "Paliers de saturation $\\pm V_{cc}$ : {{4.4}}. Gains des montages : {{5.3}}, {{5.4}}.",
+   "alt": "Le gain promet une tension, l'alimentation fixe le plafond. C'est comme un ascenseur dans un immeuble de 15 étages : tu peux appuyer sur « 20 », il s'arrêtera au 15e.",
    "pre": [
     "5.3"
    ],
    "ecrans": [
     {
-     "titre": "Le plafond",
-     "texte": "$|V_s| \\leq V_{cc}$."
+     "titre": "La promesse et le plafond",
+     "texte": "La formule $V_s = A_v V_e$ suppose le régime linéaire. Mais la sortie ne peut jamais dépasser $\\pm V_{cc}$. Il faut donc **toujours** vérifier le résultat avant de le donner.",
+     "schema": {
+      "modele": "saturation"
+     }
     },
     {
      "titre": "Le test",
-     "texte": "Calcule $A_v V_e$ : s'il dépasse $V_{cc}$, c'est saturé."
+     "texte": "Fil rouge : inverseur −10, ±15 V. Avec $V_e = 1\\ \\text{V}$ : $|A_vV_e| = 10\\ \\text{V} < 15$, donc $V_s = -10\\ \\text{V}$. Avec $V_e = 2\\ \\text{V}$ : $20 > 15$, donc $V_s = -15\\ \\text{V}$ (du signe de $A_vV_e$)."
+    },
+    {
+     "titre": "L'écrêtage",
+     "texte": "Pour une sinusoïde trop grande, seuls les sommets dépassent : ils sont **coupés à plat** à $\\pm V_{cc}$. Le signal est **distordu**. L'amplitude d'entrée maximale est $\\frac{V_{cc}}{|A_v|}$ : ici $\\frac{15}{10} = 1{,}5\\ \\text{V}$."
+    },
+    {
+     "titre": "Au TP3",
+     "texte": "Non-inverseur $1 + \\frac{1\\ \\text{M}\\Omega}{10\\ \\text{k}\\Omega} = 101$, alimentation +5 V, entrée 0,5 V : 50,5 V promis, la sortie reste en haut. D'où la consigne « adaptez les résistances » : il faut un gain sous $\\frac{5}{0{,}5} = 10$."
     }
    ],
    "check": {
-    "enonce": "Gain $+5$, alimentation ±12 V, $V_e = 3\\ \\text{V}$. $V_s$ ?",
+    "enonce": "Non-inverseur de gain $+5$, alimenté en ±12 V, $V_e = 3\\ \\text{V}$ (continu). $V_s$ = ?",
     "choix": [
      "12 V (saturé)",
      "15 V",
@@ -356,30 +443,38 @@
       0
      ]
     },
-    "explication": "$5 \\times 3 = 15\\ \\text{V} > 12$ : saturation à $+12\\ \\text{V}$."
+    "explication": "$A_vV_e = 5 \\times 3 = 15\\ \\text{V} > 12\\ \\text{V}$ : la sortie sature du côté positif, $V_s = +12\\ \\text{V}$.\n- « 15 V » : valeur promise par le gain, mais au-delà de l'alimentation.\n- « 3 V » : c'est l'entrée : le gain a été oublié.\n- « −12 V » : mauvais côté : le non-inverseur garde le signe, $A_vV_e$ est positif."
    }
   },
   {
    "id": "5.8",
    "titre": "Signal sinusoïdal : amplitude et déphasage",
-   "corps": "Avec $V_e = E\\cos(\\omega t)$ et un gain $A_v$ :\n$$V_s = A_v\\,E\\cos(\\omega t)$$\n- l'**amplitude** de sortie est $|A_v|\\,E$ ;\n- si $A_v < 0$, on écrit $-\\cos(\\omega t) = \\cos(\\omega t + \\pi)$ : la sortie est **déphasée de $\\pi$** (180°), en **opposition de phase** ;\n- si $A_v > 0$, le déphasage est nul.\n\n> **Exemple** (TD AOP ex. 2) : $A_v = -3$, $V_e = 2\\cos(300\\pi t)$ : $V_s = -6\\cos(300\\pi t) = 6\\cos(300\\pi t + \\pi)$. Même fréquence ($\\omega = 300\\pi$, soit $f = 150\\ \\text{Hz}$), amplitude 6 V, déphasage 180°.",
-   "rec": "Inverseur : {{5.3}}.",
-   "alt": "Un signe − retourne la courbe : quand l'entrée est en haut, la sortie est en bas.",
+   "corps": "Avec une entrée sinusoïdale $V_e = E\\cos(\\omega t)$ et un montage de gain $A_v$ (sans saturation) :\n$$V_s = A_v\\,E\\cos(\\omega t)$$\n- la **fréquence** ne change pas : même $\\omega$, donc même $f = \\frac{\\omega}{2\\pi}$ ;\n- l'**amplitude** de sortie est $|A_v|\\,E$ ;\n- si $A_v > 0$ : sortie **en phase** (déphasage nul) ;\n- si $A_v < 0$ : on écrit $-\\cos(\\omega t) = \\cos(\\omega t + \\pi)$, la sortie est **déphasée de $\\pi$** (180°) : **opposition de phase**.\n\n**Tracer $V_s$** : même période que $V_e$, sommets à $\\pm|A_v|E$, et pour un inverseur, quand $V_e$ est à son maximum, $V_s$ est à son minimum.\n\n> **Exemple** (TD AOP ex. 2) : $A_v = -3$, $V_e = 2\\cos(300\\pi t)$.\n> $V_s = -6\\cos(300\\pi t) = 6\\cos(300\\pi t + \\pi)$.\n> $\\omega = 300\\pi\\ \\text{rad/s}$, donc $f = \\frac{300\\pi}{2\\pi} = 150\\ \\text{Hz}$ (période $T \\approx 6{,}7\\ \\text{ms}$) pour les deux signaux ; amplitude 6 V ; déphasage 180°. On vérifie aussi que 6 V < 15 V : pas de saturation.\n\n> **Piège** : écrire « déphasage de −3 » ou « amplitude −6 V ». Une amplitude est toujours positive ; le signe du gain se traduit en **déphasage**.",
+   "rec": "Gain de l'inverseur : {{5.3}}. Pulsation, fréquence et période d'un signal : $\\omega = 2\\pi f$ et $T = \\frac{1}{f}$ (voir le chapitre sur les signaux, {{ch1}}).",
+   "alt": "Un gain négatif retourne la courbe la tête en bas : quand l'entrée est au sommet, la sortie est au creux. Retourner une sinusoïde revient à la décaler d'une demi-période, soit 180°.",
    "pre": [
     "5.3"
    ],
    "ecrans": [
     {
-     "titre": "Amplitude",
-     "texte": "$|A_v|\\,E = 3 \\times 2 = 6\\ \\text{V}$."
+     "titre": "Ce qui ne change pas",
+     "texte": "Un montage linéaire à AOP ne touche pas à la fréquence : la sortie oscille au même rythme que l'entrée. Fil rouge (TD ex. 2) : $V_e = 2\\cos(300\\pi t)$, donc $\\omega = 300\\pi$ et $f = 150\\ \\text{Hz}$ pour $V_e$ comme pour $V_s$."
     },
     {
-     "titre": "Phase",
-     "texte": "$-\\cos x = \\cos(x + \\pi)$ : déphasage de 180°."
+     "titre": "L'amplitude",
+     "texte": "Elle est multipliée par $|A_v|$. Fil rouge : inverseur $A_v = -3$, amplitude $3 \\times 2 = 6\\ \\text{V}$. Une amplitude est toujours **positive**. On vérifie la saturation : 6 V < 15 V, pas d'écrêtage."
+    },
+    {
+     "titre": "Le déphasage",
+     "texte": "$V_s = -6\\cos(300\\pi t)$. Comme $-\\cos x = \\cos(x + \\pi)$, on écrit $V_s = 6\\cos(300\\pi t + \\pi)$ : déphasage de $\\pi$ rad, soit **180°**. Un gain positif (non-inverseur) donnerait 0°."
+    },
+    {
+     "titre": "Le tracé",
+     "texte": "Même période ($T = \\frac{1}{150} \\approx 6{,}7\\ \\text{ms}$), sommets à ±6 V, et la sortie est au creux quand l'entrée est au sommet. Les deux courbes se croisent en même temps sur l'axe 0."
     }
    ],
    "check": {
-    "enonce": "$V_e = 1\\cos(\\omega t)$, $A_v = -4$. Déphasage entre $V_s$ et $V_e$ ?",
+    "enonce": "$V_e = \\cos(\\omega t)$ et $A_v = -4$. Déphasage entre $V_s$ et $V_e$ ?",
     "choix": [
      "180°",
      "0°",
@@ -391,7 +486,7 @@
       0
      ]
     },
-    "explication": "Gain négatif : opposition de phase."
+    "explication": "Gain négatif : $V_s = -4\\cos(\\omega t) = 4\\cos(\\omega t + \\pi)$, déphasage de $\\pi$, soit 180°.\n- « 0° » : c'est le cas d'un gain positif.\n- « 90° » : un montage résistif ne donne jamais un quart de période de décalage.\n- « −4° » : le gain a été confondu avec un angle."
    }
   }
  ],
@@ -416,7 +511,7 @@
     ]
    },
    "duree": 0.5,
-   "explication": "Les deux règles d'or."
+   "explication": "Les deux règles d'or de l'AOP idéal en régime linéaire :\n- $i^+ = i^- = \\mathbf{0}$ : impédance d'entrée infinie, aucun courant n'entre ;\n- $V^+ \\mathbf{=} V^-$ : la contre-réaction maintient $\\varepsilon = 0$.\n\nPiège : « ∞ » pour les courants (c'est l'impédance qui est infinie) ou « > » (c'est le régime saturé qui dépend de qui est le plus grand)."
   },
   {
    "id": "ca5-002",
@@ -436,7 +531,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "Gain 1, mais il ne prélève aucun courant sur la source."
+   "explication": "Le suiveur a un gain de 1, mais il ne prélève **aucun courant** sur la source (impédance d'entrée infinie) tout en alimentant la charge : il **isole** les deux.\n- « multiplier la tension par 2 » : son gain vaut 1.\n- « inverser le signal » : c'est l'inverseur ; le suiveur recopie à l'identique.\n- « filtrer les hautes fréquences » : c'est le passe-bas du chapitre 6."
   },
   {
    "id": "ca5-003",
@@ -450,7 +545,7 @@
     "unite": "V"
    },
    "duree": 0.67,
-   "explication": "$V_s = V_e = 3{,}3\\ \\text{V}$."
+   "explication": "**Démarche** : $V^+ = V_e$, $V^- = V_s$ (fil), $V^+ = V^-$, donc $V_s = V_e = \\mathbf{3{,}3\\ V}$.\n\n**Vérification** : 3,3 V est bien entre −15 et +15 V, pas de saturation.\n\n**Piège** : chercher une formule avec des résistances ; le suiveur n'en a pas."
   },
   {
    "id": "ca5-004",
@@ -464,12 +559,13 @@
     "tol": 0.05
    },
    "duree": 0.67,
-   "explication": "$A_v = -\\dfrac{R_2}{R_1} = -\\dfrac{[[R2]]}{[[R1]]} = [[G]]$.",
+   "explication": "**Démarche**\n1. Inverseur : $A_v = -\\dfrac{R_2}{R_1}$ ($R_2$ = contre-réaction, en haut).\n2. $A_v = -\\dfrac{[[R2]]}{[[R1]]} = \\mathbf{[[G]]}$ (pas besoin de convertir les kΩ : seul le rapport compte).\n\n**Vérification** : le gain est négatif (inverseur) et $|A_v| = [[K]]$ = rapport des résistances.\n\n**Piège** : oublier le signe −, ou faire $R_1/R_2$.",
    "generateur": "gain-inv",
    "vals": {
     "R1": "2",
     "R2": "20",
-    "G": "-10"
+    "G": "-10",
+    "K": "10"
    }
   },
   {
@@ -493,7 +589,7 @@
     ]
    },
    "duree": 0.5,
-   "explication": "$A_v = -R_2/R_1$."
+   "explication": "$A_v = \\mathbf{-}\\dfrac{\\mathbf{R_2}}{\\mathbf{R_1}}$ : signe **−** (le signal est inversé), contre-réaction $R_2$ **en haut**, résistance d'entrée $R_1$ **en bas**.\n- « + » donnerait un montage non inverseur, ce qui n'est pas le cas.\n- $R_1/R_2$ inverse le rapport : avec 2 kΩ et 6 kΩ, on trouverait −1/3 au lieu de −3."
   },
   {
    "id": "ca5-006",
@@ -513,7 +609,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "$V^+ = 0$ et $V^+ = V^-$ : l'entrée − est à 0 V sans être reliée à la masse."
+   "explication": "$V^+ = 0$ (masse) et la contre-réaction impose $V^+ = V^-$ : l'entrée − est à 0 V sans être branchée à la masse. On l'appelle **masse virtuelle**.\n- « $V_e$ » : c'est le potentiel côté gauche de $R_1$ ; il y a une chute de tension dans $R_1$.\n- « $V_s$ » : ce serait le cas du suiveur (fil direct), pas de l'inverseur.\n- « $V_{cc}$ » : l'alimentation ne se retrouve que sur une sortie saturée."
   },
   {
    "id": "ca5-007",
@@ -527,12 +623,13 @@
     "tol": 0.05
    },
    "duree": 0.67,
-   "explication": "$A_v = 1 + \\dfrac{R_2}{R_1} = 1 + \\dfrac{[[R2]]}{[[R1]]} = [[G]]$.",
+   "explication": "**Démarche**\n1. Non-inverseur : $A_v = 1 + \\dfrac{R_2}{R_1}$ (contre-réaction sur résistance vers la masse).\n2. $\\dfrac{R_2}{R_1} = \\dfrac{[[R2]]}{[[R1]]} = [[K]]$, donc $A_v = 1 + [[K]] = \\mathbf{[[G]]}$.\n\n**Vérification** : gain positif et ≥ 1, comme tout non-inverseur.\n\n**Piège** : oublier le « 1 + » (on trouverait [[K]]) ou mettre un signe −.",
    "generateur": "gain-ninv",
    "vals": {
     "R1": "5",
     "R2": "45",
-    "G": "10"
+    "G": "10",
+    "K": "9"
    }
   },
   {
@@ -553,7 +650,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "$1 + R_2/R_1 \\geq 1$."
+   "explication": "$A_v = 1 + \\frac{R_2}{R_1}$ et $\\frac{R_2}{R_1} \\geq 0$ : le gain est **toujours ≥ 1**. Pour atténuer, il faut un inverseur avec $R_2 < R_1$.\n- « oui si R2 < R1 » : $\\frac{R_2}{R_1}$ devient petit, mais on ajoute toujours 1 : le gain reste > 1.\n- « oui si R1 = 0 » : $R_1 = 0$ ferait tendre le gain vers l'infini.\n- « oui, il est toujours négatif » : le non-inverseur ne change jamais le signe."
   },
   {
    "id": "ca5-009",
@@ -567,7 +664,7 @@
     "tol": 0.1
    },
    "duree": 0.67,
-   "explication": "$2 \\times (-5) \\times 3 = -30$."
+   "explication": "**Démarche** : en cascade, les gains se **multiplient** : $A_v = 2 \\times (-5) \\times 3 = \\mathbf{-30}$.\n\n**Vérification du signe** : un seul étage négatif → gain total négatif.\n\n**Piège** : additionner ($2 - 5 + 3 = 0$)."
   },
   {
    "id": "ca5-010",
@@ -582,7 +679,7 @@
     "tol": 0.01
    },
    "duree": 1,
-   "explication": "$V_s = -R\\left(\\dfrac{V_1}{R_1} + \\dfrac{V_2}{R_2}\\right) = [[VS]]\\ \\text{V}$.",
+   "explication": "**Démarche**\n1. Sommateur : $V^- = 0$, donc $V_s = -R\\left(\\dfrac{V_1}{R_1} + \\dfrac{V_2}{R_2}\\right)$.\n2. Les courants (V / kΩ = mA) : $\\dfrac{V_1}{R_1} = \\dfrac{[[V1T]]}{[[R1]]} = [[I1T]]$ et $\\dfrac{V_2}{R_2} = \\dfrac{[[V2T]]}{[[R2]]} = [[I2T]]$, total $[[IT]]$ mA.\n3. $V_s = -[[R]] \\times [[IT]] = \\mathbf{[[VST]]\\ V}$ (kΩ × mA = V).\n\n**Vérification** : $|V_s| < 15\\ \\text{V}$, pas de saturation ; et le signe est négatif (sommateur inverseur).\n\n**Piège** : faire $-(V_1 + V_2)$ alors que les résistances ne sont pas toutes égales.",
    "generateur": "somme",
    "vals": {
     "R": "20",
@@ -590,7 +687,13 @@
     "R2": "5",
     "V1": "2",
     "V2": "2",
-    "VS": "-12"
+    "VS": "-12",
+    "V1T": "2",
+    "V2T": "2",
+    "I1T": "0{,}2",
+    "I2T": "0{,}4",
+    "IT": "0{,}6",
+    "VST": "-12"
    }
   },
   {
@@ -611,7 +714,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "Le courant dans $C$ est $C\\,\\frac{dV_e}{dt}$, il traverse $R$ avec $V^- = 0$."
+   "explication": "Dérivateur : $V^- = 0$, le courant $C\\frac{dV_e}{dt}$ du condensateur traverse $R$, donc $V_s = -RC\\frac{dV_e}{dt}$.\n- « $-\\dfrac{R_2}{R_1}V_e$ » : c'est l'inverseur (deux résistances, pas de condensateur).\n- « $V_e$ » : c'est le suiveur.\n- « $RC\\,V_e$ » : il manque la dérivée (et le signe −)."
   },
   {
    "id": "ca5-012",
@@ -626,13 +729,14 @@
     "tol": 0.05
    },
    "duree": 0.67,
-   "explication": "$A_v V_e = -[[K]] \\times [[VE]] = [[VST]]\\ \\text{V}$ ; la sortie ne peut pas descendre sous −15 V : $V_s = [[VS]]\\ \\text{V}$.",
+   "explication": "**Démarche**\n1. Ce que promet le gain : $A_vV_e = -[[K]] \\times [[VE]] = [[VST]]\\ \\text{V}$.\n2. On compare à l'alimentation ±15 V : [[CONC]]\n\n**Piège** : donner $A_vV_e$ sans vérifier la saturation, ou se tromper de côté (le gain est négatif, la sortie sature à −15 V).",
    "generateur": "sat",
    "vals": {
     "VE": "0,5",
     "K": "20",
     "VS": "-10",
-    "VST": "-10"
+    "VST": "-10",
+    "CONC": "$|-10| = 10\\ \\text{V} \\leq 15\\ \\text{V}$ : on reste dans la zone linéaire, pas de saturation, donc $V_s = \\mathbf{-10\\ \\text{V}}$."
    }
   },
   {
@@ -647,7 +751,7 @@
     "unite": "V"
    },
    "duree": 0.67,
-   "explication": "$|A_v| \\times 2 = 6\\ \\text{V}$."
+   "explication": "**Démarche**\n1. $V_s = A_v V_e = -3 \\times 2\\cos(300\\pi t) = -6\\cos(300\\pi t)$.\n2. L'amplitude est la valeur **positive** devant le cosinus : $|A_v| \\times E = 3 \\times 2 = \\mathbf{6\\ V}$.\n\n**Vérification** : 6 V < 15 V, pas d'écrêtage.\n\n**Piège** : répondre −6 V. Le signe − devient un **déphasage** de 180°, pas une amplitude négative."
   },
   {
    "id": "ca5-014",
@@ -667,7 +771,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "Gain positif : sortie en phase."
+   "explication": "Le gain du non-inverseur, $1 + \\frac{R_2}{R_1}$, est positif : la sortie est **en phase** avec l'entrée (déphasage 0°).\n- « 180° » : c'est l'inverseur (gain négatif).\n- « 90° » : un montage à résistances seules ne décale pas d'un quart de période.\n- « 45° » : idem : sans condensateur, pas de déphasage intermédiaire."
   },
   {
    "id": "ca5-101",
@@ -675,23 +779,23 @@
    "titre": "TD AOP ex. 2 · Gain d'un inverseur par Millman",
    "notion": "5.3",
    "origine": "td",
-   "enonce": "Le but : retrouver par Millman le gain d'un amplificateur inverseur, puis l'appliquer. Le montage : $R_1 = [[R1]]$ entre $V_e$ et l'entrée −, $R_2 = [[R2]]$ entre la sortie et l'entrée −, entrée + à la masse, AOP idéal ±15 V. On applique $V_e = [[E]]\\cos([[W]]\\pi t)$.",
-   "guidage": "**Plan** : 1. $V^+ = 0$ donc $V^- = 0$ · 2. Millman au nœud − : $\\frac{V_e/R_1 + V_s/R_2}{1/R_1 + 1/R_2} = 0$ · 3. $A_v = -R_2/R_1$ · 4. amplitude $|A_v| E$ (vérifie qu'on reste sous 15 V) · 5. le signe − donne le déphasage.",
+   "enonce": "Le but : retrouver par Millman le gain d'un amplificateur inverseur, puis prévoir sa sortie pour une entrée sinusoïdale.\n\nLe montage (AOP idéal, alimenté en ±15 V) : $R_1 = [[R1N]]\\ \\text{k}\\Omega$ entre $V_e$ et l'entrée −, $R_2 = [[R2N]]\\ \\text{k}\\Omega$ entre la sortie et l'entrée −, entrée + à la masse. On applique $V_e = [[E]]\\cos([[W]]\\pi t)$ (en V).\n\n**Exemple** : si $V_e$ valait 1 V continu, la sortie vaudrait $-\\frac{[[R2N]]}{[[R1N]]}\\ \\text{V}$.",
+   "guidage": "1. $V^+ = 0$ (masse), donc $V^- = 0$.\n2. Millman au nœud − : $V^- = \\dfrac{V_e/R_1 + V_s/R_2}{1/R_1 + 1/R_2} = 0$, le numérateur est nul.\n3. On isole $V_s$ : $A_v = -\\dfrac{R_2}{R_1}$.\n4. Amplitude de sortie : $|A_v| \\times [[E]]$ (vérifie qu'elle reste sous 15 V).\n5. Le signe − se traduit en déphasage.",
    "duree": 8,
    "etapes": [
     {
-     "consigne": "Écris Millman au nœud de l'entrée −. Comme $V^- = 0$, le numérateur est nul : $\\frac{V_e}{R_1} + \\frac{V_s}{R_2} = 0$. Déduis le gain.",
-     "question": "$A_v = V_s / V_e = ?$",
+     "consigne": "Écris Millman au nœud de l'entrée − (deux branches : $V_e$ via $R_1$, $V_s$ via $R_2$). Comme $V^- = V^+ = 0$, le numérateur est nul :\n$$\\frac{V_e}{R_1} + \\frac{V_s}{R_2} = 0$$\nIsole $V_s$ puis forme $A_v = \\frac{V_s}{V_e}$. Donne un nombre (avec son signe).",
+     "question": "Gain $A_v = V_s / V_e$ du montage ?",
      "verif": {
       "mode": "numerique",
-      "attendu": -5,
+      "attendu": -3,
       "tol": 0.01
      },
      "indices": [
-      "$\\frac{V_s}{R_2} = -\\frac{V_e}{R_1}$",
+      "$\\frac{V_s}{R_2} = -\\frac{V_e}{R_1}$, donc $V_s = -\\frac{R_2}{R_1}V_e$.",
       "$A_v = -\\dfrac{R_2}{R_1} = -\\dfrac{[[R2N]]}{[[R1N]]}$"
      ],
-     "corrige": "$A_v = -\\dfrac{R_2}{R_1} = -\\dfrac{25}{5} = \\mathbf{-5}$",
+     "corrige": "1. $V^+ = 0$ donc $V^- = 0$ (masse virtuelle).\n2. Millman au nœud −, numérateur nul : $\\dfrac{V_e}{R_1} + \\dfrac{V_s}{R_2} = 0$.\n3. $V_s = -\\dfrac{R_2}{R_1}V_e$, donc $A_v = -\\dfrac{[[R2N]]}{[[R1N]]} = \\mathbf{[[G]]}$.",
      "schema": {
       "surligne": [
        "R1",
@@ -700,32 +804,33 @@
      }
     },
     {
-     "consigne": "La sortie vaut $A_v \\times [[E]]\\cos([[W]]\\pi t)$. Quelle est son amplitude ?",
-     "question": "Amplitude de $V_s$ ?",
+     "consigne": "La sortie vaut $V_s = A_v V_e = [[G]] \\times [[E]]\\cos([[W]]\\pi t)$. L'amplitude est le nombre **positif** devant le cosinus. Vérifie aussi qu'elle reste sous 15 V (sinon il y aurait saturation).",
+     "question": "Amplitude de $V_s$ (entrée $[[E]]\\cos([[W]]\\pi t)$) ?",
      "verif": {
       "mode": "numerique",
-      "attendu": 15,
+      "attendu": 6,
       "unite": "V"
      },
      "indices": [
       "Amplitude = $|A_v| \\times [[E]]$.",
-      "Vérifie qu'elle reste sous 15 V (sinon saturation)."
+      "$[[K]] \\times [[ET]]$, puis compare à 15 V."
      ],
-     "corrige": "$V_s = -5 \\times 3\\cos(400\\pi t) = 15\\cos(400\\pi t + \\pi)$ : amplitude $\\mathbf{15\\ \\text{V}}$ (sous les 15 V, pas de saturation)"
+     "corrige": "$V_s = [[G]] \\times [[ET]]\\cos([[W]]\\pi t)$ : amplitude $|A_v| \\times E = [[K]] \\times [[ET]] = \\mathbf{[[AMP]]\\ V}$.\nElle reste sous 15 V : pas de saturation, la sortie est une sinusoïde non déformée.\nSa fréquence est celle de l'entrée : $f = \\frac{[[W]]\\pi}{2\\pi} = [[F]]\\ \\text{Hz}$.\n**Tracé** : même période que $V_e$, sommets à $\\pm[[AMP]]\\ \\text{V}$, au creux quand $V_e$ est au sommet."
     },
     {
-     "consigne": "Le gain est négatif. De combien de degrés la sortie est-elle déphasée par rapport à l'entrée ?",
-     "question": "Déphasage (en degrés) ?",
+     "consigne": "Le gain est négatif. Utilise $-\\cos x = \\cos(x + \\pi)$ pour réécrire $V_s$ avec une amplitude positive, puis lis le déphasage. Réponds en degrés.",
+     "question": "Déphasage entre $V_s$ et $V_e$ (en degrés) ?",
      "verif": {
       "mode": "numerique",
       "attendu": 180,
-      "tol": 0.5
+      "tol": 0.5,
+      "deg": true
      },
      "indices": [
-      "$-\\cos x = \\cos(x + \\pi)$.",
+      "$V_s = -[[AMP]]\\cos([[W]]\\pi t) = [[AMP]]\\cos([[W]]\\pi t + \\pi)$.",
       "$\\pi$ rad = 180°."
      ],
-     "corrige": "Le signe − inverse le signal : déphasage de $\\pi$, soit **180°** (opposition de phase)."
+     "corrige": "$V_s = -[[AMP]]\\cos([[W]]\\pi t) = [[AMP]]\\cos([[W]]\\pi t + \\pi)$ : la sortie est déphasée de $\\pi$ rad, soit **180°**. Les deux signaux sont en **opposition de phase**.\n**Piège** : écrire −3° ou −180° « parce que le gain est négatif » ; le déphasage d'un inverseur vaut $\\pi$ (180°)."
     }
    ],
    "generateur": "td-ex2",
@@ -737,12 +842,17 @@
     }
    },
    "vals": {
-    "R1": "5 kΩ",
-    "R2": "25 kΩ",
-    "R1N": "5",
-    "R2N": "25",
-    "E": "3",
-    "W": "400"
+    "R1": "2 kΩ",
+    "R2": "6 kΩ",
+    "R1N": "2",
+    "R2N": "6",
+    "K": "3",
+    "G": "-3",
+    "E": "2",
+    "ET": "2",
+    "W": "300",
+    "F": "150",
+    "AMP": "6"
    }
   },
   {
@@ -751,23 +861,23 @@
    "titre": "TD AOP ex. 3a · Suiveur puis inverseur",
    "notion": "5.5",
    "origine": "td",
-   "enonce": "Le but : calculer le gain du montage en deux étages ci-dessous ($R_1 = [[R1]]$, $R_2 = [[R2]]$). Le gain total est le produit des gains de chaque étage.",
-   "guidage": "**Plan** : repère chaque étage (son entrée, sa sortie, sa contre-réaction), donne son gain, puis multiplie.",
+   "enonce": "Le but : calculer le gain total du montage en deux étages ci-dessous (AOP idéaux), avec $R_1 = [[R1N]]\\ \\text{k}\\Omega$ et $R_2 = [[R2N]]\\ \\text{k}\\Omega$.\n- **Étage 1** : $V_i$ sur l'entrée + du premier AOP, sa sortie reliée directement à son entrée −.\n- **Étage 2** : la sortie de l'étage 1 attaque $R_1$, reliée à l'entrée − du second AOP ; $R_2$ relie sa sortie $V_o$ à cette entrée − ; son entrée + est à la masse.\n\nLe gain total est le **produit** des gains de chaque étage.",
+   "guidage": "1. Repère chaque étage : un AOP = un étage. Pour chacun, d'où vient le signal, où revient la contre-réaction ?\n2. Reconnais le montage et écris son gain.\n3. Multiplie les gains, signes compris.",
    "duree": 5,
    "etapes": [
     {
-     "consigne": "Premier étage : la sortie est reliée directement à l'entrée −, le signal arrive sur +.",
-     "question": "$A_1 = ?$",
+     "consigne": "Premier étage : le signal arrive sur l'entrée +, la sortie revient sur l'entrée − par un simple fil. Reconnais le montage et donne son gain.",
+     "question": "Gain $A_1$ de l'étage 1 ?",
      "verif": {
       "mode": "numerique",
       "attendu": 1,
       "tol": 0.01
      },
      "indices": [
-      "C'est un suiveur.",
-      "$V_s = V_e$."
+      "Fil direct de la sortie vers −, signal sur + : c'est un suiveur.",
+      "Suiveur : $V_s = V_e$."
      ],
-     "corrige": "Premier étage : suiveur, $A_1 = \\mathbf{1}$.",
+     "corrige": "Étage 1 : **suiveur** ($V^+ = V_i$, $V^- = V_{s1}$, $V^+ = V^-$), donc $A_1 = \\mathbf{1}$. Son rôle : ne prendre aucun courant à la source $V_i$.",
      "schema": {
       "surligne": [
        "A1"
@@ -775,18 +885,18 @@
      }
     },
     {
-     "consigne": "Deuxième étage : $R_1$ à l'entrée de −, $R_2$ en contre-réaction, + à la masse.",
-     "question": "$A_2 = ?$",
+     "consigne": "Deuxième étage : $R_1$ à l'entrée de −, $R_2$ de la sortie vers −, entrée + à la masse. Reconnais le montage ; seule compte la valeur du **rapport** des résistances.",
+     "question": "Gain $A_2$ de l'étage 2 ?",
      "verif": {
       "mode": "numerique",
-      "attendu": -5,
+      "attendu": -20,
       "tol": 0.01
      },
      "indices": [
       "C'est un inverseur.",
-      "$A_2 = -R_2/R_1$."
+      "$A_2 = -\\dfrac{R_2}{R_1} = -\\dfrac{[[R2N]]}{[[R1N]]}$"
      ],
-     "corrige": "Second étage : inverseur, $A_2 = -\\dfrac{R_2}{R_1} = -\\dfrac{25}{5} = \\mathbf{-5}$",
+     "corrige": "Étage 2 : **inverseur** ($V^- = 0$, Millman au nœud −), donc $A_2 = -\\dfrac{R_2}{R_1} = -\\dfrac{[[R2N]]}{[[R1N]]} = \\mathbf{[[G]]}$.",
      "schema": {
       "surligne": [
        "A2",
@@ -796,18 +906,18 @@
      }
     },
     {
-     "consigne": "Multiplie les gains.",
-     "question": "$A_v = ?$",
+     "consigne": "Multiplie les gains des deux étages (la sortie d'un AOP idéal n'est pas perturbée par l'étage suivant, donc chaque gain reste valable).",
+     "question": "Gain total $A_v = V_o / V_i$ ?",
      "verif": {
       "mode": "numerique",
-      "attendu": -5,
+      "attendu": -20,
       "tol": 0.01
      },
      "indices": [
       "$A_v = A_1 \\times A_2$.",
-      "$1 \\times A_2$."
+      "$1 \\times ([[G]])$."
      ],
-     "corrige": "$A_v = A_1 \\times A_2 = \\mathbf{-5}$"
+     "corrige": "$A_v = A_1 \\times A_2 = 1 \\times ([[G]]) = \\mathbf{[[G]]}$.\n**À retenir** : le suiveur ne change pas le gain, mais il protège la source ; le signe − vient de l'inverseur."
     }
    ],
    "generateur": "td-ex3a",
@@ -819,8 +929,12 @@
     }
    },
    "vals": {
-    "R1": "5 kΩ",
-    "R2": "25 kΩ"
+    "R1": "1 kΩ",
+    "R2": "20 kΩ",
+    "R1N": "1",
+    "R2N": "20",
+    "K": "20",
+    "G": "-20"
    }
   },
   {
@@ -829,13 +943,13 @@
    "titre": "TD AOP ex. 3b · Non-inverseur avec résistance d'entrée",
    "notion": "5.4",
    "origine": "td",
-   "enonce": "Le but : calculer le gain du montage ci-dessous : $V_i$ attaque directement l'entrée +, reliée aussi à la masse par $R_3 = [[R3]]$ ; $R_1 = [[R1]]$ relie l'entrée − à la masse, $R_2 = [[R2]]$ relie la sortie à l'entrée −.",
-   "guidage": "**Plan** : 1. que vaut $V^+$ ? ($i^+ = 0$) · 2. pont diviseur sur − · 3. $A_v = 1 + R_2/R_1$.",
+   "enonce": "Le but : calculer le gain du montage ci-dessous (AOP idéal) et comprendre le rôle de $R_3$.\n- $V_i$ attaque **directement** l'entrée + ; ce nœud est aussi relié à la masse par $R_3 = [[R3N]]\\ \\text{k}\\Omega$.\n- $R_1 = [[R1N]]\\ \\text{k}\\Omega$ relie l'entrée − à la masse ; $R_2 = [[R2N]]\\ \\text{k}\\Omega$ relie la sortie $V_o$ à l'entrée −.",
+   "guidage": "1. Que vaut $V^+$ ? La source $V_i$ est branchée directement sur l'entrée +, et $i^+ = 0$.\n2. Pont diviseur sur l'entrée − : $V^- = V_o\\frac{R_1}{R_1 + R_2}$.\n3. $V^+ = V^-$ donne $A_v = 1 + \\frac{R_2}{R_1}$.",
    "duree": 5,
    "etapes": [
     {
-     "consigne": "$V_i$ est appliquée directement sur l'entrée +. De combien $V^+$ diffère-t-il de $V_i$ ? (en V)",
-     "question": "$V^+ - V_i = ?$",
+     "consigne": "La source $V_i$ est branchée directement sur le nœud de l'entrée +. $R_3$ est en parallèle sur cette source. Change-t-elle quelque chose à $V^+$ ? Donne l'écart $V^+ - V_i$ en volts.",
+     "question": "Écart $V^+ - V_i$ (en V) ?",
      "verif": {
       "mode": "numerique",
       "attendu": 0,
@@ -843,24 +957,35 @@
       "tol": 0.01
      },
      "indices": [
-      "$V_i$ est branchée directement sur le nœud de l'entrée +.",
-      "$R_3$ est en parallèle sur la source ; et $i^+ = 0$ : elle ne change pas $V^+$."
+      "Rien ne sépare la source $V_i$ du nœud de l'entrée + : pas de résistance en série.",
+      "$R_3$ tire un courant de la source, mais la source impose quand même $V_i$ sur ce nœud. $V^+ = V_i$."
      ],
-     "corrige": "$i^+ = 0$ : aucun courant dans $R_3$, donc aucune chute de tension, $V^+ = V_i$. $R_3$ ne joue **aucun rôle** : l'écart vaut $\\mathbf{0}$."
+     "corrige": "$V_i$ est appliquée directement sur l'entrée + : $V^+ = V_i$, l'écart vaut $\\mathbf{0}$.\n$R_3$ est en parallèle sur la source : elle lui prend un peu de courant, mais ne modifie pas la tension. Elle ne joue **aucun rôle** dans le gain.",
+     "schema": {
+      "surligne": [
+       "R3"
+      ]
+     }
     },
     {
-     "consigne": "Applique la formule du non-inverseur (contre-réaction $R_2$, vers la masse $R_1$).",
-     "question": "$A_v = ?$",
+     "consigne": "Sur l'entrée −, $R_1$ (vers la masse) et $R_2$ (vers la sortie) forment un pont diviseur : $V^- = V_o\\frac{R_1}{R_1 + R_2}$. Égalise avec $V^+ = V_i$ et isole $V_o$.",
+     "question": "Gain $A_v = V_o / V_i$ ?",
      "verif": {
       "mode": "numerique",
-      "attendu": 6,
+      "attendu": 21,
       "tol": 0.01
      },
      "indices": [
-      "$V^- = V_o\\,\\frac{R_1}{R_1 + R_2}$ et $V^- = V^+ = V_i$.",
-      "$A_v = 1 + \\dfrac{R_2}{R_1}$"
+      "$V_i = V_o\\frac{R_1}{R_1 + R_2}$.",
+      "$A_v = 1 + \\dfrac{R_2}{R_1} = 1 + \\dfrac{[[R2N]]}{[[R1N]]}$"
      ],
-     "corrige": "Non-inverseur : $A_v = 1 + \\dfrac{R_2}{R_1} = 1 + \\dfrac{25}{5} = \\mathbf{6}$"
+     "corrige": "1. $V^- = V_o\\dfrac{R_1}{R_1 + R_2}$ (pont diviseur, $i^- = 0$).\n2. $V^+ = V^-$ : $V_i = V_o\\dfrac{R_1}{R_1 + R_2}$.\n3. $A_v = \\dfrac{R_1 + R_2}{R_1} = 1 + \\dfrac{[[R2N]]}{[[R1N]]} = \\mathbf{[[G]]}$ : non-inverseur, gain positif.",
+     "schema": {
+      "surligne": [
+       "R1",
+       "R2"
+      ]
+     }
     }
    ],
    "generateur": "td-ex3b",
@@ -873,9 +998,14 @@
     }
    },
    "vals": {
-    "R1": "5 kΩ",
-    "R2": "25 kΩ",
-    "R3": "47 kΩ"
+    "R1": "1 kΩ",
+    "R2": "20 kΩ",
+    "R3": "100 kΩ",
+    "R1N": "1",
+    "R2N": "20",
+    "K": "20",
+    "G": "21",
+    "R3N": "100"
    }
   },
   {
@@ -884,13 +1014,13 @@
    "titre": "TD AOP ex. 3c · Trois étages",
    "notion": "5.5",
    "origine": "td",
-   "enonce": "Le but : calculer le gain du montage en trois étages ci-dessous ($R_1 = [[R1]]$, $R_2 = [[R2]]$, $R_3 = [[R3]]$) : un suiveur, un inverseur, puis un non-inverseur.",
-   "guidage": "**Plan** : gain de chaque étage, puis produit (attention aux signes).",
+   "enonce": "Le but : calculer le gain total du montage en trois étages ci-dessous (AOP idéaux), avec $R_1 = [[R1N]]\\ \\text{k}\\Omega$, $R_2 = [[R2N]]\\ \\text{k}\\Omega$, $R_3 = [[R3N]]\\ \\text{k}\\Omega$.\n- **Étage 1** : suiveur ($V_i$ sur +, sortie reliée à −).\n- **Étage 2** : $R_1$ en entrée de −, $R_2$ en contre-réaction, + à la masse.\n- **Étage 3** : la sortie de l'étage 2 arrive sur l'entrée + (reliée aussi à la masse par $R_3$) ; $R_1$ de l'entrée − à la masse, $R_2$ de la sortie $V_o$ à l'entrée −.",
+   "guidage": "1. Gain de chaque étage : reconnais suiveur, inverseur, non-inverseur.\n2. Comme au 3b, $R_3$ ne joue pas (la sortie de l'étage 2 impose $V^+$).\n3. Multiplie les trois gains ; le signe vient du seul étage inverseur.",
    "duree": 7,
    "etapes": [
     {
-     "consigne": "Étage 1.",
-     "question": "$A_1 = ?$",
+     "consigne": "Étage 1 : la sortie revient sur l'entrée − par un fil, le signal arrive sur +.",
+     "question": "Gain $A_1$ de l'étage 1 (suiveur ou autre) ?",
      "verif": {
       "mode": "numerique",
       "attendu": 1,
@@ -900,49 +1030,68 @@
       "Sortie reliée directement à −.",
       "Suiveur : gain 1."
      ],
-     "corrige": "Étage 1 : suiveur, $A_1 = \\mathbf{1}$."
+     "corrige": "Étage 1 : **suiveur**, $A_1 = \\mathbf{1}$.",
+     "schema": {
+      "surligne": [
+       "A1"
+      ]
+     }
     },
     {
-     "consigne": "Étage 2 : $R_1$ en entrée, $R_2$ en contre-réaction.",
-     "question": "$A_2 = ?$",
+     "consigne": "Étage 2 : $R_1$ en entrée, $R_2$ en contre-réaction, entrée + à la masse.",
+     "question": "Gain $A_2$ de l'étage 2 ?",
      "verif": {
       "mode": "numerique",
-      "attendu": -10,
+      "attendu": -20,
       "tol": 0.01
      },
      "indices": [
-      "Inverseur.",
-      "$-R_2/R_1$"
+      "C'est un inverseur.",
+      "$A_2 = -\\dfrac{R_2}{R_1} = -\\dfrac{[[R2N]]}{[[R1N]]}$"
      ],
-     "corrige": "Étage 2 : inverseur, $A_2 = -\\dfrac{R_2}{R_1} = \\mathbf{-10}$"
+     "corrige": "Étage 2 : **inverseur**, $A_2 = -\\dfrac{R_2}{R_1} = -\\dfrac{[[R2N]]}{[[R1N]]} = \\mathbf{[[A2]]}$.",
+     "schema": {
+      "surligne": [
+       "A2",
+       "R1",
+       "R2"
+      ]
+     }
     },
     {
-     "consigne": "Étage 3 : signal sur +, $R_1$ vers la masse, $R_2$ en contre-réaction ($R_3$ ne joue pas).",
-     "question": "$A_3 = ?$",
+     "consigne": "Étage 3 : le signal arrive sur l'entrée + ; sur l'entrée −, un pont $R_1$ (vers la masse) / $R_2$ (vers la sortie). $R_3$ est en parallèle sur la sortie de l'étage 2 : elle ne change pas $V^+$.",
+     "question": "Gain $A_3$ de l'étage 3 ?",
      "verif": {
       "mode": "numerique",
-      "attendu": 11,
+      "attendu": 21,
       "tol": 0.01
      },
      "indices": [
-      "Non-inverseur.",
-      "$1 + R_2/R_1$"
+      "C'est un non-inverseur.",
+      "$A_3 = 1 + \\dfrac{R_2}{R_1} = 1 + [[K]]$"
      ],
-     "corrige": "Étage 3 : non-inverseur, $A_3 = 1 + \\dfrac{R_2}{R_1} = \\mathbf{11}$"
+     "corrige": "Étage 3 : **non-inverseur**, $A_3 = 1 + \\dfrac{R_2}{R_1} = 1 + [[K]] = \\mathbf{[[A3]]}$. $R_3$ ne joue pas : la sortie de l'étage 2 ($Z_{out} = 0$) impose la tension sur l'entrée +.",
+     "schema": {
+      "surligne": [
+       "A3",
+       "R1b",
+       "R2b"
+      ]
+     }
     },
     {
-     "consigne": "Multiplie les trois gains.",
-     "question": "$A_v = ?$",
+     "consigne": "Multiplie les trois gains, signes compris.",
+     "question": "Gain total $A_v = V_o / V_i$ ?",
      "verif": {
       "mode": "numerique",
-      "attendu": -110,
+      "attendu": -420,
       "tol": 0.5
      },
      "indices": [
-      "$A_v = A_1 A_2 A_3$",
-      "Le signe vient de l'inverseur."
+      "$A_v = A_1 \\times A_2 \\times A_3$.",
+      "$1 \\times ([[A2]]) \\times [[A3]]$ ; un seul étage négatif → résultat négatif."
      ],
-     "corrige": "$A_v = A_1 A_2 A_3 = 1 \\times (-10) \\times 11 = \\mathbf{-110}$"
+     "corrige": "$A_v = A_1 \\times A_2 \\times A_3 = 1 \\times ([[A2]]) \\times [[A3]] = \\mathbf{[[G]]}$.\n**Vérification du signe** : un seul inverseur, donc gain total négatif.\n**Remarque** : un tel gain fait saturer la sortie dès que $|V_i|$ dépasse quelques dizaines de mV (avec ±15 V)."
     }
    ],
    "generateur": "td-ex3c",
@@ -955,10 +1104,271 @@
     }
    },
    "vals": {
-    "R1": "5 kΩ",
-    "R2": "50 kΩ",
-    "R3": "47 kΩ"
+    "R1": "1 kΩ",
+    "R2": "20 kΩ",
+    "R3": "100 kΩ",
+    "R1N": "1",
+    "R2N": "20",
+    "K": "20",
+    "A2": "-20",
+    "A3": "21",
+    "G": "-420",
+    "R3N": "100"
    }
+  },
+  {
+   "id": "ca5-015",
+   "type": "trous",
+   "notion": "5.4",
+   "origine": "cours",
+   "enonce": "Non-inverseur ($R_1$ vers la masse, $R_2$ en contre-réaction) : $A_v = [_] + \\dfrac{[_]}{[_]}$",
+   "fragments": [
+    "1",
+    "−1",
+    "$R_2$",
+    "$R_1$"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "1",
+     "$R_2$",
+     "$R_1$"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "$A_v = \\mathbf{1} + \\dfrac{\\mathbf{R_2}}{\\mathbf{R_1}}$ : contre-réaction en haut, résistance vers la masse en bas, et le « 1 + » qui rend le gain toujours ≥ 1.\n- « −1 » n'existe dans aucune formule de gain du cours.\n- Mettre $R_1$ en haut inverserait le rapport (règle : **1 + contre-réaction / vers la masse**)."
+  },
+  {
+   "id": "ca5-016",
+   "type": "saisie",
+   "notion": "5.7",
+   "origine": "cours",
+   "enonce": "Inverseur de gain $-8$, alimenté en ±12 V. Quelle amplitude maximale peut avoir une sinusoïde d'entrée sans que la sortie soit écrêtée ? (en V)",
+   "verif": {
+    "mode": "numerique",
+    "attendu": 1.5,
+    "unite": "V",
+    "tol": 0.01
+   },
+   "duree": 0.67,
+   "explication": "**Démarche**\n1. L'amplitude de sortie vaut $|A_v| \\times E = 8E$.\n2. Pas d'écrêtage tant que $8E \\le 12$.\n3. Donc $E_{max} = \\dfrac{V_{cc}}{|A_v|} = \\dfrac{12}{8} = \\mathbf{1{,}5\\ V}$.\n\n**Vérification** : $8 \\times 1{,}5 = 12\\ \\text{V}$, exactement le plafond.\n\n**Piège** : utiliser $A_v = -8$ avec son signe ($E_{max}$ négatif n'a pas de sens) ; c'est la valeur absolue qui compte."
+  },
+  {
+   "id": "ca5-017",
+   "type": "saisie",
+   "notion": "5.6",
+   "origine": "cours",
+   "enonce": "Dérivateur : $R = 10\\ \\text{k}\\Omega$, $C = 100\\ \\text{nF}$. L'entrée monte à vitesse constante de $2000\\ \\text{V/s}$. $V_s$ pendant cette montée ? (en V)",
+   "verif": {
+    "mode": "numerique",
+    "attendu": -2,
+    "unite": "V",
+    "tol": 0.01
+   },
+   "duree": 0.67,
+   "explication": "**Démarche**\n1. $V_s = -RC\\dfrac{dV_e}{dt}$.\n2. $RC = 10 \\times 10^3 \\times 100 \\times 10^{-9} = 10^{-3}\\ \\text{s}$ (1 ms).\n3. $V_s = -10^{-3} \\times 2000 = \\mathbf{-2\\ V}$, constante pendant toute la montée.\n\n**Vérification** : $|V_s| < 15\\ \\text{V}$, pas de saturation.\n\n**Piège** : oublier les puissances de 10 (kΩ et nF) ou le signe −."
+  },
+  {
+   "id": "ca5-105",
+   "type": "exo",
+   "titre": "Dérivateur attaqué par un triangle",
+   "notion": "5.6",
+   "origine": "cours",
+   "enonce": "Le but : prévoir la sortie d'un dérivateur quand l'entrée est un signal triangulaire.\n\nLe montage (AOP idéal, ±15 V) : un condensateur $C = [[CN]]\\ \\text{nF}$ entre $V_e$ et l'entrée −, une résistance $R = [[RN]]\\ \\text{k}\\Omega$ entre la sortie et l'entrée −, entrée + à la masse. Donc $V_s = -RC\\dfrac{dV_e}{dt}$.\n\nL'entrée est un **triangle** symétrique qui va de $-[[E]]\\ \\text{V}$ à $+[[E]]\\ \\text{V}$, de période $T = [[T]]\\ \\text{ms}$ : il monte pendant $\\frac{T}{2}$ puis descend pendant $\\frac{T}{2}$, à vitesse constante.\n\n**Exemple** : pendant une montée, la tension gagne $2 \\times [[E]]\\ \\text{V}$ en $\\frac{[[TT]]}{2}\\ \\text{ms}$.",
+   "guidage": "1. Pente de la montée : variation de tension / durée $= \\dfrac{2E}{T/2} = \\dfrac{4E}{T}$ (en V/s, avec $T$ en secondes).\n2. Constante de temps $RC$ (en secondes).\n3. Pendant la montée : $V_s = -RC \\times \\text{pente}$ (constante).\n4. Pendant la descente : la pente change de signe, $V_s$ aussi. La sortie est un signal **carré**.",
+   "duree": 7,
+   "generateur": "derivateur",
+   "vals": {
+    "R": "10 kΩ",
+    "C": "100 nF",
+    "RN": "10",
+    "CN": "100",
+    "E": "1",
+    "T": "4",
+    "TT": "4",
+    "P": "1000",
+    "PT": "1000",
+    "TAU": "0.001",
+    "TAUT": "1\\ \\text{m}\\text{s}",
+    "VS": "-1",
+    "VST": "1"
+   },
+   "schema": {
+    "modele": "derivateur",
+    "vals": {
+     "C": "[[C]]",
+     "R": "[[R]]"
+    }
+   },
+   "etapes": [
+    {
+     "guideSeul": true,
+     "consigne": "Pendant la montée, le triangle passe de $-[[E]]$ à $+[[E]]\\ \\text{V}$ (soit $2 \\times [[E]]\\ \\text{V}$) en une demi-période $\\frac{T}{2}$. Calcule la pente $\\frac{dV_e}{dt}$ en **V/s** : pense à convertir $T$ en secondes.",
+     "question": "Pente de la montée, en V/s ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 1000,
+      "tol": 0.01
+     },
+     "indices": [
+      "Pente $= \\dfrac{2E}{T/2} = \\dfrac{4E}{T}$.",
+      "$\\dfrac{4 \\times [[E]]}{[[TT]] \\times 10^{-3}}$"
+     ],
+     "corrige": "Pente $= \\dfrac{2E}{T/2} = \\dfrac{4E}{T} = \\dfrac{4 \\times [[E]]}{[[TT]] \\times 10^{-3}} = \\mathbf{[[PT]]\\ V/s}$."
+    },
+    {
+     "guideSeul": true,
+     "consigne": "Calcule le produit $RC$ en secondes ($R$ en Ω, $C$ en F). Tu peux répondre avec un préfixe (ms, µs) grâce au bouton d'unité.",
+     "question": "Constante de temps $RC$ ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.001,
+      "unite": "s"
+     },
+     "indices": [
+      "$R = [[RN]] \\times 10^3\\ \\Omega$ et $C = [[CN]] \\times 10^{-9}\\ \\text{F}$.",
+      "$RC = [[RN]] \\times 10^3 \\times [[CN]] \\times 10^{-9}$"
+     ],
+     "corrige": "$RC = [[RN]] \\times 10^{3} \\times [[CN]] \\times 10^{-9} = \\mathbf{[[TAUT]]}$."
+    },
+    {
+     "consigne": "Pendant la montée, la pente est constante et positive : $V_s = -RC\\dfrac{dV_e}{dt}$ est donc une constante. Calcule-la (avec son signe).",
+     "question": "$V_s$ pendant la montée du triangle ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -1,
+      "unite": "V",
+      "tol": 0.02
+     },
+     "indices": [
+      "$V_s = -RC \\times \\dfrac{4E}{T}$.",
+      "$V_s = -[[TAUT]] \\times [[PT]]\\ \\text{V/s}$"
+     ],
+     "corrige": "$V_s = -RC\\dfrac{dV_e}{dt} = -[[TAUT]] \\times [[PT]]\\ \\text{V/s} = \\mathbf{-[[VST]]\\ V}$, constante pendant toute la montée.\n**Vérification** : $[[VST]]\\ \\text{V} < 15\\ \\text{V}$, pas de saturation."
+    },
+    {
+     "consigne": "Pendant la descente, la pente a la même valeur mais un signe opposé. Déduis $V_s$.",
+     "question": "$V_s$ pendant la descente du triangle ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 1,
+      "unite": "V",
+      "tol": 0.02
+     },
+     "indices": [
+      "$\\dfrac{dV_e}{dt} = -[[PT]]\\ \\text{V/s}$ pendant la descente.",
+      "$V_s = -RC \\times (-[[PT]])$ : le signe s'inverse."
+     ],
+     "corrige": "Pendant la descente, $\\dfrac{dV_e}{dt} = -[[PT]]\\ \\text{V/s}$, donc $V_s = \\mathbf{+[[VST]]\\ V}$.\n**Bilan** : la sortie alterne entre $-[[VST]]$ V (montée) et $+[[VST]]$ V (descente) à chaque demi-période : c'est un **signal carré** de même période que le triangle."
+    }
+   ]
+  },
+  {
+   "id": "ca5-106",
+   "type": "exo",
+   "titre": "TP3 · Non-inverseur qui sature",
+   "notion": "5.7",
+   "origine": "td",
+   "enonce": "Le but : comprendre pourquoi le montage 2 du TP3 sature, puis choisir des résistances qui marchent.\n\nLe montage 2 de la datasheet du LM358 est un **non-inverseur** : $V_{in}$ sur l'entrée +, $R_1 = 10\\ \\text{k}\\Omega$ de l'entrée − à la masse, $R_2 = 1\\ \\text{M}\\Omega$ de la sortie à l'entrée −. L'AOP est alimenté en **+5 V** (et 0 V) : on le considère idéal, sa sortie ne peut pas dépasser 5 V. L'entrée est une tension **continue** $V_{in} = 500\\ \\text{mV}$.\n\nEnsuite, on remplace $R_1$ et $R_2$ par des résistances du kit : $R_1 = [[R1]]\\ \\text{k}\\Omega$ et $R_2 = [[R2]]\\ \\text{k}\\Omega$.",
+   "guidage": "1. Gain du non-inverseur : $1 + \\frac{R_2}{R_1}$ (attention aux unités : 1 MΩ = 1000 kΩ).\n2. Sortie « promise » : $A_v \\times 0{,}5$.\n3. Comparaison avec 5 V : saturation ?\n4. Gain maximal pour ne pas saturer : $\\frac{5}{0{,}5}$.\n5. Avec les résistances du kit : nouveau gain, nouvelle sortie.",
+   "duree": 8,
+   "generateur": "tp3",
+   "vals": {
+    "R1": "4,7",
+    "R2": "10",
+    "R1T": "4{,}7",
+    "R2T": "10",
+    "AV": "3.128",
+    "AVT": "3{,}128",
+    "VS": "1.564",
+    "VST": "1{,}564"
+   },
+   "schema": {
+    "modele": "non-inverseur",
+    "vals": {
+     "R1": "10 kΩ",
+     "R2": "1 MΩ"
+    }
+   },
+   "etapes": [
+    {
+     "guideSeul": true,
+     "consigne": "Calcule le gain du montage de la datasheet. Mets les deux résistances dans la même unité avant de faire le rapport.",
+     "question": "Gain $A_v$ avec $R_1 = 10\\ \\text{k}\\Omega$ et $R_2 = 1\\ \\text{M}\\Omega$ ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 101,
+      "tol": 0.01
+     },
+     "indices": [
+      "$1\\ \\text{M}\\Omega = 1000\\ \\text{k}\\Omega$.",
+      "$A_v = 1 + \\dfrac{1000}{10}$"
+     ],
+     "corrige": "$A_v = 1 + \\dfrac{R_2}{R_1} = 1 + \\dfrac{1000\\ \\text{k}\\Omega}{10\\ \\text{k}\\Omega} = \\mathbf{101}$."
+    },
+    {
+     "guideSeul": true,
+     "consigne": "Que vaudrait la sortie si l'AOP restait en régime linéaire ? (c'est la valeur « promise » par le gain)",
+     "question": "$A_v \\times V_{in}$ (en V) ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 50.5,
+      "unite": "V",
+      "tol": 0.01
+     },
+     "indices": [
+      "$V_s = A_v \\times 0{,}5$.",
+      "$101 \\times 0{,}5$"
+     ],
+     "corrige": "$A_v V_{in} = 101 \\times 0{,}5 = \\mathbf{50{,}5\\ V}$."
+    },
+    {
+     "consigne": "L'AOP est alimenté en +5 V : sa sortie ne peut pas dépasser 5 V. Compare et déduis la sortie réelle du montage de la datasheet ($R_1 = 10\\ \\text{k}\\Omega$, $R_2 = 1\\ \\text{M}\\Omega$, $V_{in} = 500\\ \\text{mV}$).",
+     "question": "Sortie réelle $V_s$ du montage de la datasheet ($A_v = 101$, $V_{in} = 0{,}5\\ \\text{V}$, alimentation +5 V) ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 5,
+      "unite": "V",
+      "tol": 0.01
+     },
+     "indices": [
+      "50,5 V dépasse largement l'alimentation.",
+      "La sortie sature au plafond : $V_s = +V_{cc}$."
+     ],
+     "corrige": "$101 \\times 0{,}5 = 50{,}5\\ \\text{V} > 5\\ \\text{V}$ : l'AOP **sature**, $V_s = \\mathbf{5\\ V}$ (AOP idéal).\n**Au TP** : un vrai LM358 sous 5 V plafonne un peu plus bas (environ 3,5 V). Dans tous les cas, la sortie ne suit plus l'entrée : le montage n'amplifie plus."
+    },
+    {
+     "guideSeul": true,
+     "consigne": "Pour rester en régime linéaire, il faut $A_v \\times 0{,}5 < 5$. Quel est le gain maximal ?",
+     "question": "Gain maximal sans saturation ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 10,
+      "tol": 0.01
+     },
+     "indices": [
+      "$A_{v,max} = \\dfrac{V_{cc}}{V_{in}}$.",
+      "$\\dfrac{5}{0{,}5}$"
+     ],
+     "corrige": "$A_{v,max} = \\dfrac{V_{cc}}{V_{in}} = \\dfrac{5}{0{,}5} = \\mathbf{10}$. Il faut donc $\\dfrac{R_2}{R_1} < 9$."
+    },
+    {
+     "consigne": "Avec les résistances du kit, $R_1 = [[R1]]\\ \\text{k}\\Omega$ (vers la masse) et $R_2 = [[R2]]\\ \\text{k}\\Omega$ (contre-réaction), calcule le nouveau gain puis la sortie pour $V_{in} = 500\\ \\text{mV}$.",
+     "question": "$V_s$ avec $R_1 = [[R1]]\\ \\text{k}\\Omega$, $R_2 = [[R2]]\\ \\text{k}\\Omega$ et $V_{in} = 0{,}5\\ \\text{V}$ ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 1.564,
+      "unite": "V",
+      "tol": 0.02
+     },
+     "indices": [
+      "$A_v = 1 + \\dfrac{[[R2T]]}{[[R1T]]} = [[AVT]]$.",
+      "$V_s = [[AVT]] \\times 0{,}5$, puis vérifie que c'est sous 5 V."
+     ],
+     "corrige": "1. $A_v = 1 + \\dfrac{[[R2T]]}{[[R1T]]} = [[AVT]]$ (inférieur à 10 ✓).\n2. $V_s = [[AVT]] \\times 0{,}5 = \\mathbf{[[VST]]\\ V}$.\n3. $[[VST]]\\ \\text{V} < 5\\ \\text{V}$ : pas de saturation, le montage amplifie bien. C'est ce qu'on mesure au TP3."
+    }
+   ]
   }
  ]
 }

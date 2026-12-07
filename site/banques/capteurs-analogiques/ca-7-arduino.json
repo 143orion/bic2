@@ -5,37 +5,42 @@
  "ordre": 7,
  "sources": [
   "TP0 · Prise en main de la plateforme Arduino",
+  "TP1 · liaison série, Blink",
+  "TP séance 2 · TMP36 et FSR",
   "Cours 1 · annotations (CAN de la carte)"
  ],
  "tldr": [
-  "**Arduino UNO** : carte de développement à microcontrôleur **ATmega328** ; on la programme avec l'IDE Arduino (arduino.cc) ou on la simule dans **Tinkercad Circuits**.",
-  "Un programme (« croquis ») = `setup()` (exécutée **une fois** au démarrage) + `loop()` (répétée **en boucle**).",
-  "Moniteur série : `Serial.begin(9600);` dans `setup`, puis `Serial.print(...)` (sans retour à la ligne) ou `Serial.println(...)` (avec). Menu **Tools → Serial Monitor**.",
-  "`analogRead(A0)` : lit une entrée analogique (A0 à A5) avec le CAN 10 bits → code de 0 à 1023 ; tension : `n * 5.0 / 1024`.",
-  "Broches numériques 0 à 13 ; celles marquées `~` font de la PWM."
+  "**Arduino UNO** : carte de développement à microcontrôleur **ATmega328** · on la programme avec l'IDE Arduino (arduino.cc ; menu Outils : choisir la carte **Uno** et le **port**) ou on la simule dans **Tinkercad Circuits**.",
+  "Un programme (**sketch**) = `setup()` exécutée **une fois** au démarrage + `loop()` répétée **sans fin**. Syntaxe du C : `;` en fin d'instruction, accolades.",
+  "**Liaison série** (UART, trames de bits, broches 0 RX et 1 TX) : `Serial.begin(9600);` dans `setup` (9600 bauds = bits/s) · `Serial.print(x)` sans retour à la ligne · `Serial.println(x)` avec · **Outils → Moniteur série**.",
+  "**Sorties numériques** (broches 0 à 13) : `pinMode(13, OUTPUT);` puis `digitalWrite(13, HIGH)` (5 V) ou `LOW` (0 V) · `delay(ms)` met en pause.",
+  "**Blink** : allumé `delay(1000)`, éteint `delay(1000)` → période 2 s, **f = 0,5 Hz**. Diviser la fréquence par 2 → `delay(2000)`.",
+  "**Entrée analogique** : `analogRead(A0)` → code de **0 à 1023** (CAN 10 bits, 0 – 5 V, $q = \\frac{5}{1024} \\approx 4{,}88\\ \\text{mV}$) · tension : `n * 5.0 / 1024` (écrire **5.0** !).",
+  "**TMP36 sur A0** : $V = n \\times \\frac{5}{1024}$ puis $T = 100\\,(V - 0{,}5)$ en °C.",
+  "**PWM** : `analogWrite(broche, v)` avec $v$ de **0 à 255**, seulement sur les broches marquées **~** (3, 5, 6, 9, 10, 11) · `map(x, 0, 1023, 0, 255)` convertit une lecture en commande."
  ],
  "notions": [
   {
    "id": "7.1",
    "titre": "La carte Arduino UNO et son environnement",
-   "corps": "L'**Arduino UNO** est une **carte de développement** construite autour du microcontrôleur **ATmega328**. On y trouve :\n- un port **USB** (programmation et alimentation) et une prise d'**alimentation** (7 – 12 V) ;\n- les broches **numériques** 0 à 13 (*DIGITAL*) ; celles marquées `~` savent faire de la **PWM** ({{1.4}}) ;\n- les entrées **analogiques A0 à A5** (*ANALOG IN*), reliées au CAN 10 bits ({{3.6}}).\n\nPour la programmer : télécharger l'**IDE Arduino** sur arduino.cc (version de son OS), écrire le programme, le **téléverser** sur la carte. Pour simuler la carte et des composants (capteurs, résistances, oscilloscope…) sans matériel : **Tinkercad Circuits**.",
-   "rec": "PWM : {{1.4}} ; CAN de la carte : {{3.6}}.",
-   "alt": "La carte, c'est un petit ordinateur sans écran : on lui envoie un programme par USB, il l'exécute tout seul.",
+   "corps": "L'**Arduino UNO** est une **carte de développement** construite autour du microcontrôleur **ATmega328** (un petit ordinateur complet sur une puce : processeur, mémoire, entrées-sorties). Sur la carte :\n- un port **USB** (pour la programmer et l'alimenter) et une prise d'**alimentation** externe ;\n- les broches **numériques 0 à 13** (*DIGITAL*) : elles valent 0 V ou 5 V. Celles marquées `~` (3, 5, 6, 9, 10, 11) savent produire de la **PWM** ({{1.4}}) ; les broches 0 (RX) et 1 (TX) servent à la liaison série ;\n- les entrées **analogiques A0 à A5** (*ANALOG IN*), reliées au **CAN 10 bits** de la carte ({{3.6}}) ;\n- des broches d'alimentation (5V, 3.3V, GND) pour brancher les capteurs ;\n- une LED intégrée reliée à la broche **13**.\n\n**Programmer la carte** (TP0)\n1. Télécharger l'**IDE Arduino** sur arduino.cc (la version de son système), l'installer, le lancer.\n2. Menu **Outils** : choisir la carte (**Arduino Uno**) et le **port** où le câble USB est branché.\n3. Écrire le programme, le **vérifier** (compiler), puis le **téléverser** sur la carte.\n\nPour simuler la carte avec des composants (capteurs, LED, résistances, oscilloscope…) sans matériel : **Tinkercad Circuits**.\n\n> **À retenir** : la référence officielle de toutes les fonctions est sur arduino.cc/reference.",
+   "rec": "PWM (signal carré à rapport cyclique réglable) : {{1.4}}. CAN de la carte (10 bits, 0 – 5 V) : {{3.6}}.",
+   "alt": "La carte, c'est un petit ordinateur sans écran ni clavier. Tu écris le programme sur ton PC, tu l'envoies par USB, puis la carte l'exécute toute seule, même débranchée du PC si elle est alimentée.",
    "pre": [
     "3.6"
    ],
    "ecrans": [
     {
-     "titre": "Le microcontrôleur",
-     "texte": "ATmega328 : il exécute le programme."
+     "titre": "Le cerveau",
+     "texte": "Le microcontrôleur **ATmega328** exécute le programme que tu lui envoies. La carte Arduino UNO l'entoure de tout ce qu'il faut : port USB, régulateur 5 V, connecteurs pour brancher des fils."
     },
     {
      "titre": "Les broches",
-     "texte": "Numériques 0-13 (~ = PWM), analogiques A0-A5."
+     "texte": "**Numériques 0 à 13** : 0 V ou 5 V (celles marquées ~ font de la PWM ; 0 et 1 servent à la liaison série). **Analogiques A0 à A5** : reliées au CAN 10 bits, elles mesurent une tension entre 0 et 5 V. La LED intégrée est sur la broche 13."
     },
     {
      "titre": "Programmer",
-     "texte": "IDE Arduino ou Tinkercad, puis téléverser."
+     "texte": "IDE Arduino (arduino.cc). Menu **Outils** : carte **Uno** et bon **port**. On écrit, on vérifie, on **téléverse**. Pas de carte sous la main ? **Tinkercad Circuits** simule la carte et les composants."
     }
    ],
    "check": {
@@ -51,26 +56,30 @@
       0
      ]
     },
-    "explication": "ATmega328."
+    "explication": "L'Arduino UNO est construite autour de l'**ATmega328** (cité dans le TP0).\n- « ESP32 » : microcontrôleur d'autres cartes (avec Wi-Fi), pas de l'UNO.\n- « STM32 » : famille de microcontrôleurs d'un autre fabricant.\n- « Raspberry Pi » : c'est un nano-ordinateur complet, pas un microcontrôleur."
    }
   },
   {
    "id": "7.2",
    "titre": "Structure d'un programme : setup et loop",
-   "corps": "Un programme Arduino (un **croquis**) a toujours deux fonctions :\n```c\nvoid setup() {\n  // exécuté UNE fois, au démarrage\n}\n\nvoid loop() {\n  // exécuté en boucle, indéfiniment\n}\n```\n- `setup()` : les réglages (ouvrir la liaison série, régler une broche…) ;\n- `loop()` : le travail répété (lire un capteur, afficher, attendre avec `delay(ms)`).\n\n> **Piège** : un message à afficher **une seule fois** va dans `setup`, sinon il se répète sans fin.",
-   "rec": "La syntaxe est celle du C : accolades, point-virgule à la fin de chaque instruction.",
-   "alt": "setup = s'installer avant le match ; loop = jouer le match, encore et encore.",
+   "corps": "Un programme Arduino (un **sketch**, ou croquis) contient toujours deux fonctions :\n```c\nvoid setup() {\n  // exécuté UNE fois, au démarrage (ou après un reset)\n}\n\nvoid loop() {\n  // exécuté en boucle, indéfiniment\n}\n```\n- `setup()` : les **réglages** — ouvrir la liaison série, choisir si une broche est une entrée ou une sortie…\n- `loop()` : le **travail répété** — lire un capteur, afficher, allumer une LED, attendre avec `delay(ms)`.\n\nLa syntaxe est celle du **C** : chaque instruction se termine par `;`, les blocs sont entre accolades, `//` commence un commentaire. Des variables globales (déclarées avant `setup`) sont visibles dans les deux fonctions.\n\n> **Piège** : un message à afficher **une seule fois** va dans `setup`. Mis dans `loop`, il se répète sans fin (et très vite, s'il n'y a pas de `delay`).\n\n> **Remarque** : il n'y a pas de `main()` ; c'est l'environnement Arduino qui appelle `setup()` une fois, puis `loop()` en boucle.",
+   "rec": "Fonctions et syntaxe du C : `void` = la fonction ne renvoie rien ; `;` en fin d'instruction ; accolades pour les blocs.",
+   "alt": "`setup` = s'échauffer et régler son équipement avant le match ; `loop` = jouer le match, encore et encore, sans jamais s'arrêter.",
    "pre": [
     "7.1"
    ],
    "ecrans": [
     {
-     "titre": "setup",
-     "texte": "Une fois au démarrage."
+     "titre": "Deux fonctions obligatoires",
+     "texte": "Tout sketch contient `void setup()` et `void loop()`. Il n'y a pas de `main` : la carte appelle `setup` une fois au démarrage, puis `loop` en boucle tant qu'elle est alimentée."
     },
     {
-     "titre": "loop",
-     "texte": "En boucle, ensuite."
+     "titre": "setup : les réglages",
+     "texte": "Exécutée **une seule fois**. On y met ce qui se prépare : `Serial.begin(9600);` pour la liaison série, `pinMode(13, OUTPUT);` pour une sortie, et un message de bienvenue à afficher une fois."
+    },
+    {
+     "titre": "loop : le travail répété",
+     "texte": "Exécutée **en boucle**, sans fin. On y lit les capteurs, on affiche, on commande les sorties. `delay(1000);` met en pause 1000 ms pour ne pas tourner trop vite. Piège : un affichage mis ici se répète à l'infini."
     }
    ],
    "check": {
@@ -86,30 +95,34 @@
       0
      ]
     },
-    "explication": "C'est le rôle de loop."
+    "explication": "`loop()` est appelée sans fin, juste après `setup()`.\n- « une seule fois » : c'est `setup()`.\n- « seulement quand on appuie sur reset » : le reset relance le programme depuis `setup()`, puis `loop()` tourne à nouveau en boucle.\n- « jamais » : `loop()` est appelée automatiquement par la carte."
    }
   },
   {
    "id": "7.3",
    "titre": "Afficher sur le moniteur série",
-   "corps": "Le **moniteur série** affiche le texte envoyé par la carte à l'ordinateur (menu **Tools → Serial Monitor**).\n- `Serial.begin(9600);` ouvre la liaison à 9600 bauds — sans cette ligne, rien ne s'affiche ;\n- `Serial.print(x);` affiche `x` **sans** passer à la ligne ;\n- `Serial.println(x);` affiche puis **passe à la ligne**.\n\n> **Exemple** (TP0) :\n```c\nvoid setup() {\n  Serial.begin(9600);\n  Serial.println(\"Bonjour le monde\");\n  Serial.println(\"je suis Adam de l'ESILV\");\n}\n\nvoid loop() {\n}\n```",
-   "rec": "Structure setup / loop : {{7.2}}.",
-   "alt": "print = écrire sur la même ligne ; println = écrire puis appuyer sur Entrée.",
+   "corps": "La carte communique avec l'ordinateur par une **liaison série** : une **UART** (émetteur-récepteur asynchrone) qui envoie les données bit après bit sur un fil, regroupées en **trames** (un bit de start, les 8 bits de donnée, un bit de stop). Sur l'UNO, elle passe par les broches **0 (RX, réception)** et **1 (TX, émission)** et par le câble USB. Les petites LED **TX** et **RX** de la carte clignotent quand des données passent : c'est ainsi qu'on voit qu'une émission ou une réception a eu lieu.\n\nLe **moniteur série** de l'IDE (menu **Outils → Moniteur série**) affiche ce que la carte envoie.\n- `Serial.begin(9600);` (dans `setup`) **initialise** la liaison à **9600 bauds**, soit 9600 bits par seconde. Sans cette ligne, rien ne s'affiche. Le moniteur doit être réglé sur la même vitesse.\n- `Serial.print(x);` affiche `x` **sans** passer à la ligne.\n- `Serial.println(x);` affiche `x` **puis passe à la ligne** (*print line*).\n\n> **Exemple** (TP0) : afficher « Bonjour le monde » sur une ligne, puis « je suis Adam de l'ESILV » sur la suivante, une seule fois.\n```c\nvoid setup() {\n  Serial.begin(9600);\n  Serial.println(\"Bonjour le monde\");\n  Serial.println(\"je suis Adam de l'ESILV\");\n}\n\nvoid loop() {\n}\n```\n\n> **Piège** : `Serial.print(\"A\"); Serial.print(\"B\");` affiche `AB` sur une seule ligne ; pour deux lignes, il faut `println` (au moins pour la première).",
+   "rec": "Structure `setup` / `loop` : {{7.2}}. Un bit, un octet : {{1.5}}.",
+   "alt": "La liaison série, c'est du morse très rapide : la carte envoie ses caractères bit par bit, à un rythme convenu à l'avance (9600 bits par seconde). `print` écrit sur la même ligne, `println` écrit puis appuie sur Entrée.",
    "pre": [
     "7.2"
    ],
    "ecrans": [
     {
-     "titre": "Ouvrir",
-     "texte": "`Serial.begin(9600);` dans setup."
+     "titre": "La liaison série",
+     "texte": "La carte parle à l'ordinateur par une **UART** : les données partent bit par bit, en **trames** (start, 8 bits, stop), via les broches 0 (RX) et 1 (TX) et le câble USB. Les LED TX et RX de la carte clignotent quand ça passe."
     },
     {
-     "titre": "Écrire",
-     "texte": "`println` passe à la ligne, `print` non."
+     "titre": "Ouvrir la liaison",
+     "texte": "`Serial.begin(9600);` dans `setup` : vitesse de **9600 bauds** (bits par seconde). Sans cette ligne, le moniteur série reste vide. Le moniteur s'ouvre par **Outils → Moniteur série** et doit être réglé sur la même vitesse."
+    },
+    {
+     "titre": "print ou println",
+     "texte": "`Serial.print(x)` écrit `x` et reste sur la même ligne. `Serial.println(x)` écrit `x` puis passe à la ligne. Pour le TP0 (deux lignes affichées une seule fois) : deux `println`, dans `setup`."
     }
    ],
    "check": {
-    "enonce": "Pour afficher deux messages sur deux lignes, on utilise…",
+    "enonce": "Pour afficher deux messages sur deux lignes différentes, on utilise…",
     "choix": [
      "Serial.println",
      "Serial.print",
@@ -121,15 +134,15 @@
       0
      ]
     },
-    "explication": "println ajoute le retour à la ligne."
+    "explication": "`Serial.println` affiche puis ajoute un retour à la ligne : le message suivant commence sur une nouvelle ligne.\n- « Serial.print » : pas de retour à la ligne : les deux messages seraient collés.\n- « Serial.begin » : elle ouvre la liaison, elle n'affiche rien.\n- « Serial.read » : elle **lit** un caractère reçu, elle n'écrit pas."
    }
   },
   {
    "id": "7.4",
    "titre": "Lire une entrée analogique",
-   "corps": "`analogRead(A0)` lit la tension sur la broche A0 avec le CAN 10 bits de la carte et renvoie un **code entier de 0 à 1023** ({{3.6}}). Pour retrouver la tension, on multiplie par le quantum $q = \\frac{5}{1024}$ :\n```c\nvoid loop() {\n  int n = analogRead(A0);          // code de 0 à 1023\n  float v = n * 5.0 / 1024;        // tension en volts\n  Serial.println(v);\n  delay(1000);                     // attendre 1 s\n}\n```\n> **Piège** : écrire `5.0` et non `5` : sinon le calcul se fait entre entiers et la partie décimale est perdue.\n\n`digitalRead` ne lit qu'un état 0 ou 1 (capteur TOR, {{2.2}}).",
-   "rec": "Code → tension : {{3.5}}.",
-   "alt": "analogRead te donne le numéro de la marche ; multiplie par la hauteur d'une marche pour avoir des volts.",
+   "corps": "`analogRead(A0)` mesure la tension sur la broche A0 avec le CAN 10 bits de la carte et renvoie un **code entier de 0 à 1023** ({{3.6}}). Pour retrouver la tension, on multiplie par le quantum $q = \\frac{5}{1024} \\approx 4{,}88\\ \\text{mV}$ ({{3.5}}) :\n$$V = n \\times \\frac{5}{1024}$$\n```c\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int n = analogRead(A0);          // code de 0 à 1023\n  float v = n * 5.0 / 1024;        // tension en volts\n  Serial.println(v);\n  delay(1000);                     // une mesure par seconde\n}\n```\n(c'est l'exemple **Fichier → Exemples → 01.Basics → AnalogReadSerial**, complété par la conversion.)\n\n> **Piège** : écrire `5.0` et non `5`. Avec `n * 5 / 1024`, tout est entier : la division est **entière** et la partie décimale est perdue (code 600 → 2 V au lieu de 2,93 V).\n\n**Avec un capteur** (TP séance 2) : le TMP36 ({{2.7}}) branché sur A0 donne $V$, puis $T = 100\\,(V - 0{,}5)$.\n> **Exemple** : code 600 → $V = 600 \\times \\frac{5}{1024} \\approx 2{,}930\\ \\text{V}$ → $T = 100 \\times (2{,}930 - 0{,}5) \\approx 243\\ °\\text{C}$ (valeur de calcul du TP : bien au-delà de la plage du TMP36, qui s'arrête à 125 °C). En binaire, $600 = 1001011000_2$ ({{1.6}}).\n\n`digitalRead` ne lit qu'un état 0 ou 1 (capteur TOR, {{2.2}}) : pour une tension continue, c'est `analogRead`.",
+   "rec": "Code → tension : $U = V_{min} + \\text{code} \\times q$ ({{3.5}}), ici avec $V_{min} = 0$ et $q = \\frac{5}{1024}$. Fonction de transfert du TMP36 : {{2.7}}.",
+   "alt": "`analogRead` te donne le **numéro de la marche** de l'escalier du CAN (de 0 à 1023). Multiplie par la hauteur d'une marche (4,88 mV) pour avoir la tension en volts.",
    "pre": [
     "7.3",
     "3.5"
@@ -137,15 +150,23 @@
    "ecrans": [
     {
      "titre": "Lire",
-     "texte": "`analogRead(A0)` → 0 à 1023."
+     "texte": "`int n = analogRead(A0);` renvoie un entier de **0 à 1023** : le CAN 10 bits découpe 0 – 5 V en 1024 marches. Fil rouge du TP : on lit $n = 600$."
     },
     {
-     "titre": "Convertir",
-     "texte": "$v = n \\times \\frac{5{,}0}{1024}$."
+     "titre": "Convertir en volts",
+     "texte": "$V = n \\times \\frac{5}{1024}$, soit `float v = n * 5.0 / 1024;`. Fil rouge : $600 \\times \\frac{5}{1024} \\approx 2{,}930\\ \\text{V}$. Attention, avec `5` au lieu de `5.0`, la division entière donnerait 2 V."
+    },
+    {
+     "titre": "Puis en température",
+     "texte": "Avec un TMP36 sur A0 : $T = 100\\,(V - 0{,}5)$. Fil rouge : $100 \\times (2{,}930 - 0{,}5) \\approx 243\\ °\\text{C}$ (simple calcul : le TMP36 ne monte pas si haut). À température ambiante, on lit plutôt un code vers 150."
+    },
+    {
+     "titre": "Et en binaire",
+     "texte": "Le code sort du CAN en binaire sur 10 bits. $600 = 512 + 64 + 16 + 8$, donc $600 = 1001011000_2$. C'est cette suite de bits que le microcontrôleur manipule."
     }
    ],
    "check": {
-    "enonce": "`analogRead` renvoie une valeur entre…",
+    "enonce": "`analogRead` renvoie une valeur comprise entre…",
     "choix": [
      "0 et 1023",
      "0 et 5",
@@ -157,7 +178,95 @@
       0
      ]
     },
-    "explication": "CAN 10 bits : 0 à 1023."
+    "explication": "CAN 10 bits : $2^{10} = 1024$ codes, de 0 à 1023.\n- « 0 et 5 » : c'est la plage en **volts**, pas le code renvoyé.\n- « 0 et 255 » : c'est la plage d'`analogWrite` (8 bits).\n- « −1 et 1 » : le code est un entier positif."
+   }
+  },
+  {
+   "id": "7.5",
+   "titre": "Sorties numériques : faire clignoter une LED",
+   "corps": "Une broche numérique peut servir de **sortie** : elle impose 5 V (`HIGH`) ou 0 V (`LOW`).\n- `pinMode(13, OUTPUT);` (dans `setup`) déclare la broche 13 comme sortie ;\n- `digitalWrite(13, HIGH);` met la broche à 5 V (la LED s'allume) ; `digitalWrite(13, LOW);` à 0 V ;\n- `delay(ms)` met le programme en pause pendant `ms` millisecondes.\n\nL'exemple **Fichier → Exemples → 01.Basics → Blink** (TP1) fait clignoter la LED intégrée :\n```c\nvoid setup() {\n  pinMode(LED_BUILTIN, OUTPUT);     // LED_BUILTIN = broche 13 sur l'UNO\n}\n\nvoid loop() {\n  digitalWrite(LED_BUILTIN, HIGH);  // allumée\n  delay(1000);                      // 1 s\n  digitalWrite(LED_BUILTIN, LOW);   // éteinte\n  delay(1000);                      // 1 s\n}\n```\n**Algorithme** : répéter sans fin « allumer, attendre 1 s, éteindre, attendre 1 s ».\n\n**Fréquence du signal** : la broche produit un signal carré ({{1.2}}). Une période = un allumage + une extinction : $T = 1 + 1 = 2\\ \\text{s}$, donc $f = \\frac{1}{T} = 0{,}5\\ \\text{Hz}$ (rapport cyclique 50 %, {{1.4}}).\n- **Diviser la fréquence par 2** = doubler la période : `delay(2000)` dans les deux attentes ($T = 4\\ \\text{s}$, $f = 0{,}25\\ \\text{Hz}$).\n- **Fréquence 100 fois plus grande** : `delay(10)` ($T = 20\\ \\text{ms}$, $f = 50\\ \\text{Hz}$). L'œil ne suit plus : la LED **semble allumée en continu**, un peu moins fort (persistance rétinienne).\n\n> **Piège** : la période contient **les deux** `delay`. Avec `delay(1000)` partout, $T = 2\\ \\text{s}$, pas 1 s.",
+   "pre": [
+    "7.2"
+   ],
+   "rec": "Période et fréquence : $f = \\frac{1}{T}$ ({{1.2}}). Signal carré et rapport cyclique : {{1.4}}. Structure `setup` / `loop` : {{7.2}}.",
+   "alt": "C'est un interrupteur que le programme actionne : « on », compter jusqu'à 1000 ms, « off », compter encore. Un aller-retour complet de l'interrupteur, c'est une période.",
+   "ecrans": [
+    {
+     "titre": "Déclarer une sortie",
+     "texte": "Par défaut, une broche est une entrée. `pinMode(13, OUTPUT);` dans `setup` en fait une **sortie**. Ensuite, `digitalWrite(13, HIGH)` impose 5 V et `digitalWrite(13, LOW)` impose 0 V."
+    },
+    {
+     "titre": "Blink",
+     "texte": "Dans `loop` : allumer, `delay(1000)`, éteindre, `delay(1000)`. Comme `loop` se répète, la LED clignote sans fin. `LED_BUILTIN` désigne la LED intégrée, reliée à la broche 13 sur l'UNO."
+    },
+    {
+     "titre": "La fréquence",
+     "texte": "Une période = allumé + éteint = $1 + 1 = 2\\ \\text{s}$. Donc $f = \\frac{1}{2} = 0{,}5\\ \\text{Hz}$. C'est un signal carré de rapport cyclique 50 % (autant allumé qu'éteint)."
+    },
+    {
+     "titre": "Changer la fréquence",
+     "texte": "Diviser $f$ par 2 = doubler $T$ : `delay(2000)` dans les deux attentes, $f = 0{,}25\\ \\text{Hz}$. Multiplier $f$ par 100 : `delay(10)`, $f = 50\\ \\text{Hz}$ ; l'œil ne voit plus le clignotement, la LED paraît allumée en continu."
+    }
+   ],
+   "check": {
+    "enonce": "Blink avec `delay(500)` après l'allumage et `delay(500)` après l'extinction : fréquence du clignotement ?",
+    "choix": [
+     "1 Hz",
+     "2 Hz",
+     "0,5 Hz",
+     "500 Hz"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Période = allumé + éteint = 500 + 500 = 1000 ms = 1 s, donc $f = \\frac{1}{1\\ \\text{s}} = 1\\ \\text{Hz}$.\n- « 2 Hz » : période prise égale à un seul `delay` (0,5 s).\n- « 0,5 Hz » : c'est le Blink d'origine, avec `delay(1000)`.\n- « 500 Hz » : confusion entre millisecondes et hertz."
+   }
+  },
+  {
+   "id": "7.6",
+   "titre": "PWM avec analogWrite et la fonction map",
+   "corps": "L'Arduino UNO n'a pas de vraie sortie analogique. Pour faire varier la luminosité d'une LED ou la vitesse d'un moteur, on utilise la **PWM** ({{1.4}}) : un signal carré rapide dont on règle le **rapport cyclique**. La tension **moyenne** vue par la LED varie alors de 0 à 5 V.\n\n- `analogWrite(broche, v);` produit une PWM de rapport cyclique $\\frac{v}{255}$, avec $v$ **entier de 0 à 255** (8 bits) ; seulement sur les broches marquées **~** (3, 5, 6, 9, 10, 11).\n- $v = 0$ → toujours 0 V ; $v = 255$ → toujours 5 V ; $v = 127$ → environ 50 %, soit une moyenne d'environ 2,5 V.\n\n**Le problème** : `analogRead` renvoie 0 – 1023 (10 bits), `analogWrite` attend 0 – 255 (8 bits). La fonction `map` fait la **règle de trois** entre les deux plages :\n$$\\texttt{map}(x,\\ 0,\\ 1023,\\ 0,\\ 255) = \\frac{x \\times 255}{1023} \\quad\\text{(résultat entier, partie décimale tronquée)}$$\n\n> **Exemple** (TP séance 2, capteur de force FSR) : le FSR est monté en pont diviseur sur A0 ; plus on appuie, plus sa résistance baisse et plus la tension lue augmente.\n```c\nint capteur_force = 0;     // FSR sur A0\nint led = 3;               // LED sur la broche 3 (PWM ~)\n\nvoid setup() {\n  Serial.begin(9600);\n  pinMode(led, OUTPUT);\n}\n\nvoid loop() {\n  int lecture_FSR = analogRead(capteur_force);          // 0 à 1023\n  Serial.print(\"Capteur de Force = \");\n  Serial.println(lecture_FSR);\n  int luminosite_led = map(lecture_FSR, 0, 1023, 0, 255); // 0 à 255\n  analogWrite(led, luminosite_led);\n  delay(100);\n}\n```\nLecture 512 → $\\frac{512 \\times 255}{1023} \\approx 127{,}6$ → `map` renvoie **127** → LED à mi-luminosité.\n\n> **Piège** : envoyer directement `analogWrite(led, lecture_FSR)` : au-delà de 255, la valeur déborde. Et `analogWrite` sur une broche sans `~` ne fait pas de PWM.",
+   "pre": [
+    "7.4",
+    "7.5",
+    "1.4"
+   ],
+   "rec": "Rapport cyclique et valeur moyenne d'un signal PWM : $V_{moy} = \\alpha \\times V_{max}$ ({{1.4}}). Lecture d'un code de 0 à 1023 : {{7.4}}. Sorties numériques : {{7.5}}.",
+   "alt": "`map` est un convertisseur d'échelle, comme passer d'une note sur 20 à une note sur 100. Ici on passe d'une échelle sur 1023 (ce que lit le CAN) à une échelle sur 255 (ce qu'accepte la PWM).",
+   "ecrans": [
+    {
+     "titre": "Pas de vraie sortie analogique",
+     "texte": "La carte ne sait sortir que 0 V ou 5 V. Pour une « demi-tension », elle alterne très vite entre les deux : c'est la **PWM**. La LED voit la valeur moyenne $\\alpha \\times 5\\ \\text{V}$, où $\\alpha$ est le rapport cyclique."
+    },
+    {
+     "titre": "analogWrite",
+     "texte": "`analogWrite(3, v);` avec $v$ entre **0 et 255** : $\\alpha = \\frac{v}{255}$. $v = 255$ → 5 V en permanence ; $v = 127$ → environ 50 %, moyenne ≈ 2,5 V. Seulement sur les broches marquées **~**."
+    },
+    {
+     "titre": "Deux échelles",
+     "texte": "`analogRead` donne 0 – 1023 (10 bits), `analogWrite` veut 0 – 255 (8 bits). `map(x, 0, 1023, 0, 255)` fait la règle de trois $\\frac{x \\times 255}{1023}$ et garde la partie entière. Exemple : 512 → 127."
+    },
+    {
+     "titre": "Le montage du TP",
+     "texte": "Un capteur de force **FSR** sur A0 (en pont diviseur), une LED sur la broche 3. Plus on appuie, plus la lecture monte, plus `map` donne une grande valeur, plus la LED brille. Le moniteur série affiche la lecture brute."
+    }
+   ],
+   "check": {
+    "enonce": "`analogWrite(led, v)` attend une valeur $v$ comprise entre…",
+    "choix": [
+     "0 et 255",
+     "0 et 1023",
+     "0 et 5",
+     "0 et 100"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "La PWM de l'UNO est réglée sur 8 bits : $v$ va de 0 (0 %) à 255 (100 %).\n- « 0 et 1023 » : c'est la plage d'`analogRead` (10 bits) : d'où le `map`.\n- « 0 et 5 » : c'est la tension moyenne obtenue, en volts.\n- « 0 et 100 » : un pourcentage, mais la fonction n'attend pas des %."
    }
   }
  ],
@@ -180,7 +289,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "ANALOG IN : A0 à A5."
+   "explication": "Les entrées analogiques sont **A0 à A5** (*ANALOG IN*) : elles sont reliées au CAN 10 bits.\n- « 0 à 13 » : ce sont les broches **numériques** (0 V ou 5 V).\n- « celles marquées ~ » : ce sont des broches numériques capables de **PWM** (sorties).\n- « TX et RX » : les broches 1 et 0 de la liaison série."
   },
   {
    "id": "ca7-002",
@@ -200,7 +309,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "~ = sortie PWM."
+   "explication": "Le symbole **~** indique qu'une broche numérique sait produire un signal **PWM** (`analogWrite`) : 3, 5, 6, 9, 10, 11 sur l'UNO.\n- « elle est analogique » : les entrées analogiques sont A0 à A5, sans ~.\n- « elle est en panne » : c'est une marque de fonction, pas d'état.\n- « elle est reliée à la masse » : la masse est notée GND."
   },
   {
    "id": "ca7-003",
@@ -222,7 +331,7 @@
     ]
    },
    "duree": 0.5,
-   "explication": "setup puis loop."
+   "explication": "`void setup()` est exécutée **une fois** au démarrage ; `void loop()` est répétée **en boucle**.\n- `main` n'existe pas dans un sketch Arduino : c'est l'environnement qui appelle `setup` puis `loop`.\n- `start` n'est pas une fonction Arduino."
   },
   {
    "id": "ca7-004",
@@ -247,7 +356,7 @@
     ]
    },
    "duree": 0.5,
-   "explication": "Afficher une fois → setup ; ouvrir la liaison → begin ; passer à la ligne → println."
+   "explication": "- Le message ne doit s'afficher **qu'une fois** → `setup`.\n- Il faut d'abord **ouvrir** la liaison → `Serial.begin(9600)`.\n- Pour que le message suivant soit sur la **ligne suivante** → `Serial.println`.\n\nPièges : `loop` répéterait les messages sans fin ; `print` collerait les deux messages sur la même ligne ; `read` lit, il n'écrit pas."
   },
   {
    "id": "ca7-005",
@@ -267,7 +376,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "La liaison n'est pas ouverte."
+   "explication": "`Serial.begin(9600)` initialise la liaison série. Sans elle, la carte n'envoie rien : le moniteur reste vide.\n- « affiche tout normalement » : la liaison n'est jamais ouverte.\n- « affiche en double » : aucune raison : rien n'est envoyé.\n- « plante la carte » : le programme tourne, seuls les affichages sont perdus."
   },
   {
    "id": "ca7-006",
@@ -283,7 +392,7 @@
     "exemple": "Serial.println"
    },
    "duree": 0.67,
-   "explication": "`Serial.println` (print + line)."
+   "explication": "**Réponse** : `Serial.println` (*print line* : affiche puis passe à la ligne).\n\n**Piège** : `Serial.print` affiche **sans** retour à la ligne : le texte suivant se colle derrière."
   },
   {
    "id": "ca7-007",
@@ -306,7 +415,7 @@
     ]
    },
    "duree": 0.5,
-   "explication": "analogRead lit le CAN ; 5.0 force un calcul décimal."
+   "explication": "- `analogRead(A0)` lit la broche analogique A0 (code de 0 à 1023). `digitalRead` ne renverrait que 0 ou 1.\n- `5.0` (et non `5`) force un calcul en **décimal** : avec `5`, le produit et la division sont entiers et on perd la partie décimale (code 600 → 2 au lieu de 2,93).\n- `1024` est déjà écrit : c'est le nombre de codes du CAN 10 bits."
   },
   {
    "id": "ca7-008",
@@ -322,7 +431,7 @@
     "exemple": "analogRead"
    },
    "duree": 0.67,
-   "explication": "`analogRead` (et non `digitalRead`, qui ne lit que 0 ou 1)."
+   "explication": "**Réponse** : `analogRead` (par exemple `analogRead(A0)`), qui renvoie un code de 0 à 1023.\n\n**Piège** : `digitalRead` lit une broche **numérique** et ne renvoie que 0 ou 1 (`LOW` / `HIGH`)."
   },
   {
    "id": "ca7-009",
@@ -337,7 +446,7 @@
     "tol": 0.005
    },
    "duree": 0.67,
-   "explication": "$v = [[C]] \\times \\dfrac{5}{1024} = [[VT]]\\ \\text{V}$. Astuce : $128 \\times \\dfrac{5}{1024} = 0{,}625\\ \\text{V}$.",
+   "explication": "**Démarche**\n1. CAN 10 bits sur 0 – 5 V : $q = \\dfrac{5}{1024} \\approx 4{,}88\\ \\text{mV}$.\n2. $V = n \\times q = [[C]] \\times \\dfrac{5}{1024} \\approx \\mathbf{[[VT]]\\ V}$.\n\n**Astuce de tête** : $128 \\times \\dfrac{5}{1024} = \\dfrac{5}{8} = 0{,}625\\ \\text{V}$ ; un code multiple de 128 se calcule donc facilement.\n\n**Vérification** : le résultat est entre 0 et 5 V.",
    "generateur": "ard-volts",
    "vals": {
     "C": "159",
@@ -363,7 +472,285 @@
     ]
    },
    "duree": 0.33,
-   "explication": "Entre entiers, `/` tronque : on perd les décimales."
+   "explication": "`n` est un `int` et `5` aussi : `n * 5 / 1024` est calculé entièrement en entiers, et la division **tronque** (600 × 5 / 1024 donne 2 au lieu de 2,93). Avec `5.0`, le calcul passe en décimal.\n- « pour aller plus vite » : c'est même un peu plus lent ; le but est la précision.\n- « parce que 5 est interdit » : `5` est valide, mais le résultat est faux.\n- « pour lire la broche 5 » : la broche lue est choisie dans `analogRead`, pas dans le calcul."
+  },
+  {
+   "id": "ca7-011",
+   "type": "qcm",
+   "notion": "7.3",
+   "origine": "td",
+   "enonce": "Dans `Serial.begin(9600);`, que représente 9600 ?",
+   "choix": [
+    "la vitesse de la liaison série, en bauds (bits par seconde)",
+    "le nombre de caractères affichables",
+    "la fréquence du microcontrôleur",
+    "le numéro du port USB"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "9600 est la **vitesse** de la liaison série : 9600 bauds, soit 9600 bits par seconde. Le moniteur série doit être réglé sur la même valeur.\n- « le nombre de caractères affichables » : il n'y a pas de limite de ce genre dans `begin`.\n- « la fréquence du microcontrôleur » : l'ATmega328 de l'UNO tourne à 16 MHz.\n- « le numéro du port USB » : le port se choisit dans le menu Outils de l'IDE."
+  },
+  {
+   "id": "ca7-012",
+   "type": "saisie",
+   "notion": "7.5",
+   "origine": "td",
+   "enonce": "Programme Blink : `digitalWrite(13, HIGH); delay(1000); digitalWrite(13, LOW); delay(1000);` dans `loop`. Fréquence du clignotement ? (en Hz)",
+   "verif": {
+    "mode": "numerique",
+    "attendu": 0.5,
+    "unite": "Hz",
+    "tol": 0.01
+   },
+   "duree": 0.67,
+   "explication": "**Démarche**\n1. Une période = LED allumée **puis** éteinte : $T = 1000 + 1000 = 2000\\ \\text{ms} = 2\\ \\text{s}$.\n2. $f = \\dfrac{1}{T} = \\dfrac{1}{2} = \\mathbf{0{,}5\\ Hz}$.\n\n**Piège** : prendre $T = 1\\ \\text{s}$ (un seul `delay`) et répondre 1 Hz."
+  },
+  {
+   "id": "ca7-013",
+   "type": "saisie",
+   "notion": "7.5",
+   "origine": "td",
+   "enonce": "Dans le Blink d'origine (`delay(1000)` après l'allumage et après l'extinction), quelle valeur mettre dans les deux `delay` pour **diviser la fréquence par 2** ? (en ms)",
+   "verif": {
+    "mode": "numerique",
+    "attendu": 2000,
+    "tol": 0.001
+   },
+   "duree": 0.67,
+   "explication": "**Démarche**\n1. Diviser la fréquence par 2 revient à **doubler la période** ($f = \\frac{1}{T}$).\n2. La période passe de 2 s à 4 s : chaque attente passe de 1000 à $\\mathbf{2000}$ ms.\n\n**Vérification** : $T = 2000 + 2000 = 4000\\ \\text{ms}$, $f = 0{,}25\\ \\text{Hz} = \\frac{0{,}5}{2}$ ✓.\n\n**Piège** : mettre `delay(500)` : cela **double** la fréquence."
+  },
+  {
+   "id": "ca7-014",
+   "type": "trous",
+   "notion": "7.5",
+   "origine": "td",
+   "enonce": "void setup() {\n  [_](13, OUTPUT);\n}\nvoid loop() {\n  [_](13, HIGH);\n  [_](1000);\n  digitalWrite(13, LOW);\n  delay(1000);\n}",
+   "fragments": [
+    "pinMode",
+    "digitalWrite",
+    "delay",
+    "analogRead",
+    "Serial.begin"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "pinMode",
+     "digitalWrite",
+     "delay"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "- `pinMode(13, OUTPUT)` : déclare la broche 13 comme sortie (une fois, dans `setup`).\n- `digitalWrite(13, HIGH)` : met la broche à 5 V, la LED s'allume.\n- `delay(1000)` : attend 1 s avant d'éteindre.\n\nPièges : `analogRead` lit une entrée analogique ; `Serial.begin` ouvre la liaison série, sans rapport avec la LED."
+  },
+  {
+   "id": "ca7-015",
+   "type": "saisie",
+   "notion": "7.6",
+   "origine": "td",
+   "enonce": "Que renvoie `map(512, 0, 1023, 0, 255)` ? (un entier)",
+   "verif": {
+    "mode": "numerique",
+    "attendu": 127,
+    "tol": 0.001
+   },
+   "duree": 0.67,
+   "explication": "**Démarche**\n1. `map` fait la règle de trois : $\\dfrac{512 \\times 255}{1023} \\approx 127{,}6$.\n2. Le calcul se fait en entiers : la partie décimale est **tronquée**, `map` renvoie $\\mathbf{127}$.\n\n**Vérification** : 512 est à peu près au milieu de 0 – 1023, et 127 au milieu de 0 – 255 ✓.\n\n**Piège** : arrondir à 128 (`map` tronque, il n'arrondit pas)."
+  },
+  {
+   "id": "ca7-016",
+   "type": "qcm",
+   "notion": "7.6",
+   "origine": "td",
+   "enonce": "Pourquoi le programme du FSR utilise-t-il `map(lecture_FSR, 0, 1023, 0, 255)` avant `analogWrite` ?",
+   "choix": [
+    "`analogRead` donne 0 à 1023 alors qu'`analogWrite` attend 0 à 255",
+    "pour convertir la lecture en volts",
+    "pour filtrer le bruit du capteur",
+    "pour inverser le sens de variation"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Les deux fonctions n'ont pas la même échelle : 10 bits en lecture (0 – 1023), 8 bits en PWM (0 – 255). `map` convertit de l'une à l'autre.\n- « pour convertir la lecture en volts » : il faudrait multiplier par $\\frac{5}{1024}$, pas ramener à 0 – 255.\n- « pour filtrer le bruit du capteur » : `map` ne fait qu'un changement d'échelle, point par point.\n- « pour inverser le sens de variation » : avec `0, 255` dans cet ordre, le sens est conservé."
+  },
+  {
+   "id": "ca7-017",
+   "type": "saisie",
+   "notion": "7.4",
+   "origine": "td",
+   "enonce": "TP séance 2 : le CAN de la carte sort la valeur décimale 600. Écris-la en binaire.",
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     "1001011000",
+     "0b1001011000"
+    ]
+   },
+   "duree": 1,
+   "explication": "**Démarche** (par les puissances de 2, {{1.6}})\n1. La plus grande puissance de 2 sous 600 : $512 = 2^9$. Reste $600 - 512 = 88$.\n2. $88 = 64 + 16 + 8$, soit $2^6 + 2^4 + 2^3$.\n3. Bits à 1 : 9, 6, 4, 3 → $\\mathbf{1001011000_2}$ (10 bits : c'est bien la taille du CAN).\n\n**Vérification** : $512 + 64 + 16 + 8 = 600$ ✓.\n\n**Piège** : oublier les zéros du milieu (on doit avoir exactement 10 chiffres ici)."
+  },
+  {
+   "id": "ca7-101",
+   "type": "exo",
+   "titre": "TP séance 2 · Du code CAN à la température",
+   "notion": "7.4",
+   "origine": "td",
+   "enonce": "Le but : passer du code renvoyé par `analogRead` à la température mesurée par un TMP36.\n\nUn TMP36 ($V = 0{,}5 + 0{,}01\\,T$, $T$ en °C) est branché sur l'entrée A0 d'une Arduino UNO (CAN 10 bits, 0 – 5 V). `analogRead(A0)` renvoie le code décimal $n = [[C]]$.\n\n**Exemple** : un code de 154 donnerait $V \\approx 0{,}752\\ \\text{V}$, soit environ 25 °C.",
+   "guidage": "1. Quantum du CAN : $q = \\frac{5}{1024}$.\n2. Tension : $V = n \\times q$.\n3. Température : $T = \\frac{V - 0{,}5}{0{,}01} = 100\\,(V - 0{,}5)$.\n4. Le code en binaire (puissances de 2).",
+   "duree": 6,
+   "generateur": "ard-tmp36",
+   "vals": {
+    "C": "600",
+    "V": "2.93",
+    "VT": "2{,}93",
+    "T": "243",
+    "TT": "243",
+    "DV": "2{,}43",
+    "B": "1001011000",
+    "B10": "1001011000"
+   },
+   "etapes": [
+    {
+     "guideSeul": true,
+     "consigne": "Commence par la hauteur d'une marche du CAN : la plage 0 – 5 V est découpée en $2^{10}$ codes. Donne le quantum en mV.",
+     "question": "Quantum $q$ du CAN de l'Arduino, en mV ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 4.8828125,
+      "tol": 0.02
+     },
+     "indices": [
+      "$q = \\dfrac{V_{max} - V_{min}}{2^N}$.",
+      "$q = \\dfrac{5}{1024}\\ \\text{V}$, puis ×1000 pour des mV."
+     ],
+     "corrige": "$q = \\dfrac{5}{2^{10}} = \\dfrac{5}{1024} \\approx 0{,}00488\\ \\text{V} = \\mathbf{4{,}88\\ mV}$."
+    },
+    {
+     "consigne": "Le code compte le nombre de marches : multiplie-le par le quantum pour obtenir la tension sur A0.",
+     "question": "Tension $V$ sur A0 pour le code $[[C]]$ (en V) ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 2.93,
+      "unite": "V",
+      "tol": 0.005
+     },
+     "indices": [
+      "$V = n \\times \\dfrac{5}{1024}$.",
+      "$V = [[C]] \\times \\dfrac{5}{1024}$"
+     ],
+     "corrige": "$V = n \\times q = [[C]] \\times \\dfrac{5}{1024} \\approx \\mathbf{[[VT]]\\ V}$.\nEn code : `float v = n * 5.0 / 1024;` (avec `5.0` pour un calcul décimal)."
+    },
+    {
+     "consigne": "Utilise la fonction de transfert du TMP36 à l'envers : retire l'offset de 0,5 V, puis divise par la sensibilité de 0,01 V/°C.",
+     "question": "Température $T$ mesurée (en °C) ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 243,
+      "tol": 0.5
+     },
+     "indices": [
+      "$T = \\dfrac{V - 0{,}5}{0{,}01}$.",
+      "$T = 100 \\times ([[VT]] - 0{,}5)$"
+     ],
+     "corrige": "$T = \\dfrac{V - 0{,}5}{0{,}01} = 100 \\times ([[VT]] - 0{,}5) = 100 \\times [[DV]] \\approx \\mathbf{[[TT]]\\ °C}$.\n**Piège** : oublier l'offset de 0,5 V (on trouverait $100 \\times [[VT]]$)."
+    },
+    {
+     "consigne": "Le CAN fournit ce code en binaire sur 10 bits. Décompose $[[C]]$ en puissances de 2 (512, 256, 128, 64, 32, 16, 8, 4, 2, 1). Les zéros de tête sont acceptés.",
+     "question": "Le code $[[C]]$ en binaire ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "[[B]]",
+       "[[B10]]"
+      ]
+     },
+     "indices": [
+      "Cherche la plus grande puissance de 2 inférieure ou égale au code, retire-la, recommence avec le reste.",
+      "Chaque puissance utilisée donne un 1 à sa position, les autres un 0."
+     ],
+     "corrige": "$[[C]] = [[B]]_2$ (sur 10 bits : $[[B10]]$).\n**Vérification** : additionne les puissances de 2 des bits à 1, tu dois retomber sur $[[C]]$."
+    }
+   ]
+  },
+  {
+   "id": "ca7-102",
+   "type": "exo",
+   "titre": "TP1 · Fréquence du Blink",
+   "notion": "7.5",
+   "origine": "td",
+   "enonce": "Le but : relier le programme Blink à la fréquence du signal qu'il produit, puis la modifier.\n\nLe programme (exemple **01.Basics → Blink**) :\n```c\nvoid setup() {\n  pinMode(LED_BUILTIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_BUILTIN, HIGH);\n  delay(1000);\n  digitalWrite(LED_BUILTIN, LOW);\n  delay(1000);\n}\n```",
+   "guidage": "1. Une période = un allumage + une extinction.\n2. $f = \\frac{1}{T}$.\n3. Diviser $f$ par 2 = doubler $T$.\n4. Une fréquence 100 fois plus grande = une période 100 fois plus petite.",
+   "duree": 5,
+   "etapes": [
+    {
+     "guideSeul": true,
+     "consigne": "Dans `loop`, repère tout ce qui se passe avant que le motif ne recommence : un allumage et une extinction, chacun suivi d'un `delay`. Additionne ces attentes.",
+     "question": "Période du clignotement (en s) ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 2,
+      "unite": "s",
+      "tol": 0.01
+     },
+     "indices": [
+      "La boucle contient deux `delay(1000)`.",
+      "$T = 1000 + 1000\\ \\text{ms}$."
+     ],
+     "corrige": "Une période = allumé 1000 ms + éteint 1000 ms : $T = 2000\\ \\text{ms} = \\mathbf{2\\ s}$."
+    },
+    {
+     "consigne": "Déduis la fréquence du signal produit sur la broche de la LED.",
+     "question": "Fréquence du Blink d'origine (deux `delay(1000)`), en Hz ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 0.5,
+      "unite": "Hz",
+      "tol": 0.01
+     },
+     "indices": [
+      "$f = \\dfrac{1}{T}$.",
+      "$f = \\dfrac{1}{2\\ \\text{s}}$"
+     ],
+     "corrige": "$f = \\dfrac{1}{T} = \\dfrac{1}{2} = \\mathbf{0{,}5\\ Hz}$ : un signal carré de rapport cyclique 50 % (autant allumé qu'éteint)."
+    },
+    {
+     "consigne": "Pour diviser la fréquence par 2, il faut doubler la période. Quelle valeur mettre dans les deux `delay` ?",
+     "question": "Valeur des deux `delay` pour diviser la fréquence du Blink par 2 (en ms) ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 2000,
+      "tol": 0.001
+     },
+     "indices": [
+      "$f' = \\frac{f}{2}$ ⇔ $T' = 2T = 4\\ \\text{s}$.",
+      "Chaque attente vaut la moitié de la période."
+     ],
+     "corrige": "$T' = 2T = 4\\ \\text{s}$, donc chaque attente vaut **2000 ms** : `delay(2000);` deux fois. Nouvelle fréquence : $0{,}25\\ \\text{Hz}$."
+    },
+    {
+     "consigne": "On veut maintenant une fréquence **100 fois plus grande** que celle d'origine. Calcule-la ; quelle valeur de `delay` faut-il ? Pense à ce que voit l'œil à cette fréquence.",
+     "question": "Fréquence 100 fois plus grande que celle du Blink d'origine : combien de Hz ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 50,
+      "unite": "Hz",
+      "tol": 0.01
+     },
+     "indices": [
+      "$100 \\times 0{,}5$.",
+      "Période correspondante : $\\frac{2\\ \\text{s}}{100} = 20\\ \\text{ms}$, donc `delay(10)`."
+     ],
+     "corrige": "$f = 100 \\times 0{,}5 = \\mathbf{50\\ Hz}$, soit $T = 20\\ \\text{ms}$ : `delay(10);` deux fois.\n**Ce qu'on observe** : l'œil ne distingue plus les extinctions (persistance rétinienne), la LED **paraît allumée en continu**, un peu moins lumineuse qu'en permanence."
+    }
+   ]
   }
  ]
 }

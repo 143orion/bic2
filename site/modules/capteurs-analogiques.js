@@ -77,7 +77,7 @@ const schemas = {
   "inverseur": v => ({vb:"-40 0 400 175", el:[...INV(40,{va:v.R1,vb:v.R2}), ...ES(40,320)]}),
   "non-inverseur": v => ({vb:"-40 20 400 215", el:[...NINV(40,{va:v.R1,vb:v.R2,c:v.R3 != null ? "R3" : null,vc:v.R3}), ...ES(40,320)]}),
   "comparateur": v => ({vb:"-40 20 380 160", el:[
-    ["w",[[40,90],[150,90]]], ["AO",150,110,{id:"AO",haut:"+"}], ["w",[[150,130],[90,130]]], ["n",90,130], lab(84,146,v.ref || "V_ref"),
+    ["w",[[40,90],[150,90]]], ["AO",150,110,{id:"AO",haut:v.inv ? "-" : "+"}], ["w",[[150,130],[90,130]]], ["n",90,130], lab(84,146,v.ref || "V_ref"),
     ["w",[[230,110],[280,110]]], ...ES(40,280)]}),
   "sommateur": v => ({vb:"-40 0 400 200", el:[
     ["R",40,90,135,90,{id:"R1",label:"R1",val:v.R1}], ["n",40,90], lab(34,84,"V_1"),
@@ -100,15 +100,14 @@ const schemas = {
   "td-ex3b": v => ({vb:"-40 20 400 215", el:[...NINV(40,{va:v.R1,vb:v.R2,c:"R3",vc:v.R3}), ...ES(40,320,"V_i","V_o")]}),
   "td-ex3c": v => ({vb:"-40 20 800 215", el:[...SUIV(40,{id:"A1"}), ...INV(200,{va:v.R1,vb:v.R2,id:"A2"}), ["w",[[480,110],[480,90]]],
     ...NINV(480,{va:v.R1,vb:v.R2,c:"R3",vc:v.R3,id:"A3"}).map(e => e[0] === "R" && e[5] ? ["R",e[1],e[2],e[3],e[4],Object.assign({},e[5],{id:e[5].id+"b"})] : e), ...ES(40,760,"V_i","V_o")]}),
-  /* TD AOP ex. 1 : 4 montages, lesquels sont linéaires ? */
+  /* TD AOP ex. 1 : les 4 montages du TD, lesquels sont linéaires ? (1) suiveur · (2) Z de la sortie vers −, V_e sur + · (3) boucle ouverte, V_e sur − · (4) V_e sur −, R de la sortie vers la masse */
   "td-ex1": () => {
     const el = [], box = (dx, n) => el.push(["t",dx+10,30,"("+n+")",{a:"start",cls:"val"}]);
-    /* 1 : suiveur */ box(0,1); el.push(["w",[[10,90],[40,90]]],["AO",40,110,{haut:"+"}],["w",[[40,130],[25,130],[25,165],[135,165],[135,110]]],["w",[[120,110],[150,110]]]);
-    /* 2 : réaction sur + */ box(170,2); el.push(["w",[[180,130],[210,130]]],["AO",210,110,{haut:"+"}],["w",[[210,90],[195,90],[195,50],[305,50],[305,110]]],["w",[[290,110],[320,110]]]);
-    /* 3 : boucle ouverte */ box(340,3); el.push(["w",[[350,90],[380,90]]],["AO",380,110,{haut:"+"}],["w",[[380,130],[365,130],[365,150]]],["g",365,150],["w",[[460,110],[490,110]]]);
-    /* 4 : inverseur */ box(510,4); el.push(["R",515,90,575,90,{}],["w",[[575,90],[600,90]]],["AO",600,110,{haut:"-"}],["w",[[600,130],[590,130],[590,150]]],["g",590,150],
-      ["w",[[585,90],[585,45],[610,45]]],["R",610,45,670,45,{}],["w",[[670,45],[695,45],[695,110]]],["w",[[680,110],[710,110]]]);
-    return {vb:"0 10 720 175", el};
+    /* 1 */ box(0,1); el.push(["w",[[10,90],[40,90]]],["n",10,90],lab(6,84,"V_e"),["AO",40,110,{id:"M1",haut:"+"}],["w",[[40,130],[25,130],[25,170],[135,170],[135,110]]],["w",[[120,110],[150,110]]],["n",135,110],lab(150,100,"V_s","end"));
+    /* 2 */ box(185,2); el.push(["w",[[195,90],[225,90]]],["n",195,90],lab(191,84,"V_e"),["AO",225,110,{id:"M2",haut:"+"}],["w",[[225,130],[210,130],[210,170],[235,170]]],["R",235,170,300,170,{id:"Z",label:"Z",lp:"bottom"}],["w",[[300,170],[320,170],[320,110]]],["w",[[305,110],[335,110]]],["n",320,110],lab(335,100,"V_s","end"));
+    /* 3 */ box(370,3); el.push(["w",[[380,90],[410,90]]],["n",380,90],lab(376,84,"V_e"),["AO",410,110,{id:"M3",haut:"-"}],["w",[[410,130],[395,130],[395,150]]],["g",395,150],["w",[[490,110],[520,110]]],lab(520,100,"V_s","end"));
+    /* 4 */ box(555,4); el.push(["w",[[565,90],[595,90]]],["n",565,90],lab(561,84,"V_e"),["AO",595,110,{id:"M4",haut:"-"}],["w",[[595,130],[580,130],[580,190]]],["g",580,190],["w",[[675,110],[705,110]]],["n",690,110],lab(705,100,"V_s","end"),["R",690,110,690,190,{id:"R",label:"R",lp:"right"}],["g",690,190]);
+    return {vb:"-30 10 770 200", el};
   },
   /* Millman : 3 branches (rappels) */
   "millman3b": v => ({vb:"0 0 420 225", el:[
@@ -346,38 +345,43 @@ const generateurs = {
     return {vals:{SRC:"D'après le TD1 ex. 6", N:String(N), NC:String(2**N), VMAX:nt(Vmax,2), VMIN:nt(Vmin,1), C:String(c), QT:t(q,"V"), CQT:t(c*q,"V"), UT:t(U,"V"), UN:String(U)}}; },
   /* code multiple de 128 : 128 × 5/1024 = 0,625 V, calculable de tête */
   "ard-volts"(o = {}){ const c = o.tete === false ? ent(50, 1000) : 128*ent(1, 7), v = c*5/1024; return {vals:{C:String(c), V:String(Math.round(v*1000)/1000), VT:nt(v,3)}}; },
-  /* AOP */
-  "gain-inv"(){ const R1 = rnd([1,2,2.2,4.7,5,10]), k = rnd([2,3,4,5,10]), R2 = Math.round(R1*k*10)/10; return {vals:{R1:nb(R1,1), R2:nb(R2,1), G:String(-k)}}; },
-  "gain-ninv"(){ const R1 = rnd([1,2,5,10]), k = rnd([1,2,3,4,9]), R2 = R1*k; return {vals:{R1:String(R1), R2:String(R2), G:String(1+k)}}; },
+  /* AOP — les corrections sont rédigées dans les banques avec ces clés ; [[…N]] = valeur brute (point décimal) */
+  "gain-inv"(){ const R1 = rnd([1,2,2.2,4.7,5,10]), k = rnd([2,3,4,5,10]), R2 = Math.round(R1*k*10)/10; return {vals:{R1:nb(R1,1), R2:nb(R2,1), K:String(k), G:String(-k)}}; },
+  "gain-ninv"(){ const R1 = rnd([1,2,5,10]), k = rnd([1,2,3,4,9]), R2 = R1*k; return {vals:{R1:String(R1), R2:String(R2), K:String(k), G:String(1+k)}}; },
   "sat"(){ const Ve = rnd([0.5,1,2,3]), k = rnd([5,10,20]), Vs = -k*Ve, sat = Math.abs(Vs) > 15;
-    return {vals:{VE:nb(Ve,1), K:String(k), VS:String(sat ? -15 : Vs), VST:String(Vs)}}; },
-  "somme"(){ const R = rnd([10,20]), V1 = rnd([0.5,1,1.5,2]), V2 = rnd([0.5,1,2,3]), R1 = rnd([10,20]), R2 = rnd([5,10,20]); const Vs = -R*(V1/R1 + V2/R2);
-    return {vals:{R:String(R), R1:String(R1), R2:String(R2), V1:nb(V1,1), V2:nb(V2,1), VS:String(Math.round(Vs*1000)/1000)}}; },
+    return {vals:{VE:nb(Ve,1), K:String(k), VS:String(sat ? -15 : Vs), VST:nb(Vs,1),
+      CONC:sat ? `$|${nt(Vs,1)}| = ${nt(-Vs,1)}\\ \\text{V} > 15\\ \\text{V}$ : c'est impossible, la sortie **sature** (elle est écrêtée) à $-V_{cc}$, donc $V_s = \\mathbf{-15\\ \\text{V}}$.`
+        : `$|${nt(Vs,1)}| = ${nt(-Vs,1)}\\ \\text{V} \\leq 15\\ \\text{V}$ : on reste dans la zone linéaire, pas de saturation, donc $V_s = \\mathbf{${nt(Vs,1)}\\ \\text{V}}$.`}}; },
+  "somme"(){ const R = rnd([10,20]), V1 = rnd([0.5,1,1.5,2]), V2 = rnd([0.5,1,2,3]), R1 = rnd([10,20]), R2 = rnd([5,10,20]); const i1 = V1/R1, i2 = V2/R2, Vs = -R*(i1 + i2);
+    return {vals:{R:String(R), R1:String(R1), R2:String(R2), V1:nb(V1,1), V2:nb(V2,1), V1T:nt(V1,1), V2T:nt(V2,1), I1T:nt(i1,3), I2T:nt(i2,3), IT:nt(i1 + i2,3), VS:String(Math.round(Vs*1000)/1000), VST:nt(Vs,2)}}; },
+  /* TD AOP ex. 2 : valeurs du TD (2 kΩ, 6 kΩ, 2 cos(300πt)) comprises dans le tirage */
   "td-ex2"(){ const R1 = rnd([1,2,4,5]), k = rnd([2,3,4,5]), R2 = R1*k, E = rnd([1,2,2.5,3]), w = rnd([100,200,300,400]);
-    return {vals:{R1:R1+" kΩ", R2:R2+" kΩ", R1N:String(R1), R2N:String(R2), E:nb(E,1), W:String(w)}, rep:[-k, k*E, 180], corr:[
-      `$A_v = -\\dfrac{R_2}{R_1} = -\\dfrac{${R2}}{${R1}} = \\mathbf{${-k}}$`,
-      `$V_s = ${-k} \\times ${nt(E,1)}\\cos(${w}\\pi t) = ${nt(k*E,1)}\\cos(${w}\\pi t + \\pi)$ : amplitude $\\mathbf{${t(k*E,"V")}}$ (sous les 15 V, pas de saturation)`,
-      "Le signe − inverse le signal : déphasage de $\\pi$, soit **180°** (opposition de phase)."]}; },
-  "td-ex3a": () => { const R1 = rnd([1,2,5]), R2 = R1*rnd([5,10,20]); return {vals:{R1:R1+" kΩ", R2:R2+" kΩ"}, rep:[1, -R2/R1, -R2/R1], corr:[
-      "Premier étage : suiveur, $A_1 = \\mathbf{1}$.", `Second étage : inverseur, $A_2 = -\\dfrac{R_2}{R_1} = -\\dfrac{${R2}}{${R1}} = \\mathbf{${-R2/R1}}$`,
-      `$A_v = A_1 \\times A_2 = \\mathbf{${-R2/R1}}$`]}; },
-  "td-ex3b": () => { const R1 = rnd([1,2,5]), R2 = R1*rnd([5,10,20]), R3 = rnd([10,47,100]); return {vals:{R1:R1+" kΩ", R2:R2+" kΩ", R3:R3+" kΩ"}, rep:[0, 1 + R2/R1], corr:[
-      `$i^+ = 0$ : aucun courant dans $R_3$, donc aucune chute de tension, $V^+ = V_i$. $R_3$ ne joue **aucun rôle** : l'écart vaut $\\mathbf{0}$.`,
-      `Non-inverseur : $A_v = 1 + \\dfrac{R_2}{R_1} = 1 + \\dfrac{${R2}}{${R1}} = \\mathbf{${1 + R2/R1}}$`]}; },
-  "td-ex3c": () => { const R1 = rnd([1,2,5]), R2 = R1*rnd([5,10,20]), R3 = rnd([10,47,100]), k = R2/R1; return {vals:{R1:R1+" kΩ", R2:R2+" kΩ", R3:R3+" kΩ"}, rep:[1, -k, 1 + k, -k*(1 + k)], corr:[
-      "Étage 1 : suiveur, $A_1 = \\mathbf{1}$.", `Étage 2 : inverseur, $A_2 = -\\dfrac{R_2}{R_1} = \\mathbf{${-k}}$`, `Étage 3 : non-inverseur, $A_3 = 1 + \\dfrac{R_2}{R_1} = \\mathbf{${1 + k}}$`,
-      `$A_v = A_1 A_2 A_3 = 1 \\times (${-k}) \\times ${1 + k} = \\mathbf{${-k*(1 + k)}}$`]}; },
+    return {vals:{R1:R1+" kΩ", R2:R2+" kΩ", R1N:String(R1), R2N:String(R2), K:String(k), G:String(-k), E:nb(E,1), ET:nt(E,1), W:String(w), F:String(w/2), AMP:nt(k*E,1)}, rep:[-k, k*E, 180]}; },
+  "td-ex3a": () => { const R1 = rnd([1,2,5]), k = rnd([5,10,20]), R2 = R1*k; return {vals:{R1:R1+" kΩ", R2:R2+" kΩ", R1N:String(R1), R2N:String(R2), K:String(k), G:String(-k)}, rep:[1, -k, -k]}; },
+  "td-ex3b": () => { const R1 = rnd([1,2,5]), k = rnd([5,10,20]), R2 = R1*k, R3 = rnd([10,47,100]); return {vals:{R1:R1+" kΩ", R2:R2+" kΩ", R3:R3+" kΩ", R3N:String(R3), R1N:String(R1), R2N:String(R2), K:String(k), G:String(1 + k)}, rep:[0, 1 + k]}; },
+  "td-ex3c": () => { const R1 = rnd([1,2,5]), k = rnd([5,10,20]), R2 = R1*k, R3 = rnd([10,47,100]); return {vals:{R1:R1+" kΩ", R2:R2+" kΩ", R3:R3+" kΩ", R3N:String(R3), R1N:String(R1), R2N:String(R2), K:String(k), A2:String(-k), A3:String(1 + k), G:String(-k*(1 + k))}, rep:[1, -k, 1 + k, -k*(1 + k)]}; },
+  /* comparateur inverseur : V_e sur −, V_ref sur + */
+  "comparateur"(){ const VCC = rnd([12,15]), VREF = rnd([1,2,2.5,3]), E = rnd([5,6,8,10]), A = VREF + rnd([1,1.5,2]), B = VREF - rnd([1.5,2,3]);
+    return {vals:{VCC:String(VCC), VREF:nb(VREF,1), VREFT:nt(VREF,1), E:String(E), A:nb(A,1), AT:nt(A,1), B:nb(B,1), BT:nt(B,1)}, rep:[null, -VCC, VCC, VREF]}; },
+  /* dérivateur attaqué par un triangle ±E de période T : pente 4E/T, V_s = ∓RC·pente (|V_s| entre 0,1 et 15 V) */
+  "derivateur"(){ let R, C, E, T, p, tau, Vs; do { R = rnd([1,2,5,10,20]); C = rnd([10,22,47,100]); E = rnd([1,2,5]); T = rnd([0.5,1,2,4,5]); p = 4*E/(T*1e-3); tau = R*1e3*C*1e-9; Vs = tau*p; } while(Vs < 0.1 || Vs > 15);
+    return {vals:{R:R+" kΩ", C:C+" nF", RN:String(R), CN:String(C), E:String(E), T:nb(T,1), TT:nt(T,1), P:String(p), PT:nt(p,0), TAU:String(tau), TAUT:t(tau,"s"), VS:String(-Vs), VST:nt(Vs,3)}, rep:[p, tau, -Vs, Vs]}; },
+  /* TP3 : non-inverseur du LM358 (R1 = 10 kΩ, R2 = 1 MΩ, 500 mV, +5 V) qui sature, puis résistances du kit (gain < 10) */
+  "tp3"(){ let R1, R2, Av; do { R1 = rnd([1,2.2,4.7,10]); R2 = rnd([1,2.2,4.7,10,22]); Av = 1 + R2/R1; } while(Av*0.5 >= 5 || Av < 1.4);
+    const r = x => Math.round(x*1000)/1000;
+    return {vals:{R1:nb(R1,1), R2:nb(R2,1), R1T:nt(R1,1), R2T:nt(R2,1), AV:String(r(Av)), AVT:nt(Av,3), VS:String(r(Av*0.5)), VST:nt(Av*0.5,3)}, rep:[101, 50.5, 5, 10, r(Av*0.5)]}; },
   /* filtres */
   /* RC « rond » (1, 2 ou 5 × 10^k) : f_c ≈ 0,16/RC de tête */
   "fc"(o = {}){ let R, C; if(o.tete === false){ R = rnd([1,2.2,4.7,10,22,47]); C = rnd([10,22,47,100,220]); } else do { R = rnd([1,2,5,10,20,50,100]); C = rnd([10,100,1000]); } while(R*C < 100 || R*C > 1e4); const fc = 1/(2*Math.PI*R*1e3*C*1e-9);
-    return {vals:{R:nb(R,1), C:String(C), FC:String(Math.round(fc)), FCT:t(fc,"Hz")}}; },
-  "db"(){ const G = rnd([0.1,0.5,0.707,1,2,5,10,100]), d = 20*Math.log10(G); return {vals:{G:nb(G,3), DB:String(Math.round(d*10)/10)}}; },
-  "passe-bas": () => { const R = rnd([1,2,5,10]), k = rnd([1,2,5,10]), Rp = R*k, C = rnd([10,22,47,100]), fc = 1/(2*Math.PI*Rp*1e3*C*1e-9);
-    return {vals:{R:R+" kΩ", Rp:Rp+" kΩ", C:C+" nF", RN:String(R), RPN:String(Rp), CN:String(C)}, rep:[k, 20*Math.log10(k), fc, 20*Math.log10(k) - 3], corr:[
-      `En basse fréquence, $C$ est un circuit ouvert : il reste un inverseur de gain $\\dfrac{R'}{R} = \\dfrac{${Rp}}{${R}} = \\mathbf{${k}}$ (en valeur absolue)`,
-      `$G_0 = 20\\log_{10}(${k}) = \\mathbf{${nt(20*Math.log10(k),1)}\\ \\text{dB}}$`,
-      `$f_c = \\dfrac{1}{2\\pi R'C} = \\dfrac{1}{2\\pi \\times ${Rp}\\times 10^{3} \\times ${C}\\times 10^{-9}} = \\mathbf{${t(fc,"Hz")}}$`,
-      `À $f_c$, le gain a perdu 3 dB : $${nt(20*Math.log10(k),1)} - 3 = \\mathbf{${nt(20*Math.log10(k) - 3,1)}\\ \\text{dB}}$`]}; }
+    return {vals:{R:nb(R,1), RT:nt(R,1), C:String(C), RC:t(R*1e3*C*1e-9,"s"), FC:String(Math.round(fc)), FCT:t(fc,"Hz")}}; },
+  "db"(){ const G = rnd([0.1,0.5,0.707,1,2,5,10,100]), d = 20*Math.log10(G); return {vals:{G:nb(G,3), GT:nt(G,3), LG:nt(Math.log10(G),3), DB:String(Math.round(d*10)/10), DBT:nt(d,1)}}; },
+  "passe-bas": () => { const R = rnd([1,2,5,10]), k = rnd([1,2,5,10]), Rp = R*k, C = rnd([10,22,47,100]), fc = 1/(2*Math.PI*Rp*1e3*C*1e-9), g = 20*Math.log10(k);
+    return {vals:{R:R+" kΩ", Rp:Rp+" kΩ", C:C+" nF", RN:String(R), RPN:String(Rp), CN:String(C), K:String(k), G0T:nt(g,1), FCT:t(fc,"Hz"), GCT:nt(g - 3,1)}, rep:[k, g, fc, g - 3]}; },
+  "passe-haut": () => { const Rp = rnd([1,2,5,10]), k = rnd([2,5,10]), R = Rp*k, C = rnd([10,22,47,100]), fc = 1/(2*Math.PI*Rp*1e3*C*1e-9), g = 20*Math.log10(k);
+    return {vals:{R:R+" kΩ", Rp:Rp+" kΩ", C:C+" nF", RN:String(R), RPN:String(Rp), CN:String(C), K:String(k), G0T:nt(g,1), FCT:t(fc,"Hz"), GCT:nt(g - 3,1)}, rep:[0, k, fc, g - 3]}; },
+  /* TP séance 2 : code CAN → tension → température du TMP36 → binaire (600 = valeur du TP) */
+  "ard-tmp36"(){ const c = rnd([600,113,123,133,143,154,164,174,184,195,205,215]), V = c*5/1024, T = 100*V - 50, b = c.toString(2);
+    return {vals:{C:String(c), V:String(Math.round(V*1000)/1000), VT:nt(V,3), T:String(Math.round(T*10)/10), TT:nt(T,1), DV:nt(V - 0.5,3), B:b, B10:b.padStart(10,"0")}, rep:[null, Math.round(V*1000)/1000, Math.round(T*10)/10, null]}; }
 };
 
 /* ---------- labos (cours, sans XP) ---------- */

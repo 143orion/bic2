@@ -5,37 +5,49 @@
  "ordre": 4,
  "sources": [
   "Cours 2 · Introduction, I.1 à I.3.1",
-  "TD AOP · ex. 1"
+  "TD AOP · ex. 1",
+  "TP3 · datasheet du LM358"
  ],
  "tldr": [
-  "**Passifs** (R, C, L) absorbent de l'énergie · **actifs** (diodes, transistors, AOP) peuvent modifier le signal.",
-  "AOP : entrées **+** (non inverseuse, $V^+$) et **−** (inverseuse, $V^-$), une sortie $V_s$, alimentation $\\pm V_{cc}$ · $\\varepsilon = V^+ - V^-$ (tension différentielle).",
-  "**Idéal** : $A \\to \\infty$, $Z_{in} \\to \\infty$ donc $i^+ = i^- = 0$, $Z_{out} = 0$, pas d'offset.",
-  "**Linéaire** : $V_s = A\\,\\varepsilon$, possible seulement avec une **contre-réaction sur l'entrée −** → alors $\\varepsilon = 0$, $V^+ = V^-$.",
-  "**Saturé** (commutation) : sans contre-réaction (ou réaction sur +), $V_s = +V_{cc}$ si $\\varepsilon > 0$, $-V_{cc}$ si $\\varepsilon < 0$ → **comparateur**."
+  "**Passifs** (R, C, L) : ils absorbent de l'énergie, ne peuvent pas amplifier · **actifs** (diodes, transistors, AOP) : ils peuvent modifier le signal, grâce à une alimentation.",
+  "AOP : entrée **+** non inverseuse ($V^+$), entrée **−** inverseuse ($V^-$), sortie $V_s$, alimentation $\\pm V_{cc}$ (souvent ±15 V, pas toujours dessinée).",
+  "**Tension différentielle** : $\\varepsilon = V^+ - V^-$ (aussi notée $V_d$) · en zone linéaire $V_s = A\\,\\varepsilon$, avec $A$ énorme ($10^5$ et plus).",
+  "**AOP idéal** : $A \\to \\infty$ · $Z_{in} \\to \\infty$ donc $i^+ = i^- = 0$ · $Z_{out} = 0$ · pas d'offset. Dans le cours et les TD, l'AOP est **toujours idéal**.",
+  "**Sortie bornée** : $-V_{cc} \\le V_s \\le +V_{cc}$. Quelques µV de $\\varepsilon$ suffisent pour saturer.",
+  "**Linéaire** ⇔ **contre-réaction** : un chemin (fil, résistance, condensateur) de la sortie vers l'entrée **−**. Alors $\\varepsilon = 0$, soit $V^+ = V^-$.",
+  "**Saturé** (commutation) : pas de liaison sortie → entrée −. $V_s = +V_{cc}$ si $V^+ > V^-$, $V_s = -V_{cc}$ si $V^+ < V^-$ : c'est le **comparateur**.",
+  "**Piège** : une liaison sortie → entrée **+** n'est pas une contre-réaction ; une résistance de la sortie vers la masse non plus (c'est une charge)."
  ],
  "notions": [
   {
    "id": "4.1",
    "titre": "Composants passifs, composants actifs",
-   "corps": "Les résistances, condensateurs et bobines sont des composants **passifs** : ils absorbent de l'énergie. Par opposition, les circuits **actifs** (diodes, transistors, amplificateurs opérationnels) peuvent **modifier** le signal.\n\nL'**amplificateur opérationnel** (AOP, ou AO, ou « ampli op ») réalise de nombreuses fonctions :\n- il effectue les **opérations mathématiques** usuelles (somme, dérivée…, {{5.6}}) ;\n- il **amplifie** les signaux ({{ch5}}) ;\n- il les **filtre** ({{ch6}}) ;\n- il génère aussi des signaux numériques (comparateur, {{4.5}}).\n\nIl sert notamment à **conditionner** le signal d'un capteur avant le CAN : amplifier une tension trop faible, retirer un offset, filtrer un bruit.",
-   "rec": "Composants passifs et leurs impédances : {{0.2}}.",
-   "alt": "Un AOP est un composant « à tout faire » : selon ce qu'on branche autour, il amplifie, additionne, compare ou filtre.",
+   "corps": "Les résistances, les condensateurs et les bobines sont des composants **passifs** : ils absorbent de l'énergie (une résistance chauffe, par exemple) et ne peuvent jamais rendre un signal plus « fort » qu'il ne l'est.\n\nLes composants **actifs** (diodes, transistors, amplificateurs opérationnels) peuvent **modifier** le signal. Un AOP peut même donner en sortie une tension bien plus grande qu'à l'entrée : l'énergie en plus vient de son **alimentation** ($\\pm V_{cc}$), pas du signal.\n\nL'**amplificateur opérationnel** (AOP, AO, « ampli op ») est un circuit intégré « à tout faire ». Selon les composants qu'on branche autour, il :\n- **amplifie** les signaux ({{ch5}}) ;\n- effectue les **opérations mathématiques** usuelles : somme, dérivée… ({{5.6}}) ;\n- **filtre** les signaux ({{ch6}}) ;\n- génère des signaux **numériques**, des créneaux (comparateur, {{4.5}}).\n\n> **À retenir** : dans une chaîne de mesure, l'AOP sert à **conditionner** le signal d'un capteur avant le CAN : amplifier une tension trop faible, retirer un offset, filtrer un bruit.\n\n> **Exemple** (TP3) : le **LM358** contient **deux** AOP dans un boîtier à 8 broches et fonctionne avec une seule alimentation (par exemple +5 V).",
+   "rec": "Les trois composants passifs et leurs impédances ($R$, $\\frac{1}{jC\\omega}$, $jL\\omega$) sont rappelés en {{0.2}}. Ici, retiens seulement : passif = consomme de l'énergie, ne peut pas amplifier.",
+   "alt": "Pense à un haut-parleur branché sur une chaîne hi-fi. Le fil (passif) transporte le son mais l'affaiblit toujours un peu. L'ampli (actif) rend le son plus fort, mais il faut le brancher au secteur : c'est de là que vient l'énergie. L'AOP est cet ampli, en miniature, et son « secteur » est $\\pm V_{cc}$.",
    "pre": [
     "0.2"
    ],
    "ecrans": [
     {
-     "titre": "Passifs",
-     "texte": "R, C, L : ils consomment de l'énergie."
+     "titre": "Passifs : ils consomment",
+     "texte": "Résistance, condensateur, bobine : ils **absorbent** de l'énergie. Une tension qui traverse un réseau de résistances ressort au mieux égale, jamais plus grande. On ne peut pas amplifier avec eux seuls."
     },
     {
-     "titre": "Actifs",
-     "texte": "Diodes, transistors, AOP : ils peuvent transformer le signal."
+     "titre": "Actifs : ils transforment",
+     "texte": "Diodes, transistors, AOP : ils peuvent **modifier** le signal. Un AOP alimenté en ±15 V peut transformer 0,1 V en 5 V. L'énergie supplémentaire vient de l'**alimentation**, pas du signal d'entrée."
+    },
+    {
+     "titre": "Ce que sait faire un AOP",
+     "texte": "Avec les bons composants autour : **amplifier** (ch. 5), **additionner** et **dériver** (5.6), **filtrer** (ch. 6), **comparer** deux tensions pour sortir un créneau (4.5). Seul, il ne mesure rien : ce n'est pas un capteur."
+    },
+    {
+     "titre": "Pourquoi dans ce cours ?",
+     "texte": "Un capteur donne souvent un signal faible ou bruité. Avant le CAN, on le **conditionne** avec un AOP : on l'amplifie pour utiliser toute la plage du CAN, on filtre le bruit. Au TP, tu utilises le **LM358** (deux AOP dans un boîtier)."
     }
    ],
    "check": {
-    "enonce": "Lequel est un composant actif ?",
+    "enonce": "Lequel de ces composants est actif ?",
     "choix": [
      "l'amplificateur opérationnel",
      "la résistance",
@@ -47,22 +59,22 @@
       0
      ]
     },
-    "explication": "L'AOP peut modifier le signal (il a besoin d'une alimentation)."
+    "explication": "Un composant actif peut modifier (amplifier) le signal grâce à une alimentation : c'est le cas de l'AOP.\n- « la résistance » : passive : elle dissipe de l'énergie en chaleur.\n- « le condensateur » : passif : il stocke puis rend de l'énergie, sans en ajouter.\n- « la bobine » : passive, pour la même raison que le condensateur."
    }
   },
   {
    "id": "4.2",
    "titre": "Symbole et grandeurs de l'AOP",
-   "corps": "L'AOP a :\n- deux **entrées** : **+** (non inverseuse, potentiel $V^+$) et **−** (inverseuse, potentiel $V^-$) ;\n- une **sortie** $V_s$ ;\n- une **alimentation** symétrique $+V_{cc}$ et $-V_{cc}$ (souvent ±15 V), pas toujours dessinée.\n\nLa **tension différentielle d'entrée** est\n$$\\varepsilon = V_d = V^+ - V^-$$\net en fonctionnement linéaire, l'AOP l'amplifie avec un gain $A$ (très grand) : $$V_s = A\\,\\varepsilon = A\\,(V^+ - V^-)$$\n\nModèle interne : entre les deux entrées, une impédance d'entrée $Z_{in}$ ; en sortie, une source $A\\varepsilon$ en série avec une impédance de sortie $Z_{out}$.",
-   "rec": "Potentiel mesuré par rapport à la masse : {{0.2}}.",
-   "alt": "L'AOP regarde la **différence** entre ses deux entrées et la multiplie par un nombre énorme.",
+   "corps": "Le symbole de l'AOP est un triangle (ou un rectangle marqué $\\triangleright\\ \\infty$ en norme européenne). Il a :\n- deux **entrées** : **+**, dite **non inverseuse**, au potentiel $V^+$, et **−**, dite **inverseuse**, au potentiel $V^-$ ;\n- une **sortie**, au potentiel $V_s$ ;\n- une **alimentation** symétrique $+V_{cc}$ et $-V_{cc}$ (souvent ±15 V), souvent omise sur les schémas.\n\nTous ces potentiels se mesurent **par rapport à la masse**.\n\nLa **tension différentielle d'entrée** est l'écart entre les deux entrées :\n$$\\varepsilon = V_d = V^+ - V^-$$\nEn fonctionnement linéaire, l'AOP multiplie cet écart par son **amplification** $A$ (énorme) :\n$$V_s = A\\,\\varepsilon = A\\,(V^+ - V^-)$$\n\n**Modèle interne** : entre les deux entrées se trouve une impédance d'entrée $Z_{in}$ ; la sortie est une source de tension $A\\varepsilon$ en série avec une impédance de sortie $Z_{out}$ (ce modèle sert en {{4.3}}).\n\n> **Piège** : l'ordre compte. $\\varepsilon = V^+ - V^-$ et non $V^- - V^+$. Si $V^-$ est plus grand que $V^+$, $\\varepsilon$ est négatif et la sortie part vers le bas.\n\n> **Exemple** : $V^+ = 2{,}0001\\ \\text{V}$, $V^- = 2\\ \\text{V}$, $A = 10^5$ : $\\varepsilon = 0{,}1\\ \\text{mV}$ et $A\\varepsilon = 10\\ \\text{V}$.",
+   "rec": "Un **potentiel** ($V_A$) se mesure entre un point et la masse ; une **tension** ($U_{AB} = V_A - V_B$) est une différence de potentiels ({{0.2}}). $\\varepsilon$ est simplement la tension entre l'entrée + et l'entrée −.",
+   "alt": "L'AOP est une balance ultra-sensible : il compare ce qu'il y a sur le plateau + et sur le plateau −, et sa sortie penche du côté du plus lourd, en multipliant l'écart par 100 000. « Inverseuse » veut dire : si tu augmentes $V^-$, la sortie **baisse**.",
    "pre": [
     "4.1"
    ],
    "ecrans": [
     {
-     "titre": "Les entrées",
-     "texte": "+ et − : on mesure $V^+$ et $V^-$ par rapport à la masse.",
+     "titre": "Trois bornes utiles",
+     "texte": "Deux entrées à gauche (**+** et **−**), une sortie à droite. Les deux bornes d'alimentation $\\pm V_{cc}$ existent toujours, même quand le schéma ne les dessine pas.",
      "schema": {
       "modele": "comparateur",
       "vals": {},
@@ -72,16 +84,20 @@
      }
     },
     {
-     "titre": "ε",
-     "texte": "$\\varepsilon = V^+ - V^-$."
+     "titre": "Inverseuse, non inverseuse",
+     "texte": "Si $V^+$ augmente, $V_s$ augmente : l'entrée + est **non inverseuse**. Si $V^-$ augmente, $V_s$ **diminue** : l'entrée − est **inverseuse**. Tous les potentiels sont mesurés par rapport à la masse."
+    },
+    {
+     "titre": "L'écart ε",
+     "texte": "L'AOP ne regarde que la différence $\\varepsilon = V^+ - V^-$. Exemple fil rouge : $V^+ = 2{,}0001\\ \\text{V}$ et $V^- = 2\\ \\text{V}$ donnent $\\varepsilon = 0{,}0001\\ \\text{V} = 0{,}1\\ \\text{mV}$. Attention à l'ordre : + moins −."
     },
     {
      "titre": "La sortie",
-     "texte": "$V_s = A\\,\\varepsilon$ tant qu'on reste entre $-V_{cc}$ et $+V_{cc}$."
+     "texte": "En zone linéaire, $V_s = A\\,\\varepsilon$. Avec $A = 10^5$ : $V_s = 10^5 \\times 10^{-4} = 10\\ \\text{V}$. Un écart minuscule donne déjà une sortie de plusieurs volts : c'est ce qui rend l'AOP si particulier (on le verra en 4.4)."
     }
    ],
    "check": {
-    "enonce": "$\\varepsilon$ vaut…",
+    "enonce": "La tension différentielle $\\varepsilon$ d'un AOP vaut…",
     "choix": [
      "$V^+ - V^-$",
      "$V^- - V^+$",
@@ -93,30 +109,34 @@
       0
      ]
     },
-    "explication": "Tension différentielle : entrée + moins entrée −."
+    "explication": "$\\varepsilon$ est l'écart entre les deux entrées, entrée **+** moins entrée **−** : $\\varepsilon = V^+ - V^-$.\n- « $V^- - V^+$ » : ordre inversé : c'est $-\\varepsilon$, ce qui changerait le signe de la sortie.\n- « $V_s - V^+$ » : mélange la sortie et une entrée : $\\varepsilon$ ne concerne que les entrées.\n- « $A\\,V_s$ » : confusion avec la relation $V_s = A\\varepsilon$ (c'est $V_s$ qui vaut $A\\varepsilon$)."
    }
   },
   {
    "id": "4.3",
    "titre": "AOP réel et AOP idéal",
-   "corps": "| | AOP réel | AOP idéal |\n|---|---|---|\n| amplification $A$ | élevée aux basses fréquences ($10^5$ et plus) | **infinie** |\n| impédance d'entrée $Z_{in}$ | très élevée (de l'ordre du MΩ) | **infinie** |\n| impédance de sortie $Z_{out}$ | très faible (Ω à kΩ) | **nulle** |\n| tension d'offset | quelques mV | **nulle** |\n| courants d'entrée | très faibles, pas nuls | **nuls** : $i^+ = i^- = 0$ |\n\nDans tout le module (et dans les TD), **l'AOP est supposé idéal**.\n\n> **À retenir** : $Z_{in}$ infinie ⇒ **aucun courant n'entre dans les entrées** : $i^+ = i^- = 0$. C'est la règle n° 1 des calculs.",
-   "rec": "Impédance : {{0.2}}.",
-   "alt": "L'AOP idéal « écoute » ses entrées sans rien leur prendre (pas de courant) et fournit en sortie tout le courant qu'on lui demande (pas de chute dans $Z_{out}$).",
+   "corps": "| | AOP réel | AOP idéal |\n|---|---|---|\n| amplification $A$ | élevée aux basses fréquences ($10^5$ et plus) | **infinie** |\n| impédance d'entrée $Z_{in}$ | très élevée (de l'ordre du MΩ) | **infinie** |\n| impédance de sortie $Z_{out}$ | très faible (Ω à kΩ) | **nulle** |\n| tension d'offset | quelques mV | **nulle** |\n| courants d'entrée $i^+$, $i^-$ | très faibles, pas nuls | **nuls** |\n\nCe que chaque ligne change dans les calculs :\n- $Z_{in}$ infinie ⇒ **aucun courant n'entre dans les entrées** : $i^+ = i^- = 0$. C'est la **règle n° 1**.\n- $Z_{out}$ nulle ⇒ la tension de sortie ne dépend pas de ce qu'on branche dessus (pas de chute de tension dans $Z_{out}$). C'est pour ça qu'on peut enchaîner des étages ({{5.5}}).\n- $A$ infinie ⇒ en régime linéaire, $\\varepsilon = V_s / A \\to 0$ ({{4.4}}).\n\nDans tout le module (cours, TD, examens), **l'AOP est supposé idéal**, sauf mention contraire. Le TD le rappelle en tête : « tous les amplificateurs sont supposés idéaux ».\n\n> **Piège** : « impédance d'entrée infinie » et « courant d'entrée nul » disent la même chose. Une $Z_{in}$ **nulle** serait un court-circuit entre + et −.",
+   "rec": "Une impédance, c'est la « résistance » généralisée d'un dipôle ({{0.2}}). Loi d'Ohm : $i = \\frac{U}{Z}$. Si $Z \\to \\infty$, alors $i \\to 0$ quelle que soit la tension.",
+   "alt": "L'AOP idéal est un espion parfait : il **écoute** ses entrées sans rien leur prendre (aucun courant), et en sortie c'est un **géant** qui fournit tout le courant qu'on veut sans que sa tension faiblisse.",
    "pre": [
     "4.2"
    ],
    "ecrans": [
     {
-     "titre": "Entrées",
-     "texte": "$Z_{in} = \\infty$ : $i^+ = i^- = 0$."
+     "titre": "Le modèle",
+     "texte": "Entre + et −, une impédance $Z_{in}$. En sortie, une source $A\\varepsilon$ suivie de $Z_{out}$. Un AOP réel a $Z_{in} \\approx 1\\ \\text{M}\\Omega$, $Z_{out}$ de quelques Ω, $A \\approx 10^5$ : on simplifie en passant à l'**idéal**."
     },
     {
-     "titre": "Sortie",
-     "texte": "$Z_{out} = 0$ : $V_s$ ne dépend pas de ce qu'on branche."
+     "titre": "Entrées : aucun courant",
+     "texte": "$Z_{in} \\to \\infty$ donc, par la loi d'Ohm, $i^+ = i^- = 0$. **Règle n° 1** : dans les calculs, le courant qui arrive au nœud de l'entrée − ne rentre pas dans l'AOP, il continue entièrement ailleurs."
     },
     {
-     "titre": "Gain",
-     "texte": "$A = \\infty$."
+     "titre": "Sortie : tension imposée",
+     "texte": "$Z_{out} = 0$ : aucune chute de tension en sortie. Si tu branches une charge de 1 kΩ ou de 100 Ω, $V_s$ reste la même. C'est ce qui permet d'enchaîner plusieurs montages sans qu'ils se gênent (5.5)."
+    },
+    {
+     "titre": "Gain infini, pas d'offset",
+     "texte": "$A \\to \\infty$ et offset nul. Conséquence en régime linéaire : $\\varepsilon = V_s/A = 0$ (règle n° 2, en 4.4). **Toujours** dans ce cours : l'AOP est idéal, même si l'énoncé ne le redit pas."
     }
    ],
    "check": {
@@ -124,7 +144,7 @@
     "choix": [
      "0",
      "$V_s / A$",
-     "infini",
+     "l'infini",
      "$V^- / Z_{out}$"
     ],
     "verif": {
@@ -132,67 +152,78 @@
       0
      ]
     },
-    "explication": "$Z_{in}$ infinie : $i^- = 0$."
+    "explication": "$Z_{in}$ est infinie, donc $i^- = \\frac{\\varepsilon}{Z_{in}} = 0$ : aucun courant n'entre dans les entrées.\n- « $V_s / A$ » : c'est la valeur de $\\varepsilon$ (une tension), pas un courant.\n- « l'infini » : confusion entre impédance infinie et courant infini : c'est l'inverse.\n- « $V^- / Z_{out}$ » : $Z_{out}$ concerne la sortie, pas les entrées."
    }
   },
   {
    "id": "4.4",
    "titre": "Les deux régimes : saturé ou linéaire",
-   "corps": "La caractéristique $V_s(\\varepsilon)$ a deux zones :\n- une **zone linéaire**, très étroite autour de $\\varepsilon = 0$, où $V_s = A\\,\\varepsilon$ (pente $A$ très grande) ;\n- deux **paliers de saturation** : $V_s = +V_{cc}$ ou $-V_{cc}$ (la sortie ne peut pas dépasser l'alimentation).\n\nComme $A$ est énorme, il suffit de quelques µV pour saturer. Pour rester en **régime linéaire**, il faut une **contre-réaction** : une liaison de la sortie vers l'entrée **−** (fil, résistance…). Elle corrige l'écart en permanence et maintient\n$$\\varepsilon = 0 \\quad\\Longleftrightarrow\\quad V^+ = V^-$$\nC'est la règle n° 2 des calculs.\n\n> **Piège** : une liaison de la sortie vers l'entrée **+** (réaction positive) n'est pas une contre-réaction : elle pousse vers la saturation.",
+   "corps": "La caractéristique $V_s = f(\\varepsilon)$ a deux zones :\n- une **zone linéaire**, très étroite autour de $\\varepsilon = 0$, où $V_s = A\\,\\varepsilon$ (pente $A$, énorme) ;\n- deux **paliers de saturation** : $V_s = +V_{cc}$ ou $V_s = -V_{cc}$. La sortie ne peut **jamais** dépasser les tensions d'alimentation.\n\n**Largeur de la zone linéaire** : $V_s$ atteint $V_{cc}$ quand $\\varepsilon = \\frac{V_{cc}}{A}$. Avec $V_{cc} = 15\\ \\text{V}$ et $A = 10^5$ : $\\varepsilon = 150\\ \\mu\\text{V}$. Au-delà, c'est saturé. Livré à lui-même, un AOP est donc presque toujours saturé.\n\n**Comment rester en régime linéaire ?** Avec une **contre-réaction** (réaction négative) : un chemin qui ramène la sortie sur l'entrée **−** (fil, résistance, condensateur). Si $V_s$ monte trop, $V^-$ monte aussi, $\\varepsilon$ diminue et $V_s$ redescend : le montage se stabilise tout seul au point où\n$$\\varepsilon = 0 \\quad\\Longleftrightarrow\\quad V^+ = V^-$$\nC'est la **règle n° 2** des calculs.\n\n**Méthode pour reconnaître le régime** : pars de la sortie et suis les fils.\n1. Un chemin mène à l'entrée **−** → contre-réaction → **linéaire**.\n2. Aucun chemin vers une entrée, ou seulement vers l'entrée **+** → **saturé**.\n\n> **Piège** : une liaison de la sortie vers l'entrée **+** (réaction positive) renforce l'écart au lieu de le corriger : l'AOP bascule et reste saturé. Une résistance de la sortie vers la **masse** n'est pas une contre-réaction non plus : c'est juste une charge.",
    "schema": {
     "modele": "saturation"
    },
-   "rec": "$V_s = A\\varepsilon$ : {{4.2}}.",
-   "alt": "La contre-réaction, c'est comme un thermostat : la sortie « regarde » ce qu'elle produit via l'entrée − et se corrige jusqu'à ce que les deux entrées soient égales.",
+   "rec": "$V_s = A\\varepsilon$ et $\\varepsilon = V^+ - V^-$ : {{4.2}}. Avec $A$ infinie (AOP idéal, {{4.3}}), un $V_s$ fini impose $\\varepsilon = V_s / A = 0$.",
+   "alt": "La contre-réaction, c'est un thermostat. S'il fait trop chaud, il coupe le chauffage ; trop froid, il le relance : la température se cale sur la consigne. Ici, la sortie « regarde » ce qu'elle produit via l'entrée − et se corrige jusqu'à ce que $V^- = V^+$. Sans thermostat (boucle ouverte), le chauffage est soit à fond, soit éteint : c'est la saturation.",
    "pre": [
     "4.3"
    ],
    "ecrans": [
     {
      "titre": "La caractéristique",
-     "texte": "Zone linéaire minuscule, puis saturation à $\\pm V_{cc}$.",
+     "texte": "Au centre, une pente $A$ quasi verticale : la zone linéaire. De chaque côté, des paliers à $+V_{cc}$ et $-V_{cc}$ : la sortie ne peut pas aller au-delà de l'alimentation.",
      "schema": {
       "modele": "saturation"
      }
     },
     {
-     "titre": "Sans contre-réaction",
-     "texte": "Le moindre $\\varepsilon$ fait saturer."
+     "titre": "Une zone minuscule",
+     "texte": "Fil rouge : AOP alimenté en ±15 V, $A = 10^5$. La sortie atteint 15 V dès que $\\varepsilon = \\frac{15}{10^5} = 150\\ \\mu\\text{V}$. Avec $\\varepsilon = 1\\ \\text{mV}$, le calcul donne $A\\varepsilon = 100\\ \\text{V}$ : impossible, $V_s = +15\\ \\text{V}$."
     },
     {
-     "titre": "Avec contre-réaction sur −",
-     "texte": "$V^+ = V^-$ : régime linéaire."
+     "titre": "La contre-réaction",
+     "texte": "On relie la sortie à l'entrée **−**. Si $V_s$ monte, $V^-$ monte, donc $\\varepsilon = V^+ - V^-$ baisse et $V_s$ redescend. L'équilibre est atteint pour $\\varepsilon = 0$ : **$V^+ = V^-$**. C'est le régime linéaire.",
+     "schema": {
+      "modele": "suiveur"
+     }
+    },
+    {
+     "titre": "Reconnaître le régime",
+     "texte": "Pars de la sortie et suis le fil : il revient sur **−** → linéaire. Il ne revient nulle part → saturé (comparateur). Il revient sur **+** → saturé aussi (réaction positive). Il part vers la masse → ce n'est qu'une charge, saturé."
+    },
+    {
+     "titre": "Les deux règles d'or",
+     "texte": "Pour tout montage **linéaire** à AOP idéal : règle 1, $i^+ = i^- = 0$ ; règle 2, $V^+ = V^-$. Pour un montage **saturé** : $V_s = \\pm V_{cc}$ selon le signe de $\\varepsilon$. Tout le chapitre 5 repose là-dessus."
     }
    ],
    "check": {
     "enonce": "Pour qu'un AOP fonctionne en régime linéaire, il faut…",
     "choix": [
      "une contre-réaction vers l'entrée −",
-     "une liaison sortie → entrée +",
-     "aucune liaison entre sortie et entrées",
-     "une alimentation de 5 V"
+     "une liaison de la sortie vers l'entrée +",
+     "aucune liaison entre la sortie et les entrées",
+     "une résistance de la sortie vers la masse"
     ],
     "verif": {
      "attendu": [
       0
      ]
     },
-    "explication": "Seule la contre-réaction sur − maintient $\\varepsilon = 0$."
+    "explication": "Seule une contre-réaction (sortie → entrée **−**) corrige l'écart en permanence et maintient $\\varepsilon = 0$.\n- « une liaison de la sortie vers l'entrée + » : réaction positive : elle amplifie l'écart, l'AOP sature.\n- « aucune liaison entre la sortie et les entrées » : boucle ouverte : le moindre µV fait saturer, c'est un comparateur.\n- « une résistance de la sortie vers la masse » : c'est une charge branchée en sortie, elle ne ramène rien vers les entrées."
    }
   },
   {
    "id": "4.5",
    "titre": "Le comparateur (AOP en commutation)",
-   "corps": "Sans contre-réaction, l'AOP fonctionne en **commutation** : sa sortie bascule d'une saturation à l'autre.\n$$V_s = \\begin{cases} +V_{cc} & \\text{si } V^+ > V^- \\\\ -V_{cc} & \\text{si } V^+ < V^- \\end{cases}$$\n\nC'est un **comparateur** : il dit lequel de $V^+$ et $V^-$ est le plus grand. Avec $V_e$ sur l'entrée + et une tension de référence $V_{ref}$ sur l'entrée −, la sortie vaut $+V_{cc}$ quand $V_e > V_{ref}$. Une sinusoïde en entrée devient un **signal carré** en sortie : c'est ainsi qu'un AOP « génère des signaux numériques ».\n\nEssaie le comparateur dans le labo AOP ({{5.3}}).",
-   "rec": "Saturation : {{4.4}}.",
-   "alt": "Le comparateur est un juge à deux réponses : « + gagne » ($+V_{cc}$) ou « − gagne » ($-V_{cc}$).",
+   "corps": "Sans contre-réaction, l'AOP fonctionne en **commutation** : sa sortie bascule d'une saturation à l'autre selon le signe de $\\varepsilon$.\n$$V_s = \\begin{cases} +V_{cc} & \\text{si } V^+ > V^- \\quad (\\varepsilon > 0) \\\\ -V_{cc} & \\text{si } V^+ < V^- \\quad (\\varepsilon < 0) \\end{cases}$$\n\nC'est un **comparateur** : il dit laquelle des deux entrées est la plus grande. On place le signal $V_e$ sur une entrée et une **tension de référence** $V_{ref}$ (le seuil) sur l'autre.\n\n| montage | $V_s = +V_{cc}$ quand… | $V_s = -V_{cc}$ quand… |\n|---|---|---|\n| $V_e$ sur +, $V_{ref}$ sur − | $V_e > V_{ref}$ | $V_e < V_{ref}$ |\n| $V_e$ sur −, $V_{ref}$ sur + (comparateur **inverseur**) | $V_e < V_{ref}$ | $V_e > V_{ref}$ |\n\nLa sortie bascule à chaque fois que $V_e$ **croise** $V_{ref}$ : c'est la **tension de basculement**. Une sinusoïde en entrée devient donc un **signal carré** (créneau) entre $-V_{cc}$ et $+V_{cc}$ : c'est ainsi qu'un AOP « génère des signaux numériques ».\n\n> **Exemple** : comparateur ±15 V, $V_e$ sur +, $V_{ref} = 2\\ \\text{V}$ sur −. $V_e = 3\\ \\text{V}$ : $\\varepsilon = 1\\ \\text{V} > 0$, $V_s = +15\\ \\text{V}$. $V_e = 1\\ \\text{V}$ : $\\varepsilon = -1\\ \\text{V}$, $V_s = -15\\ \\text{V}$.\n\n> **Piège** : en comparateur, **pas** de $V^+ = V^-$ ! Cette règle n'est vraie qu'en régime linéaire. Ici on regarde seulement le **signe** de $V^+ - V^-$.\n\nEssaie le comparateur dans le labo AOP ({{5.3}}) : choisis « comparateur » et fais varier l'entrée.",
+   "rec": "Saturation et paliers $\\pm V_{cc}$ : {{4.4}}. Le signe de $\\varepsilon = V^+ - V^-$ ({{4.2}}) décide de tout.",
+   "alt": "Le comparateur est un arbitre à deux réponses : « l'entrée + gagne » → $+V_{cc}$, « l'entrée − gagne » → $-V_{cc}$. Il se moque de l'écart (1 mV ou 10 V, même réponse), seul compte qui est au-dessus.",
    "pre": [
     "4.4"
    ],
    "ecrans": [
     {
      "titre": "Le montage",
-     "texte": "$V_e$ sur +, la référence sur −, aucune liaison de la sortie vers une entrée.",
+     "texte": "$V_e$ arrive sur l'entrée +, une référence $V_{ref}$ sur l'entrée −, et **aucun** fil ne revient de la sortie vers une entrée : boucle ouverte, donc régime saturé.",
      "schema": {
       "modele": "comparateur",
       "vals": {}
@@ -200,7 +231,19 @@
     },
     {
      "titre": "La règle",
-     "texte": "$V_e > V_{ref}$ → $+V_{cc}$ ; sinon $-V_{cc}$."
+     "texte": "On calcule le **signe** de $\\varepsilon = V^+ - V^-$, c'est tout. Fil rouge (±15 V, $V_{ref} = 2\\ \\text{V}$) : $V_e = 3\\ \\text{V}$ → $\\varepsilon = +1\\ \\text{V}$ → $V_s = +15\\ \\text{V}$ ; $V_e = 1\\ \\text{V}$ → $\\varepsilon = -1\\ \\text{V}$ → $V_s = -15\\ \\text{V}$."
+    },
+    {
+     "titre": "Une sinusoïde devient un carré",
+     "texte": "Avec $V_e = 5\\sin(\\omega t)$ : tant que $V_e > 2\\ \\text{V}$, sortie à +15 V ; dès qu'elle repasse sous 2 V, sortie à −15 V. La sortie bascule à chaque croisement de $V_{ref}$ : c'est la **tension de basculement**."
+    },
+    {
+     "titre": "Comparateur inverseur",
+     "texte": "Si on échange (signal sur **−**, référence sur **+**), tout s'inverse : $V_s = +V_{cc}$ quand $V_e < V_{ref}$. Écris toujours $\\varepsilon = V^+ - V^-$ avec les bonnes tensions avant de conclure."
+    },
+    {
+     "titre": "Le piège",
+     "texte": "En comparateur, n'écris **jamais** $V^+ = V^-$ : cette égalité n'existe qu'avec une contre-réaction. Ici, $V^+$ et $V^-$ sont différents la plupart du temps, et c'est justement leur différence qui décide."
     }
    ],
    "check": {
@@ -216,7 +259,7 @@
       0
      ]
     },
-    "explication": "$V^+ < V^-$ : $\\varepsilon < 0$, saturation basse."
+    "explication": "$\\varepsilon = V^+ - V^- = 2 - 3 = -1\\ \\text{V} < 0$ : la sortie sature en bas, $V_s = -V_{cc} = -15\\ \\text{V}$.\n- « +15 V » : signe de $\\varepsilon$ inversé (calcul de $V^- - V^+$).\n- « −1 V » : c'est $\\varepsilon$ ; en comparateur la sortie vaut toujours $\\pm V_{cc}$.\n- « 0 V » : on a appliqué $V^+ = V^-$, qui n'est vrai qu'en régime linéaire."
    }
   }
  ],
@@ -239,7 +282,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "Passif = consomme de l'énergie, ne peut pas amplifier."
+   "explication": "Un composant passif absorbe (dissipe ou stocke) de l'énergie : il ne peut pas amplifier un signal. La résistance transforme une partie de l'énergie en chaleur.\n- « elle ne laisse pas passer le courant » : faux : une résistance conduit, elle limite seulement le courant ($I = U/R$).\n- « elle n'a pas d'unité » : elle s'exprime en ohms (Ω).\n- « elle est numérique » : passif/actif et analogique/numérique sont deux classements différents."
   },
   {
    "id": "ca4-002",
@@ -261,7 +304,7 @@
     ]
    },
    "duree": 0.5,
-   "explication": "Il ne mesure rien seul : ce n'est pas un capteur."
+   "explication": "Bonnes réponses : **amplifier**, **additionner**, **filtrer**. Avec des résistances et des condensateurs autour, l'AOP devient amplificateur ({{ch5}}), sommateur ({{5.6}}) ou filtre ({{ch6}}).\n- « mesurer une température seul » : faux, l'AOP n'est pas un capteur. Il traite le signal qu'un capteur (TMP36, Pt100…) lui fournit."
   },
   {
    "id": "ca4-003",
@@ -282,7 +325,7 @@
     ]
    },
    "duree": 0.5,
-   "explication": "Entrée + moins entrée −."
+   "explication": "$\\varepsilon = V^+ - V^-$ : entrée **+** moins entrée **−**, dans cet ordre.\n- $V_s$ n'intervient pas : $\\varepsilon$ est une tension **d'entrée**.\n- Inverser l'ordre donnerait $-\\varepsilon$ et la sortie partirait du mauvais côté."
   },
   {
    "id": "ca4-004",
@@ -302,7 +345,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "− = inverseuse, + = non inverseuse."
+   "explication": "L'entrée **−** est **inverseuse** : quand $V^-$ augmente, $\\varepsilon = V^+ - V^-$ diminue et la sortie baisse.\n- « l'entrée non inverseuse » : c'est l'entrée +.\n- « la masse » : la masse est la référence des potentiels (0 V), ce n'est pas une entrée de l'AOP.\n- « la sortie » : la sortie est la troisième borne, notée $V_s$."
   },
   {
    "id": "ca4-005",
@@ -324,7 +367,7 @@
     ]
    },
    "duree": 0.5,
-   "explication": "$Z_{in}$ est infinie (pas nulle) : c'est pour ça qu'aucun courant n'entre."
+   "explication": "Bonnes réponses : $i^+ = i^- = 0$, $Z_{out} = 0$, $A$ infinie.\n- « $Z_{in} = 0$ » : faux, $Z_{in}$ est **infinie**. C'est justement pour ça qu'aucun courant n'entre ($i = \\varepsilon / Z_{in} = 0$). Une $Z_{in}$ nulle court-circuiterait les deux entrées."
   },
   {
    "id": "ca4-006",
@@ -345,7 +388,7 @@
     ]
    },
    "duree": 0.5,
-   "explication": "Il n'absorbe rien en entrée et fournit tout en sortie."
+   "explication": "Impédance d'entrée **infinie** (aucun courant n'entre : $i^+ = i^- = 0$), impédance de sortie **nulle** (la tension de sortie ne dépend pas de la charge).\n- « de 1 kΩ » : c'est l'ordre de grandeur d'un $Z_{out}$ **réel** médiocre, pas l'idéal."
   },
   {
    "id": "ca4-007",
@@ -365,7 +408,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "La contre-réaction maintient $\\varepsilon = 0$."
+   "explication": "La contre-réaction (sortie → entrée **−**) corrige l'écart en permanence : régime **linéaire**, avec $\\varepsilon = 0$, soit $V^+ = V^-$.\n- « en saturation » : c'est le cas sans contre-réaction, ou avec une réaction sur +.\n- « en comparateur » : le comparateur est justement un AOP **sans** contre-réaction.\n- « avec $V_s = 0$ » : c'est $\\varepsilon$ qui est nul, pas $V_s$ : la sortie vaut $A_v V_e$."
   },
   {
    "id": "ca4-008",
@@ -379,7 +422,7 @@
     "unite": "V"
    },
    "duree": 0.67,
-   "explication": "$A\\varepsilon = 10^5 \\times 10^{-3} = 100\\ \\text{V}$, impossible : la sortie sature à $+15\\ \\text{V}$."
+   "explication": "**Démarche**\n1. Sans contre-réaction, on calcule d'abord ce que donnerait la formule linéaire : $A\\varepsilon = 10^5 \\times 10^{-3} = 100\\ \\text{V}$.\n2. On compare à l'alimentation : 100 V > 15 V, c'est impossible.\n3. La sortie est donc **saturée** du côté du signe de $\\varepsilon$ (positif) : $V_s = +V_{cc} = \\mathbf{15\\ V}$.\n\n**Vérification** : la zone linéaire s'arrête à $\\varepsilon = \\frac{15}{10^5} = 150\\ \\mu\\text{V}$, et 1 mV est bien au-delà.\n\n**Piège** : répondre 100 V. La sortie d'un AOP ne dépasse jamais $\\pm V_{cc}$."
   },
   {
    "id": "ca4-009",
@@ -399,7 +442,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "La sortie reste toujours entre $-V_{cc}$ et $+V_{cc}$."
+   "explication": "La sortie d'un AOP est toujours comprise entre $-V_{cc}$ et $+V_{cc}$ : alimenté en ±15 V, il ne peut pas sortir 20 V.\n- « oui si le gain est assez grand » : un gain plus grand fait saturer plus tôt, il ne repousse pas le plafond.\n- « oui en régime linéaire » : le régime linéaire existe seulement **tant que** $|V_s| < V_{cc}$.\n- « oui en comparateur » : le comparateur sort exactement $\\pm V_{cc}$, pas plus."
   },
   {
    "id": "ca4-010",
@@ -413,7 +456,7 @@
     "unite": "V"
    },
    "duree": 0.67,
-   "explication": "$V^+ > V^-$ : $V_s = +V_{cc} = 12\\ \\text{V}$."
+   "explication": "**Démarche**\n1. Pas de contre-réaction : c'est un comparateur, la sortie vaut $+V_{cc}$ ou $-V_{cc}$.\n2. $\\varepsilon = V^+ - V^- = 3 - 1 = 2\\ \\text{V} > 0$.\n3. $\\varepsilon$ positif → $V_s = +V_{cc} = \\mathbf{12\\ V}$.\n\n**Piège** : répondre 2 V (c'est $\\varepsilon$) ou appliquer $V^+ = V^-$ (règle du régime linéaire seulement)."
   },
   {
    "id": "ca4-011",
@@ -433,7 +476,7 @@
     ]
    },
    "duree": 0.33,
-   "explication": "La sortie bascule à chaque passage par 0 : signal carré."
+   "explication": "Le comparateur bascule à chaque fois que la sinusoïde croise la référence (0 V) : la sortie passe de $+V_{cc}$ à $-V_{cc}$ et inversement. On obtient un **signal carré**.\n- « la même sinusoïde amplifiée » : ce serait un amplificateur linéaire (avec contre-réaction).\n- « une tension continue nulle » : la sortie vaut toujours $\\pm V_{cc}$, jamais 0 en moyenne instantanée.\n- « un triangle » : un triangle n'a pas de paliers : la sortie d'un comparateur n'a que deux valeurs."
   },
   {
    "id": "ca4-101",
@@ -441,13 +484,13 @@
    "titre": "TD AOP ex. 1 · Lesquels sont en mode linéaire ?",
    "notion": "4.4",
    "origine": "td",
-   "enonce": "Le but : pour chacun des quatre montages ci-dessous (AOP idéaux), dire s'il fonctionne en régime linéaire. (1) la sortie est reliée directement à l'entrée − ; (2) la sortie est reliée à l'entrée + ; (3) aucune liaison entre la sortie et les entrées ; (4) une résistance relie la sortie à l'entrée −, le signal arrive par une autre résistance sur −. Réponds **oui** ou **non**.",
-   "guidage": "**Règle** : linéaire ⇔ contre-réaction (liaison sortie → entrée **−**). Pour chaque montage, suis le fil qui part de la sortie.",
+   "enonce": "Le but : dire, pour chacun des quatre montages du TD (AOP idéaux, schéma ci-dessous), s'il fonctionne en **régime linéaire**.\n- **(1)** $V_e$ sur l'entrée + ; la sortie est reliée **directement** par un fil à l'entrée −.\n- **(2)** $V_e$ sur l'entrée + ; un dipôle $Z$ relie la sortie à l'entrée −.\n- **(3)** $V_e$ sur l'entrée − ; l'entrée + est à la masse ; **aucune** liaison entre la sortie et les entrées.\n- **(4)** $V_e$ sur l'entrée − ; l'entrée + est à la masse ; une résistance $R$ relie la sortie à la **masse**.\n\nRéponds à chaque fois **oui** (linéaire) ou **non** (saturé).",
+   "guidage": "1. Pour chaque montage, pose le doigt sur la **sortie** et suis les fils qui en partent.\n2. S'ils reviennent sur l'entrée **−** : contre-réaction → **oui**.\n3. S'ils ne reviennent sur aucune entrée (ou seulement sur la + ou vers la masse) : **non**, l'AOP sature.",
    "duree": 4,
    "etapes": [
     {
-     "consigne": "Montage (1) : la sortie revient sur l'entrée −.",
-     "question": "(1) linéaire ? (oui / non)",
+     "consigne": "Montage (1) : suis le fil qui part de la sortie. Où arrive-t-il ? Une liaison de la sortie vers l'entrée − est une contre-réaction.",
+     "question": "Montage (1) linéaire ? (oui / non)",
      "verif": {
       "mode": "exact",
       "attendu": [
@@ -455,44 +498,19 @@
       ]
      },
      "indices": [
-      "Liaison sortie → entrée − : c'est une contre-réaction.",
-      "C'est le montage suiveur."
+      "Le fil part de la sortie et arrive sur l'entrée −.",
+      "Liaison sortie → entrée − : contre-réaction, donc régime linéaire. C'est le montage suiveur."
      ],
-     "corrige": "**Oui** : contre-réaction directe sur −, c'est un suiveur."
-    },
-    {
-     "consigne": "Montage (2) : la sortie revient sur l'entrée +.",
-     "question": "(2) linéaire ? (oui / non)",
-     "verif": {
-      "mode": "exact",
-      "attendu": [
-       "non"
+     "corrige": "**Oui.** Le fil ramène la sortie sur l'entrée − : c'est une **contre-réaction**, l'AOP est en régime linéaire.\nOn reconnaît le **suiveur** ({{5.2}}) : $V^- = V_s$ et $V^+ = V_e$, donc $V^+ = V^-$ donne $V_s = V_e$.",
+     "schema": {
+      "surligne": [
+       "M1"
       ]
-     },
-     "indices": [
-      "Une réaction sur + n'est pas une contre-réaction.",
-      "Elle pousse vers la saturation."
-     ],
-     "corrige": "**Non** : réaction positive, l'AOP sature (bascule)."
+     }
     },
     {
-     "consigne": "Montage (3) : aucune liaison de la sortie vers les entrées.",
-     "question": "(3) linéaire ? (oui / non)",
-     "verif": {
-      "mode": "exact",
-      "attendu": [
-       "non"
-      ]
-     },
-     "indices": [
-      "Sans contre-réaction, le moindre ε sature la sortie.",
-      "C'est un comparateur."
-     ],
-     "corrige": "**Non** : boucle ouverte, c'est un comparateur."
-    },
-    {
-     "consigne": "Montage (4) : une résistance ramène la sortie sur l'entrée −.",
-     "question": "(4) linéaire ? (oui / non)",
+     "consigne": "Montage (2) : cette fois, il y a un dipôle $Z$ sur le chemin de retour. Ce qui compte, c'est **où** arrive le chemin, pas ce qu'il contient.",
+     "question": "Montage (2) linéaire ? (oui / non)",
      "verif": {
       "mode": "exact",
       "attendu": [
@@ -500,15 +518,198 @@
       ]
      },
      "indices": [
-      "La résistance de la sortie vers − est une contre-réaction.",
-      "C'est l'amplificateur inverseur."
+      "Le chemin qui part de la sortie traverse $Z$ puis arrive sur l'entrée −.",
+      "Fil, résistance ou condensateur : tant que ça revient sur −, c'est une contre-réaction."
      ],
-     "corrige": "**Oui** : contre-réaction par résistance sur −, c'est un inverseur."
+     "corrige": "**Oui.** $Z$ relie la sortie à l'entrée − : contre-réaction, régime linéaire.\nBonus : comme $i^- = 0$, aucun courant ne traverse $Z$, donc pas de chute de tension : $V^- = V_s$. Avec $V^+ = V_e$ et $V^+ = V^-$, on retrouve encore $V_s = V_e$ (un suiveur, quelle que soit $Z$).",
+     "schema": {
+      "surligne": [
+       "M2",
+       "Z"
+      ]
+     }
+    },
+    {
+     "consigne": "Montage (3) : aucun fil ne part de la sortie vers une entrée. Que fait un AOP en boucle ouverte ?",
+     "question": "Montage (3) linéaire ? (oui / non)",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "non"
+      ]
+     },
+     "indices": [
+      "Sans contre-réaction, le moindre $\\varepsilon$ (quelques µV) fait saturer la sortie.",
+      "C'est un comparateur : $V_s = \\pm V_{cc}$."
+     ],
+     "corrige": "**Non.** Boucle ouverte : rien ne corrige l'écart, l'AOP **sature**. C'est un **comparateur** (inverseur, puisque $V_e$ est sur −) : $\\varepsilon = 0 - V_e$, donc $V_s = +V_{cc}$ si $V_e < 0$ et $V_s = -V_{cc}$ si $V_e > 0$.",
+     "schema": {
+      "surligne": [
+       "M3"
+      ]
+     }
+    },
+    {
+     "consigne": "Montage (4) : la résistance $R$ part de la sortie, mais où arrive-t-elle ? Vérifie si elle ramène quelque chose vers une **entrée**.",
+     "question": "Montage (4) linéaire ? (oui / non)",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "non"
+      ]
+     },
+     "indices": [
+      "$R$ relie la sortie à la masse : elle ne touche ni l'entrée + ni l'entrée −.",
+      "Une résistance vers la masse est une simple charge, pas une contre-réaction. Le montage est en boucle ouverte."
+     ],
+     "corrige": "**Non.** $R$ va de la sortie à la **masse** : c'est une **charge** (elle consomme le courant de sortie), pas une contre-réaction. Aucune information ne revient sur l'entrée −, l'AOP est en boucle ouverte : il **sature**, comme le (3).\n**Piège** : voir une résistance « autour » de l'AOP et conclure trop vite à un montage linéaire. Il faut que le chemin revienne sur **−**.",
+     "schema": {
+      "surligne": [
+       "M4",
+       "R"
+      ]
+     }
     }
    ],
    "schema": {
     "modele": "td-ex1"
    }
+  },
+  {
+   "id": "ca4-012",
+   "type": "saisie",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "AOP de gain $A = 2 \\times 10^5$, alimenté en ±10 V. À partir de quelle valeur de $\\varepsilon$ la sortie atteint-elle $+V_{cc}$ ? (en µV)",
+   "verif": {
+    "mode": "numerique",
+    "attendu": 50,
+    "tol": 0.02
+   },
+   "duree": 0.67,
+   "explication": "**Démarche**\n1. Dans la zone linéaire, $V_s = A\\varepsilon$.\n2. La sortie atteint le plafond quand $A\\varepsilon = V_{cc}$, donc $\\varepsilon = \\frac{V_{cc}}{A} = \\frac{10}{2 \\times 10^5} = 5 \\times 10^{-5}\\ \\text{V}$.\n3. En µV : $\\mathbf{50\\ \\mu V}$.\n\n**Vérification** : $2 \\times 10^5 \\times 50 \\times 10^{-6} = 10\\ \\text{V}$ ✓.\n\n**Conclusion** : la zone linéaire fait à peine 100 µV de large (de −50 à +50 µV). Sans contre-réaction, l'AOP est donc pratiquement toujours saturé."
+  },
+  {
+   "id": "ca4-013",
+   "type": "qcm",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "Un AOP a $V_e$ sur l'entrée +, et une résistance relie sa sortie à son entrée **+**. Son régime est…",
+   "choix": [
+    "saturé (réaction positive)",
+    "linéaire (contre-réaction)",
+    "linéaire, avec $V_s = V_e$",
+    "impossible à dire sans les valeurs"
+   ],
+   "verif": {
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Le retour arrive sur l'entrée **+** : c'est une réaction **positive**. Si $V_s$ monte, $V^+$ monte, $\\varepsilon$ grandit et $V_s$ monte encore : l'AOP bascule et reste saturé.\n- « linéaire (contre-réaction) » : une contre-réaction doit revenir sur l'entrée **−**.\n- « linéaire, avec $V_s = V_e$ » : c'est le suiveur, dont le retour est sur −.\n- « impossible à dire sans les valeurs » : le régime se lit sur le câblage seul, pas sur les valeurs."
+  },
+  {
+   "id": "ca4-014",
+   "type": "saisie",
+   "notion": "4.5",
+   "origine": "cours",
+   "enonce": "Comparateur ±15 V : le signal $V_e = 4\\ \\text{V}$ arrive sur l'entrée **−**, la référence $V_{ref} = 2{,}5\\ \\text{V}$ sur l'entrée **+**. $V_s$ ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": -15,
+    "unite": "V"
+   },
+   "duree": 0.67,
+   "explication": "**Démarche**\n1. Pas de contre-réaction : comparateur, $V_s = \\pm 15\\ \\text{V}$.\n2. Attention aux places : $V^+ = V_{ref} = 2{,}5\\ \\text{V}$ et $V^- = V_e = 4\\ \\text{V}$.\n3. $\\varepsilon = V^+ - V^- = 2{,}5 - 4 = -1{,}5\\ \\text{V} < 0$, donc $V_s = \\mathbf{-15\\ V}$.\n\n**Piège** : répondre +15 V parce que « $V_e$ est plus grand que la référence ». C'est vrai seulement quand $V_e$ est sur l'entrée **+**. Ici le signal est sur l'entrée inverseuse : le comparateur est **inverseur**."
+  },
+  {
+   "id": "ca4-102",
+   "type": "exo",
+   "titre": "Comparateur inverseur et seuil",
+   "notion": "4.5",
+   "origine": "cours",
+   "enonce": "Le but : prévoir la sortie d'un comparateur à seuil.\nUn AOP idéal est alimenté en $\\pm[[VCC]]\\ \\text{V}$. Le signal $V_e(t) = [[E]]\\sin(\\omega t)$ (en V) arrive sur l'entrée **−** ; une tension de référence fixe $V_{ref} = [[VREFT]]\\ \\text{V}$ est appliquée sur l'entrée **+**. Aucun composant ne relie la sortie aux entrées.\n\n**Exemple** : à l'instant où $V_e = [[AT]]\\ \\text{V}$, on a $\\varepsilon = [[VREFT]] - [[AT]] < 0$.",
+   "guidage": "1. Le régime : y a-t-il une contre-réaction ?\n2. Écris $\\varepsilon = V^+ - V^-$ avec $V^+ = V_{ref}$ et $V^- = V_e$.\n3. Signe de $\\varepsilon$ → $+V_{cc}$ ou $-V_{cc}$.\n4. La sortie bascule quand $\\varepsilon$ change de signe, c'est-à-dire quand $V_e = V_{ref}$.",
+   "duree": 5,
+   "generateur": "comparateur",
+   "vals": {
+    "VCC": "15",
+    "VREF": "2",
+    "VREFT": "2",
+    "E": "5",
+    "A": "3",
+    "AT": "3",
+    "B": "-1",
+    "BT": "-1"
+   },
+   "schema": {
+    "modele": "comparateur",
+    "vals": {
+     "inv": "1"
+    }
+   },
+   "etapes": [
+    {
+     "guideSeul": true,
+     "consigne": "Commence par le régime : regarde si un fil ou un composant ramène la sortie vers l'entrée −. Réponds **oui** si le montage est linéaire, **non** s'il est saturé.",
+     "question": "Montage linéaire ? (oui / non)",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "non"
+      ]
+     },
+     "indices": [
+      "Rien ne relie la sortie aux entrées.",
+      "Boucle ouverte : l'AOP sature, c'est un comparateur."
+     ],
+     "corrige": "**Non** : aucune contre-réaction, l'AOP est en **commutation**. Sa sortie vaut $+[[VCC]]\\ \\text{V}$ ou $-[[VCC]]\\ \\text{V}$, selon le signe de $\\varepsilon$."
+    },
+    {
+     "consigne": "Prends l'instant où $V_e = [[AT]]\\ \\text{V}$. Calcule $\\varepsilon = V^+ - V^- = V_{ref} - V_e$, regarde son signe et déduis la sortie.",
+     "question": "$V_s$ quand $V_e = [[AT]]\\ \\text{V}$ ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": -15,
+      "unite": "V"
+     },
+     "indices": [
+      "$\\varepsilon = [[VREFT]] - [[AT]]$ : est-ce positif ou négatif ?",
+      "$\\varepsilon < 0$ donne $V_s = -V_{cc}$."
+     ],
+     "corrige": "$\\varepsilon = V_{ref} - V_e = [[VREFT]] - [[AT]] < 0$, donc la sortie sature en bas : $V_s = \\mathbf{-[[VCC]]\\ V}$."
+    },
+    {
+     "consigne": "Même raisonnement quand $V_e$ est passée **sous** la référence, à $V_e = [[BT]]\\ \\text{V}$.",
+     "question": "$V_s$ quand $V_e = [[BT]]\\ \\text{V}$ ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 15,
+      "unite": "V"
+     },
+     "indices": [
+      "$\\varepsilon = [[VREFT]] - ([[BT]])$.",
+      "$\\varepsilon > 0$ donne $V_s = +V_{cc}$."
+     ],
+     "corrige": "$\\varepsilon = [[VREFT]] - ([[BT]]) > 0$, donc $V_s = \\mathbf{+[[VCC]]\\ V}$. Le signal est sur l'entrée inverseuse : la sortie est haute quand $V_e$ est **en dessous** du seuil."
+    },
+    {
+     "consigne": "La sortie change d'état quand $\\varepsilon$ change de signe. Pour quelle valeur de $V_e$ cela arrive-t-il ?",
+     "question": "Tension de basculement (valeur de $V_e$) ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": 2,
+      "unite": "V",
+      "tol": 0.01
+     },
+     "indices": [
+      "$\\varepsilon = 0$ quand $V_{ref} - V_e = 0$.",
+      "Basculement pour $V_e = V_{ref}$."
+     ],
+     "corrige": "$\\varepsilon$ change de signe quand $V_e = V_{ref}$ : la sortie bascule pour $V_e = \\mathbf{[[VREFT]]\\ V}$.\n**Bilan** : la sinusoïde (amplitude $[[E]]\\ \\text{V}$) croise ce seuil deux fois par période, la sortie est donc un **signal carré** entre $-[[VCC]]$ et $+[[VCC]]\\ \\text{V}$, haut quand $V_e < [[VREFT]]\\ \\text{V}$."
+    }
+   ]
   }
  ]
 }
