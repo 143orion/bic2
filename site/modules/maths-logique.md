@@ -8,8 +8,8 @@ Cours ESILV de mathématiques (S. Fathi) : chapitre 1 *Langage logique, langage 
 | 1 | `ml-1-langages` | Langage logique, ensembliste, applications | Cours ch. 1 · TD ensembles ex. 1 à 4 · TD Applications ex. 1 à 4 |
 | 2 | `ml-2-boole` | Algèbre de Boole | Cours ch. 2 · TD 1 ex. 1 à 3 · TD 2 ex. 1 à 3 |
 
-27 notions (1.1-1.19 · 2.1-2.8), 122 items (52 QCM, 2 QCM multi, 32 saisies, 8 trous, 28 exos).
-- Ch. 1 : logique (1.1-1.7 : proposition, ET/OU, XOR, ⇒, ⇔, De Morgan et contraposée, quantificateurs), ensembles (1.8-1.14 : cardinal, P(E), inclusion, ∩ ∪ complémentaire, différence et Δ, produit cartésien, propriétés), applications (1.15-1.19 : définition, surjection, injection, bijection et réciproque, composée).
+30 notions (1.1-1.22 · 2.1-2.8), 141 items (61 QCM, 3 QCM multi, 38 saisies, 8 trous, 31 exos).
+- Ch. 1 : logique (1.1-1.7 : proposition, ET/OU, XOR, ⇒, ⇔, De Morgan et contraposée, quantificateurs), ensembles (1.8-1.14 : cardinal, P(E), inclusion, ∩ ∪ complémentaire, différence et Δ, produit cartésien, propriétés), applications (1.15-1.22 : définition, surjection, injection, bijection et réciproque ; composée : calcul, existence, décomposition, réciproque d'une composée).
 - Ch. 2 : axiomes, priorités, propriétés, simplification par le calcul, Karnaugh (représenter, simplifier), traduction d'un énoncé, nand.
 
 Ids des items : `ml<chapitre>-0xx` (questions courtes), `ml<chapitre>-1xx` (exos de TD). Checks : id par défaut `<chapitre>-ctl-<n° de notion>`. Ne jamais réutiliser un id.

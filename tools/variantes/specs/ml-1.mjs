@@ -19,6 +19,26 @@ const signe = (v, k) => k < 0 ? `${v} - ${-k}` : `${v} + ${k}`;   /* « t + 2 »
 const pgcd = (a, b) => b ? pgcd(b, a % b) : Math.abs(a);
 const frac = (n, d) => { if(d < 0){ n = -n; d = -d; } const g = pgcd(n, d) || 1; n /= g; d /= g; return d === 1 ? String(n) : `${n < 0 ? "-" : ""}\\frac{${Math.abs(n)}}{${d}}`; };
 
+/* composées avec fonctions usuelles : [f, g, f∘g (expr.js), f∘g (tex), g∘f (tex)] */
+const COMPO = [["e^x - 1", "x^2", "e^(x^2) - 1", "e^{x^2} - 1", "(e^x - 1)^2"], ["3x - \\pi", "\\sin x", "3sin(x) - pi", "3\\sin x - \\pi", "\\sin(3x - \\pi)"],
+  ["\\sqrt{x}", "x^2 + 1", "sqrt(x^2 + 1)", "\\sqrt{x^2 + 1}", "(\\sqrt{x})^2 + 1 = x + 1"], ["\\ln x", "x^2 + 1", "ln(x^2 + 1)", "\\ln(x^2 + 1)", "(\\ln x)^2 + 1"],
+  ["\\dfrac{1}{x}", "2x + 3", "1/(2x + 3)", "\\dfrac{1}{2x + 3}", "\\dfrac{2}{x} + 3"], ["\\cos x", "2x", "cos(2x)", "\\cos(2x)", "2\\cos x"], ["e^x", "3x - 2", "e^(3x - 2)", "e^{3x - 2}", "3e^x - 2"]];
+/* décomposition, u inconnu : [h, v, u (expr.js), u (tex)] ; v inconnu : [h, u, v (expr.js), v (tex)] */
+const DECU = [["\\sqrt{x^2 + 5}", "x^2 + 5", "sqrt(x)", "\\sqrt{x}"], ["(2x - 1)^4", "2x - 1", "x^4", "x^4"], ["\\dfrac{1}{x^2 + 1}", "x^2 + 1", "1/x", "\\dfrac{1}{x}"],
+  ["e^{3x + 2}", "3x + 2", "e^x", "e^x"], ["\\ln(x^2 + 1)", "x^2 + 1", "ln(x)", "\\ln x"], ["\\cos(5x)", "5x", "cos(x)", "\\cos x"]];
+const DECV = [["\\sqrt{4x + 1}", "\\sqrt{x}", "4x + 1", "4x + 1"], ["(x^2 - 3)^5", "x^5", "x^2 - 3", "x^2 - 3"], ["e^{x^2 + 1}", "e^x", "x^2 + 1", "x^2 + 1"],
+  ["\\sin(2x - 1)", "\\sin x", "2x - 1", "2x - 1"], ["\\dfrac{1}{3x + 2}", "\\dfrac{1}{x}", "3x + 2", "3x + 2"], ["\\ln(5x)", "\\ln x", "5x", "5x"]];
+/* deux bijections affines f(x) = ax + b, g(x) = cx + d et tout ce qu'il faut pour (g∘f)^-1 ; null si le piège g^-1∘f^-1 donne la même chose */
+function recip(R){
+  const a = R.un([2, 3, 4, -2]), b = R.un([1, -1, 3, -2]), c = R.un([1, 2, 3]), d = R.un([2, -3, 1, -1]);
+  const M = a * c, K = c * b + d, P = b + a * d; if(K === P) return null;
+  const q = (num, den) => den === 1 ? num : `\\dfrac{${num}}{${den}}`;
+  const F = poly([0, a, b]), G = poly([0, c, d]), GF = poly([0, M, K]), FIT = q(poly([0, 1, -b]), a), GIT = q(poly([0, 1, -d]), c);
+  return {F, G, GF, GFT: `${c === 1 ? "" : c}(${F}) ${d < 0 ? "-" : "+"} ${Math.abs(d)} = ${GF}`,
+    FI: `(x - (${b}))/(${a})`, FIT, GI: `(x - (${d}))/(${c})`, GIT, R: `(x - (${K}))/(${M})`,
+    RT: `\\dfrac{${GIT} ${b < 0 ? "+" : "-"} ${Math.abs(b)}}{${a}} = ${q(poly([0, 1, -K]), M)}`, PT: q(poly([0, 1, -P]), M)};
+}
+
 /* négations de comparaisons : [X, N, F1, F2, F3, frontière, pièges] */
 const NEG = [
   ["x \\le 7", "x > 7", "x \\ge 7", "x < 7", "x \\neq 7", "7", ["$x \\ge 7$ : en $x = 7$, « $x \\le 7$ » est vrai ; sa négation doit y être fausse.", "$x < 7$ : contient $x = 0$, qui vérifie déjà $x \\le 7$.", "$x \\neq 7$ : c'est la négation de $x = 7$."]],
@@ -111,6 +131,21 @@ export default { banque: "maths-logique/ml-1-langages.json", n: 6, items: {
     const G = poly([k, 0, 0]), FG = poly([a * k, 0, b]), GF = poly([k * a * a, 2 * k * a * b, k * b * b]);
     return {F: poly([0, a, b]), G, FG, FGT: `${a}(${G}) ${b < 0 ? "-" : "+"} ${Math.abs(b)} = ${FG}`,
       EXPL: `$f \\circ g(x) = f(g(x))$ : on calcule $g$ d'abord, puis on remplace $x$ par $g(x) = ${G}$ dans $f$ : $f(${G}) = ${a}(${G}) ${b < 0 ? "-" : "+"} ${Math.abs(b)} = ${FG}$.\n> **Piège** : calculer $g \\circ f(x) = g(f(x)) = ${GF}$, qui est différent.`}; }},
+  "ml1-159": {n: 8, tirer: R => { const a = R.un([2, 3, -1, 4]), b = R.un([1, -1, 2, -3]), c = R.un([1, -1, 2, 3]), A = R.un([-2, -1, 1, 2, 3]);
+    const GA = A * A + c, Rr = a * GA + b, FA = a * A + b, GF = FA * FA + c, AP = A < 0 ? `(${A})` : A, GAP = GA < 0 ? `(${GA})` : GA, FAP = FA < 0 ? `(${FA})` : FA;
+    const fx = k => a === 1 ? `${k}` : a === -1 ? `-${k}` : `${a} \\times ${k}`;
+    return {F: poly([0, a, b]), G: poly([1, 0, c]), A, R: Rr,
+      EXPL: `$f \\circ g(${A}) = f(g(${A}))$ : on calcule $g$ d'abord.\n1. $g(${A}) = ${AP}^2 ${c < 0 ? "-" : "+"} ${Math.abs(c)} = ${GA}$.\n2. Puis $f$ : $f(${GA}) = ${fx(GAP)} ${b < 0 ? "-" : "+"} ${Math.abs(b)} = ${Rr}$.\n> **Piège** : commencer par $f$ donne $g(f(${A})) = g(${FA}) = ${FAP}^2 ${c < 0 ? "-" : "+"} ${Math.abs(c)} = ${GF}$ : c'est $g \\circ f(${A})$.`}; }},
+  "ml1-161": {n: 8, tirer: R => { const a = R.un([2, 3, -2, 4, 5]), b = R.un([1, -1, 2, -3, 3]), F = poly([0, a, b]), FF = poly([0, a * a, a * b + b]);
+    return {F, FF, EXPL: `$f \\circ f(x) = f(f(x))$ : on remplace $x$ par $f(x) = ${F}$ dans $f$ : $f(${F}) = ${a}(${F}) ${b < 0 ? "-" : "+"} ${Math.abs(b)} = ${FF}$.\n> **Piège** : $f \\circ f$ n'est pas $f^2 = f \\times f$ : $(${F})^2 = ${poly([a * a, 2 * a * b, b * b])}$, c'est une autre fonction.`}; }},
+  "ml1-162": {n: 7, tirer: R => { const [F, G, FG, FGT, GF] = R.un(COMPO);
+    return {F, G, FG, EXPL: `$f \\circ g(x) = f(g(x))$ : on calcule $g$ d'abord, puis on remplace la variable de $f$ par **toute** l'expression $g(x) = ${G}$ : $f \\circ g(x) = ${FGT}$.\n> **Piège** : $g \\circ f(x) = ${GF}$, c'est l'autre ordre ($f$ d'abord).`}; }},
+  "ml1-170": {n: 6, tirer: R => { const [H, V, U, UT] = R.un(DECU);
+    return {H, V, U, EXPL: `Dans $h(x) = ${H}$, on calcule d'abord $${V}$ (c'est $v$), puis on applique au résultat la dernière opération : $u(x) = ${UT}$.\nVérification : $u(v(x)) = u(${V}) = ${H}$ ✓.\n> **Piège** : écrire $u(x) = ${H}$. $u$ ne reçoit que le résultat de $v$ : on l'écrit avec la variable $x$.`}; }},
+  "ml1-171": {n: 6, tirer: R => { const [H, U, V, VT] = R.un(DECV);
+    return {H, U, V, EXPL: `La dernière opération de $h(x) = ${H}$ est celle de $u(x) = ${U}$. Elle porte sur $${VT}$ : c'est l'intérieur, donc $v(x) = ${VT}$.\nVérification : $u(v(x)) = u(${VT}) = ${H}$ ✓.\n> **Piège** : redonner toute l'expression $${H}$ : $v$ n'est que l'intérieur.`}; }},
+  "ml1-174": {n: 8, tirer: R => { for(;;){ const o = recip(R); if(o) return {F: o.F, G: o.G, R: o.R,
+    EXPL: `1. On calcule les réciproques : $f^{-1}(x) = ${o.FIT}$ et $g^{-1}(x) = ${o.GIT}$.\n2. $(g \\circ f)^{-1} = f^{-1} \\circ g^{-1}$ ($g^{-1}$ agit d'abord) : $f^{-1}(g^{-1}(x)) = ${o.RT}$.\n> **Vérification** : $g \\circ f(x) = ${o.GF}$, et en y remplaçant $x$ par ce résultat on retrouve $x$ ✓. **Piège** : $g^{-1} \\circ f^{-1}$ donne $${o.PT}$, faux.`}; } }},
   /* ---- exos ---- */
   "ml1-150": {n: 8, tirer: R => { for(;;){
     const [A, B, C, D] = [0, 1, 2, 3].map(() => partie(R, E7, 3, 5));
@@ -130,5 +165,6 @@ export default { banque: "maths-logique/ml-1-langages.json", n: 6, items: {
   "ml1-157": {tirer: R => { const a = R.un([2, 3, -2, 4]), b = R.un([1, -1, 2, 3]), c = R.un([-1, 1, -2, 3]);
     const F = poly([0, a, b]), G = poly([1, 0, c]);
     return {F, G, FG: poly([a, 0, a * c + b]), FGT: `${a}(${G}) ${b < 0 ? "-" : "+"} ${Math.abs(b)} = ${poly([a, 0, a * c + b])}`, FGD: `f(${G}) = ${a}(${G}) ${b < 0 ? "-" : "+"} ${Math.abs(b)}`,
-      GF: poly([a * a, 2 * a * b, b * b + c]), GFD: `(${F})^2 ${c < 0 ? "-" : "+"} ${Math.abs(c)}`, GFT: poly([a * a, 2 * a * b, b * b + c])}; }}
+      GF: poly([a * a, 2 * a * b, b * b + c]), GFD: `(${F})^2 ${c < 0 ? "-" : "+"} ${Math.abs(c)}`, GFT: poly([a * a, 2 * a * b, b * b + c])}; }},
+  "ml1-176": {n: 8, tirer: R => { for(;;){ const o = recip(R); if(o) return {F: o.F, G: o.G, GF: o.GF, GFT: o.GFT, FI: o.FI, FIT: o.FIT, GI: o.GI, GIT: o.GIT, R: o.R, RT: o.RT}; } }}
 }};
