@@ -74,7 +74,8 @@ Format propre au module (les notions sont des notes atomiques partagées entre c
 8. `dd-8-complexite` — Comprendre la complexité
 9. `dd-9-esprit-critique` — Construire son esprit critique
 
-Total : 67 notes, 27 questions du jour J (partie 1 : 19 · partie 2 : 8, dont les 7 annoncées pour le 2e contrôle : rapport Meadows / Club de Rome / limites à la croissance, économie circulaire, de la fonctionnalité, collaborative, ESS, monnaies locales, partie prenante), 63 QCM, 21 séries « Coche les vérités » (84 items comptés dans `liste.json`).
+Total : 70 notes, 38 questions du jour J (partie 1 : 19 · partie 2 : 19), 80 QCM, 24 séries « Coche les vérités » (104 items comptés dans `liste.json`).
+Partie 2 : **Annoncées** = notes d'Adam du 12/11 (Meadows / Club de Rome, économies circulaire, de la fonctionnalité, collaborative, ESS, monnaies locales, partie prenante) + notes de camarades du 07/12 (système et approche systémique, Grande Accélération, effet rebond, bien utiliser les médias, polarisation) ; **Insistées** = « peuvent aussi tomber » (business model, écoconception, gouvernance internationale, 3 conventions de Rio en bonus, formes de participation citoyenne, problèmes non linéaires) + gouvernance.
 
 ## Sources du contenu
 Slides des 9 cours, notes de cours de la classe (questions annoncées, contenu dit à l'oral), compléments sourcés (vie-publique.fr, ministère de la Transition écologique, Direction générale du Trésor, OQLF, bilan 2025 des limites planétaires de l'Institut de Potsdam, décision 2024 de l'IUGS sur l'Anthropocène).
