@@ -1,0 +1,1446 @@
+{
+ "id": "php-8-fonctions",
+ "module": "php",
+ "titre": "Fonctions et lambdas",
+ "ordre": 8,
+ "sources": [
+  "Partie 1 - Découverte du PHP (slides 26, 42 à 49)"
+ ],
+ "tldr": [
+  "`function nom($a, $b) { …; return $r; }` puis `nom(1, 2);`. Sans `return`, la fonction renvoie `null` (procédure).",
+  "Portée : une variable créée hors de la fonction **n'existe pas** dedans (et inversement). On passe ce qu'il faut en **paramètres** et on récupère par `return`. Constantes et superglobales sont visibles partout.",
+  "Paramètres **par valeur** : la fonction travaille sur une copie (même pour un tableau). `&$t` = par référence (la fonction modifie l'original).",
+  "Typage : `function f(int $n, string $s): float`. Avec `declare(strict_types=1);` **en 1re ligne**, un mauvais type déclenche une `TypeError` au lieu d'une conversion silencieuse.",
+  "Lambda : `$f = function (int $v): bool { return $v > 5; };` ou `fn($v) => $v > 5`. `use ($max)` capture une variable. Utiles comme callbacks : `array_filter`, `array_map`, `usort`."
+ ],
+ "notions": [
+  {
+   "id": "8.1",
+   "titre": "Définir et appeler une fonction",
+   "corps": "Une **fonction** regroupe des instructions sous un nom, pour les réutiliser et rendre le code **modulaire**.\n\n```php\n<?php\nfunction direBonjour() {\n    echo \"Bonjour !<br />\";\n}\n\ndireBonjour();     // appel\ndireBonjour();     // et on peut recommencer\n```\n\n### Avec des paramètres\nLes **paramètres** sont des variables qui reçoivent les valeurs données à l'appel (les **arguments**), dans l'ordre :\n```php\n<?php\nfunction afficher($entier, $mot) {\n    echo \"$mot : $entier<br />\";\n}\nafficher(123, \"hello\");    // hello : 123\n```\n\n### Valeurs par défaut\nUn paramètre peut avoir une valeur par défaut, utilisée si l'argument est omis :\n```php\n<?php\nfunction ligne($n = 10, $car = \"-\") {\n    echo str_repeat($car, $n) . \"<br />\";\n}\nligne();          // ----------\nligne(3, \"*\");    // ***\n```\n\n- Le nom d'une fonction commence par une lettre (convention : `camelCase`, verbe d'action).\n- On peut appeler une fonction **avant** sa définition dans le même fichier.\n\n> **Depuis le C** : pas de prototype à déclarer, pas de type obligatoire (on en ajoutera en 8.4). Mot-clé `function` devant le nom.",
+   "rec": "On a déjà appelé des fonctions toutes faites : `strlen($s)`, `count($t)`. On apprend ici à écrire les siennes.",
+   "alt": "Une fonction est une recette écrite une fois sur une fiche (la définition). Chaque fois qu'on dit « fais-moi la recette » (l'appel), on la suit avec les ingrédients du jour (les arguments).",
+   "pre": [
+    "2.4",
+    "4.6"
+   ],
+   "ecrans": [
+    {
+     "titre": "Définir",
+     "texte": "```php\n<?php\nfunction saluer() {\n    echo \"Salut\";\n}\n```\nRien ne s'affiche encore : on a seulement écrit la recette."
+    },
+    {
+     "titre": "Appeler",
+     "texte": "```php\n<?php\nsaluer();\nsaluer();\n```\nChaque appel exécute le corps de la fonction : SalutSalut."
+    },
+    {
+     "titre": "Un paramètre",
+     "texte": "```php\n<?php\nfunction saluer($nom) {\n    echo \"Salut $nom<br />\";\n}\nsaluer(\"Léa\");\nsaluer(\"Tom\");\n```"
+    },
+    {
+     "titre": "Plusieurs, dans l'ordre",
+     "texte": "`afficher(123, \"hello\")` : `$entier` reçoit 123, `$mot` reçoit \"hello\". L'ordre des arguments suit celui des paramètres."
+    },
+    {
+     "titre": "Par défaut",
+     "texte": "`function ligne($n = 10)` : `ligne()` utilise 10, `ligne(3)` utilise 3."
+    }
+   ],
+   "check": {
+    "enonce": "Qu'affiche ce code ?\n```php\n<?php\nfunction f($a, $b) { echo $b . $a; }\nf(\"x\", \"y\");\n```",
+    "choix": [
+     "`yx`",
+     "`xy`",
+     "`ab`",
+     "une erreur"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "`$a` reçoit \"x\", `$b` reçoit \"y\", et on affiche `$b . $a`.\n- `xy` : l'ordre de l'affichage est inversé dans la fonction.\n- `ab` : ce sont les noms des paramètres, pas leurs valeurs."
+   }
+  },
+  {
+   "id": "8.2",
+   "titre": "return : renvoyer une valeur",
+   "corps": "Une fonction peut **renvoyer** un résultat avec `return`. L'appel « vaut » alors ce résultat : on peut l'afficher, le ranger, le réutiliser.\n\n```php\n<?php\nfunction calculerMin($tab, $taille) {\n    // Trouver le minimum d'un tableau 1D (exemple du cours)\n    $min = $tab[0];\n    for ($i = 1; $i < $taille; $i++) {\n        if ($min > $tab[$i]) $min = $tab[$i];\n    }\n    return $min;\n}\n$tab = [8, 3, 5];\n$minimum = calculerMin($tab, 3);\necho $minimum;       // 3\n```\n\n- `return` **termine** la fonction immédiatement : les lignes suivantes ne s'exécutent pas.\n- Une fonction **sans** `return` (une « procédure ») renvoie `null`.\n- Pour renvoyer **plusieurs** valeurs, on renvoie un tableau : `return [$min, $max];` puis `[$a, $b] = minMax($t);`.\n\n### Afficher ou renvoyer ?\nUne fonction qui **calcule** devrait **renvoyer** (pas faire `echo`) : c'est l'appelant qui décide quoi faire du résultat (l'afficher, le comparer, le stocker…).\n\n> **Piège** : `function carre($x) { echo $x * $x; }` puis `$y = carre(3) + 1;` : la fonction affiche 9 mais renvoie `null` ; `$y` vaut 1.\n\n> **Depuis le C** : identique ; une fonction PHP peut en plus renvoyer un tableau entier.",
+   "rec": "Une fonction est définie avec `function` et appelée avec des arguments (8.1).",
+   "alt": "`echo` dans une fonction, c'est le cuisinier qui crie le résultat dans la salle. `return`, c'est le cuisinier qui te tend l'assiette : tu en fais ce que tu veux (la servir, la goûter, la mettre au frigo).",
+   "pre": [
+    "8.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "Renvoyer",
+     "texte": "```php\n<?php\nfunction double($x) {\n    return $x * 2;\n}\necho double(4);   // 8\n```"
+    },
+    {
+     "titre": "Ranger le résultat",
+     "texte": "```php\n<?php\n$d = double(4);\necho $d + 1;   // 9\n```\nL'appel vaut la valeur renvoyée."
+    },
+    {
+     "titre": "return arrête tout",
+     "texte": "```php\n<?php\nfunction signe($x) {\n    if ($x < 0) return \"négatif\";\n    return \"positif ou nul\";\n}\n```\nLe 2e `return` n'est atteint que si le 1er ne l'a pas été."
+    },
+    {
+     "titre": "Plusieurs valeurs",
+     "texte": "```php\n<?php\nfunction minMax($t) { return [min($t), max($t)]; }\n[$a, $b] = minMax([4, 9, 1]);   // $a = 1, $b = 9\n```"
+    },
+    {
+     "titre": "Le piège de echo",
+     "texte": "Si la fonction fait `echo` au lieu de `return`, son appel vaut `null` : impossible de réutiliser le résultat."
+    }
+   ],
+   "check": {
+    "enonce": "Que vaut `$y` après ce code ?\n```php\n<?php\nfunction f($x) { echo $x * 2; }\n$y = f(5);\n```",
+    "choix": [
+     "`null`",
+     "10",
+     "5",
+     "`\"10\"`"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "`f` affiche 10 mais ne renvoie rien : l'appel vaut `null`.\n- 10 : il aurait fallu `return $x * 2;`.\n- 5 : c'est l'argument."
+   }
+  },
+  {
+   "id": "8.3",
+   "titre": "Portée des variables et passage des paramètres",
+   "corps": "### Chaque fonction a ses propres variables\nUne variable créée **dans** une fonction est **locale** : elle disparaît à la fin de l'appel. Et une variable créée **hors** de la fonction n'est **pas visible** dedans :\n```php\n<?php\n$tva = 0.2;\nfunction ttc($ht) {\n    return $ht * (1 + $tva);   // Warning: Undefined variable $tva !\n}\n```\nLa bonne pratique : **passer en paramètre** ce dont la fonction a besoin (`function ttc($ht, $tva)`), ou utiliser une **constante** (`TVA`), visible partout. Le mot-clé `global $tva;` existe mais rend le code difficile à suivre.\n\nLes **superglobales** (`$_GET`, `$_POST`, `$_SESSION`…) et les **constantes** sont visibles dans toutes les fonctions.\n\n### Par valeur : la fonction reçoit une copie\n```php\n<?php\nfunction mettreAZero($t) {\n    $t[0] = 0;          // modifie la COPIE\n}\n$notes = [12, 15];\nmettreAZero($notes);\necho $notes[0];         // 12 : l'original n'a pas changé\n```\nPour qu'une fonction modifie l'original, on la fait **renvoyer** le nouveau tableau (`$notes = trier($notes);`), ou on passe le paramètre **par référence** avec `&` :\n```php\n<?php\nfunction mettreAZero(array &$t) { $t[0] = 0; }   // & : travaille sur l'original\n```\n\n> **Depuis le C** : en C, un tableau passé à une fonction est modifié par elle (on passe son adresse). En PHP, un tableau est **copié** : sans `&`, l'original ne bouge pas.",
+   "rec": "Une constante (chapitre 2.2) est visible partout ; une superglobale comme `$_GET` aussi (3.3).",
+   "alt": "Une fonction est une pièce fermée : elle ne voit que ce qu'on lui passe par le guichet (les paramètres) et ne rend que ce qu'elle met dans le guichet de sortie (le `return`). Ce qu'on lui passe est une photocopie : elle peut griffonner dessus sans abîmer l'original.",
+   "pre": [
+    "8.2",
+    "2.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Locale",
+     "texte": "```php\n<?php\nfunction f() { $x = 5; }\nf();\necho $x;   // Warning : $x n'existe pas ici\n```"
+    },
+    {
+     "titre": "Extérieur invisible",
+     "texte": "```php\n<?php\n$taux = 2;\nfunction g($v) { return $v * $taux; }   // $taux inconnu\n```\nPasse `$taux` en paramètre."
+    },
+    {
+     "titre": "Visible partout",
+     "texte": "Constantes (`TVA`) et superglobales (`$_GET`) sont lisibles dans toutes les fonctions."
+    },
+    {
+     "titre": "Une copie",
+     "texte": "```php\n<?php\nfunction f($t) { $t[] = 9; }\n$a = [1];\nf($a);\n// $a vaut toujours [1]\n```"
+    },
+    {
+     "titre": "Renvoyer ou &",
+     "texte": "Pour modifier : `$a = ajouter($a);` (la fonction renvoie le nouveau tableau) ou `function f(&$t)`."
+    }
+   ],
+   "check": {
+    "enonce": "Pourquoi ce code affiche-t-il un avertissement ?\n```php\n<?php\n$nom = \"Léa\";\nfunction saluer() { echo \"Salut $nom\"; }\nsaluer();\n```",
+    "choix": [
+     "`$nom` n'est pas visible dans la fonction",
+     "il manque un `return`",
+     "les guillemets doubles sont interdits dans une fonction",
+     "`saluer` est appelée avant d'être définie"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Une variable extérieure n'existe pas dans la fonction : *Undefined variable $nom*. Il faut la passer en paramètre.\n- Pas besoin de `return` pour afficher.\n- Les guillemets doubles sont permis.\n- Ici la fonction est définie avant l'appel (et ce serait permis de toute façon)."
+   }
+  },
+  {
+   "id": "8.4",
+   "titre": "Typer ses fonctions : strict_types",
+   "corps": "PHP convertit volontiers les valeurs : `afficher(\"12\", 3)` peut passer là où on attendait des entiers. Ces **conversions implicites** cachent des bugs, voire des **failles de sécurité**.\n\nOn indique donc le **type** des paramètres et de la valeur renvoyée :\n```php\n<?php\ndeclare(strict_types=1);          // ← doit être la PREMIÈRE instruction du fichier\n\nfunction moyenne(int $a, int $b): float {\n    return ($a + $b) / 2;\n}\necho moyenne(12, 15);       // 13.5\necho moyenne(\"12\", 15);     // TypeError : Argument #1 ($a) must be of type int, string given\n```\n\n- Le type se met **devant** le paramètre (`int $a`), le type de retour **après** les parenthèses (`: float`).\n- Types usuels : `int`, `float`, `string`, `bool`, `array`, `void` (ne renvoie rien), `?int` (un int **ou** null).\n- **Sans** `strict_types`, PHP tente de convertir (`\"12\"` → 12). **Avec**, il refuse et déclenche une `TypeError`.\n\nLe cours le dit : **à partir de maintenant, on type toujours** (lisibilité, rigueur, sécurité).\n\n> **Piège** : `declare(strict_types=1);` placé ailleurs qu'en tout début de fichier provoque une erreur fatale.\n\n> **Piège** : dans le cours, une lambda est écrite `function (int $value) -> bool`. La vraie syntaxe PHP est `function (int $value): bool` (deux-points, pas flèche).\n\n> **Astuce** : avec `strict_types`, une donnée de `$_GET` (toujours une chaîne) doit être convertie avant l'appel : `moyenne((int) $_GET['a'], (int) $_GET['b'])`.",
+   "rec": "Les types de base (int, float, string, bool) sont au chapitre 2.1 ; `(int)` convertit (2.6).",
+   "alt": "Typer une fonction, c'est mettre une étiquette « 220 V uniquement » sur une prise. Sans `strict_types`, PHP branche un adaptateur en douce ; avec, il refuse la mauvaise prise et te prévient tout de suite.",
+   "pre": [
+    "8.2",
+    "2.6"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le problème",
+     "texte": "```php\n<?php\nfunction double($x) { return $x * 2; }\necho double(\"3 pommes\");\n```\nPHP convertit en silence (avec un simple avertissement) : on ne voit pas qu'on a passé n'importe quoi."
+    },
+    {
+     "titre": "Typer",
+     "texte": "```php\n<?php\nfunction double(int $x): int {\n    return $x * 2;\n}\n```\nParamètre `int`, retour `int`."
+    },
+    {
+     "titre": "strict_types",
+     "texte": "```php\n<?php\ndeclare(strict_types=1);\n```\nEn toute première ligne. Ensuite, `double(\"3\")` déclenche une `TypeError`."
+    },
+    {
+     "titre": "void et ?",
+     "texte": "`: void` pour une fonction qui ne renvoie rien. `?string` accepte une chaîne ou `null`."
+    },
+    {
+     "titre": "Convertir les entrées",
+     "texte": "`$_GET` ne donne que des chaînes : `double((int) $_GET['n'])`."
+    }
+   ],
+   "check": {
+    "enonce": "Avec `declare(strict_types=1);` et `function f(int $x): int { return $x; }`, que fait `f(\"5\")` ?",
+    "choix": [
+     "Une TypeError",
+     "Renvoie 5",
+     "Renvoie \"5\"",
+     "Renvoie 0"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "En mode strict, une chaîne n'est pas acceptée là où on attend un int.\n- Renvoie 5 : c'est ce qui se passe **sans** `strict_types` (conversion).\n- Pas de chaîne renvoyée : le type de retour est `int`."
+   }
+  },
+  {
+   "id": "8.5",
+   "titre": "Lambdas : des fonctions dans des variables",
+   "corps": "Une **lambda** (fonction **anonyme**) est une fonction **sans nom**, créée à la volée et rangée dans une variable :\n```php\n<?php\n$estGrand = function (int $value): bool {\n    return $value > 5;\n};                                // ← point-virgule : c'est une affectation\nvar_dump($estGrand(7));           // bool(true)\n```\n\nÉcriture courte (**fonction fléchée**, PHP 7.4+), pour une seule expression :\n```php\n<?php\n$double = fn($x) => $x * 2;\necho $double(4);                  // 8\n```\n\n### À quoi ça sert ? Les callbacks\nBeaucoup de fonctions de PHP prennent **une fonction en argument** (un *callback*) :\n| Fonction | Rôle | Exemple |\n|---|---|---|\n| `array_filter($t, $f)` | garde les éléments où `$f` renvoie vrai | les notes ≥ 10 |\n| `array_map($f, $t)` | applique `$f` à chaque élément | doubler chaque valeur |\n| `usort($t, $f)` | trie avec une règle de comparaison | trier des élèves par moyenne |\n\n```php\n<?php\n$notes = [12, 7, 15, 9];\n$admis = array_filter($notes, fn($n) => $n >= 10);   // [0 => 12, 2 => 15]\n$bonus = array_map(fn($n) => $n + 1, $notes);        // [13, 8, 16, 10]\nusort($notes, fn($a, $b) => $b <=> $a);              // [15, 12, 9, 7]\n```\n\n`<=>` (« vaisseau spatial ») renvoie -1, 0 ou 1 selon l'ordre : pratique dans `usort`.\n\n> **Piège** : `array_filter` **garde les clés** d'origine (`[0 => 12, 2 => 15]`) : utilise `array_values` pour renuméroter.",
+   "rec": "Une fonction (8.1) qui renvoie une valeur (8.2). Ici, on range la fonction elle-même dans une variable pour la passer à une autre fonction.",
+   "alt": "Une lambda est une consigne écrite sur un post-it plutôt que dans le livre de recettes : on la tend à `array_filter` (« garde seulement ce qui respecte ce post-it ») sans avoir besoin de lui donner un nom.",
+   "pre": [
+    "8.4",
+    "6.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "Une fonction sans nom",
+     "texte": "```php\n<?php\n$carre = function ($x) {\n    return $x * $x;\n};\necho $carre(5);   // 25\n```"
+    },
+    {
+     "titre": "La version courte",
+     "texte": "```php\n<?php\n$carre = fn($x) => $x * $x;\n```\nUne seule expression, pas de `return` ni d'accolades."
+    },
+    {
+     "titre": "Filtrer",
+     "texte": "```php\n<?php\n$pairs = array_filter([1, 2, 3, 4], fn($n) => $n % 2 == 0);\n// [1 => 2, 3 => 4]\n```"
+    },
+    {
+     "titre": "Transformer",
+     "texte": "```php\n<?php\n$maj = array_map(fn($s) => strtoupper($s), [\"a\", \"b\"]);\n// [\"A\", \"B\"]\n```"
+    },
+    {
+     "titre": "Trier à sa façon",
+     "texte": "```php\n<?php\nusort($t, fn($a, $b) => $a <=> $b);   // croissant\n```"
+    }
+   ],
+   "check": {
+    "enonce": "Que donne `array_values(array_filter([3, 8, 1, 9], fn($n) => $n > 2))` ?",
+    "choix": [
+     "`[3, 8, 9]`",
+     "`[8, 9]`",
+     "`[1]`",
+     "`[true, true, false, true]`"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "On garde les valeurs strictement supérieures à 2 : 3, 8, 9.\n- `[8, 9]` : oublie le 3 (3 > 2).\n- `[1]` : c'est l'inverse.\n- `array_filter` renvoie les éléments, pas les booléens (ça, c'est `array_map`)."
+   }
+  },
+  {
+   "id": "8.6",
+   "titre": "Closures : capturer une variable avec use",
+   "corps": "Une lambda ne voit pas les variables extérieures (même règle de portée qu'en 8.3). Pour en **capturer** une, on l'annonce avec `use` :\n```php\n<?php\n$seuil = 10;\n$admis = array_filter($notes, function ($n) use ($seuil) {\n    return $n >= $seuil;\n});\n```\nLa valeur de `$seuil` est **copiée** dans la lambda au moment de sa création. (Les fonctions fléchées `fn` capturent automatiquement : `fn($n) => $n >= $seuil`.)\n\n### Une fonction qui fabrique des fonctions (exemple du cours)\n```php\n<?php\n$comparator = function ($max) {\n    return function ($value) use ($max) {\n        return ($value > $max);\n    };\n};\n$input = array(1, 2, 3, 4, 5, 6, 7);\n$output = array_filter($input, $comparator(2));   // garde 3, 4, 5, 6, 7\n```\n`$comparator(2)` **renvoie une fonction** qui teste « > 2 ». `$comparator(5)` en fabriquerait une autre, qui teste « > 5 ». Une fonction qui garde ainsi une valeur capturée s'appelle une **closure** (fermeture).\n\n> **Piège** : sans `use ($seuil)`, la lambda affiche *Undefined variable $seuil* et compare à `null`.",
+   "rec": "Portée : une fonction ne voit pas les variables extérieures (8.3). Lambdas et `array_filter` : 8.5.",
+   "alt": "`use` glisse une photo de la variable dans la poche de la lambda au moment où on la crée : elle peut la regarder plus tard, même loin de là où elle est née.",
+   "pre": [
+    "8.5",
+    "8.3"
+   ],
+   "ecrans": [
+    {
+     "titre": "Le problème",
+     "texte": "```php\n<?php\n$min = 10;\n$f = function ($n) { return $n >= $min; };   // $min inconnu ici\n```"
+    },
+    {
+     "titre": "use",
+     "texte": "```php\n<?php\n$f = function ($n) use ($min) { return $n >= $min; };\n```\n`$min` est capturé à la création de la lambda."
+    },
+    {
+     "titre": "fn capture seule",
+     "texte": "`fn($n) => $n >= $min` voit `$min` sans `use`."
+    },
+    {
+     "titre": "Fabriquer des tests",
+     "texte": "```php\n<?php\n$plusGrandQue = fn($m) => fn($v) => $v > $m;\n$f = $plusGrandQue(2);\nvar_dump($f(5));   // bool(true)\n```"
+    }
+   ],
+   "check": {
+    "enonce": "Avec la fonction `$comparator` du cours, que garde `array_filter([1, 4, 6, 9], $comparator(5))` ?",
+    "choix": [
+     "6 et 9",
+     "1 et 4",
+     "4, 6 et 9",
+     "rien"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "`$comparator(5)` renvoie une fonction qui teste « > 5 » : seuls 6 et 9 passent.\n- 1 et 4 : c'est l'inverse.\n- 4 n'est pas > 5."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "php8-001",
+   "type": "qcm",
+   "notion": "8.1",
+   "origine": "cours",
+   "enonce": "Quelle ligne définit une fonction `aire` à deux paramètres ?",
+   "choix": [
+    "`function aire($l, $h) { … }`",
+    "`aire($l, $h) { … }`",
+    "`function aire { $l, $h }`",
+    "`def aire($l, $h):`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Mot-clé `function`, nom, paramètres entre parenthèses, corps entre accolades.\n- Sans `function` : PHP croit à un appel.\n- `def` : c'est du Python."
+  },
+  {
+   "id": "php8-002",
+   "type": "saisie",
+   "notion": "8.1",
+   "origine": "cours",
+   "enonce": "Qu'affiche ce code ?\n```php\n<?php\nfunction etoiles($n = [[D]]) {\n    echo str_repeat(\"*\", $n);\n}\netoiles();\netoiles([[N]]);\n```",
+   "verif": {
+    "mode": "regex",
+    "motif": "\\*{[[T]]}",
+    "exemple": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "1er appel : la valeur par défaut [[D]] ; 2e appel : [[N]]. En tout **[[T]]** étoiles collées.",
+   "vals": {
+    "D": "5",
+    "N": "2",
+    "T": "7",
+    "R": "*******"
+   },
+   "variantes": [
+    {
+     "D": "5",
+     "N": "2",
+     "T": "7",
+     "R": "*******"
+    },
+    {
+     "D": "3",
+     "N": "3",
+     "T": "6",
+     "R": "******"
+    },
+    {
+     "D": "5",
+     "N": "4",
+     "T": "9",
+     "R": "*********"
+    },
+    {
+     "D": "4",
+     "N": "1",
+     "T": "5",
+     "R": "*****"
+    },
+    {
+     "D": "2",
+     "N": "4",
+     "T": "6",
+     "R": "******"
+    },
+    {
+     "D": "3",
+     "N": "2",
+     "T": "5",
+     "R": "*****"
+    }
+   ]
+  },
+  {
+   "id": "php8-003",
+   "type": "qcm",
+   "notion": "8.1",
+   "origine": "cours",
+   "enonce": "Peut-on appeler une fonction **avant** sa définition dans le même fichier PHP ?",
+   "choix": [
+    "Oui",
+    "Non, jamais",
+    "Seulement avec un prototype",
+    "Seulement si elle n'a pas de paramètre"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "PHP lit tout le fichier avant de l'exécuter : les fonctions qui y sont définies sont disponibles partout.\n- Pas de prototype en PHP (contrairement au C)."
+  },
+  {
+   "id": "php8-004",
+   "type": "saisie",
+   "notion": "8.2",
+   "origine": "cours",
+   "enonce": "Qu'affiche ce code ?\n```php\n<?php\nfunction f($x) {\n    if ($x > [[S]]) return \"grand\";\n    return \"petit\";\n}\necho f([[X]]);\n```",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[R]]",
+    "exemple": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "[[X]] > [[S]] ? → **[[R]]** (le 1er `return` atteint termine la fonction).",
+   "vals": {
+    "S": "47",
+    "X": "45",
+    "R": "petit"
+   },
+   "variantes": [
+    {
+     "S": "47",
+     "X": "45",
+     "R": "petit"
+    },
+    {
+     "S": "22",
+     "X": "22",
+     "R": "petit"
+    },
+    {
+     "S": "18",
+     "X": "15",
+     "R": "petit"
+    },
+    {
+     "S": "47",
+     "X": "58",
+     "R": "grand"
+    },
+    {
+     "S": "40",
+     "X": "27",
+     "R": "petit"
+    },
+    {
+     "S": "18",
+     "X": "59",
+     "R": "grand"
+    }
+   ]
+  },
+  {
+   "id": "php8-005",
+   "type": "qcm",
+   "notion": "8.2",
+   "origine": "cours",
+   "enonce": "Que renvoie une fonction PHP qui n'a pas de `return` ?",
+   "choix": [
+    "`null`",
+    "`0`",
+    "`false`",
+    "une erreur"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Sans `return`, l'appel vaut `null`."
+  },
+  {
+   "id": "php8-006",
+   "type": "trous",
+   "notion": "8.2",
+   "origine": "cours",
+   "enonce": "<?php\nfunction minMax(array $t): array {\n    [_] [min($t), max($t)];\n}\n[$a, $b] = [_]([4, 9, 1]);",
+   "fragments": [
+    "return",
+    "minMax",
+    "echo",
+    "array"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "return",
+     "minMax"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "On renvoie un tableau de deux valeurs, puis on le « déballe » dans `$a` et `$b` à l'appel."
+  },
+  {
+   "id": "php8-007",
+   "type": "saisie",
+   "notion": "8.2",
+   "origine": "cours",
+   "enonce": "Que vaut `$y` ?\n```php\n<?php\nfunction carre($x) { echo $x * $x; }\n$y = carre([[N]]) + 1;\n```",
+   "verif": {
+    "mode": "numerique",
+    "attendu": 1
+   },
+   "duree": 0.67,
+   "explication": "`carre` affiche [[C]] mais renvoie `null` ; `null + 1` vaut **1**.",
+   "vals": {
+    "N": "10",
+    "C": "100"
+   },
+   "variantes": [
+    {
+     "N": "10",
+     "C": "100"
+    },
+    {
+     "N": "8",
+     "C": "64"
+    },
+    {
+     "N": "7",
+     "C": "49"
+    },
+    {
+     "N": "4",
+     "C": "16"
+    },
+    {
+     "N": "11",
+     "C": "121"
+    },
+    {
+     "N": "2",
+     "C": "4"
+    }
+   ]
+  },
+  {
+   "id": "php8-008",
+   "type": "qcm",
+   "notion": "8.3",
+   "origine": "cours",
+   "enonce": "Qu'affiche ce code ?\n```php\n<?php\nfunction ajouter($t) { $t[] = 4; }\n$a = [1, 2, 3];\najouter($a);\necho count($a);\n```",
+   "choix": [
+    "3",
+    "4",
+    "0",
+    "une erreur"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Le tableau est passé **par valeur** : la fonction modifie une copie. `$a` garde 3 éléments.\n- 4 : il faudrait `function ajouter(&$t)` ou `$a = ajouter($a)` avec un `return`."
+  },
+  {
+   "id": "php8-009",
+   "type": "qcm-multi",
+   "notion": "8.3",
+   "origine": "cours",
+   "enonce": "Coche ce qui est visible **dans** une fonction sans le passer en paramètre.",
+   "choix": [
+    "une constante `TVA`",
+    "`$_GET`",
+    "une variable `$x` créée avant la fonction",
+    "`$_POST`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0,
+     1,
+     3
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Constantes et superglobales sont visibles partout. Une variable ordinaire extérieure ne l'est pas."
+  },
+  {
+   "id": "php8-010",
+   "type": "trous",
+   "notion": "8.3",
+   "origine": "cours",
+   "enonce": "<?php\nfunction raz(array [_]$t): void {\n    $t[0] = 0;\n}\n$notes = [12, 15];\nraz($notes);\necho $notes[0];   // 0",
+   "fragments": [
+    "&",
+    "$",
+    "*",
+    "@"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "&"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "`&$t` : passage par référence, la fonction modifie le tableau d'origine."
+  },
+  {
+   "id": "php8-011",
+   "type": "qcm",
+   "notion": "8.4",
+   "origine": "cours",
+   "enonce": "Où doit se trouver `declare(strict_types=1);` ?",
+   "choix": [
+    "En toute première instruction du fichier",
+    "Juste avant la fonction concernée",
+    "À la fin du fichier",
+    "Dans chaque fonction"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "C'est une directive pour tout le fichier : première instruction, juste après `<?php`. Ailleurs, erreur fatale."
+  },
+  {
+   "id": "php8-012",
+   "type": "qcm",
+   "notion": "8.4",
+   "origine": "cours",
+   "enonce": "Sans `strict_types`, que fait `function f(int $x) { return $x; }` avec `f(\"7\")` ?",
+   "choix": [
+    "Convertit `\"7\"` en 7 et renvoie 7",
+    "TypeError",
+    "Renvoie `\"7\"`",
+    "Renvoie 0"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Sans le mode strict, PHP convertit la chaîne numérique en int.\n- TypeError : seulement avec `strict_types=1`."
+  },
+  {
+   "id": "php8-013",
+   "type": "saisie",
+   "notion": "8.4",
+   "origine": "cours",
+   "enonce": "Écris l'en-tête d'une fonction `aire` qui prend deux `float` `$l` et `$h` et renvoie un `float` (sans le corps).",
+   "verif": {
+    "mode": "regex",
+    "motif": "function\\s+aire\\s*\\(\\s*float\\s+\\$l\\s*,\\s*float\\s+\\$h\\s*\\)\\s*:\\s*float\\s*\\{?",
+    "exemple": "function aire(float $l, float $h): float"
+   },
+   "duree": 0.67,
+   "explication": "`function aire(float $l, float $h): float` : types devant les paramètres, `: float` après les parenthèses."
+  },
+  {
+   "id": "php8-014",
+   "type": "qcm",
+   "notion": "8.4",
+   "origine": "cours",
+   "enonce": "Quel type de retour pour une fonction qui affiche mais ne renvoie rien ?",
+   "choix": [
+    "`void`",
+    "`null`",
+    "`none`",
+    "`empty`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`: void` signale qu'aucune valeur n'est renvoyée."
+  },
+  {
+   "id": "php8-015",
+   "type": "saisie",
+   "notion": "8.5",
+   "origine": "cours",
+   "enonce": "Qu'affiche ce code ?\n```php\n<?php\n$f = fn($x) => $x * [[K]];\necho $f([[N]]);\n```",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "La fonction fléchée multiplie par [[K]] : [[N]] × [[K]] = **[[R]]**.",
+   "vals": {
+    "K": "9",
+    "N": "13",
+    "R": "117"
+   },
+   "variantes": [
+    {
+     "K": "9",
+     "N": "13",
+     "R": "117"
+    },
+    {
+     "K": "8",
+     "N": "11",
+     "R": "88"
+    },
+    {
+     "K": "6",
+     "N": "14",
+     "R": "84"
+    },
+    {
+     "K": "9",
+     "N": "8",
+     "R": "72"
+    },
+    {
+     "K": "2",
+     "N": "12",
+     "R": "24"
+    },
+    {
+     "K": "4",
+     "N": "2",
+     "R": "8"
+    }
+   ]
+  },
+  {
+   "id": "php8-016",
+   "type": "saisie",
+   "notion": "8.5",
+   "origine": "cours",
+   "enonce": "Que donne `implode(\",\", array_map(fn($n) => $n + [[K]], [[[L]]]))` ?",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[R]]",
+    "exemple": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "`array_map` applique `+ [[K]]` à chaque élément : **[[R]]**.",
+   "vals": {
+    "K": "5",
+    "L": "1, 4, 2",
+    "R": "6,9,7"
+   },
+   "variantes": [
+    {
+     "K": "5",
+     "L": "1, 4, 2",
+     "R": "6,9,7"
+    },
+    {
+     "K": "8",
+     "L": "6, 1, 7",
+     "R": "14,9,15"
+    },
+    {
+     "K": "3",
+     "L": "1, 4, 6",
+     "R": "4,7,9"
+    },
+    {
+     "K": "4",
+     "L": "2, 3, 5",
+     "R": "6,7,9"
+    },
+    {
+     "K": "8",
+     "L": "7, 4, 1",
+     "R": "15,12,9"
+    },
+    {
+     "K": "2",
+     "L": "3, 1, 4",
+     "R": "5,3,6"
+    }
+   ]
+  },
+  {
+   "id": "php8-017",
+   "type": "trous",
+   "notion": "8.5",
+   "origine": "cours",
+   "enonce": "<?php\n$notes = [12, 7, 15];\n$ok = [_]($notes, fn($n) [_] $n >= 10);",
+   "fragments": [
+    "array_filter",
+    "=>",
+    "array_map",
+    "->",
+    ":"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "array_filter",
+     "=>"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "`array_filter` garde les éléments pour lesquels la lambda renvoie vrai ; une fonction fléchée s'écrit `fn($n) => expression`."
+  },
+  {
+   "id": "php8-018",
+   "type": "qcm",
+   "notion": "8.5",
+   "origine": "cours",
+   "enonce": "Quel opérateur renvoie -1, 0 ou 1 selon que `$a` est plus petit, égal ou plus grand que `$b` ?",
+   "choix": [
+    "`$a <=> $b`",
+    "`$a <> $b`",
+    "`$a => $b`",
+    "`$a ?: $b`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`<=>` (spaceship) sert dans les fonctions de comparaison de `usort`.\n- `<>` : différent.\n- `=>` : dans les tableaux et les `fn`."
+  },
+  {
+   "id": "php8-019",
+   "type": "saisie",
+   "notion": "8.6",
+   "origine": "cours",
+   "enonce": "Qu'affiche ce code ?\n```php\n<?php\n$m = [[M]];\n$t = array_filter([[[L]]], function ($v) use ($m) { return $v > $m; });\necho count($t);\n```",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "On garde les valeurs strictement supérieures à [[M]] : **[[R]]** élément(s).",
+   "vals": {
+    "M": "9",
+    "L": "12, 4, 8, 6, 1",
+    "R": "1"
+   },
+   "variantes": [
+    {
+     "M": "9",
+     "L": "12, 4, 8, 6, 1",
+     "R": "1"
+    },
+    {
+     "M": "7",
+     "L": "1, 9, 4, 6, 3",
+     "R": "1"
+    },
+    {
+     "M": "4",
+     "L": "3, 1, 12, 9, 6",
+     "R": "3"
+    },
+    {
+     "M": "7",
+     "L": "12, 8, 9, 4, 1",
+     "R": "3"
+    },
+    {
+     "M": "7",
+     "L": "12, 1, 9, 8, 4",
+     "R": "3"
+    },
+    {
+     "M": "6",
+     "L": "6, 4, 9, 12, 3",
+     "R": "2"
+    }
+   ]
+  },
+  {
+   "id": "php8-020",
+   "type": "qcm",
+   "notion": "8.6",
+   "origine": "cours",
+   "enonce": "Que se passe-t-il si on oublie `use ($m)` dans la lambda de la question précédente ?",
+   "choix": [
+    "Avertissement *Undefined variable $m* et comparaison avec `null`",
+    "Erreur de syntaxe",
+    "Ça marche quand même",
+    "La lambda garde tout le tableau sans avertissement"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Sans `use`, `$m` n'existe pas dans la lambda : avertissement, et `$v > null` est vrai pour tout nombre positif."
+  },
+  {
+   "id": "php8-101",
+   "type": "exo",
+   "notion": "8.2",
+   "origine": "td",
+   "titre": "Fonctions sur un tableau",
+   "enonce": "Le but : découper le travail sur un tableau en fonctions. (Cours, exercice slide 48)\n\n**La fonction** : écris trois fonctions :\n- `remplir(int $n, int $graine): array` : `mt_srand($graine)` puis renvoie un tableau de `$n` entiers `mt_rand(0, 1000)` ;\n- `minimum(array $t): int` : le plus petit élément, **calculé avec une boucle** ;\n- `moyenne(array $t): float` : la moyenne des éléments.\n\n**Données reçues** :\n- `$_GET['n']` et `$_GET['graine']`\n\n**Ce qu'il fait** :\n1. appelle `remplir` avec les données reçues ;\n2. affiche les valeurs (séparées par une espace), puis le minimum et la moyenne arrondie à 2 décimales.\n\n**Ce qu'il affiche** : 3 lignes : les valeurs, `Min : …`, `Moyenne : …`.\n\n**Exemple**\n```text\nDonnées : n=5, graine=[[G]]\nPage :\n[[PAGE]]\n```",
+   "guidage": "**Plan** : écris et teste une fonction à la fois. `declare(strict_types=1);` en tête, et convertis `$_GET` avec `(int)` avant les appels.",
+   "duree": 12.5,
+   "etapes": [
+    {
+     "consigne": "Jalon : écris seulement `remplir` et affiche son résultat.\n1. `declare(strict_types=1);` ;\n2. `function remplir(int $n, int $graine): array { … return $t; }` ;\n3. `$t = remplir((int) $_GET['n'], (int) $_GET['graine']);` puis `echo implode(\" \", $t);`.",
+     "question": "Jalon : la fonction remplir.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S0_0]]",
+        "get": {
+         "n": "5",
+         "graine": "[[G]]"
+        }
+       }
+      ],
+      "exemple": "<?php\ndeclare(strict_types=1);\n\nfunction remplir(int $n, int $graine): array {\n    mt_srand($graine);\n    $t = [];\n    for ($i = 0; $i < $n; $i++) {\n        $t[] = mt_rand(0, 1000);\n    }\n    return $t;\n}\n\n$t = remplir((int) $_GET['n'], (int) $_GET['graine']);\necho implode(\" \", $t);",
+      "exige": [
+       {
+        "motif": "function\\s+remplir\\s*\\(",
+        "msg": "Écris une fonction remplir."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\ndeclare(strict_types=1);\n\nfunction remplir(int $n, int $graine): array {\n    mt_srand($graine);\n    $t = [];\n    for ($i = 0; $i < $n; $i++) {\n        $t[] = mt_rand(0, 1000);\n    }\n    return $t;\n}\n\n$t = remplir((int) $_GET['n'], (int) $_GET['graine']);\necho implode(\" \", $t);\n```",
+     "indices": [
+      "La fonction **renvoie** le tableau ; c'est l'appelant qui l'affiche."
+     ],
+     "duree": 4,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Dans `minimum`, par quelle valeur faut-il initialiser `$min` ?",
+     "question": "Initialisation ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\$t\\[\\s*0\\s*\\]",
+      "exemple": "$t[0]"
+     },
+     "corrige": "`$t[0]` : une vraie valeur du tableau.",
+     "indices": [
+      "La première case."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Complète : ajoute `minimum` (boucle, sans `min`) et `moyenne`, puis affiche les 3 lignes (`<br />` après les deux premières).",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "n": "5",
+         "graine": "[[G]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "get": {
+         "n": "100",
+         "graine": "[[G2]]"
+        }
+       }
+      ],
+      "exemple": "<?php\ndeclare(strict_types=1);\n\nfunction remplir(int $n, int $graine): array {\n    mt_srand($graine);\n    $t = [];\n    for ($i = 0; $i < $n; $i++) {\n        $t[] = mt_rand(0, 1000);\n    }\n    return $t;\n}\n\nfunction minimum(array $t): int {\n    $min = $t[0];\n    foreach ($t as $v) {\n        if ($v < $min) {\n            $min = $v;\n        }\n    }\n    return $min;\n}\n\nfunction moyenne(array $t): float {\n    return array_sum($t) / count($t);\n}\n\n$t = remplir((int) $_GET['n'], (int) $_GET['graine']);\necho implode(\" \", $t) . \"<br />\";\necho \"Min : \" . minimum($t) . \"<br />\";\necho \"Moyenne : \" . round(moyenne($t), 2);",
+      "exige": [
+       {
+        "motif": "function\\s+minimum\\s*\\(",
+        "msg": "Écris une fonction minimum."
+       },
+       {
+        "motif": "function\\s+moyenne\\s*\\(",
+        "msg": "Écris une fonction moyenne."
+       },
+       {
+        "motif": "minimum\\s*\\(\\s*\\$",
+        "msg": "Appelle minimum pour afficher le minimum."
+       }
+      ],
+      "interdit": [
+       {
+        "motif": "\\bmin\\s*\\(",
+        "msg": "Calcule le minimum avec une boucle, sans la fonction min."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\ndeclare(strict_types=1);\n\nfunction remplir(int $n, int $graine): array {\n    mt_srand($graine);\n    $t = [];\n    for ($i = 0; $i < $n; $i++) {\n        $t[] = mt_rand(0, 1000);\n    }\n    return $t;\n}\n\nfunction minimum(array $t): int {\n    $min = $t[0];\n    foreach ($t as $v) {\n        if ($v < $min) {\n            $min = $v;\n        }\n    }\n    return $min;\n}\n\nfunction moyenne(array $t): float {\n    return array_sum($t) / count($t);\n}\n\n$t = remplir((int) $_GET['n'], (int) $_GET['graine']);\necho implode(\" \", $t) . \"<br />\";\necho \"Min : \" . minimum($t) . \"<br />\";\necho \"Moyenne : \" . round(moyenne($t), 2);\n```",
+     "depart": "<?php\ndeclare(strict_types=1);\n\nfunction remplir(int $n, int $graine): array {\n    mt_srand($graine);\n    $t = [];\n    for ($i = 0; $i < $n; $i++) {\n        $t[] = mt_rand(0, 1000);\n    }\n    return $t;\n}\n\n$t = remplir((int) $_GET['n'], (int) $_GET['graine']);\necho implode(\" \", $t);",
+     "indices": [
+      "`minimum` : `$min = $t[0];` puis une boucle qui le remplace par plus petit.",
+      "`moyenne` : `return array_sum($t) / count($t);`"
+     ],
+     "duree": 8
+    }
+   ],
+   "vals": {
+    "G": "839",
+    "G2": "2884",
+    "PAGE": "900 960 335 897 43\nMin : 43\nMoyenne : 627",
+    "S0_0": "900 960 335 897 43",
+    "S2_0": "900 960 335 897 43<br />Min : 43<br />Moyenne : 627",
+    "S2_1": "695 624 682 829 691 35 656 588 840 244 815 536 225 45 640 552 513 816 223 692 290 883 157 796 287 265 452 658 560 311 829 471 761 37 715 96 476 454 575 273 330 499 879 768 500 64 58 668 807 584 283 448 999 785 897 319 682 908 707 613 738 727 554 108 654 92 484 190 333 949 354 721 875 579 757 244 131 705 40 323 682 918 367 730 217 749 878 160 658 593 319 651 66 620 134 852 29 981 440 285<br />Min : 29<br />Moyenne : 519.72"
+   },
+   "variantes": [
+    {
+     "G": "839",
+     "G2": "2884",
+     "PAGE": "900 960 335 897 43\nMin : 43\nMoyenne : 627",
+     "S0_0": "900 960 335 897 43",
+     "S2_0": "900 960 335 897 43<br />Min : 43<br />Moyenne : 627",
+     "S2_1": "695 624 682 829 691 35 656 588 840 244 815 536 225 45 640 552 513 816 223 692 290 883 157 796 287 265 452 658 560 311 829 471 761 37 715 96 476 454 575 273 330 499 879 768 500 64 58 668 807 584 283 448 999 785 897 319 682 908 707 613 738 727 554 108 654 92 484 190 333 949 354 721 875 579 757 244 131 705 40 323 682 918 367 730 217 749 878 160 658 593 319 651 66 620 134 852 29 981 440 285<br />Min : 29<br />Moyenne : 519.72"
+    },
+    {
+     "G": "690",
+     "G2": "4201",
+     "PAGE": "432 114 401 604 185\nMin : 114\nMoyenne : 347.2",
+     "S0_0": "432 114 401 604 185",
+     "S2_0": "432 114 401 604 185<br />Min : 114<br />Moyenne : 347.2",
+     "S2_1": "499 615 996 642 237 528 671 229 138 390 926 374 826 377 732 862 860 948 210 960 466 665 87 435 805 613 632 94 904 144 421 849 892 710 832 354 144 504 856 831 769 8 342 231 163 344 412 426 916 782 478 619 122 190 371 607 613 719 276 882 508 346 966 469 510 351 998 513 463 760 338 252 284 588 614 756 162 264 295 105 319 481 546 260 84 325 755 518 44 471 73 787 577 392 69 324 588 213 671 846<br />Min : 8<br />Moyenne : 504.13"
+    },
+    {
+     "G": "240",
+     "G2": "4315",
+     "PAGE": "634 827 960 504 179\nMin : 179\nMoyenne : 620.8",
+     "S0_0": "634 827 960 504 179",
+     "S2_0": "634 827 960 504 179<br />Min : 179<br />Moyenne : 620.8",
+     "S2_1": "267 12 363 668 691 918 79 883 597 247 499 904 240 641 148 6 204 470 296 145 527 236 420 332 290 352 261 561 509 749 122 581 811 713 328 488 606 963 967 321 469 510 668 87 155 246 591 457 633 523 789 130 474 16 193 70 9 294 643 554 939 805 866 891 677 244 220 159 289 479 590 151 263 154 255 952 287 510 346 485 991 489 965 940 295 114 404 370 510 236 408 419 869 147 357 742 757 895 260 66<br />Min : 6<br />Moyenne : 457.22"
+    },
+    {
+     "G": "627",
+     "G2": "1329",
+     "PAGE": "149 14 976 156 798\nMin : 14\nMoyenne : 418.6",
+     "S0_0": "149 14 976 156 798",
+     "S2_0": "149 14 976 156 798<br />Min : 14<br />Moyenne : 418.6",
+     "S2_1": "365 775 824 980 564 86 97 219 874 234 213 128 194 103 797 161 206 577 12 141 312 781 310 426 94 120 543 865 7 129 160 38 557 19 298 681 879 256 627 939 244 594 903 883 730 678 54 540 70 463 586 927 730 636 737 320 85 356 811 689 695 40 616 354 9 419 280 813 863 983 278 638 467 975 946 346 127 895 141 529 327 976 318 796 157 941 939 65 599 629 725 502 652 944 534 962 595 895 407 144<br />Min : 7<br />Moyenne : 491.48"
+    },
+    {
+     "G": "397",
+     "G2": "9620",
+     "PAGE": "913 150 68 513 28\nMin : 28\nMoyenne : 334.4",
+     "S0_0": "913 150 68 513 28",
+     "S2_0": "913 150 68 513 28<br />Min : 28<br />Moyenne : 334.4",
+     "S2_1": "178 545 820 509 113 878 512 591 515 907 59 764 599 108 125 699 25 30 533 437 738 316 507 29 635 485 342 982 887 561 501 452 80 738 627 373 596 705 988 392 779 328 169 826 988 885 976 949 912 782 704 231 833 415 19 610 480 103 146 182 392 395 995 624 250 555 525 84 901 220 969 539 195 244 598 737 308 409 563 21 284 6 67 95 680 542 620 767 277 743 797 214 806 104 620 426 533 884 721 69<br />Min : 6<br />Moyenne : 499.77"
+    },
+    {
+     "G": "573",
+     "G2": "3017",
+     "PAGE": "309 793 762 838 258\nMin : 258\nMoyenne : 592",
+     "S0_0": "309 793 762 838 258",
+     "S2_0": "309 793 762 838 258<br />Min : 258<br />Moyenne : 592",
+     "S2_1": "242 609 119 366 804 284 45 8 352 400 430 354 920 347 32 392 937 981 743 358 513 214 441 512 803 456 872 625 980 140 128 296 35 639 225 141 440 112 415 350 832 652 190 323 586 650 785 610 733 830 809 93 84 284 757 839 524 723 177 72 411 829 532 49 547 449 574 347 868 98 460 877 691 265 200 307 101 61 653 467 675 812 23 29 3 602 77 809 619 185 411 329 184 784 930 952 691 714 123 197<br />Min : 3<br />Moyenne : 455.48"
+    }
+   ]
+  },
+  {
+   "id": "php8-102",
+   "type": "exo",
+   "notion": "8.3",
+   "origine": "td",
+   "titre": "Trier sans sort, dans une fonction",
+   "enonce": "Le but : écrire une fonction de tri **décroissant** sans `sort` ni `rsort`. (Cours, exercice slide 48)\n\n**La fonction** : `trierDecroissant(array $t): array` renvoie un **nouveau** tableau trié du plus grand au plus petit (tri à bulles).\n\n**Données reçues** :\n- `$_GET['t']` : des entiers séparés par des virgules\n\n**Ce qu'il fait** :\n1. découpe la liste, convertit chaque valeur en entier (`array_map('intval', …)`) ;\n2. appelle `trierDecroissant` ;\n3. affiche la liste **d'origine** puis la liste triée.\n\n**Ce qu'il affiche** : `Avant : …` puis `Après : …` (valeurs séparées par une espace).\n\n**Exemple**\n```text\nDonnées : t=[[CSV]]\nPage :\nAvant : [[AV]]\nAprès : [[AP]]\n```",
+   "guidage": "**Plan** : reprends le tri à bulles (ch. 6.5) dans une fonction qui **renvoie** le tableau.\n\n**Remarque** : le paramètre est une copie ; l'original reste intact, d'où la ligne « Avant ».",
+   "duree": 7.5,
+   "etapes": [
+    {
+     "consigne": "La fonction reçoit une copie du tableau. Pour que l'appelant récupère le résultat, quelle instruction termine la fonction ?",
+     "question": "Dernière instruction ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "return\\s+\\$t\\s*;?",
+      "exemple": "return $t;",
+      "flags": ""
+     },
+     "corrige": "`return $t;` : on renvoie la copie triée.",
+     "indices": [
+      "Sans elle, le tri serait perdu."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le script :\n1. `declare(strict_types=1);` ;\n2. la fonction `trierDecroissant` (deux boucles, échange si `$t[$j] < $t[$j + 1]`, `return $t;`) ;\n3. `$t = array_map('intval', explode(\",\", $_GET['t']));` ;\n4. `$tri = trierDecroissant($t);` et les deux lignes d'affichage.",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S1_0]]",
+        "get": {
+         "t": "[[CSV]]"
+        }
+       },
+       {
+        "sortie": "[[S1_1]]",
+        "get": {
+         "t": "1,2,3"
+        }
+       },
+       {
+        "sortie": "[[S1_2]]",
+        "get": {
+         "t": "42"
+        }
+       }
+      ],
+      "exemple": "<?php\ndeclare(strict_types=1);\n\nfunction trierDecroissant(array $t): array {\n    $n = count($t);\n    for ($i = 0; $i < $n - 1; $i++) {\n        for ($j = 0; $j < $n - 1 - $i; $j++) {\n            if ($t[$j] < $t[$j + 1]) {\n                $tmp = $t[$j];\n                $t[$j] = $t[$j + 1];\n                $t[$j + 1] = $tmp;\n            }\n        }\n    }\n    return $t;\n}\n\n$t = array_map('intval', explode(\",\", $_GET['t']));\n$tri = trierDecroissant($t);\necho \"Avant : \" . implode(\" \", $t) . \"<br />\";\necho \"Après : \" . implode(\" \", $tri);",
+      "exige": [
+       {
+        "motif": "function\\s+trierDecroissant\\s*\\(",
+        "msg": "Écris la fonction trierDecroissant."
+       },
+       {
+        "motif": "trierDecroissant\\s*\\(\\s*\\$",
+        "msg": "Appelle trierDecroissant."
+       }
+      ],
+      "interdit": [
+       {
+        "motif": "\\b(r?sort|usort|uasort|arsort|asort|krsort|ksort)\\s*\\(",
+        "msg": "Trie sans les fonctions de tri de PHP."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\ndeclare(strict_types=1);\n\nfunction trierDecroissant(array $t): array {\n    $n = count($t);\n    for ($i = 0; $i < $n - 1; $i++) {\n        for ($j = 0; $j < $n - 1 - $i; $j++) {\n            if ($t[$j] < $t[$j + 1]) {\n                $tmp = $t[$j];\n                $t[$j] = $t[$j + 1];\n                $t[$j + 1] = $tmp;\n            }\n        }\n    }\n    return $t;\n}\n\n$t = array_map('intval', explode(\",\", $_GET['t']));\n$tri = trierDecroissant($t);\necho \"Avant : \" . implode(\" \", $t) . \"<br />\";\necho \"Après : \" . implode(\" \", $tri);\n```",
+     "indices": [
+      "Copie le tri à bulles du chapitre 6 dans la fonction.",
+      "`$tri = trierDecroissant($t);` : `$t` reste dans l'ordre d'origine."
+     ],
+     "duree": 7
+    }
+   ],
+   "vals": {
+    "CSV": "33,18,41,3",
+    "AV": "33 18 41 3",
+    "AP": "41 33 18 3",
+    "S1_0": "Avant : 33 18 41 3<br />Après : 41 33 18 3",
+    "S1_1": "Avant : 1 2 3<br />Après : 3 2 1",
+    "S1_2": "Avant : 42<br />Après : 42"
+   },
+   "variantes": [
+    {
+     "CSV": "33,18,41,3",
+     "AV": "33 18 41 3",
+     "AP": "41 33 18 3",
+     "S1_0": "Avant : 33 18 41 3<br />Après : 41 33 18 3",
+     "S1_1": "Avant : 1 2 3<br />Après : 3 2 1",
+     "S1_2": "Avant : 42<br />Après : 42"
+    },
+    {
+     "CSV": "41,12,18,3,33",
+     "AV": "41 12 18 3 33",
+     "AP": "41 33 18 12 3",
+     "S1_0": "Avant : 41 12 18 3 33<br />Après : 41 33 18 12 3",
+     "S1_1": "Avant : 1 2 3<br />Après : 3 2 1",
+     "S1_2": "Avant : 42<br />Après : 42"
+    },
+    {
+     "CSV": "3,26,18,9",
+     "AV": "3 26 18 9",
+     "AP": "26 18 9 3",
+     "S1_0": "Avant : 3 26 18 9<br />Après : 26 18 9 3",
+     "S1_1": "Avant : 1 2 3<br />Après : 3 2 1",
+     "S1_2": "Avant : 42<br />Après : 42"
+    },
+    {
+     "CSV": "7,9,26,33,18,12",
+     "AV": "7 9 26 33 18 12",
+     "AP": "33 26 18 12 9 7",
+     "S1_0": "Avant : 7 9 26 33 18 12<br />Après : 33 26 18 12 9 7",
+     "S1_1": "Avant : 1 2 3<br />Après : 3 2 1",
+     "S1_2": "Avant : 42<br />Après : 42"
+    },
+    {
+     "CSV": "18,41,5,9",
+     "AV": "18 41 5 9",
+     "AP": "41 18 9 5",
+     "S1_0": "Avant : 18 41 5 9<br />Après : 41 18 9 5",
+     "S1_1": "Avant : 1 2 3<br />Après : 3 2 1",
+     "S1_2": "Avant : 42<br />Après : 42"
+    },
+    {
+     "CSV": "18,5,12,26,3",
+     "AV": "18 5 12 26 3",
+     "AP": "26 18 12 5 3",
+     "S1_0": "Avant : 18 5 12 26 3<br />Après : 26 18 12 5 3",
+     "S1_1": "Avant : 1 2 3<br />Après : 3 2 1",
+     "S1_2": "Avant : 42<br />Après : 42"
+    }
+   ]
+  },
+  {
+   "id": "php8-103",
+   "type": "exo",
+   "notion": "8.4",
+   "origine": "cours",
+   "titre": "La moyenne typée",
+   "enonce": "Le but : comprendre ce que change `strict_types` en corrigeant un script.\n\n**Données reçues** :\n- `$_GET['a']` et `$_GET['b']` : deux notes entières\n\nLe script :\n```php\n<?php\ndeclare(strict_types=1);\n\nfunction moyenne(int $a, int $b): float {\n    return ($a + $b) / 2;\n}\n\necho \"Moyenne : \" . moyenne($_GET['a'], $_GET['b']);\n```\n\n**Ce qu'il affiche** : `Moyenne : …`.\n\n**À corriger** : le script plante avec une `TypeError`. Corrige-le **sans retirer** `strict_types` ni les types de la fonction.\n\n**Exemple**\n```text\nDonnées : a=[[A]], b=[[B]]\nPage :\nMoyenne : [[M]]\n```",
+   "duree": 3,
+   "etapes": [
+    {
+     "consigne": "Quel est le type de `$_GET['a']` ? (un mot)",
+     "question": "Type ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "string",
+       "chaîne",
+       "chaine",
+       "une chaîne"
+      ]
+     },
+     "corrige": "Tout ce qui arrive de la requête est une **chaîne** (string).",
+     "indices": [
+      "Rappelle-toi `var_dump($_GET['a'])`."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Corrige l'appel : convertis chaque argument avec `(int)`.",
+     "question": "Corrige le script.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S1_0]]",
+        "get": {
+         "a": "[[A]]",
+         "b": "[[B]]"
+        }
+       },
+       {
+        "sortie": "[[S1_1]]",
+        "get": {
+         "a": "10",
+         "b": "11"
+        }
+       }
+      ],
+      "exemple": "<?php\ndeclare(strict_types=1);\n\nfunction moyenne(int $a, int $b): float {\n    return ($a + $b) / 2;\n}\n\necho \"Moyenne : \" . moyenne((int) $_GET['a'], (int) $_GET['b']);",
+      "exige": [
+       {
+        "motif": "declare\\s*\\(\\s*strict_types\\s*=\\s*1\\s*\\)",
+        "msg": "Garde declare(strict_types=1)."
+       },
+       {
+        "motif": "int\\s+\\$a\\s*,\\s*int\\s+\\$b",
+        "msg": "Garde les types int des paramètres."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\ndeclare(strict_types=1);\n\nfunction moyenne(int $a, int $b): float {\n    return ($a + $b) / 2;\n}\n\necho \"Moyenne : \" . moyenne((int) $_GET['a'], (int) $_GET['b']);\n```",
+     "depart": "<?php\ndeclare(strict_types=1);\n\nfunction moyenne(int $a, int $b): float {\n    return ($a + $b) / 2;\n}\n\necho \"Moyenne : \" . moyenne($_GET['a'], $_GET['b']);",
+     "indices": [
+      "L'erreur dit : *must be of type int, string given*.",
+      "`moyenne((int) $_GET['a'], (int) $_GET['b'])`"
+     ],
+     "duree": 2.5
+    }
+   ],
+   "vals": {
+    "A": "14",
+    "B": "18",
+    "M": "16",
+    "S1_0": "Moyenne : 16",
+    "S1_1": "Moyenne : 10.5"
+   },
+   "variantes": [
+    {
+     "A": "14",
+     "B": "18",
+     "M": "16",
+     "S1_0": "Moyenne : 16",
+     "S1_1": "Moyenne : 10.5"
+    },
+    {
+     "A": "5",
+     "B": "13",
+     "M": "9",
+     "S1_0": "Moyenne : 9",
+     "S1_1": "Moyenne : 10.5"
+    },
+    {
+     "A": "12",
+     "B": "15",
+     "M": "13.5",
+     "S1_0": "Moyenne : 13.5",
+     "S1_1": "Moyenne : 10.5"
+    },
+    {
+     "A": "19",
+     "B": "9",
+     "M": "14",
+     "S1_0": "Moyenne : 14",
+     "S1_1": "Moyenne : 10.5"
+    },
+    {
+     "A": "19",
+     "B": "12",
+     "M": "15.5",
+     "S1_0": "Moyenne : 15.5",
+     "S1_1": "Moyenne : 10.5"
+    },
+    {
+     "A": "5",
+     "B": "16",
+     "M": "10.5",
+     "S1_0": "Moyenne : 10.5",
+     "S1_1": "Moyenne : 10.5"
+    }
+   ]
+  },
+  {
+   "id": "php8-104",
+   "type": "exo",
+   "notion": "8.6",
+   "origine": "cours",
+   "titre": "Filtrer avec une closure",
+   "enonce": "Le but : utiliser `array_filter` avec une lambda qui capture une variable.\n\n**Données reçues** :\n- `$_GET['notes']` : des notes séparées par des virgules\n- `$_GET['seuil']` : la note minimale\n\n**Ce qu'il fait** :\n1. découpe les notes et les convertit en entiers ;\n2. garde celles qui sont **supérieures ou égales** au seuil, avec `array_filter` et une lambda qui capture `$seuil` (`use`) ;\n3. renumérote le résultat avec `array_values`.\n\n**Ce qu'il affiche** : les notes retenues séparées par une espace, puis à la ligne `[n] note(s) retenue(s)`.\n\n**Exemple**\n```text\nDonnées : notes=[[CSV]], seuil=[[S]]\nPage :\n[[PAGE]]\n```",
+   "guidage": "**Plan** : `array_map('intval', explode(…))` → `array_filter($notes, function ($n) use ($seuil) { … })` → `array_values` → `implode`.",
+   "duree": 6,
+   "etapes": [
+    {
+     "consigne": "Écris la lambda passée à `array_filter` (avec `function` et `use`), qui renvoie vrai si `$n` atteint `$seuil`.",
+     "question": "Lambda ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "function\\s*\\(\\s*(int\\s+)?\\$n\\s*\\)\\s*use\\s*\\(\\s*\\$seuil\\s*\\)\\s*(:\\s*bool\\s*)?\\{\\s*return\\s+\\(?\\s*\\$n\\s*>=\\s*\\$seuil\\s*\\)?\\s*;\\s*\\}",
+      "exemple": "function ($n) use ($seuil) { return $n >= $seuil; }",
+      "flags": ""
+     },
+     "corrige": "`function ($n) use ($seuil) { return $n >= $seuil; }`",
+     "indices": [
+      "`use ($seuil)` se place entre les paramètres et l'accolade."
+     ],
+     "duree": 1,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le script :\n1. `$notes = array_map('intval', explode(\",\", $_GET['notes']));` et `$seuil = (int) $_GET['seuil'];` ;\n2. `$ok = array_values(array_filter($notes, function ($n) use ($seuil) { … }));` ;\n3. `echo implode(\" \", $ok) . \"<br />\";` puis `echo count($ok) . \" note(s) retenue(s)\";`.",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S1_0]]",
+        "get": {
+         "notes": "[[CSV]]",
+         "seuil": "[[S]]"
+        }
+       },
+       {
+        "sortie": "[[S1_1]]",
+        "get": {
+         "notes": "5,6,7",
+         "seuil": "20"
+        }
+       }
+      ],
+      "exemple": "<?php\n$notes = array_map('intval', explode(\",\", $_GET['notes']));\n$seuil = (int) $_GET['seuil'];\n$ok = array_values(array_filter($notes, function ($n) use ($seuil) {\n    return $n >= $seuil;\n}));\necho implode(\" \", $ok) . \"<br />\";\necho count($ok) . \" note(s) retenue(s)\";",
+      "exige": [
+       {
+        "motif": "array_filter\\s*\\(",
+        "msg": "Filtre avec array_filter."
+       },
+       {
+        "motif": "\\buse\\s*\\(\\s*\\$seuil|\\bfn\\s*\\(",
+        "msg": "La lambda doit capturer $seuil (use, ou une fonction fléchée fn)."
+       }
+      ],
+      "interdit": [
+       {
+        "motif": "\\bforeach\\b|\\bfor\\s*\\(",
+        "msg": "Ici, pas de boucle : array_filter s'en charge."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\n$notes = array_map('intval', explode(\",\", $_GET['notes']));\n$seuil = (int) $_GET['seuil'];\n$ok = array_values(array_filter($notes, function ($n) use ($seuil) {\n    return $n >= $seuil;\n}));\necho implode(\" \", $ok) . \"<br />\";\necho count($ok) . \" note(s) retenue(s)\";\n```",
+     "indices": [
+      "`array_filter` garde les clés : `array_values` renumérote.",
+      "Une fonction fléchée marche aussi : `fn($n) => $n >= $seuil`."
+     ],
+     "duree": 5
+    }
+   ],
+   "vals": {
+    "CSV": "8,18,13,11",
+    "S": "12",
+    "PAGE": "18 13\n2 note(s) retenue(s)",
+    "S1_0": "18 13<br />2 note(s) retenue(s)",
+    "S1_1": "<br />0 note(s) retenue(s)"
+   },
+   "variantes": [
+    {
+     "CSV": "8,18,13,11",
+     "S": "12",
+     "PAGE": "18 13\n2 note(s) retenue(s)",
+     "S1_0": "18 13<br />2 note(s) retenue(s)",
+     "S1_1": "<br />0 note(s) retenue(s)"
+    },
+    {
+     "CSV": "12,18,15,6,16,14",
+     "S": "14",
+     "PAGE": "18 15 16 14\n4 note(s) retenue(s)",
+     "S1_0": "18 15 16 14<br />4 note(s) retenue(s)",
+     "S1_1": "<br />0 note(s) retenue(s)"
+    },
+    {
+     "CSV": "16,13,11,15,18,6,12",
+     "S": "14",
+     "PAGE": "16 15 18\n3 note(s) retenue(s)",
+     "S1_0": "16 15 18<br />3 note(s) retenue(s)",
+     "S1_1": "<br />0 note(s) retenue(s)"
+    },
+    {
+     "CSV": "8,9,15,16,13,18,6",
+     "S": "12",
+     "PAGE": "15 16 13 18\n4 note(s) retenue(s)",
+     "S1_0": "15 16 13 18<br />4 note(s) retenue(s)",
+     "S1_1": "<br />0 note(s) retenue(s)"
+    },
+    {
+     "CSV": "8,6,11,18",
+     "S": "10",
+     "PAGE": "11 18\n2 note(s) retenue(s)",
+     "S1_0": "11 18<br />2 note(s) retenue(s)",
+     "S1_1": "<br />0 note(s) retenue(s)"
+    },
+    {
+     "CSV": "8,18,11,15,16",
+     "S": "10",
+     "PAGE": "18 11 15 16\n4 note(s) retenue(s)",
+     "S1_0": "18 11 15 16<br />4 note(s) retenue(s)",
+     "S1_1": "<br />0 note(s) retenue(s)"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1046 @@
+{
+ "id": "php-3-entrees-sorties",
+ "module": "php",
+ "titre": "Entrées et sorties",
+ "ordre": 3,
+ "sources": [
+  "Partie 1 - Découverte du PHP (slides 26 et 29)"
+ ],
+ "tldr": [
+  "Sortie : `echo` (plusieurs valeurs, rien à renvoyer) ou `print` (une valeur, renvoie 1). `printf` pour un format (`%d`, `%s`, `%.2f`).",
+  "Débogage : `var_dump($x)` montre **type + valeur** (`int(12)`, `string(2) \"12\"`), `print_r($t)` montre un tableau lisible ; entoure-les de `<pre>`.",
+  "Pas de clavier côté serveur : les données arrivent dans les **superglobales** `$_GET` (paramètres de l'adresse `?nom=Léa&age=19`) et `$_POST` (formulaire `method=\"post\"`).",
+  "Tout ce qui arrive est une **chaîne** : `(int) $_GET['age']`. Valeur absente : `$_GET['x'] ?? \"défaut\"` ou `isset(...)`. Avant d'afficher un texte reçu : `htmlspecialchars`."
+ ],
+ "notions": [
+  {
+   "id": "3.1",
+   "titre": "Afficher : echo, print et printf",
+   "corps": "On a vu `echo`. PHP a deux autres façons d'écrire dans la page :\n\n| | `echo` | `print` | `printf` |\n|---|---|---|---|\n| Valeurs | une ou **plusieurs** (`echo $a, $b;`) | **une seule** | un format + des valeurs |\n| Renvoie | rien | `1` | le nombre de caractères |\n| Usage | le plus courant | rare | mise en forme précise |\n\n### printf : écrire avec un format\nComme en C, les **spécificateurs** sont remplacés dans l'ordre :\n```php\n<?php\n$nom = \"Léa\";\n$moy = 13.456;\nprintf(\"%s a %.2f de moyenne<br />\", $nom, $moy);   // Léa a 13.46 de moyenne\n```\n`%s` chaîne, `%d` entier, `%.2f` réel avec 2 décimales. `sprintf` fait pareil mais **renvoie** la chaîne au lieu de l'afficher.\n\n`number_format($x, 2)` arrondit et formate un nombre (`3.14159` → `3.14`).\n\n> **Depuis le C** : `printf` marche presque comme en C. Mais en PHP on s'en sert peu : `echo` avec `.` ou des guillemets doubles suffit la plupart du temps.",
+   "rec": "`echo` (chapitre 1) écrit du texte dans la page ; le point `.` colle des morceaux (chapitre 2).",
+   "alt": "`echo` est le stylo de tous les jours, `print` un stylo qui en plus te dit « 1, c'est fait », `printf` un pochoir : tu prépares la forme (`%s a %d ans`), PHP remplit les trous.",
+   "pre": [
+    "1.3",
+    "2.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "echo, plusieurs valeurs",
+     "texte": "```php\n<?php\necho \"a\", \"b\", 3;   // ab3\n```"
+    },
+    {
+     "titre": "print, une seule",
+     "texte": "```php\n<?php\nprint \"Bonjour\";\n```\n`print` n'accepte qu'une valeur et renvoie 1. On l'utilise rarement."
+    },
+    {
+     "titre": "printf, un format",
+     "texte": "```php\n<?php\nprintf(\"%d + %d = %d\", 2, 3, 5);   // 2 + 3 = 5\n```\nChaque `%…` est remplacé, dans l'ordre, par une valeur."
+    },
+    {
+     "titre": "Arrondir pour l'affichage",
+     "texte": "```php\n<?php\nprintf(\"%.2f\", 2 / 3);        // 0.67\necho number_format(2 / 3, 2);   // 0.67\n```"
+    }
+   ],
+   "check": {
+    "enonce": "Qu'affiche `printf(\"%s : %d\", \"Note\", 15);` ?",
+    "choix": [
+     "`Note : 15`",
+     "`%s : %d`",
+     "`Note : %d`",
+     "`Note15`"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "`%s` reçoit « Note », `%d` reçoit 15.\n- Le format brut n'est jamais affiché tel quel.\n- Les deux spécificateurs sont remplacés.\n- Le texte « : » du format est conservé."
+   }
+  },
+  {
+   "id": "3.2",
+   "titre": "Déboguer : var_dump et print_r",
+   "corps": "Quand un résultat surprend, il faut **voir** ce que contient une variable, type compris.\n\n### var_dump : type et valeur\n```php\n<?php\nvar_dump(\"12\");   // string(2) \"12\"   → une chaîne de 2 caractères\nvar_dump(12);     // int(12)\nvar_dump(1.5);    // float(1.5)\nvar_dump(true);   // bool(true)\nvar_dump(null);   // NULL\n```\nC'est l'outil n° 1 : `echo` afficherait `12` dans les deux premiers cas, sans dire que l'un est une chaîne.\n\n### print_r : un tableau lisible\n```php\n<?php\n$notes = [12, 15, 9];\necho \"<pre>\";\nprint_r($notes);\necho \"</pre>\";\n```\nAffiche `Array ( [0] => 12 [1] => 15 [2] => 9 )`, un élément par ligne. La balise `<pre>` garde les retours à la ligne et l'alignement **dans la page** (sinon tout s'affiche sur une ligne).\n\n> **Astuce** : pour un tableau, `print_r` est plus lisible ; pour savoir **pourquoi** une comparaison échoue, `var_dump` donne les types.\n\n> **Depuis le C** : plus besoin de `printf(\"%d\", …)` de débogage en devinant le type : `var_dump` le dit pour toi.",
+   "rec": "Un tableau est une liste de valeurs numérotées à partir de 0 (on le détaille au chapitre 6). Ici, on se contente de l'afficher.",
+   "alt": "`echo` te montre l'étiquette d'un colis ; `var_dump` ouvre le colis et te dit ce qu'il y a dedans, de quel type, et combien ça mesure.",
+   "pre": [
+    "2.1",
+    "3.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "Même affichage, types différents",
+     "texte": "```php\n<?php\necho \"12\";   // 12\necho 12;     // 12\n```\nImpossible de savoir lequel est une chaîne. D'où `var_dump`."
+    },
+    {
+     "titre": "var_dump",
+     "texte": "```php\n<?php\nvar_dump(\"12\");   // string(2) \"12\"\nvar_dump(12);     // int(12)\n```\nType, puis valeur. Pour une chaîne, le nombre entre parenthèses est sa longueur."
+    },
+    {
+     "titre": "Booléens enfin visibles",
+     "texte": "```php\n<?php\nvar_dump(5 > 3);   // bool(true)\n```\nAlors que `echo false` n'affiche rien."
+    },
+    {
+     "titre": "print_r et <pre>",
+     "texte": "```php\n<?php\necho \"<pre>\";\nprint_r([\"a\", \"b\"]);\necho \"</pre>\";\n```\n`<pre>` garde la mise en forme : un élément par ligne."
+    }
+   ],
+   "check": {
+    "enonce": "Qu'affiche `var_dump(\"7\");` ?",
+    "choix": [
+     "`string(1) \"7\"`",
+     "`int(7)`",
+     "`7`",
+     "`string(7)`"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "`\"7\"` est une chaîne d'un caractère.\n- `int(7)` : ce serait sans les guillemets.\n- `7` seul : c'est ce qu'afficherait `echo`.\n- `string(7)` : le nombre est la longueur (1), pas la valeur."
+   }
+  },
+  {
+   "id": "3.3",
+   "titre": "Recevoir des données : $_GET et $_POST",
+   "corps": "Côté serveur, **il n'y a pas de clavier** : un script PHP ne peut pas « attendre que l'utilisateur tape ». Les données arrivent **avec la requête**, et PHP les range dans des variables spéciales, les **superglobales**.\n\n### $_GET : les paramètres de l'adresse\nDans `http://localhost:8000/index.php?nom=Léa&age=19`, la partie après `?` contient des paires `clé=valeur` séparées par `&`. PHP les range dans le tableau `$_GET` :\n```php\n<?php\necho $_GET['nom'];   // Léa\necho $_GET['age'];   // 19\n```\n\n### $_POST : les champs d'un formulaire\nUn formulaire HTML `<form method=\"post\">` envoie ses champs **dans le corps** de la requête (invisibles dans l'adresse) :\n```html\n<form method=\"post\" action=\"index.php\">\n  <input name=\"login\"> <input name=\"mdp\" type=\"password\">\n  <button>Envoyer</button>\n</form>\n```\nLe script reçoit `$_POST['login']` et `$_POST['mdp']` : la clé est l'attribut `name` du champ.\n\n### Les autres superglobales\n`$_SERVER` (infos sur la requête : méthode, adresse…), `$_SESSION` (données gardées d'une page à l'autre pour un même visiteur, après `session_start()`), `$_COOKIE`, `$_FILES` (fichiers envoyés). Elles sont accessibles **partout** dans le script.\n\n> **Depuis le C** : `scanf` n'existe pas côté serveur. Dans l'éditeur du site, le panneau **Données reçues** joue le rôle de l'adresse ou du formulaire.\n\n> **À retenir** : GET pour lire ou chercher (l'adresse peut être partagée), POST pour envoyer (formulaire de connexion, mot de passe : jamais dans l'adresse).",
+   "rec": "Un tableau associatif range des valeurs sous des noms (clés) : `$_GET['nom']` lit la valeur rangée sous la clé `nom`. On approfondit au chapitre 7.",
+   "alt": "Imagine une commande au restaurant : GET, c'est la commande écrite sur la vitre de la porte (tout le monde la voit dans l'adresse) ; POST, c'est le papier glissé au serveur (dans l'enveloppe de la requête).",
+   "pre": [
+    "1.1",
+    "2.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "Pas de clavier",
+     "texte": "Le script PHP s'exécute sur le serveur, loin de l'utilisateur. Il ne peut pas lui poser de question : les données doivent **arriver avec la requête**."
+    },
+    {
+     "titre": "L'adresse porte des données",
+     "texte": "`index.php?ville=Lyon&jours=3`\n\nAprès `?` : des paires `clé=valeur`, séparées par `&`. PHP les range dans `$_GET`."
+    },
+    {
+     "titre": "Lire $_GET",
+     "texte": "```php\n<?php\necho \"Météo de \" . $_GET['ville'];\n```\nAvec l'adresse ci-dessus : `Météo de Lyon`."
+    },
+    {
+     "titre": "Un formulaire en POST",
+     "texte": "`<form method=\"post\">` envoie ses champs dans le corps de la requête. Chaque `<input name=\"…\">` devient une clé de `$_POST`."
+    },
+    {
+     "titre": "Dans l'éditeur du site",
+     "texte": "Le panneau **Données reçues** remplace l'adresse et le formulaire : écris `ville=Lyon` dans `$_GET`, ton script le lit comme sur un vrai serveur."
+    }
+   ],
+   "check": {
+    "enonce": "Avec l'adresse `index.php?prenom=Ali&age=20`, que vaut `$_GET['age']` ?",
+    "choix": [
+     "`\"20\"`",
+     "`\"Ali\"`",
+     "`age=20`",
+     "rien : il faut `$_POST`"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "La clé `age` porte la valeur 20 (sous forme de chaîne).\n- `Ali` : c'est la clé `prenom`.\n- `age=20` : la clé et la valeur sont séparées par PHP.\n- `$_POST` : ici les données sont dans l'adresse, donc dans `$_GET`."
+   }
+  },
+  {
+   "id": "3.4",
+   "titre": "Lire prudemment : chaînes, valeurs absentes et sécurité",
+   "corps": "### 1. Tout arrive en chaîne\nMême `?age=19` donne `\"19\"`, une **chaîne**. Pour calculer proprement, convertis :\n```php\n<?php\n$age = (int) $_GET['age'];      // 19 (entier)\n$prix = (float) $_POST['prix'];  // réel\n```\n\n### 2. Une donnée peut manquer\nSi l'adresse ne contient pas `nom`, lire `$_GET['nom']` provoque *Warning: Undefined array key*. Deux parades :\n```php\n<?php\n$nom = $_GET['nom'] ?? \"inconnu\";    // valeur par défaut si absente\nif (isset($_GET['nom'])) { /* … */ } // tester d'abord (chapitre 4)\n```\nL'opérateur `??` renvoie la valeur de gauche si elle **existe et n'est pas null**, sinon celle de droite.\n\n### 3. Ne jamais afficher brut ce qu'on reçoit\nUn visiteur peut envoyer `<script>…</script>` comme « prénom » : l'afficher tel quel l'exécuterait dans la page des autres visiteurs (faille **XSS**). Avant d'afficher, échappe :\n```php\n<?php\necho \"Bonjour \" . htmlspecialchars($_GET['nom'] ?? \"\");\n```\n`htmlspecialchars` transforme `<` en `&lt;`, `>` en `&gt;`, `&` en `&amp;`… : le navigateur les affiche au lieu de les interpréter.\n\n> **Piège** : `$_GET['age'] + 1` marche (PHP convertit `\"19\"`), mais `$_GET['age'] == \"19.0\"` ou des comparaisons de chaînes réservent des surprises. Convertis dès la lecture.",
+   "rec": "Le cast `(int)` force un type (chapitre 2). `??` est un raccourci de « si la valeur existe, prends-la, sinon prends celle-ci ».",
+   "alt": "Ce qui arrive d'un visiteur est un colis non vérifié : il peut manquer (→ `??`), être mal étiqueté (→ `(int)`), ou piégé (→ `htmlspecialchars` avant de l'ouvrir en public).",
+   "pre": [
+    "2.6",
+    "3.3"
+   ],
+   "ecrans": [
+    {
+     "titre": "Des chaînes",
+     "texte": "```php\n<?php\nvar_dump($_GET['age']);   // string(2) \"19\"\n$age = (int) $_GET['age'];\nvar_dump($age);           // int(19)\n```"
+    },
+    {
+     "titre": "Donnée absente",
+     "texte": "Sans `nom` dans l'adresse, `$_GET['nom']` déclenche *Warning: Undefined array key \"nom\"*."
+    },
+    {
+     "titre": "Une valeur par défaut",
+     "texte": "```php\n<?php\n$nom = $_GET['nom'] ?? \"inconnu\";\necho $nom;\n```\nSi `nom` manque : inconnu. Sinon : la valeur reçue."
+    },
+    {
+     "titre": "Échapper avant d'afficher",
+     "texte": "```php\n<?php\necho htmlspecialchars(\"<b>Léa</b>\");\n```\nSource : `&lt;b&gt;Léa&lt;/b&gt;`. Page : `<b>Léa</b>` affiché en texte, pas en gras."
+    }
+   ],
+   "check": {
+    "enonce": "Que vaut `$_GET['n'] ?? 0` si l'adresse ne contient pas `n` ?",
+    "choix": [
+     "`0`",
+     "`null`",
+     "une erreur fatale",
+     "`\"n\"`"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "`??` renvoie la valeur de droite quand celle de gauche n'existe pas.\n- `null` : c'est justement ce que `??` remplace.\n- Pas d'erreur, pas même d'avertissement avec `??`.\n- `\"n\"` est le nom de la clé, pas sa valeur."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "php3-001",
+   "type": "qcm",
+   "notion": "3.1",
+   "origine": "cours",
+   "enonce": "Quelle instruction accepte **plusieurs** valeurs séparées par des virgules ?",
+   "choix": [
+    "`echo`",
+    "`print`",
+    "les deux",
+    "aucune"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`echo \"a\", \"b\";` est permis ; `print` n'accepte qu'une valeur.\n- *les deux* : `print \"a\", \"b\";` est une erreur de syntaxe."
+  },
+  {
+   "id": "php3-002",
+   "type": "saisie",
+   "notion": "3.1",
+   "origine": "cours",
+   "enonce": "Qu'affiche `printf(\"%d-%d\", [[A]], [[B]]);` ?",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[A]]-[[B]]",
+    "exemple": "[[A]]-[[B]]"
+   },
+   "duree": 0.67,
+   "explication": "Les deux `%d` sont remplacés dans l'ordre : **[[A]]-[[B]]**.",
+   "vals": {
+    "A": "93",
+    "B": "33"
+   },
+   "variantes": [
+    {
+     "A": "93",
+     "B": "33"
+    },
+    {
+     "A": "40",
+     "B": "72"
+    },
+    {
+     "A": "64",
+     "B": "61"
+    },
+    {
+     "A": "96",
+     "B": "76"
+    },
+    {
+     "A": "6",
+     "B": "69"
+    },
+    {
+     "A": "69",
+     "B": "69"
+    }
+   ]
+  },
+  {
+   "id": "php3-003",
+   "type": "saisie",
+   "notion": "3.1",
+   "origine": "cours",
+   "enonce": "Qu'affiche `printf(\"%.2f\", [[X]]);` ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[R]]",
+    "tol": 0.0001
+   },
+   "duree": 0.67,
+   "explication": "`%.2f` garde 2 décimales en arrondissant : **[[R]]**.",
+   "vals": {
+    "X": "4.938",
+    "R": "4.94"
+   },
+   "variantes": [
+    {
+     "X": "4.938",
+     "R": "4.94"
+    },
+    {
+     "X": "12.101",
+     "R": "12.10"
+    },
+    {
+     "X": "7.478",
+     "R": "7.48"
+    },
+    {
+     "X": "27.933",
+     "R": "27.93"
+    },
+    {
+     "X": "25.767",
+     "R": "25.77"
+    },
+    {
+     "X": "5.347",
+     "R": "5.35"
+    }
+   ]
+  },
+  {
+   "id": "php3-004",
+   "type": "qcm",
+   "notion": "3.1",
+   "origine": "cours",
+   "enonce": "Quelle fonction **renvoie** la chaîne formatée au lieu de l'afficher ?",
+   "choix": [
+    "`sprintf`",
+    "`printf`",
+    "`print`",
+    "`echo`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`sprintf` renvoie le texte (on peut le ranger : `$t = sprintf(...)`).\n- `printf` l'affiche directement.\n- `print` et `echo` affichent sans format."
+  },
+  {
+   "id": "php3-005",
+   "type": "saisie",
+   "notion": "3.2",
+   "origine": "cours",
+   "enonce": "Que donne `var_dump([[V]]);` ? (écris la sortie exacte, sans retour à la ligne)",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[VDM]]",
+    "exemple": "[[VD]]"
+   },
+   "duree": 0.67,
+   "explication": "`var_dump` montre le type puis la valeur : **[[VD]]**.",
+   "vals": {
+    "V": "null",
+    "VD": "NULL",
+    "VDM": "NULL"
+   },
+   "variantes": [
+    {
+     "V": "null",
+     "VD": "NULL",
+     "VDM": "NULL"
+    },
+    {
+     "V": "2.5",
+     "VD": "float(2.5)",
+     "VDM": "float\\(2\\.5\\)"
+    },
+    {
+     "V": "\"ok\"",
+     "VD": "string(2) \"ok\"",
+     "VDM": "string\\(2\\)\\s*\"ok\""
+    },
+    {
+     "V": "12",
+     "VD": "int(12)",
+     "VDM": "int\\(12\\)"
+    },
+    {
+     "V": "\"\"",
+     "VD": "string(0) \"\"",
+     "VDM": "string\\(0\\)\\s*\"\""
+    },
+    {
+     "V": "-7",
+     "VD": "int(-7)",
+     "VDM": "int\\(-7\\)"
+    }
+   ]
+  },
+  {
+   "id": "php3-006",
+   "type": "qcm",
+   "notion": "3.2",
+   "origine": "cours",
+   "enonce": "Pourquoi entoure-t-on `print_r` de `<pre>` et `</pre>` ?",
+   "choix": [
+    "Pour garder les retours à la ligne dans la page",
+    "Pour que `print_r` fonctionne sur un tableau",
+    "Pour masquer le résultat",
+    "Pour mettre le texte en gras"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`print_r` met un élément par ligne avec des `\\n` ; dans la page, seul `<pre>` les conserve.\n- `print_r` marche sans `<pre>`, mais tout tient sur une ligne.\n- `<pre>` n'efface rien et ne met pas en gras."
+  },
+  {
+   "id": "php3-007",
+   "type": "qcm",
+   "notion": "3.2",
+   "origine": "cours",
+   "enonce": "`echo $x;` affiche `1`. Quelle instruction dit si `$x` vaut `true`, `1` ou `\"1\"` ?",
+   "choix": [
+    "`var_dump($x);`",
+    "`echo gettype;`",
+    "`print $x;`",
+    "`echo \"$x\";`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`var_dump` affiche le type : `bool(true)`, `int(1)` ou `string(1) \"1\"`.\n- `gettype` doit recevoir la variable entre parenthèses.\n- `print` et `echo` affichent tous `1`."
+  },
+  {
+   "id": "php3-008",
+   "type": "saisie",
+   "notion": "3.2",
+   "origine": "cours",
+   "enonce": "Qu'affiche `var_dump(5 > 3);` ?",
+   "verif": {
+    "mode": "regex",
+    "motif": "bool\\(true\\)",
+    "exemple": "bool(true)"
+   },
+   "duree": 0.67,
+   "explication": "Une comparaison donne un booléen : **bool(true)**."
+  },
+  {
+   "id": "php3-009",
+   "type": "saisie",
+   "notion": "3.3",
+   "origine": "cours",
+   "enonce": "Adresse : `index.php?ville=[[V]]&jours=[[J]]`. Que vaut `$_GET['jours']` ?",
+   "verif": {
+    "mode": "regex",
+    "motif": "\"?[[J]]\"?",
+    "exemple": "[[J]]"
+   },
+   "duree": 0.67,
+   "explication": "Après `?`, la clé `jours` porte la valeur **[[J]]** (sous forme de chaîne).",
+   "vals": {
+    "V": "Lille",
+    "J": "14"
+   },
+   "variantes": [
+    {
+     "V": "Lille",
+     "J": "14"
+    },
+    {
+     "V": "Paris",
+     "J": "9"
+    },
+    {
+     "V": "Nantes",
+     "J": "3"
+    },
+    {
+     "V": "Rouen",
+     "J": "4"
+    },
+    {
+     "V": "Paris",
+     "J": "6"
+    },
+    {
+     "V": "Metz",
+     "J": "4"
+    }
+   ]
+  },
+  {
+   "id": "php3-010",
+   "type": "qcm",
+   "notion": "3.3",
+   "origine": "cours",
+   "enonce": "Un champ `<input name=\"login\">` dans `<form method=\"post\">`. Comment le lire en PHP ?",
+   "choix": [
+    "`$_POST['login']`",
+    "`$_GET['login']`",
+    "`$_POST['input']`",
+    "`$login`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "La méthode est POST et la clé est l'attribut `name` : `$_POST['login']`.\n- `$_GET` : pour les paramètres de l'adresse.\n- `input` est le nom de la balise, pas du champ.\n- `$login` n'est pas créé automatiquement."
+  },
+  {
+   "id": "php3-011",
+   "type": "qcm-multi",
+   "notion": "3.3",
+   "origine": "cours",
+   "enonce": "Coche les superglobales de PHP.",
+   "choix": [
+    "`$_GET`",
+    "`$_POST`",
+    "`$_SESSION`",
+    "`$_INPUT`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0,
+     1,
+     2
+    ]
+   },
+   "duree": 0.5,
+   "explication": "`$_GET`, `$_POST`, `$_SESSION` (et `$_SERVER`, `$_COOKIE`, `$_FILES`) existent. `$_INPUT` n'existe pas."
+  },
+  {
+   "id": "php3-012",
+   "type": "qcm",
+   "notion": "3.3",
+   "origine": "cours",
+   "enonce": "Pour envoyer un mot de passe, quelle méthode choisir ?",
+   "choix": [
+    "POST",
+    "GET",
+    "les deux se valent",
+    "aucune : PHP ne peut pas recevoir de mot de passe"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "En GET, les données apparaissent dans l'adresse (historique, partage…). POST les met dans le corps de la requête.\n- *les deux se valent* : non, GET expose le mot de passe."
+  },
+  {
+   "id": "php3-013",
+   "type": "trous",
+   "notion": "3.3",
+   "origine": "cours",
+   "enonce": "<?php\n// adresse : index.php?produit=stylo\necho \"Produit : \" . [_]['[_]'];",
+   "fragments": [
+    "$_GET",
+    "$_POST",
+    "produit",
+    "stylo"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "$_GET",
+     "produit"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Le paramètre vient de l'adresse → `$_GET`, et la clé est le nom avant `=` : `produit`."
+  },
+  {
+   "id": "php3-014",
+   "type": "qcm",
+   "notion": "3.4",
+   "origine": "cours",
+   "enonce": "Avec `?age=19`, que donne `var_dump($_GET['age']);` ?",
+   "choix": [
+    "`string(2) \"19\"`",
+    "`int(19)`",
+    "`float(19)`",
+    "`NULL`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Tout ce qui arrive de la requête est une **chaîne**.\n- `int(19)` : seulement après `(int)`.\n- `NULL` : la clé existe."
+  },
+  {
+   "id": "php3-015",
+   "type": "saisie",
+   "notion": "3.4",
+   "origine": "cours",
+   "enonce": "Écris l'expression qui lit `$_GET['page']` et vaut `1` si ce paramètre est absent.",
+   "verif": {
+    "mode": "regex",
+    "motif": "\\$_GET\\[\\s*(['\"])page\\1\\s*\\]\\s*\\?\\?\\s*(1|\"1\"|'1')\\s*;?",
+    "exemple": "$_GET['page'] ?? 1"
+   },
+   "duree": 0.67,
+   "explication": "L'opérateur `??` donne une valeur par défaut : `$_GET['page'] ?? 1`."
+  },
+  {
+   "id": "php3-016",
+   "type": "qcm",
+   "notion": "3.4",
+   "origine": "cours",
+   "enonce": "Que fait `htmlspecialchars` ?",
+   "choix": [
+    "Transforme `<`, `>`, `&`… pour qu'ils s'affichent au lieu d'être interprétés",
+    "Supprime les balises HTML",
+    "Met le texte en forme HTML",
+    "Vérifie que le texte est en UTF-8"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`<b>` devient `&lt;b&gt;` : le navigateur affiche « <b> » au lieu de mettre en gras (et n'exécute aucun script).\n- Supprimer les balises : c'est `strip_tags`.\n- Elle ne met rien en forme et ne vérifie pas l'encodage."
+  },
+  {
+   "id": "php3-017",
+   "type": "saisie",
+   "notion": "3.4",
+   "origine": "cours",
+   "enonce": "Avec `?n=[[N]]`, qu'affiche `echo (int) $_GET['n'] * 2;` ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "`(int)` convertit `\"[[N]]\"` en [[N]], puis × 2 = **[[R]]**.",
+   "vals": {
+    "N": "50",
+    "R": "100"
+   },
+   "variantes": [
+    {
+     "N": "50",
+     "R": "100"
+    },
+    {
+     "N": "34",
+     "R": "68"
+    },
+    {
+     "N": "16",
+     "R": "32"
+    },
+    {
+     "N": "23",
+     "R": "46"
+    },
+    {
+     "N": "19",
+     "R": "38"
+    },
+    {
+     "N": "20",
+     "R": "40"
+    }
+   ]
+  },
+  {
+   "id": "php3-101",
+   "type": "exo",
+   "notion": "3.3",
+   "origine": "cours",
+   "titre": "Bonjour personnalisé",
+   "enonce": "Le but : lire un prénom dans l'adresse et saluer la personne.\n\n**Données reçues** :\n- `$_GET['prenom']` : un prénom (ex. adresse `index.php?prenom=[[P]]`)\n\n**Ce qu'il fait** :\n1. lit le prénom dans `$_GET` ;\n2. l'échappe avec `htmlspecialchars` (on ne fait jamais confiance à une donnée reçue).\n\n**Ce qu'il affiche** : `Bonjour ` suivi du prénom, puis `!`.\n\n**Exemple**\n```text\nDonnées : prenom=[[P]]\nPage :\nBonjour [[P]] !\n```",
+   "guidage": "**Plan** : 1. lire `$_GET['prenom']` → 2. l'échapper → 3. l'afficher dans la phrase.",
+   "duree": 4,
+   "etapes": [
+    {
+     "consigne": "Écris l'expression qui lit le prénom reçu dans l'adresse.",
+     "question": "Lecture du prénom ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\$_GET\\[\\s*(['\"])prenom\\1\\s*\\]",
+      "exemple": "$_GET['prenom']",
+      "flags": ""
+     },
+     "corrige": "`$_GET['prenom']` : la clé est le nom écrit avant le `=` dans l'adresse.",
+     "indices": [
+      "La superglobale des paramètres de l'adresse commence par `$_G`."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Quelle fonction faut-il appliquer au prénom avant de l'afficher ? (son nom seul)",
+     "question": "Fonction d'échappement ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "htmlspecialchars",
+       "htmlspecialchars()"
+      ]
+     },
+     "corrige": "`htmlspecialchars` : elle neutralise `<`, `>`, `&`… (faille XSS).",
+     "indices": [
+      "Elle commence par `html`."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le script :\n1. `$prenom = htmlspecialchars($_GET['prenom']);` ;\n2. `echo \"Bonjour \" . $prenom . \" !\";`.",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "prenom": "[[P]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "get": {
+         "prenom": "[[P2]]"
+        }
+       },
+       {
+        "sortie": "[[S2_2]]",
+        "nom": "prénom avec une balise",
+        "get": {
+         "prenom": "<b>Zoé</b>"
+        }
+       }
+      ],
+      "exemple": "<?php\n$prenom = htmlspecialchars($_GET['prenom']);\necho \"Bonjour \" . $prenom . \" !\";",
+      "exige": [
+       {
+        "motif": "htmlspecialchars\\s*\\(",
+        "msg": "Échappe le prénom avec htmlspecialchars avant de l'afficher."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\n$prenom = htmlspecialchars($_GET['prenom']);\necho \"Bonjour \" . $prenom . \" !\";\n```",
+     "indices": [
+      "Deux lignes suffisent.",
+      "`echo \"Bonjour \" . htmlspecialchars($_GET['prenom']) . \" !\";`"
+     ],
+     "duree": 3
+    }
+   ],
+   "vals": {
+    "P": "Noah",
+    "P2": "Lina",
+    "S2_0": "Bonjour Noah !",
+    "S2_1": "Bonjour Lina !",
+    "S2_2": "Bonjour &lt;b&gt;Zoé&lt;/b&gt; !"
+   },
+   "variantes": [
+    {
+     "P": "Noah",
+     "P2": "Lina",
+     "S2_0": "Bonjour Noah !",
+     "S2_1": "Bonjour Lina !",
+     "S2_2": "Bonjour &lt;b&gt;Zoé&lt;/b&gt; !"
+    },
+    {
+     "P": "Chloe",
+     "P2": "Jade",
+     "S2_0": "Bonjour Chloe !",
+     "S2_1": "Bonjour Jade !",
+     "S2_2": "Bonjour &lt;b&gt;Zoé&lt;/b&gt; !"
+    },
+    {
+     "P": "Adam",
+     "P2": "Noah",
+     "S2_0": "Bonjour Adam !",
+     "S2_1": "Bonjour Noah !",
+     "S2_2": "Bonjour &lt;b&gt;Zoé&lt;/b&gt; !"
+    },
+    {
+     "P": "Lea",
+     "P2": "Ines",
+     "S2_0": "Bonjour Lea !",
+     "S2_1": "Bonjour Ines !",
+     "S2_2": "Bonjour &lt;b&gt;Zoé&lt;/b&gt; !"
+    },
+    {
+     "P": "Hugo",
+     "P2": "Noah",
+     "S2_0": "Bonjour Hugo !",
+     "S2_1": "Bonjour Noah !",
+     "S2_2": "Bonjour &lt;b&gt;Zoé&lt;/b&gt; !"
+    },
+    {
+     "P": "Lea",
+     "P2": "Lina",
+     "S2_0": "Bonjour Lea !",
+     "S2_1": "Bonjour Lina !",
+     "S2_2": "Bonjour &lt;b&gt;Zoé&lt;/b&gt; !"
+    }
+   ]
+  },
+  {
+   "id": "php3-102",
+   "type": "exo",
+   "notion": "3.4",
+   "origine": "cours",
+   "titre": "Convertisseur de températures",
+   "enonce": "Le but : convertir une température reçue dans l'adresse, de degrés Celsius en degrés Fahrenheit.\n\n**Données reçues** :\n- `$_GET['c']` : une température en °C (entier, peut manquer)\n\n**Ce qu'il fait** :\n1. lit `c` et le convertit en entier ; s'il est absent, prend **0** ;\n2. calcule `f = c × 9 / 5 + 32`.\n\n**Ce qu'il affiche** : `[[C]] °C = [[F]] °F` (avec les valeurs calculées).\n\n**Exemple**\n```text\nDonnées : c=[[C]]\nPage :\n[[C]] °C = [[F]] °F\n```",
+   "guidage": "**Plan** : 1. `(int) ($_GET['c'] ?? 0)` → 2. la formule → 3. `echo` avec le point.\n\n**Piège** : sans `??`, une adresse sans `c` provoque un avertissement.",
+   "duree": 5.3,
+   "etapes": [
+    {
+     "consigne": "Écris l'expression qui lit `c` dans l'adresse, avec `0` par défaut, convertie en entier.",
+     "question": "Lecture de c ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\(\\s*int\\s*\\)\\s*\\(\\s*\\$_GET\\[\\s*(['\"])c\\1\\s*\\]\\s*\\?\\?\\s*0\\s*\\)",
+      "exemple": "(int) ($_GET['c'] ?? 0)",
+      "flags": ""
+     },
+     "corrige": "`(int) ($_GET['c'] ?? 0)` : d'abord la valeur par défaut, puis la conversion.",
+     "indices": [
+      "`??` pour la valeur par défaut, `(int)` devant des parenthèses.",
+      "`(int) ($_GET['c'] ?? 0)`"
+     ],
+     "duree": 0.8,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Pour `c = [[C]]`, que vaut `[[C]] * 9 / 5 + 32` ?",
+     "question": "Température en °F ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": "[[F]]",
+      "tol": 0.001
+     },
+     "corrige": "[[C]] × 9 / 5 + 32 = **[[F]]**.",
+     "indices": [
+      "Multiplie par 9, divise par 5, ajoute 32."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le script :\n1. `$c = (int) ($_GET['c'] ?? 0);` ;\n2. `$f = $c * 9 / 5 + 32;` ;\n3. `echo $c . \" °C = \" . $f . \" °F\";`.",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "c": "[[C]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "get": {
+         "c": "[[C2]]"
+        }
+       },
+       {
+        "sortie": "[[S2_2]]",
+        "nom": "sans paramètre c"
+       }
+      ],
+      "exemple": "<?php\n$c = (int) ($_GET['c'] ?? 0);\n$f = $c * 9 / 5 + 32;\necho $c . \" °C = \" . $f . \" °F\";",
+      "exige": [
+       {
+        "motif": "\\?\\?",
+        "msg": "Prévois le cas où c est absent avec ??."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\n$c = (int) ($_GET['c'] ?? 0);\n$f = $c * 9 / 5 + 32;\necho $c . \" °C = \" . $f . \" °F\";\n```",
+     "indices": [
+      "Trois lignes : lire, calculer, afficher.",
+      "Sans `c` dans l'adresse, le résultat doit être `0 °C = 32 °F`."
+     ],
+     "duree": 4
+    }
+   ],
+   "vals": {
+    "C": "-10",
+    "C2": "100",
+    "F": "14",
+    "S2_0": "-10 °C = 14 °F",
+    "S2_1": "100 °C = 212 °F",
+    "S2_2": "0 °C = 32 °F"
+   },
+   "variantes": [
+    {
+     "C": "-10",
+     "C2": "100",
+     "F": "14",
+     "S2_0": "-10 °C = 14 °F",
+     "S2_1": "100 °C = 212 °F",
+     "S2_2": "0 °C = 32 °F"
+    },
+    {
+     "C": "0",
+     "C2": "100",
+     "F": "32",
+     "S2_0": "0 °C = 32 °F",
+     "S2_1": "100 °C = 212 °F",
+     "S2_2": "0 °C = 32 °F"
+    },
+    {
+     "C": "35",
+     "C2": "100",
+     "F": "95",
+     "S2_0": "35 °C = 95 °F",
+     "S2_1": "100 °C = 212 °F",
+     "S2_2": "0 °C = 32 °F"
+    },
+    {
+     "C": "10",
+     "C2": "37",
+     "F": "50",
+     "S2_0": "10 °C = 50 °F",
+     "S2_1": "37 °C = 98.6 °F",
+     "S2_2": "0 °C = 32 °F"
+    },
+    {
+     "C": "20",
+     "C2": "12",
+     "F": "68",
+     "S2_0": "20 °C = 68 °F",
+     "S2_1": "12 °C = 53.6 °F",
+     "S2_2": "0 °C = 32 °F"
+    },
+    {
+     "C": "0",
+     "C2": "12",
+     "F": "32",
+     "S2_0": "0 °C = 32 °F",
+     "S2_1": "12 °C = 53.6 °F",
+     "S2_2": "0 °C = 32 °F"
+    }
+   ]
+  },
+  {
+   "id": "php3-103",
+   "type": "exo",
+   "notion": "3.2",
+   "origine": "cours",
+   "titre": "Enquête de types",
+   "enonce": "Le but : utiliser `var_dump` pour découvrir le type de valeurs qui s'affichent pareil.\n\n**Données reçues** : rien, le programme travaille sur ses propres variables.\n\nLe script :\n```php\n<?php\n$a = [[N]];\n$b = \"[[N]]\";\n$c = [[N]].0;\n$d = [[N]] > 0;\n```\n\n**Ce qu'il fait** :\n1. affiche chacune des 4 variables avec `var_dump`, dans l'ordre `$a`, `$b`, `$c`, `$d`.\n\n**Ce qu'il affiche** : quatre lignes, une par variable, au format de `var_dump`.",
+   "duree": 3.5,
+   "etapes": [
+    {
+     "consigne": "Que va afficher `var_dump($b);` ?",
+     "question": "Sortie de var_dump($b) ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "string\\(\\s*[[LN]]\\s*\\)\\s*\"[[N]]\"",
+      "exemple": "string([[LN]]) \"[[N]]\""
+     },
+     "corrige": "`$b` est une chaîne de [[LN]] caractères : `string([[LN]]) \"[[N]]\"`.",
+     "indices": [
+      "Type, longueur entre parenthèses, puis la valeur entre guillemets."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Et `var_dump($c);` ?",
+     "question": "Sortie de var_dump($c) ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "float\\(\\s*[[N]](\\.0)?\\s*\\)",
+      "exemple": "float([[N]])"
+     },
+     "corrige": "`[[N]].0` est un réel : `float([[N]])`.",
+     "indices": [
+      "Le `.0` en fait un réel."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le script : les 4 affectations, puis `var_dump($a);`, `var_dump($b);`, `var_dump($c);`, `var_dump($d);`.",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "<?php\n$a = [[N]];\n$b = \"[[N]]\";\n$c = [[N]].0;\n$d = [[N]] > 0;\nvar_dump($a);\nvar_dump($b);\nvar_dump($c);\nvar_dump($d);",
+      "exige": [
+       {
+        "motif": "var_dump\\s*\\(\\s*\\$d",
+        "msg": "Affiche aussi $d avec var_dump."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\n$a = [[N]];\n$b = \"[[N]]\";\n$c = [[N]].0;\n$d = [[N]] > 0;\nvar_dump($a);\nvar_dump($b);\nvar_dump($c);\nvar_dump($d);\n```",
+     "indices": [
+      "Une ligne `var_dump` par variable.",
+      "Tu peux aussi écrire `var_dump($a, $b, $c, $d);` : même résultat."
+     ],
+     "duree": 2.5
+    }
+   ],
+   "vals": {
+    "N": "38",
+    "LN": "2",
+    "S2_0": "int(38)\nstring(2) \"38\"\nfloat(38)\nbool(true)"
+   },
+   "variantes": [
+    {
+     "N": "38",
+     "LN": "2",
+     "S2_0": "int(38)\nstring(2) \"38\"\nfloat(38)\nbool(true)"
+    },
+    {
+     "N": "15",
+     "LN": "2",
+     "S2_0": "int(15)\nstring(2) \"15\"\nfloat(15)\nbool(true)"
+    },
+    {
+     "N": "97",
+     "LN": "2",
+     "S2_0": "int(97)\nstring(2) \"97\"\nfloat(97)\nbool(true)"
+    },
+    {
+     "N": "74",
+     "LN": "2",
+     "S2_0": "int(74)\nstring(2) \"74\"\nfloat(74)\nbool(true)"
+    },
+    {
+     "N": "77",
+     "LN": "2",
+     "S2_0": "int(77)\nstring(2) \"77\"\nfloat(77)\nbool(true)"
+    },
+    {
+     "N": "46",
+     "LN": "2",
+     "S2_0": "int(46)\nstring(2) \"46\"\nfloat(46)\nbool(true)"
+    }
+   ]
+  }
+ ]
+}

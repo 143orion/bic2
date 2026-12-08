@@ -115,12 +115,40 @@ function hlC(code){
   }
   return out + esc(code.slice(i));
 }
+/* ---- coloration syntaxique PHP (mêmes classes tk-* que le C) ---- */
+const PHP_MOTS = new Set("if else elseif for foreach as while do switch case break continue return default match fn function class extends implements interface trait use new echo print try catch finally throw public private protected static abstract final const readonly instanceof declare require require_once include include_once namespace and or xor isset unset empty list array global yield parent self".split(" "));
+const PHP_TYPES = new Set("int float string bool array void mixed object callable iterable null never".split(" "));
+const PHP_CONST = new Set("true false null TRUE FALSE NULL PHP_EOL PHP_VERSION E_ALL".split(" "));
+const RE_PHP = /(\/\/[^\n]*|#(?!\[)[^\n]*|\/\*[\s\S]*?(?:\*\/|(?![\s\S])))|("(?:\\.|[^"\\])*"?)|('(?:\\.|[^'\\])*'?)|(<\?php|<\?=|\?>)|(\$[A-Za-z_]\w*)|(\b0[xX][0-9a-fA-F]+\b|\b\d+(?:\.\d*)?(?:[eE][+-]?\d+)?\b)|([A-Za-z_]\w*)/g;
+function hlPHP(code){
+  code = String(code ?? "");
+  let out = "", i = 0, m;
+  RE_PHP.lastIndex = 0;
+  while((m = RE_PHP.exec(code))){
+    if(m[0] === ""){ RE_PHP.lastIndex++; continue; }
+    out += esc(code.slice(i, m.index)); i = m.index + m[0].length;
+    const x = m[0];
+    if(m[1]) out += `<span class="tk-cm">${esc(x)}</span>`;
+    else if(m[2]) out += `<span class="tk-s">${esc(x).replace(/(\\[ntr$"\\]|\$[A-Za-z_]\w*)/g, '<span class="tk-e">$1</span>')}</span>`;
+    else if(m[3]) out += `<span class="tk-s">${esc(x)}</span>`;
+    else if(m[4]) out += `<span class="tk-p">${esc(x)}</span>`;
+    else if(m[5]) out += `<span class="tk-v">${esc(x)}</span>`;
+    else if(m[6]) out += `<span class="tk-n">${esc(x)}</span>`;
+    else {
+      const suite = code.slice(i).match(/^\s*\(/), lc = x.toLowerCase(), apres = code.slice(i).match(/^\s*::/);
+      const cls = PHP_MOTS.has(lc) ? "tk-k" : PHP_CONST.has(x) ? "tk-cst" : PHP_TYPES.has(lc) && !suite ? "tk-t"
+        : /^[A-Z][A-Z0-9_]+$/.test(x) ? "tk-cst" : /^[A-Z]/.test(x) || apres ? "tk-ty" : suite ? "tk-f" : "tk-v";
+      out += `<span class="${cls}">${esc(x)}</span>`;
+    }
+  }
+  return out + esc(code.slice(i));
+}
 function blocCode(lang, c){
   c = c.replace(/\n$/, "");
-  const estC = /^(c|h)$/i.test(lang || "");
-  return `<div class="bloc-code${estC ? " lang-c" : ""}">${lang ? `<span class="bc-lang">${esc(lang.toUpperCase())}</span>` : ""}<button type="button" class="bc-copier" data-copier aria-label="Copier le code">${ic("copy")}</button><pre class="code"><code>${estC ? hlC(c) : esc(c)}</code></pre></div>`;
+  const estC = /^(c|h)$/i.test(lang || ""), estPHP = /^php$/i.test(lang || "");
+  return `<div class="bloc-code${estC ? " lang-c" : estPHP ? " lang-php" : ""}">${lang ? `<span class="bc-lang">${esc(lang.toUpperCase())}</span>` : ""}<button type="button" class="bc-copier" data-copier aria-label="Copier le code">${ic("copy")}</button><pre class="code"><code>${estC ? hlC(c) : estPHP ? hlPHP(c) : esc(c)}</code></pre></div>`;
 }
-const ENCADRES = {"piège":"piege", "piege":"piege", "attention":"piege", "à retenir":"retenir", "a retenir":"retenir", "retenir":"retenir", "astuce":"astuce", "exemple":"exemple", "méthode":"astuce", "remarque":"exemple"};
+const ENCADRES = {"piège":"piege", "piege":"piege", "attention":"piege", "à retenir":"retenir", "a retenir":"retenir", "retenir":"retenir", "astuce":"astuce", "exemple":"exemple", "méthode":"astuce", "remarque":"exemple", "depuis le c":"depuisc"};
 function encadre(lignes){
   const txt = lignes.map(l => l.replace(/^\s*>\s?/, "")).join("\n");
   const m = txt.match(/^\*\*([^*]+)\*\*\s*:?\s*/);
@@ -129,7 +157,7 @@ function encadre(lignes){
   const titre = m && ENCADRES[cle] ? m[1].trim() : "";
   let corps = titre ? txt.slice(m[0].length) : txt;
   if(titre) corps = corps.charAt(0).toUpperCase() + corps.slice(1);
-  const icone = {piege:"alert", retenir:"check", astuce:"bulb", exemple:"code", note:"info"}[type];
+  const icone = {piege:"alert", retenir:"check", astuce:"bulb", exemple:"code", note:"info", depuisc:"code"}[type];
   return `<div class="encadre enc-${type}"><div class="enc-tete">${ic(icone)}${titre ? `<b>${esc(titre)}</b>` : ""}</div><div class="enc-corps">${md(corps)}</div></div>`;
 }
 function tableau(lignes){
@@ -289,6 +317,7 @@ const ICONES = {
   copy:'<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   code:'<path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/>',
   play:'<path d="M6 4l14 8-14 8z"/>',
+  monitor:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
   info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
   zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   timer:'<path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',
@@ -479,6 +508,7 @@ async function verifier(v, rep, ctx, champ){
     case "sql": return verifSQL(v, rep, ctx);
     case "dom": return verifDOM(v, rep, champ);
     case "c": return verifC(v, rep);
+    case "php": return verifPHP(v, rep);
     case "expr": return window.EXPR ? EXPR.verifier(v, rep) : {ok:false, msg:"Le correcteur d'expressions n'a pas pu se charger : recharge la page."};
     case "bool": case "karnaugh": case "table": case "ensemble": return window.BOOL ? verifLogique(v, rep, champ) : {ok:false, msg:"Le correcteur booléen n'a pas pu se charger : recharge la page."};
     default: return {auto:true};
@@ -628,6 +658,125 @@ async function verifC(v, rep){
   return {ok:true};
 }
 
+/* ---- PHP : PHP 8.5 en WebAssembly dans un Web Worker module (vendor/php/, source dans tools/php-worker/) ----
+   Pas de clavier : le programme reçoit des données simulées ($_GET, $_POST, fichiers du disque virtuel).
+   Test de banque : {nom?, get?:{clé:valeur}, post?:{…}, fichiers?:{nom:contenu}, sortie?, fichiersApres?:{nom:contenu}}.
+   La sortie est comparée en « texte de page » (<br> = retour à la ligne, balises retirées), sauf v.source:true (texte brut). */
+let wP = null, fileP = Promise.resolve(), nP = 0, pretP = false;
+function workerPHP(){
+  if(!wP){ try{ wP = new Worker("vendor/php/php-worker.js", {type:"module"}); pretP = false; }catch(e){ wP = null; } }
+  return wP;
+}
+function executerPHP(job){
+  const tache = fileP.then(() => new Promise(res => {
+    const w = workerPHP();
+    if(!w){ res({ok:false, out:"", err:"Exécuteur PHP indisponible dans ce navigateur."}); return; }
+    const id = ++nP; let t = 0;
+    const fin = r => { clearTimeout(t); w.removeEventListener("message", recu); w.removeEventListener("error", erreur); res(r); };
+    const recu = e => { if(e.data && e.data.id === id){ pretP = true; fin(e.data); } };
+    const erreur = () => { wP = null; w.terminate(); fin({ok:false, out:"", err:"Exécuteur PHP injoignable (réseau ?)."}); };
+    w.addEventListener("message", recu); w.addEventListener("error", erreur);
+    t = setTimeout(() => { w.terminate(); if(wP === w) wP = null; fin({ok:false, out:"", err:"Temps dépassé : boucle infinie ?"}); }, pretP ? 8000 : 60000);
+    w.postMessage({id, code:String(job.code ?? ""), get:job.get || {}, post:job.post || {}, fichiers:job.fichiers || {}, lire:job.lire || []});
+  }));
+  fileP = tache.catch(() => {});
+  return tache;
+}
+/* message d'erreur PHP → phrase en français (ligne comprise) */
+function messagePHP(err, ligne){
+  err = String(err || "");
+  if(/Temps dépassé|indisponible|injoignable/.test(err)) return err;
+  const l1 = (err.split("\n").find(x => /PHP (Parse|Fatal|Warning|Notice|Deprecated)|Uncaught/.test(x)) || err.split("\n")[0]).replace(/^PHP\s+/, "");
+  const ln = ligne || (l1.match(/on line (\d+)/) || l1.match(/index\.php:(\d+)/) || [])[1], ou = ln ? ` (ligne ${ln})` : "";
+  let y;
+  if((y = l1.match(/syntax error, unexpected end of file/))) return `Erreur de syntaxe${ou} : le fichier s'arrête trop tôt, une accolade } ou une parenthèse n'est pas refermée.`;
+  if((y = l1.match(/syntax error, unexpected (.+?)(?:, expecting (.+?))? in /))) return `Erreur de syntaxe${ou} près de ${y[1].replace(/^token /, "")}${y[2] ? ` (PHP attendait ${y[2].replace(/ or /g, " ou ")})` : ""} : souvent un ; oublié à la fin de la ligne d'avant, ou une parenthèse / accolade en trop.`;
+  if((y = l1.match(/Undefined variable \$(\w+)/))) return `$${y[1]} n'existe pas${ou} : tu l'utilises avant de lui donner une valeur (faute de frappe ? $ oublié ? variable créée dans une autre fonction ?).`;
+  if((y = l1.match(/Undefined array key "?([^"]*?)"? in/))) return `La clé ${y[1]} n'existe pas dans le tableau${ou}. Vérifie-la avec isset() avant de la lire.`;
+  if((y = l1.match(/Undefined offset|Undefined index/))) return `Case du tableau inexistante${ou}.`;
+  if((y = l1.match(/Call to undefined function (\w+)\(/))) return `La fonction ${y[1]}() n'existe pas${ou} : nom mal écrit, ou fonction pas encore définie.`;
+  if((y = l1.match(/Call to undefined method (\w+)::(\w+)\(/))) return `La classe ${y[1]} n'a pas de méthode ${y[2]}()${ou}.`;
+  if((y = l1.match(/Call to (private|protected) method (\w+)::(\w+)\(/))) return `${y[2]}::${y[3]}() est ${y[1] === "private" ? "privée" : "protégée"}${ou} : on ne peut pas l'appeler depuis l'extérieur de la classe.`;
+  if((y = l1.match(/Cannot access (private|protected) property (\w+)::\$(\w+)/))) return `L'attribut $${y[3]} de ${y[2]} est ${y[1] === "private" ? "privé" : "protégé"}${ou} : passe par un getter ou un setter.`;
+  if((y = l1.match(/Undefined property: (\w+)::\$(\w+)/))) return `${y[1]} n'a pas d'attribut $${y[2]} accessible ici${ou} : faute de frappe, ou attribut private de la classe mère (utilise protected ou un getter).`;
+  if((y = l1.match(/Typed property (\w+)::\$(\w+) must not be accessed before initialization/))) return `L'attribut $${y[2]} de ${y[1]} est lu avant d'avoir reçu une valeur${ou} : initialise-le dans le constructeur (ou donne-lui une valeur par défaut).`;
+  if((y = l1.match(/Method (\w+)::(__construct|__destruct)\(\) cannot declare a return type/))) return `${y[2]} ne doit pas avoir de type de retour${ou} : retire le « : void ».`;
+  if((y = l1.match(/Creation of dynamic property (\w+)::\$(\w+)/))) return `${y[1]} n'a pas d'attribut $${y[2]}${ou} : déclare-le dans la classe (faute de frappe ? m_ oublié ?).`;
+  if((y = l1.match(/Cannot assign (\w+) to property (\w+)::\$(\w+) of type (\w+)/))) return `Mauvais type${ou} : l'attribut $${y[3]} de ${y[2]} est de type ${y[4]}, on essaie d'y ranger un ${y[1]}.`;
+  if((y = l1.match(/Class "?(\w+)"? not found/))) return `La classe ${y[1]} n'existe pas${ou} (nom mal écrit, ou classe pas encore déclarée).`;
+  if((y = l1.match(/Cannot instantiate abstract class (\w+)/))) return `${y[1]} est une classe abstraite${ou} : on ne peut pas faire new ${y[1]}(), il faut instancier une classe fille.`;
+  if((y = l1.match(/Class (\w+) contains \d+ abstract method/))) return `${y[1]} doit redéfinir toutes les méthodes abstraites de sa classe mère${ou}.`;
+  if((y = l1.match(/(\w+\(\)): Argument #(\d+) \(\$(\w+)\) must be of type ([\w|?]+), (\w+) given/))) return `Mauvais type${ou} : ${y[1]} attend un ${y[4]} pour $${y[3]} (argument ${y[2]}), elle a reçu un ${y[5]}.`;
+  if((y = l1.match(/(\w+\(\)): Return value must be of type ([\w|?]+), (\w+) returned/))) return `Mauvais type de retour${ou} : ${y[1]} doit renvoyer un ${y[2]}, elle renvoie un ${y[3]}.`;
+  if((y = l1.match(/Too few arguments to function (\w+\(\)), (\d+) passed .*? exactly (\d+)/))) return `Il manque des arguments${ou} : ${y[1]} en attend ${y[3]}, tu en donnes ${y[2]}.`;
+  if(/Division by zero|Modulo by zero/.test(l1)) return `Division par zéro${ou}.`;
+  if((y = l1.match(/Uncaught (\w+): (.*?) in /))) return `Exception ${y[1]} non attrapée${ou} : « ${y[2]} ». Entoure l'appel d'un try { … } catch (${y[1]} $e) { … }.`;
+  if((y = l1.match(/Unsupported operand types: (.+?) in/))) return `Opération impossible entre ces types${ou} : ${y[1]}.`;
+  if((y = l1.match(/Array to string conversion/))) return `Tu affiches un tableau entier avec echo${ou} : utilise print_r() ou une boucle.`;
+  if((y = l1.match(/fopen\((.*?)\): Failed to open stream: (.*?) in/))) return `fopen n'a pas pu ouvrir ${y[1]}${ou} : ${/No such file/.test(y[2]) ? "le fichier n'existe pas (nom ou mode d'ouverture ?)" : y[2]}.`;
+  if((y = l1.match(/Maximum execution time/))) return "Temps dépassé : boucle infinie ?";
+  if((y = l1.match(/Allowed memory size/))) return `Mémoire saturée${ou} : boucle qui remplit un tableau sans fin, ou récursion sans cas d'arrêt ?`;
+  return l1.replace(/ in \/app\/index\.php(:\d+)?/, "").replace(/ on line \d+/, "") + ou;
+}
+const SQUELETTE_PHP = "<?php\n\n";
+/* texte de la page : ce que le navigateur affiche (<br> et blocs = retour à la ligne, balises retirées, entités décodées) */
+function textePage(html){
+  const t = String(html ?? "").replace(/\r/g, "").replace(/<br\s*\/?>\s*\n?/gi, "\n").replace(/<\/(p|div|h[1-6]|li|tr|table|ul|ol|pre)>\s*\n?/gi, "\n").replace(/<[^>]*>/g, "");
+  const d = document.createElement("textarea"); d.innerHTML = t; return d.value;
+}
+function memeSortiePHP(a, b, v){
+  if(v.nombres) return memeSortieC(a, b, v);
+  const f = s => String(s ?? "").split("\n").map(l => l.replace(/[ \t\u00a0]+/g, " ").trim()).filter(Boolean).join("\n");
+  return v.source ? memeSortieC(a, b, v) : f(textePage(a)) === f(textePage(b));
+}
+const memeFichier = (a, b) => String(a ?? "").replace(/\r/g, "").replace(/\s+$/, "") === String(b ?? "").replace(/\r/g, "").replace(/\s+$/, "");
+/* sortie : deux vues, Page (HTML rendu, sans scripts) et Source (texte brut) */
+function vuePHP(out, titre){
+  return `<div class="php-sortie" data-vue="page" data-out="${esc(String(out ?? ""))}"><div class="php-ongs" role="tablist"><small>${esc(titre || "Ton programme affiche")}</small><button type="button" role="tab" aria-selected="true" data-pv="page">Page</button><button type="button" role="tab" aria-selected="false" data-pv="source">Source</button></div>
+    <iframe class="php-page" sandbox="allow-same-origin" title="Page produite par le programme"></iframe><pre class="code php-source" hidden><code>${esc(String(out ?? "") || " ")}</code></pre></div>`;
+}
+/* les vues sont montées dès qu'elles apparaissent dans la page (quel que soit l'endroit qui les affiche) */
+function monterVuePHP(el){
+  el.dataset.monte = "1";
+  const fr = el.querySelector("iframe"), out = el.dataset.out || "";
+  fr.onload = () => { try{ fr.style.height = Math.min(Math.max(fr.contentDocument.documentElement.scrollHeight + 4, 60), 420) + "px"; }catch(e){} };
+  fr.srcdoc = `<!DOCTYPE html><meta charset="utf-8"><style>body{margin:10px;font:16px/1.45 system-ui,sans-serif;color:#111;background:#fff}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:2px 6px}</style>` + out.replace(/<script[\s\S]*?(<\/script>|$)/gi, "");
+  el.querySelectorAll("[data-pv]").forEach(b => b.onclick = () => {
+    el.dataset.vue = b.dataset.pv;
+    el.querySelectorAll("[data-pv]").forEach(x => x.setAttribute("aria-selected", x === b));
+    fr.hidden = b.dataset.pv !== "page"; el.querySelector(".php-source").hidden = b.dataset.pv !== "source";
+  });
+}
+new MutationObserver(() => document.querySelectorAll(".php-sortie:not([data-monte])").forEach(monterVuePHP)).observe(document.documentElement, {childList:true, subtree:true});
+const blocFichier = (nom, txt) => blocC(`Fichier ${nom} après l'exécution`, txt === null ? "(fichier absent)" : txt);
+async function verifPHP(v, rep){
+  const tests = v.tests || [];
+  if(!String(rep ?? "").replace(/<\?php/, "").trim()) return {ok:false, msg:"Écris ton programme avant de valider."};
+  const viol = contraintesC(v, rep);
+  if(viol) return {ok:false, msg:viol};
+  if(!tests.length) return {auto:true};
+  for(let k = 0; k < tests.length; k++){
+    const t = tests[k], lire = Object.keys(t.fichiersApres || {});
+    const r = await executerPHP({code:rep, get:t.get, post:t.post, fichiers:t.fichiers, lire});
+    const nomT = `Test ${k + 1} / ${tests.length}${t.nom ? " (" + t.nom + ")" : ""}`;
+    const donnees = [t.get && Object.keys(t.get).length ? "$_GET = " + JSON.stringify(t.get) : "", t.post && Object.keys(t.post).length ? "$_POST = " + JSON.stringify(t.post) : ""].filter(Boolean).join("\n");
+    if(!r.ok || r.err){
+      const html = `<div class="c-sortie">${donnees ? blocC("Données reçues", donnees) : ""}${vuePHP(r.out, r.ok ? "Ton programme affiche" : "Affiché avant l'erreur")}</div>`;
+      return {ok:false, msg:`${nomT} : ${messagePHP(r.err, r.ligne)}`, sortie:html};
+    }
+    if(t.sortie != null && !memeSortiePHP(r.out, t.sortie, v)){
+      return {ok:false, msg:`${nomT} : la page affichée ne correspond pas${v.nombres ? " (seuls les nombres affichés sont comparés)" : v.source ? " (texte brut comparé)" : ""}.`,
+        sortie:`<div class="c-sortie">${donnees ? blocC("Données reçues", donnees) : ""}${vuePHP(r.out)}${blocC("Attendu (texte de la page)", v.source ? t.sortie : textePage(t.sortie))}</div>`};
+    }
+    for(const nom of lire){
+      if(!memeFichier(r.fichiers && r.fichiers[nom], t.fichiersApres[nom]))
+        return {ok:false, msg:`${nomT} : le fichier ${nom} n'a pas le contenu attendu après l'exécution.`,
+          sortie:`<div class="c-sortie">${blocFichier(nom, r.fichiers ? r.fichiers[nom] : null)}${blocC("Contenu attendu", t.fichiersApres[nom])}</div>`};
+    }
+  }
+  return {ok:true};
+}
+
 /* ---- DOM : rendu dans une iframe sans scripts, tests par sélecteurs ---- */
 function majApercu(iframe, html){
   return new Promise(res => {
@@ -682,18 +831,38 @@ function teteItem(it, opts = {}, extra = ""){
     <span class="q-pos">${opts.pos || ""}</span>
   </div>`;
 }
+/* PHP : données reçues (préremplies avec le 1er test de la banque), modifiables pour essayer */
+const qsVersTexte = o => Object.entries(o || {}).map(([k, v]) => `${k}=${v}`).join("\n");
+const texteVersQs = t => Object.fromEntries(String(t || "").split(/\n|&/).map(l => l.trim()).filter(l => l.includes("=")).map(l => [l.slice(0, l.indexOf("=")).trim(), l.slice(l.indexOf("=") + 1).trim()]));
+function donneesPHPHtml(v, x){
+  const t0 = (v.tests || [])[0] || {}, tous = v.tests || [];
+  const aGet = x.bac || tous.some(t => t.get), aPost = x.bac || tous.some(t => t.post);
+  const fich = Object.assign({}, ...tous.map(t => Object.fromEntries(Object.keys(t.fichiers || {}).map(k => [k, ""]))), t0.fichiers || {});
+  const champ = (cls, lab, val) => `<label class="php-d"><span class="aide">${lab}</span><textarea class="${cls}" rows="${Math.min(Math.max(String(val).split("\n").length, 1), 6)}" spellcheck="false" autocapitalize="off">${esc(val)}</textarea></label>`;
+  const blocs = (aGet ? champ("php-get", "$_GET (une ligne clé=valeur)", qsVersTexte(t0.get)) : "")
+    + (aPost ? champ("php-post", "$_POST (une ligne clé=valeur)", qsVersTexte(t0.post)) : "")
+    + Object.entries(fich).map(([k, c]) => `<label class="php-d"><span class="aide">Fichier ${esc(k)}</span><textarea class="php-fichier" data-nom="${esc(k)}" rows="${Math.min(Math.max(String(c).split("\n").length, 2), 8)}" spellcheck="false">${esc(c)}</textarea></label>`).join("");
+  if(!blocs) return "";
+  return x.bac ? `<details class="php-donnees"><summary>Données reçues (facultatif)</summary><div class="php-dgrille">${blocs}</div></details>`
+    : `<div class="php-donnees"><span class="aide">Données reçues par le programme (1er test, modifiables pour essayer)</span><div class="php-dgrille">${blocs}</div></div>`;
+}
+function lireDonneesPHP(cont){
+  const g = cont.querySelector(".php-get"), p = cont.querySelector(".php-post"), fichiers = {};
+  cont.querySelectorAll(".php-fichier").forEach(t => fichiers[t.dataset.nom] = t.value);
+  return {get:g ? texteVersQs(g.value) : {}, post:p ? texteVersQs(p.value) : {}, fichiers};
+}
 /* champ de réponse adapté au mode de vérification */
 function creerChamp(cont, v, x){
-  const mode = (v && v.mode) || "auto", multi = mode === "sql" || mode === "dom" || mode === "c" || mode === "auto" || x.multiligne;
-  const ph = mode === "sql" ? "SELECT …" : mode === "c" ? "#include <stdio.h>\n\nint main(void) {\n    …\n    return 0;\n}" : mode === "dom" ? "<h1>…</h1>" : mode === "numerique" ? "valeur ou calcul (ex. 10/√2, 100π)" : "ta réponse";
+  const mode = (v && v.mode) || "auto", multi = mode === "sql" || mode === "dom" || mode === "c" || mode === "php" || mode === "auto" || x.multiligne, code = mode === "c" || mode === "php";
+  const ph = mode === "sql" ? "SELECT …" : mode === "c" ? "#include <stdio.h>\n\nint main(void) {\n    …\n    return 0;\n}" : mode === "php" ? "<?php\n…" : mode === "dom" ? "<h1>…</h1>" : mode === "numerique" ? "valeur ou calcul (ex. 10/√2, 100π)" : "ta réponse";
   /* réponse chiffrée avec unité : bouton qui fait défiler les préfixes (A → mA → µA → kA…) */
   const unite = mode === "numerique" && !multi && v.unite ? String(v.unite) : "";
   const PREF = unite === "Ω" ? ["", "k", "M", "m"] : ["", "m", "µ", "k", "M"];
   let ip = 0;
   const champHtml = `<input class="entree" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="${esc(mode === "expr" || mode === "bool" ? (v.exemple || (mode === "bool" ? "ex. a + b'c" : "ta réponse")) : mode === "ensemble" ? (v.exemple || "ex. {1, 3, 5} (ou ∅)") : ph)}" aria-label="Ta réponse"${mode === "numerique" ? ' inputmode="decimal"' : ""}>`;
   cont.innerHTML = (multi
-      ? (mode === "c"
-        ? `<div class="code-wrap"><pre class="code-hl" aria-hidden="true"><code></code></pre><textarea class="entree code-entree code-c" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" placeholder="${esc(ph)}" aria-label="Ton programme C">${esc(x.depart || SQUELETTE_C)}</textarea></div>`
+      ? (code
+        ? `<div class="code-wrap"><pre class="code-hl" aria-hidden="true"><code></code></pre><textarea class="entree code-entree code-c${mode === "php" ? " code-php" : ""}" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" placeholder="${esc(ph)}" aria-label="Ton programme ${mode === "php" ? "PHP" : "C"}">${esc(x.depart || (mode === "php" ? SQUELETTE_PHP : SQUELETTE_C))}</textarea></div>`
         : `<textarea class="entree code-entree" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="${esc(ph)}" aria-label="Ta réponse">${esc(x.depart || "")}</textarea>`)
       : mode === "bool" ? `<div class="ex-symb" role="toolbar" aria-label="Symboles">${symbBool(v).map(([t, ins]) => `<button type="button" tabindex="-1" data-ins="${esc(ins)}">${esc(t)}</button>`).join("")}</div>${champHtml}<div class="ex-apercu" aria-live="polite"><small>aperçu</small><span class="ex-rendu"></span></div>`
       : mode === "karnaugh" || mode === "table" ? `<input class="entree lg-val" type="hidden"><div class="lg-grille"></div><small class="aide">Clique une case pour la changer${mode === "table" ? " (? → 1 → 0)" : " (0 ↔ 1)"}, puis valide.</small>`
@@ -702,8 +871,9 @@ function creerChamp(cont, v, x){
     + (mode === "auto" ? `<small class="aide">Brouillon libre : tu compareras avec la correction et tu t'auto-évalues.</small>` : "")
     + (mode === "sql" ? `<div class="actions mini"><button type="button" class="btn" data-a="executer">Exécuter</button><small class="aide">Ctrl + Entrée pour valider</small></div><div class="sql-zone"></div>` : "")
     + (mode === "c" ? `<div class="c-run"><label class="aide">Entrée du programme (ce que tu tapes au clavier)</label><textarea class="c-stdin" rows="2" spellcheck="false" autocapitalize="off" aria-label="Entrée du programme">${esc((v.tests && v.tests[0] && v.tests[0].entree) || "")}</textarea><div class="actions mini"><button type="button" class="btn" data-a="executer">Exécuter</button><small class="aide">Ctrl + Entrée pour valider</small></div><div class="c-zone" aria-live="polite"></div></div>` : "")
+    + (mode === "php" ? `<div class="c-run php-run">${donneesPHPHtml(v, x)}<div class="actions mini"><button type="button" class="btn" data-a="executer">Exécuter</button><small class="aide">Ctrl + Entrée pour valider</small></div><div class="c-zone" aria-live="polite"></div></div>` : "")
     + (mode === "dom" ? `<small class="aide">Aperçu en direct (scripts désactivés)</small><iframe class="dom-apercu" sandbox="allow-same-origin" title="Aperçu de ton code"></iframe>` : "")
-    + (multi && mode !== "sql" && mode !== "c" ? `<small class="aide">Ctrl + Entrée pour valider</small>` : "");
+    + (multi && mode !== "sql" && !code ? `<small class="aide">Ctrl + Entrée pour valider</small>` : "");
   const champ = cont.querySelector(".entree");
   const bU = cont.querySelector(".btn-unite");
   const majU = () => { bU.textContent = PREF[ip] + unite; bU.setAttribute("aria-label", "Unité de la réponse : " + PREF[ip] + unite + ". Cliquer pour changer"); };
@@ -732,20 +902,21 @@ function creerChamp(cont, v, x){
       catch(e){ zone.innerHTML = `<p class="erreur-txt">Erreur SQL : ${esc(e.message || e)}</p>`; }
     };
   }
-  if(mode === "c"){
+  if(code){
+    const hlX = mode === "php" ? hlPHP : hlC;
     /* coloration : un <pre> sous la zone de saisie (texte transparent), mêmes métriques, défilement synchronisé */
     const hl = cont.querySelector(".code-hl"), hlc = hl.firstElementChild;
     const metriques = () => {
       const cs = getComputedStyle(champ);
       for(const k of ["fontFamily","fontSize","lineHeight","letterSpacing","paddingTop","paddingRight","paddingBottom","paddingLeft","borderTopWidth","borderRightWidth","borderBottomWidth","borderLeftWidth","tabSize"]) hl.style[k] = cs[k];
     };
-    const peindre = () => { hlc.innerHTML = hlC(champ.value) + "\n"; hl.scrollTop = champ.scrollTop; hl.scrollLeft = champ.scrollLeft; };
+    const peindre = () => { hlc.innerHTML = hlX(champ.value) + "\n"; hl.scrollTop = champ.scrollTop; hl.scrollLeft = champ.scrollLeft; };
     champ.addEventListener("input", peindre);
     champ.addEventListener("scroll", () => { hl.scrollTop = champ.scrollTop; hl.scrollLeft = champ.scrollLeft; });
     if(window.ResizeObserver) new ResizeObserver(() => { metriques(); peindre(); }).observe(champ);
     const grandir = () => { champ.style.height = "auto"; champ.style.height = Math.min(Math.max(champ.scrollHeight + 4, 320), Math.round(innerHeight * 0.8)) + "px"; };
     champ.addEventListener("input", grandir); grandir();
-    if(!x.depart){ const k = champ.value.indexOf("    \n    return"); if(k >= 0) champ.addEventListener("pointerup", () => { if(champ.value === SQUELETTE_C && champ.selectionStart === champ.selectionEnd) champ.setSelectionRange(k + 4, k + 4); }, {once:true}); }
+    if(!x.depart && mode === "c"){ const k = champ.value.indexOf("    \n    return"); if(k >= 0) champ.addEventListener("pointerup", () => { if(champ.value === SQUELETTE_C && champ.selectionStart === champ.selectionEnd) champ.setSelectionRange(k + 4, k + 4); }, {once:true}); }
     metriques(); peindre();
     /* Entrée : garde l'indentation (+4 après « { ») ; « } » en début de ligne : retire 4 espaces */
     champ.addEventListener("keydown", e => {
@@ -754,7 +925,7 @@ function creerChamp(cont, v, x){
       if(e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.shiftKey){
         const debut = v0.lastIndexOf("\n", a - 1) + 1, ligne = v0.slice(debut, a);
         let ind = (ligne.match(/^[ \t]*/) || [""])[0];
-        if(/\{\s*$/.test(ligne)) ind += "    ";
+        if(/[{(\[]\s*$/.test(ligne)) ind += "    ";
         e.preventDefault(); champ.setRangeText("\n" + ind, a, b, "end"); peindre();
       }else if(e.key === "}" && a === b){
         const debut = v0.lastIndexOf("\n", a - 1) + 1, avant = v0.slice(debut, a);
@@ -763,8 +934,19 @@ function creerChamp(cont, v, x){
         e.preventDefault(); champ.setRangeText("    ", a, b, "end"); peindre();
       }
     });
-    workerC();   /* préchauffage du moteur */
     const zone = cont.querySelector(".c-zone"), stdin = cont.querySelector(".c-stdin");
+    if(mode === "php"){
+      /* PHP : pas de préchauffage (≈ 8 Mo) ; le moteur se charge au premier « Exécuter » ou à la validation */
+      cont.querySelector("[data-a=executer]").onclick = async () => {
+        zone.innerHTML = `<p class="vide-txt">${pretP ? "exécution…" : "chargement de PHP (≈ 8 Mo, une seule fois), puis exécution…"}</p>`;
+        const d = lireDonneesPHP(cont), r = await executerPHP({code:champ.value, ...d, lire:Object.keys(d.fichiers)});
+        const fich = Object.entries(r.fichiers || {}).filter(([k, c]) => c !== (d.fichiers[k] ?? null)).map(([k, c]) => blocFichier(k, c)).join("");
+        zone.innerHTML = (r.ok && !r.err ? "" : `<p class="erreur-txt">${esc(messagePHP(r.err, r.ligne))}</p>`)
+          + `<div class="c-sortie">${vuePHP(r.out, r.ok ? "Ton programme affiche" : "Affiché avant l'erreur")}${fich}</div>`;
+      };
+      return o;
+    }
+    workerC();   /* préchauffage du moteur */
     cont.querySelector("[data-a=executer]").onclick = async () => {
       zone.innerHTML = `<p class="vide-txt">exécution…</p>`;
       const r = await executerC(champ.value, stdin.value);
@@ -901,6 +1083,7 @@ function corrigeDe(x, v){
     case "regex": return v.exemple ? `<code>${esc(v.exemple)}</code>` : "";
     case "sql": return `<pre class="code"><code>${esc(v.attendu || "")}</code></pre>`;
     case "c": return v.exemple ? `<pre class="code"><code>${esc(v.exemple)}</code></pre>` : "";
+    case "php": return v.exemple ? `<pre class="code"><code>${hlPHP(v.exemple)}</code></pre>` : "";
     case "expr": { const r = window.EXPR ? EXPR.apercu(v.attendu) : {}; return r.tex ? `<p>$${r.tex}${v.constante ? " + C" : ""}$</p>` : `<code>${esc(v.attendu)}</code>`; }
     case "ensemble": return `<code>${esc(v.attendu)}</code>`;
     case "bool": try{ return `<p>$${BOOL.latex(BOOL.lire(v.attendu))}$</p>` + schemaLogique(v); }catch(e){ return `<code>${esc(v.attendu)}</code>`; }
@@ -1392,26 +1575,27 @@ function rendreExplicatif(box){
   });
   box.innerHTML = `<div class="cours-grille"><nav class="sommaire" aria-label="Sommaire">${som}</nav><div class="flux">${flux || `<p class="vide-txt">Aucune notion dans ce module pour l'instant.</p>`}</div>${S.notions.length ? panneauHtml() : ""}</div>`;
   monterLabos(box);
-  if(S.aExec) box.querySelectorAll(".flux .bloc-code.lang-c").forEach(b => b.insertAdjacentHTML("beforeend", `<button type="button" class="bc-essayer" data-m="essayer" title="Charger ce code dans le bac à sable">${ic("play")} Essayer</button>`));
+  if(S.aExec) box.querySelectorAll(".flux .bloc-code.lang-" + S.langExec).forEach(b => b.insertAdjacentHTML("beforeend", `<button type="button" class="bc-essayer" data-m="essayer" title="Charger ce code dans le bac à sable">${ic("play")} Essayer</button>`));
   if(S.notions.length){ S2.pan.vu = null; majFiche(); if(S.aExec) rendreBac(); ongletPan(S2.pan.tab); }
 }
 
 /* ---------- panneau latéral (Cours · Explicatif) : Fiche de la notion lue + Bac à sable C ----------
    ≥ 1400 px : 3e colonne collante · en dessous : tiroir en bas de l'écran, ouvert par un bouton */
 function panneauHtml(){
-  return `<aside class="fenetre panneau" id="panneau" data-titre="${S.aExec ? "panneau.exe" : "fiche.txt"}" aria-label="Fiche de la notion${S.aExec ? " et bac à sable" : ""}">
-    <div class="pan-tete">${S.aExec ? `<div class="pan-ongs" role="tablist"><button type="button" role="tab" data-m="pan" data-v="fiche">${ic("book")} Fiche</button><button type="button" role="tab" data-m="pan" data-v="bac">${ic("code")} Bac à sable</button></div>` : `<b class="pan-k">${ic("book")} Fiche</b>`}
+  const pc = !!EXT.surTonPC, ongs = S.aExec || pc;
+  return `<aside class="fenetre panneau" id="panneau" data-titre="${ongs ? "panneau.exe" : "fiche.txt"}" aria-label="Fiche de la notion${S.aExec ? " et bac à sable" : ""}">
+    <div class="pan-tete">${ongs ? `<div class="pan-ongs" role="tablist"><button type="button" role="tab" data-m="pan" data-v="fiche">${ic("book")} Fiche</button>${S.aExec ? `<button type="button" role="tab" data-m="pan" data-v="bac">${ic("code")} Bac à sable</button>` : ""}${pc ? `<button type="button" role="tab" data-m="pan" data-v="pc">${ic("monitor")} Sur ton PC</button>` : ""}</div>` : `<b class="pan-k">${ic("book")} Fiche</b>`}
       <button type="button" class="pan-fermer" data-m="pantog" aria-label="Fermer le panneau">✕</button></div>
-    <div class="pan-corps" id="pan-fiche"></div>${S.aExec ? `<div class="pan-corps" id="pan-bac" hidden></div>` : ""}
+    <div class="pan-corps" id="pan-fiche"></div>${S.aExec ? `<div class="pan-corps" id="pan-bac" hidden></div>` : ""}${pc ? `<div class="pan-corps pan-pc" id="pan-pc" hidden>${md(EXT.surTonPC)}</div>` : ""}
   </aside><button type="button" class="pan-bouton" data-m="pantog" aria-controls="panneau">${ic("book")} <span>Fiche</span></button>`;
 }
 function ongletPan(t){
-  if(!S.aExec) t = "fiche";
+  if((t === "bac" && !S.aExec) || (t === "pc" && !EXT.surTonPC)) t = "fiche";
   S2.pan.tab = t;
   L.querySelectorAll(".pan-ongs [data-m=pan]").forEach(b => b.setAttribute("aria-selected", b.dataset.v === t));
-  const f = $("pan-fiche"), b = $("pan-bac"); if(f) f.hidden = t !== "fiche"; if(b) b.hidden = t !== "bac";
+  const f = $("pan-fiche"), b = $("pan-bac"), pc = $("pan-pc"); if(f) f.hidden = t !== "fiche"; if(b) b.hidden = t !== "bac"; if(pc) pc.hidden = t !== "pc";
   const bt = L.querySelector(".pan-bouton span"), n = S.notions[S2.cur];
-  if(bt) bt.textContent = t === "bac" ? "Bac à sable" : `Fiche · ${n ? n.id : ""}`;
+  if(bt) bt.textContent = t === "bac" ? "Bac à sable" : t === "pc" ? "Sur ton PC" : `Fiche · ${n ? n.id : ""}`;
 }
 function majFiche(force){
   const box = $("pan-fiche"), n = S.notions[S2.cur]; if(!box || !n) return;
@@ -1448,18 +1632,24 @@ function completerC(code){
     : `${inc}${tete.length ? tete.join("\n") + "\n" : ""}\nint main(void) {\n${corps.map(l => l ? "    " + l : l).join("\n")}\n    return 0;\n}`;
   return {code:prog, note:fonctions ? "Extrait complété : #include et un main vide ajoutés (appelle tes fonctions dedans)." : "Extrait complété en programme : #include et main ajoutés."};
 }
+/* extrait PHP du cours → script : « <?php » ajouté s'il manque */
+function completerPHP(code){
+  code = String(code ?? "").replace(/\s+$/, "");
+  return /^\s*<\?php/.test(code) || /<\?php/.test(code) ? {code, note:""} : {code:"<?php\n" + code, note:"Extrait complété : <?php ajouté en tête."};
+}
 function rendreBac(){
   const box = $("pan-bac"); if(!box) return;
   box.innerHTML = `<p class="vide-txt bac-note">${esc(S2.pan.note || "Clique « Essayer » sur un bloc de code du cours pour le charger ici, ou écris ton propre programme.")}</p><div class="bac-ed"></div>`;
-  const ch = creerChamp(box.querySelector(".bac-ed"), {mode:"c"}, {depart:S2.pan.code || SQUELETTE_C});
+  const php = S.langExec === "php";
+  const ch = creerChamp(box.querySelector(".bac-ed"), {mode:S.langExec}, {depart:S2.pan.code || (php ? SQUELETTE_PHP : SQUELETTE_C), bac:true});
   const aide = box.querySelector(".c-run .actions .aide"); if(aide) aide.textContent = "Ctrl + Entrée pour exécuter";
-  ch.el.setAttribute("aria-label", "Bac à sable : ton programme C");
+  ch.el.setAttribute("aria-label", `Bac à sable : ton programme ${php ? "PHP" : "C"}`);
   ch.el.addEventListener("input", () => { S2.pan.code = ch.el.value; });
   ch.el.addEventListener("keydown", e => { if(e.key === "Enter" && (e.ctrlKey || e.metaKey)){ e.preventDefault(); box.querySelector("[data-a=executer]").click(); } });
   return ch;
 }
 function essayer(b){
-  const pre = b.closest(".bloc-code").querySelector("pre code"), r = completerC(pre.textContent);
+  const pre = b.closest(".bloc-code").querySelector("pre code"), r = S.langExec === "php" ? completerPHP(pre.textContent) : completerC(pre.textContent);
   S2.pan.code = r.code; S2.pan.note = r.note || "Code chargé depuis le cours : modifie-le et exécute-le.";
   const ch = rendreBac(); ongletPan("bac");
   if(!matchMedia("(min-width:1400px)").matches) document.body.classList.add("pan-ouvert");
@@ -1974,7 +2164,7 @@ if(!mod){
 }
 if(mod.ext){   /* extension du module : modèles de schémas, générateurs de variantes, labos */
   await new Promise(res => { const sc = document.createElement("script"); sc.src = `modules/${mod.id}.js`; sc.onload = sc.onerror = res; document.head.appendChild(sc); });
-  const x = window.EXT_MODULE || {}; ["schemas","generateurs","labos"].forEach(k => Object.assign(EXT[k], x[k] || {})); EXT.tete = !!x.tete;
+  const x = window.EXT_MODULE || {}; ["schemas","generateurs","labos"].forEach(k => Object.assign(EXT[k], x[k] || {})); EXT.tete = !!x.tete; EXT.surTonPC = x.surTonPC || "";
 }
 const chs = await Promise.all((mod.chapitres || []).map(ch => fetch(`banques/${mod.id}/${ch}.json`, {cache:"no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null)));
 S.chapitres = chs.filter(Boolean).sort((a, b) => (a.ordre ?? 0) - (b.ordre ?? 0));
@@ -1985,8 +2175,10 @@ for(const c of S.chapitres){
   for(const it of c.items || []){ S.items[it.id] = it; S.chapDe[it.id] = c.id; }
 }
 indexerNotions();
-/* bac à sable : seulement si le module a des exos vérifiés par l'exécuteur C */
-S.aExec = Object.values(S.items).some(it => (it.verif && it.verif.mode === "c") || (it.etapes || []).some(e => e.verif && e.verif.mode === "c"));
+/* bac à sable : seulement si le module a des exos vérifiés par un exécuteur (C ou PHP) */
+const aMode = m => Object.values(S.items).some(it => (it.verif && it.verif.mode === m) || (it.etapes || []).some(e => e.verif && e.verif.mode === m));
+S.langExec = aMode("php") ? "php" : aMode("c") ? "c" : "";
+S.aExec = !!S.langExec;
 const manquants = (mod.chapitres || []).length - S.chapitres.length;
 await pInit;
 const reg = M.interne.config && M.interne.config.modules && M.interne.config.modules[mod.id];   /* icône réglée dans le panel */

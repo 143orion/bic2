@@ -10,7 +10,7 @@ const {chromium} = require("playwright");
 
 const RACINE = new URL("..", import.meta.url).pathname;
 const SITE = join(RACINE, "site"), KATEX = join(RACINE, "node_modules/katex/dist");
-const TYPES = {".html":"text/html; charset=utf-8", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".mp3":"audio/mpeg", ".woff2":"font/woff2", ".svg":"image/svg+xml"};
+const TYPES = {".html":"text/html; charset=utf-8", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".mp3":"audio/mpeg", ".woff2":"font/woff2", ".svg":"image/svg+xml", ".wasm":"application/wasm"};
 const serveur = createServer(async (req, res) => {
   const p = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^\/+/, "") || "index.html";
   try{ const b = await readFile(join(SITE, p)); res.writeHead(200, {"content-type":TYPES[extname(p)] || "application/octet-stream"}); res.end(b); }
@@ -280,6 +280,37 @@ const SCENARIOS = {
     await pg.click('[data-a="rendre"]'); await attendre(2500);
     const verdict = await pg.textContent(".q-retour");
     if(!/Copie parfaite/.test(verdict)) erreurs.push(`[${app}] éditeur C : l'exo complet n'est pas validé (${verdict.trim().slice(0, 60)})`);
+    return pg;
+  },
+  /* module PHP : exécuteur PHP 8.5 (WebAssembly, vendor/php/) dans un exo Classique « corrige le script », puis bac à sable du cours */
+  async editeurPHP(app){
+    const pg = await page(app); await pg.goto(URL0 + "module.html?mock=mia&reset#php");
+    await pg.waitForFunction(() => window.moteur && window.moteur.etat()); await attendre(800);
+    await pg.click('[data-m="tab"][data-v="exos"]'); await attendre(200);
+    await pg.click('[data-m="pk"][data-id="1.2"]'); await pg.click('[data-m="exsuiv"]');   /* 1.2 : un seul exo (php1-102), de code */
+    await pg.click('[data-m="mode"][data-v="classique"]'); await pg.click('[data-m="go"]'); await attendre(600);
+    if(!(await pg.$(".mock-qs .code-php"))){ erreurs.push(`[${app}] éditeur PHP : éditeur introuvable`); return pg; }
+    if(!(await pg.$(".mock-qs .code-hl .tk-k"))) erreurs.push(`[${app}] éditeur PHP : pas de coloration syntaxique`);
+    const t = (await pg.evaluate(() => document.querySelector(".mock-qs").closest(".q").innerText)).match(/Il fait (-?\d+) degrés/);
+    if(!t){ erreurs.push(`[${app}] éditeur PHP : énoncé inattendu`); return pg; }
+    /* le départ (bugué) doit échouer avec une erreur de syntaxe traduite, Page / Source affichés */
+    await pg.click('.mock-qs [data-a="executer"] >> nth=0');
+    await pg.waitForSelector(".mock-qs .erreur-txt", {timeout:60000});
+    if(!/syntaxe/i.test(await pg.textContent(".mock-qs .erreur-txt"))) erreurs.push(`[${app}] éditeur PHP : l'erreur de syntaxe n'est pas traduite`);
+    await pg.fill(".mock-qs .code-php", `<?php\necho "Il fait ${t[1]} degrés<br />";\necho "Bonne journée";`);
+    await pg.click('.mock-qs [data-a="executer"] >> nth=0'); await attendre(800);
+    if(!(await pg.$(".mock-qs .php-sortie iframe.php-page"))) erreurs.push(`[${app}] éditeur PHP : vue Page absente`);
+    await pg.click('.mock-qs .php-sortie [data-pv="source"]');
+    if(!(await pg.textContent(".mock-qs .php-source")).includes(`Il fait ${t[1]} degrés<br />`)) erreurs.push(`[${app}] éditeur PHP : la vue Source n'affiche pas la sortie brute`);
+    await capture(pg, `editeur-php-${app}`);
+    await pg.click('[data-a="rendre"]'); await attendre(2500);
+    if(!/Copie parfaite/.test(await pg.textContent(".q-retour"))) erreurs.push(`[${app}] éditeur PHP : le script corrigé n'est pas validé`);
+    /* bac à sable : « Essayer » sur un bloc php du cours */
+    await pg.goto(URL0 + "module.html?mock=mia#php"); await pg.waitForFunction(() => window.moteur && window.moteur.etat()); await attendre(800);
+    await pg.click("#n-1\\.3 .bc-essayer"); await attendre(400);
+    await pg.click('#pan-bac [data-a="executer"]');
+    await pg.waitForSelector("#pan-bac .php-sortie", {timeout:15000});
+    if(!(await pg.$('#pan-bac .php-source')) || !(await pg.textContent("#pan-bac .php-source")).includes("Bonjour")) erreurs.push(`[${app}] éditeur PHP : l'extrait du cours ne s'exécute pas dans le bac à sable`);
     return pg;
   },
   /* panneau du Cours : fiche qui suit la lecture, « Essayer » → bac à sable C ; ordi = grand écran (colonne), tel = tiroir */

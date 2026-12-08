@@ -1,0 +1,1055 @@
+{
+ "id": "php-5-fichiers",
+ "module": "php",
+ "titre": "Fichiers",
+ "ordre": 5,
+ "sources": [
+  "Partie 1 - Découverte du PHP (slides 33 et 34)"
+ ],
+ "tldr": [
+  "`$f = fopen(\"films.txt\", \"r\");` puis `fclose($f);`. Modes : `r` lire · `w` écrire en **vidant** le fichier · `a` ajouter **à la fin** · `x` créer (échoue si le fichier existe) · `r+` / `a+` lire et écrire.",
+  "`fopen` renvoie `false` en cas d'échec : teste-le (`if ($f === false)`). `file_exists(\"…\")` vérifie avant.",
+  "Lire ligne par ligne : `while (($ligne = fgets($f)) !== false) { … }`. `fgets` garde le `\\n` final → `trim($ligne)`. `fgetc` lit un caractère, `fread($f, n)` n octets.",
+  "Écrire : `fwrite($f, \"texte\\n\");` (dans un fichier, c'est `\\n` qui sépare les lignes, pas `<br />`).",
+  "Raccourcis : `file_get_contents`, `file_put_contents`. Chercher un mot : `str_contains($ligne, $mot)`."
+ ],
+ "notions": [
+  {
+   "id": "5.1",
+   "titre": "Ouvrir et fermer : fopen, les modes, fclose",
+   "corps": "Un script peut lire et écrire des fichiers **du serveur** (un fichier texte de films, un journal, une liste d'inscrits…). On travaille toujours en trois temps : **ouvrir**, lire ou écrire, **fermer**.\n\n```php\n<?php\n$f = fopen(\"films.txt\", \"r\");   // ouvre en lecture\n// … lire …\nfclose($f);                     // ferme\n```\n\n`fopen` renvoie une **ressource** (un « poignée » sur le fichier), qu'on passe ensuite à toutes les fonctions.\n\n### Les modes d'ouverture\n| Mode | Pour… | Si le fichier existe | S'il n'existe pas |\n|---|---|---|---|\n| `\"r\"` | lire | lu depuis le début | **échec** |\n| `\"w\"` | écrire | **vidé** (contenu perdu !) | créé |\n| `\"a\"` | ajouter | écriture **à la fin** | créé |\n| `\"x\"` | créer | **échec** | créé |\n| `\"r+\"` / `\"a+\"` | lire et écrire | | |\n\n### Vérifier l'ouverture\nSi l'ouverture échoue (fichier absent en `r`, droits…), `fopen` affiche un avertissement et renvoie **`false`** :\n```php\n<?php\nif (!file_exists(\"films.txt\")) {\n    echo \"Fichier introuvable\";\n} else {\n    $f = fopen(\"films.txt\", \"r\");\n    // …\n    fclose($f);\n}\n```\n\n> **Piège** : le cours insiste : **attention à ne pas corrompre vos fichiers**. Ouvrir en `\"w\"` un fichier existant l'efface **immédiatement**, même si tu n'écris rien. Pour ajouter, c'est `\"a\"`.\n\n> **Depuis le C** : mêmes noms et mêmes modes que `fopen` de `stdio.h` ; `fclose` libère la ressource. Pas de `FILE *` : une simple variable.",
+   "rec": "Une fonction renvoie une valeur qu'on range dans une variable (`$f = fopen(...)`). `!` signifie « non » (chapitre 4.3).",
+   "alt": "Ouvrir un fichier, c'est ouvrir un cahier à une page précise : en `r` pour le lire, en `a` pour écrire à la suite, en `w` après avoir arraché toutes les pages. `fclose`, c'est refermer le cahier et le ranger.",
+   "pre": [
+    "4.1",
+    "4.3"
+   ],
+   "ecrans": [
+    {
+     "titre": "Trois temps",
+     "texte": "```php\n<?php\n$f = fopen(\"notes.txt\", \"r\");\n// lire\nfclose($f);\n```\nOuvrir, travailler, fermer."
+    },
+    {
+     "titre": "Le mode",
+     "texte": "Le 2e argument dit ce qu'on veut faire : `r` lire, `w` écrire (en vidant), `a` ajouter à la fin, `x` créer un nouveau fichier."
+    },
+    {
+     "titre": "w efface",
+     "texte": "```php\n<?php\n$f = fopen(\"films.txt\", \"w\");\nfclose($f);\n```\nLe fichier est maintenant **vide**, alors qu'on n'a rien écrit."
+    },
+    {
+     "titre": "a ajoute",
+     "texte": "```php\n<?php\n$f = fopen(\"films.txt\", \"a\");\nfwrite($f, \"Dune\\n\");\nfclose($f);\n```\nLes anciens films restent ; Dune s'ajoute à la fin."
+    },
+    {
+     "titre": "Échec d'ouverture",
+     "texte": "En `r`, un fichier absent → *Warning: Failed to open stream* et `fopen` renvoie `false`. On vérifie avec `file_exists` avant."
+    }
+   ],
+   "check": {
+    "enonce": "Quel mode ouvre un fichier pour **ajouter** des lignes sans effacer les anciennes ?",
+    "choix": [
+     "`\"a\"`",
+     "`\"w\"`",
+     "`\"r\"`",
+     "`\"x\"`"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "`a` (append) écrit à la fin.\n- `w` vide le fichier à l'ouverture.\n- `r` ne permet que la lecture.\n- `x` échoue si le fichier existe déjà."
+   }
+  },
+  {
+   "id": "5.2",
+   "titre": "Lire : fgets, fgetc, fread",
+   "corps": "### Ligne par ligne : fgets\n`fgets($f)` lit **une ligne** (jusqu'au `\\n` compris) et avance dans le fichier. À la fin, elle renvoie `false`. La boucle classique :\n```php\n<?php\n$f = fopen(\"films.txt\", \"r\");\nwhile (($ligne = fgets($f)) !== false) {\n    echo trim($ligne) . \"<br />\";\n}\nfclose($f);\n```\n- `($ligne = fgets($f)) !== false` : on lit une ligne, on la range, **puis** on vérifie qu'on n'est pas à la fin.\n- `trim` retire le `\\n` (et les espaces) au bout de la ligne.\n- On ajoute `<br />` pour l'affichage **dans la page**.\n\n### Les autres façons de lire\n| Fonction | Lit… |\n|---|---|\n| `fgets($f)` | une ligne |\n| `fgetc($f)` | **un caractère** |\n| `fread($f, $n)` | `$n` octets (tout le fichier avec `filesize(\"films.txt\")`) |\n| `feof($f)` | (ne lit rien) vrai si on est à la fin |\n| `file_get_contents(\"films.txt\")` | tout le fichier d'un coup, sans fopen |\n\n### Lire un nombre précis de lignes\n```php\n<?php\n$f = fopen(\"identites.txt\", \"r\");\necho \"1re : \" . fgets($f) . \"<br />\";\necho \"2e : \" . fgets($f);\nfclose($f);\n```\nChaque `fgets` reprend **là où le précédent s'est arrêté**.\n\n> **Piège** : `while (!feof($f)) { echo fgets($f); }` fonctionne, mais si le fichier se termine par un `\\n`, le dernier tour lit `false`. Préfère la boucle `!== false`.\n\n> **Depuis le C** : même logique que `fgets` / `fgetc` en C, sans tableau de `char` à prévoir : la ligne est renvoyée comme une chaîne.",
+   "rec": "Une boucle `while` répète tant qu'une condition est vraie (chapitre 4.5). `!==` compare valeur et type (chapitre 4.2) : il distingue la ligne `\"0\"` de `false`.",
+   "alt": "Le fichier est une bande de papier et `fgets` une paire de ciseaux qui coupe jusqu'au prochain retour à la ligne. Le curseur avance tout seul : le coup suivant coupe la ligne d'après.",
+   "pre": [
+    "5.1",
+    "4.5",
+    "4.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Une ligne",
+     "texte": "```php\n<?php\n$f = fopen(\"films.txt\", \"r\");\necho fgets($f);\nfclose($f);\n```\nAffiche la 1re ligne (avec son `\\n`)."
+    },
+    {
+     "titre": "Le curseur avance",
+     "texte": "Deux `fgets` de suite donnent la 1re puis la 2e ligne : PHP retient où il en est dans le fichier."
+    },
+    {
+     "titre": "Toutes les lignes",
+     "texte": "```php\n<?php\nwhile (($l = fgets($f)) !== false) {\n    echo trim($l) . \"<br />\";\n}\n```\nÀ la fin du fichier, `fgets` renvoie `false` et la boucle s'arrête."
+    },
+    {
+     "titre": "Nettoyer avec trim",
+     "texte": "`fgets` garde le `\\n` final. `trim($l)` le retire, ce qui évite les surprises quand on compare la ligne à un mot."
+    },
+    {
+     "titre": "Un caractère, n octets",
+     "texte": "`fgetc($f)` lit un caractère ; `fread($f, filesize(\"films.txt\"))` lit tout le fichier en une fois."
+    }
+   ],
+   "check": {
+    "enonce": "Que renvoie `fgets($f)` quand le fichier est entièrement lu ?",
+    "choix": [
+     "`false`",
+     "une chaîne vide `\"\"`",
+     "`null`",
+     "`\"EOF\"`"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "À la fin, `fgets` renvoie `false` : c'est ce que teste `!== false`.\n- `\"\"` : une ligne vide contient au moins `\\n`.\n- `null`, `\"EOF\"` : non."
+   }
+  },
+  {
+   "id": "5.3",
+   "titre": "Écrire : fwrite",
+   "corps": "`fwrite($f, $texte)` écrit une chaîne à la position courante (la fin, en mode `a`).\n\n```php\n<?php\n$f = fopen(\"films.txt\", \"a\");     // ajouter à la fin\nfwrite($f, \"Interstellar\\n\");     // \\n : fin de ligne dans le fichier\nfclose($f);\n```\n\n- Dans un **fichier texte**, ce qui sépare les lignes est `\"\\n\"` (ou `PHP_EOL`), **pas** `<br />` (ça, c'est pour la page HTML).\n- `fwrite` renvoie le nombre d'octets écrits (ou `false` en cas d'échec).\n- Les guillemets doubles sont nécessaires pour que `\\n` soit un vrai retour à la ligne.\n\n### Écrire plusieurs lignes\n```php\n<?php\n$f = fopen(\"compteur.txt\", \"w\");   // on repart d'un fichier vide\nfor ($i = 1; $i <= 3; $i++) {\n    fwrite($f, \"Ligne $i\\n\");\n}\nfclose($f);\n```\n\n### Raccourcis\n- `file_put_contents(\"f.txt\", $texte)` : ouvre en `w`, écrit, ferme.\n- `file_put_contents(\"f.txt\", $texte, FILE_APPEND)` : pareil en mode ajout.\n\n> **Piège** : `fwrite($f, 'Dune\\n')` avec des guillemets **simples** écrit les deux caractères `\\` et `n`, pas un retour à la ligne.\n\n> **Astuce** : ferme toujours le fichier : tant qu'il n'est pas fermé, ce que tu as écrit peut ne pas être enregistré.",
+   "rec": "Guillemets doubles et simples : seuls les doubles interprètent `\\n` (chapitre 2.3).",
+   "alt": "`<br />` est une instruction pour le navigateur (« va à la ligne à l'écran »). `\\n` est un vrai caractère stocké dans le fichier. Un fichier texte n'est jamais lu par un navigateur : il lui faut `\\n`.",
+   "pre": [
+    "5.1",
+    "2.3"
+   ],
+   "ecrans": [
+    {
+     "titre": "Écrire une ligne",
+     "texte": "```php\n<?php\n$f = fopen(\"log.txt\", \"a\");\nfwrite($f, \"connexion\\n\");\nfclose($f);\n```"
+    },
+    {
+     "titre": "\\n, pas <br />",
+     "texte": "Dans le fichier, une ligne se termine par `\\n`. `<br />` y serait écrit tel quel, comme 6 caractères."
+    },
+    {
+     "titre": "Guillemets doubles",
+     "texte": "`\"Dune\\n\"` : D, u, n, e et un retour à la ligne. `'Dune\\n'` : D, u, n, e, \\, n (6 caractères, pas de retour)."
+    },
+    {
+     "titre": "Ajouter ou écraser",
+     "texte": "Mode `a` : la ligne s'ajoute après les autres. Mode `w` : le fichier est vidé, il ne contiendra que ce que tu écris."
+    }
+   ],
+   "check": {
+    "enonce": "`films.txt` contient `Alien\\nDune\\n`. Que contient-il après ce code ?\n```php\n<?php\n$f = fopen(\"films.txt\", \"w\");\nfwrite($f, \"Up\\n\");\nfclose($f);\n```",
+    "choix": [
+     "`Up\\n` seulement",
+     "`Alien\\nDune\\nUp\\n`",
+     "`Up\\nAlien\\nDune\\n`",
+     "le fichier est vide"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "Le mode `w` vide le fichier à l'ouverture, puis on écrit Up.\n- `Alien… Up` : c'est le résultat du mode `a`.\n- Pas d'insertion au début.\n- Pas vide : on a écrit une ligne."
+   }
+  },
+  {
+   "id": "5.4",
+   "titre": "Chercher dans un fichier",
+   "corps": "Un fichier texte sert souvent de petite « base de données » : une ligne par enregistrement, des champs séparés par un caractère (ici `;`).\n\n```text\nMartin;Adam;2006-03-14\nDurand;Lea;2005-11-02\n```\n\nPour savoir si une identité existe, on lit ligne par ligne et on teste si la ligne **contient** ce qu'on cherche :\n```php\n<?php\n$cherche = \"Durand\";\n$trouve = false;\n$f = fopen(\"identites.txt\", \"r\");\nwhile (($ligne = fgets($f)) !== false) {\n    if (str_contains($ligne, $cherche)) {\n        echo \"Trouvé : \" . trim($ligne);\n        $trouve = true;\n        break;                    // inutile de lire la suite\n    }\n}\nfclose($f);\nif (!$trouve) {\n    echo \"Aucune identité pour $cherche\";\n}\n```\n\n- `str_contains($texte, $mot)` (PHP 8) : vrai si `$mot` apparaît dans `$texte`. Avant PHP 8 : `strpos($texte, $mot) !== false`.\n- Une variable **drapeau** (`$trouve`) mémorise le résultat pour l'afficher après la boucle.\n- La même boucle permet de **compter** (`$n++` à chaque ligne qui correspond).\n\n> **Piège** : `str_contains` cherche **n'importe où** : chercher `Lea` trouve aussi `Leane`. Pour une recherche par champ précis, on découpera la ligne en morceaux (`explode`, chapitre 6).\n\n> **Astuce** : `str_contains` est sensible à la casse ; compare des versions en minuscules (`strtolower`) pour une recherche plus souple.",
+   "rec": "`break` sort de la boucle dès qu'on a trouvé (chapitre 4.7). Une variable booléenne « drapeau » retient si quelque chose s'est produit dans la boucle.",
+   "alt": "C'est feuilleter un annuaire page par page : à chaque ligne, tu regardes si le nom y figure ; dès que c'est le cas, tu refermes l'annuaire.",
+   "pre": [
+    "5.2",
+    "4.7"
+   ],
+   "ecrans": [
+    {
+     "titre": "Un fichier = une petite base",
+     "texte": "Une ligne par personne, des champs séparés par `;` :\n```text\nMartin;Adam;2006-03-14\n```"
+    },
+    {
+     "titre": "Contient ?",
+     "texte": "```php\n<?php\nvar_dump(str_contains(\"Martin;Adam\", \"Adam\"));   // bool(true)\n```"
+    },
+    {
+     "titre": "Parcourir et tester",
+     "texte": "Pour chaque ligne lue avec `fgets`, on teste `str_contains($ligne, $cherche)`."
+    },
+    {
+     "titre": "Le drapeau",
+     "texte": "`$trouve = false;` avant la boucle, `$trouve = true;` quand on trouve. Après la boucle, on sait quoi afficher."
+    },
+    {
+     "titre": "Compter",
+     "texte": "Remplace le `break` par `$n++;` : à la fin, `$n` contient le nombre de lignes qui correspondent."
+    }
+   ],
+   "check": {
+    "enonce": "À quoi sert la variable `$trouve` dans la recherche ?",
+    "choix": [
+     "Retenir, après la boucle, si une ligne correspondait",
+     "Compter les lignes du fichier",
+     "Ouvrir le fichier",
+     "Arrêter la boucle toute seule"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "C'est un drapeau : faux au départ, vrai dès qu'on trouve.\n- Compter : il faudrait un entier incrémenté.\n- Ouvrir : c'est `fopen`.\n- Arrêter : c'est `break`."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "php5-001",
+   "type": "qcm",
+   "notion": "5.1",
+   "origine": "cours",
+   "enonce": "Que se passe-t-il avec `fopen(\"absent.txt\", \"r\")` si le fichier n'existe pas ?",
+   "choix": [
+    "Avertissement et `fopen` renvoie `false`",
+    "Le fichier est créé vide",
+    "Erreur fatale, le script s'arrête",
+    "Rien, on lit une chaîne vide"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "En lecture, un fichier absent ne peut pas être ouvert : *Warning: Failed to open stream* et `false`.\n- Créé vide : c'est le cas des modes `w`, `a`, `x`.\n- Le script continue (c'est un avertissement)."
+  },
+  {
+   "id": "php5-002",
+   "type": "qcm-multi",
+   "notion": "5.1",
+   "origine": "cours",
+   "enonce": "Coche les modes qui **créent** le fichier s'il n'existe pas.",
+   "choix": [
+    "`\"w\"`",
+    "`\"a\"`",
+    "`\"x\"`",
+    "`\"r\"`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0,
+     1,
+     2
+    ]
+   },
+   "duree": 0.5,
+   "explication": "`w`, `a` et `x` créent le fichier ; `r` échoue."
+  },
+  {
+   "id": "php5-003",
+   "type": "qcm",
+   "notion": "5.1",
+   "origine": "cours",
+   "enonce": "Quel mode **échoue** si le fichier existe déjà ?",
+   "choix": [
+    "`\"x\"`",
+    "`\"w\"`",
+    "`\"a\"`",
+    "`\"r+\"`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`x` sert à créer un **nouveau** fichier : sans risque d'écraser un fichier existant.\n- `w` écrase, `a` ajoute, `r+` lit et écrit un fichier existant."
+  },
+  {
+   "id": "php5-004",
+   "type": "saisie",
+   "notion": "5.1",
+   "origine": "cours",
+   "enonce": "Quelle fonction ferme un fichier ouvert avec `fopen` ? (nom seul)",
+   "verif": {
+    "mode": "regex",
+    "motif": "fclose(\\s*\\(\\s*\\$?\\w*\\s*\\))?",
+    "exemple": "fclose"
+   },
+   "duree": 0.67,
+   "explication": "`fclose($f)` libère la ressource et enregistre ce qui a été écrit."
+  },
+  {
+   "id": "php5-005",
+   "type": "trous",
+   "notion": "5.1",
+   "origine": "cours",
+   "enonce": "<?php\nif ([_](\"notes.txt\")) {\n    $f = fopen(\"notes.txt\", \"[_]\");\n    // lecture…\n    fclose($f);\n}",
+   "fragments": [
+    "file_exists",
+    "isset",
+    "r",
+    "w"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "file_exists",
+     "r"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "On vérifie que le fichier existe avant de l'ouvrir en lecture (`r`). `w` l'effacerait !"
+  },
+  {
+   "id": "php5-006",
+   "type": "qcm",
+   "notion": "5.2",
+   "origine": "cours",
+   "enonce": "Que lit `fgets($f)` ?",
+   "choix": [
+    "Une ligne, `\\n` final compris",
+    "Un seul caractère",
+    "Tout le fichier",
+    "Un mot"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`fgets` s'arrête après le retour à la ligne.\n- Un caractère : `fgetc`.\n- Tout le fichier : `fread` avec `filesize`, ou `file_get_contents`."
+  },
+  {
+   "id": "php5-007",
+   "type": "saisie",
+   "notion": "5.2",
+   "origine": "cours",
+   "enonce": "`films.txt` contient [[NB]] lignes : [[LISTE]]. Qu'affiche ce code ?\n```php\n<?php\n$f = fopen(\"films.txt\", \"r\");\nfgets($f);\necho fgets($f);\nfclose($f);\n```",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[F2]]",
+    "exemple": "[[F2]]"
+   },
+   "duree": 0.67,
+   "explication": "Le 1er `fgets` lit la 1re ligne (non affichée), le 2e lit la suivante : **[[F2]]**.",
+   "vals": {
+    "NB": "3",
+    "LISTE": "Amelie, Titanic, Up",
+    "F2": "Titanic"
+   },
+   "variantes": [
+    {
+     "NB": "3",
+     "LISTE": "Amelie, Titanic, Up",
+     "F2": "Titanic"
+    },
+    {
+     "NB": "5",
+     "LISTE": "Alien, Amelie, Inception, Matrix, Coco",
+     "F2": "Amelie"
+    },
+    {
+     "NB": "3",
+     "LISTE": "Heat, Amelie, Inception",
+     "F2": "Amelie"
+    },
+    {
+     "NB": "4",
+     "LISTE": "Dune, Titanic, Alien, Avatar",
+     "F2": "Titanic"
+    },
+    {
+     "NB": "4",
+     "LISTE": "Avatar, Coco, Up, Heat",
+     "F2": "Coco"
+    },
+    {
+     "NB": "5",
+     "LISTE": "Heat, Titanic, Avatar, Matrix, Up",
+     "F2": "Titanic"
+    }
+   ]
+  },
+  {
+   "id": "php5-008",
+   "type": "trous",
+   "notion": "5.2",
+   "origine": "cours",
+   "enonce": "<?php\n$f = fopen(\"films.txt\", \"r\");\nwhile (($l = [_]($f)) [_] false) {\n    echo [_]($l) . \"<br />\";\n}\nfclose($f);",
+   "fragments": [
+    "fgets",
+    "!==",
+    "trim",
+    "==",
+    "fgetc"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "fgets",
+     "!==",
+     "trim"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "On lit une ligne avec `fgets` tant qu'elle n'est pas `false` (`!==`), et on retire le `\\n` avec `trim`."
+  },
+  {
+   "id": "php5-009",
+   "type": "qcm",
+   "notion": "5.2",
+   "origine": "cours",
+   "enonce": "Pourquoi utilise-t-on `!== false` plutôt que `!= false` dans la boucle de lecture ?",
+   "choix": [
+    "Une ligne `\"0\"` serait confondue avec `false` par `!=`",
+    "`!=` n'existe pas en PHP",
+    "Pour lire plus vite",
+    "Pour retirer le `\\n`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`\"0\" != false` est faux après conversion : la boucle s'arrêterait sur une ligne contenant 0. `!==` compare aussi le type.\n- `!=` existe bien.\n- Aucun effet sur la vitesse ni sur le `\\n`."
+  },
+  {
+   "id": "php5-010",
+   "type": "saisie",
+   "notion": "5.2",
+   "origine": "cours",
+   "enonce": "Le fichier `mot.txt` contient `[[MOT]]`. Qu'affiche ce code ?\n```php\n<?php\n$f = fopen(\"mot.txt\", \"r\");\necho fgetc($f);\necho fgetc($f);\nfclose($f);\n```",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[D2]]",
+    "exemple": "[[D2]]",
+    "flags": ""
+   },
+   "duree": 0.67,
+   "explication": "Chaque `fgetc` lit un caractère et avance : **[[D2]]**.",
+   "vals": {
+    "MOT": "Dune",
+    "D2": "Du"
+   },
+   "variantes": [
+    {
+     "MOT": "Dune",
+     "D2": "Du"
+    },
+    {
+     "MOT": "serveur",
+     "D2": "se"
+    },
+    {
+     "MOT": "fichier",
+     "D2": "fi"
+    },
+    {
+     "MOT": "boucle",
+     "D2": "bo"
+    },
+    {
+     "MOT": "PHP",
+     "D2": "PH"
+    },
+    {
+     "MOT": "ESILV",
+     "D2": "ES"
+    }
+   ]
+  },
+  {
+   "id": "php5-011",
+   "type": "qcm",
+   "notion": "5.3",
+   "origine": "cours",
+   "enonce": "Dans un fichier texte, quel caractère termine une ligne ?",
+   "choix": [
+    "`\"\\n\"`",
+    "`\"<br />\"`",
+    "`\";\"`",
+    "`\"\\0\"`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Un fichier texte utilise `\\n` (ou `PHP_EOL`).\n- `<br />` est une balise HTML pour la page.\n- `;` sépare les champs dans notre exemple, pas les lignes.\n- `\\0` termine une chaîne en C, pas une ligne."
+  },
+  {
+   "id": "php5-012",
+   "type": "qcm",
+   "notion": "5.3",
+   "origine": "cours",
+   "enonce": "`fwrite($f, 'Dune\\n');` (guillemets simples) écrit…",
+   "choix": [
+    "`Dune` suivi des deux caractères `\\` et `n`",
+    "`Dune` et un retour à la ligne",
+    "rien : erreur de syntaxe",
+    "`Dune` seulement"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Entre guillemets **simples**, `\\n` n'est pas interprété.\n- Pour un vrai retour à la ligne : `\"Dune\\n\"`."
+  },
+  {
+   "id": "php5-013",
+   "type": "saisie",
+   "notion": "5.3",
+   "origine": "cours",
+   "enonce": "`log.txt` contient [[N]] lignes. On exécute [[K]] fois ce script. Combien de lignes contient-il ensuite ?\n```php\n<?php\n$f = fopen(\"log.txt\", \"a\");\nfwrite($f, \"visite\\n\");\nfclose($f);\n```",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "Le mode `a` ajoute une ligne à chaque exécution : [[N]] + [[K]] = **[[R]]**.",
+   "vals": {
+    "N": "20",
+    "K": "4",
+    "R": "24"
+   },
+   "variantes": [
+    {
+     "N": "20",
+     "K": "4",
+     "R": "24"
+    },
+    {
+     "N": "4",
+     "K": "2",
+     "R": "6"
+    },
+    {
+     "N": "9",
+     "K": "3",
+     "R": "12"
+    },
+    {
+     "N": "8",
+     "K": "6",
+     "R": "14"
+    },
+    {
+     "N": "10",
+     "K": "5",
+     "R": "15"
+    },
+    {
+     "N": "3",
+     "K": "6",
+     "R": "9"
+    }
+   ]
+  },
+  {
+   "id": "php5-014",
+   "type": "saisie",
+   "notion": "5.3",
+   "origine": "cours",
+   "enonce": "Même question, mais avec le mode `\"w\"` à la place de `\"a\"`.",
+   "verif": {
+    "mode": "numerique",
+    "attendu": 1
+   },
+   "duree": 0.67,
+   "explication": "Le mode `w` vide le fichier à chaque exécution : il ne reste que la ligne écrite la dernière fois, soit **1**."
+  },
+  {
+   "id": "php5-015",
+   "type": "qcm",
+   "notion": "5.4",
+   "origine": "cours",
+   "enonce": "Que renvoie `str_contains(\"Martin;Adam;2006\", \"adam\")` ?",
+   "choix": [
+    "`false`",
+    "`true`",
+    "`5`",
+    "une erreur"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`str_contains` respecte la casse : `adam` ≠ `Adam`.\n- `true` : il faudrait chercher `Adam`, ou comparer en minuscules.\n- Elle renvoie un booléen, pas une position (c'est `strpos`)."
+  },
+  {
+   "id": "php5-016",
+   "type": "saisie",
+   "notion": "5.4",
+   "origine": "cours",
+   "enonce": "Avant PHP 8, comment écrivait-on « `$ligne` contient `$mot` » avec `strpos` ?",
+   "verif": {
+    "mode": "regex",
+    "motif": "strpos\\s*\\(\\s*\\$ligne\\s*,\\s*\\$mot\\s*\\)\\s*!==\\s*false",
+    "exemple": "strpos($ligne, $mot) !== false"
+   },
+   "duree": 0.67,
+   "explication": "`strpos` renvoie la position (0 possible !) ou `false` : on teste donc `!== false`."
+  },
+  {
+   "id": "php5-101",
+   "type": "exo",
+   "notion": "5.2",
+   "origine": "td",
+   "titre": "Afficher mes films",
+   "enonce": "Le but : lire un fichier ligne par ligne et l'afficher dans la page. (Cours, exercice slide 34)\n\n**Données reçues** :\n- le fichier `films.txt` : un film par ligne\n\n**Ce qu'il fait** :\n1. ouvre `films.txt` en lecture ;\n2. lit chaque ligne et l'affiche, sans le `\\n`, suivie de `<br />` ;\n3. ferme le fichier.\n\n**Ce qu'il affiche** : un film par ligne dans la page.\n\n**Exemple**\n```text\nDonnées : films.txt = [[LISTE]]\nPage :\n[[PAGE]]\n```",
+   "guidage": "**Plan** : `fopen` en `r` → boucle `while (($l = fgets($f)) !== false)` → `echo trim($l) . \"<br />\";` → `fclose`.",
+   "duree": 5.3,
+   "etapes": [
+    {
+     "consigne": "Quel mode d'ouverture faut-il ? (une lettre)",
+     "question": "Mode ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "r",
+       "\"r\"",
+       "'r'"
+      ]
+     },
+     "corrige": "`r` : on veut seulement lire.",
+     "indices": [
+      "r comme read."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris la condition du `while` qui lit une ligne dans `$l` et s'arrête à la fin du fichier.",
+     "question": "Condition du while ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\(\\s*\\$l\\s*=\\s*fgets\\s*\\(\\s*\\$f\\s*\\)\\s*\\)\\s*!==\\s*false",
+      "exemple": "($l = fgets($f)) !== false",
+      "flags": ""
+     },
+     "corrige": "`($l = fgets($f)) !== false` : on lit, on range, puis on teste.",
+     "indices": [
+      "Les parenthèses autour de l'affectation sont indispensables."
+     ],
+     "duree": 0.8,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le script :\n1. `$f = fopen(\"films.txt\", \"r\");` ;\n2. la boucle `while` ;\n3. dans la boucle : `echo trim($l) . \"<br />\";` ;\n4. `fclose($f);`.",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "fichiers": {
+         "films.txt": "[[FICHIER]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "fichiers": {
+         "films.txt": "Alien\nUp\n"
+        }
+       }
+      ],
+      "exemple": "<?php\n$f = fopen(\"films.txt\", \"r\");\nwhile (($l = fgets($f)) !== false) {\n    echo trim($l) . \"<br />\";\n}\nfclose($f);",
+      "exige": [
+       {
+        "motif": "fgets\\s*\\(",
+        "msg": "Lis le fichier ligne par ligne avec fgets."
+       },
+       {
+        "motif": "fclose\\s*\\(",
+        "msg": "Ferme le fichier avec fclose."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\n$f = fopen(\"films.txt\", \"r\");\nwhile (($l = fgets($f)) !== false) {\n    echo trim($l) . \"<br />\";\n}\nfclose($f);\n```",
+     "indices": [
+      "Quatre lignes de code (plus les accolades).",
+      "`while (($l = fgets($f)) !== false) { echo trim($l) . \"<br />\"; }`"
+     ],
+     "duree": 4
+    }
+   ],
+   "vals": {
+    "LISTE": "Inception, Avatar, Alien, Titanic",
+    "FICHIER": "Inception\nAvatar\nAlien\nTitanic\n",
+    "PAGE": "Inception\nAvatar\nAlien\nTitanic",
+    "S2_0": "Inception<br />Avatar<br />Alien<br />Titanic<br />",
+    "S2_1": "Alien<br />Up<br />"
+   },
+   "variantes": [
+    {
+     "LISTE": "Inception, Avatar, Alien, Titanic",
+     "FICHIER": "Inception\nAvatar\nAlien\nTitanic\n",
+     "PAGE": "Inception\nAvatar\nAlien\nTitanic",
+     "S2_0": "Inception<br />Avatar<br />Alien<br />Titanic<br />",
+     "S2_1": "Alien<br />Up<br />"
+    },
+    {
+     "LISTE": "Avatar, Up, Titanic, Heat, Alien",
+     "FICHIER": "Avatar\nUp\nTitanic\nHeat\nAlien\n",
+     "PAGE": "Avatar\nUp\nTitanic\nHeat\nAlien",
+     "S2_0": "Avatar<br />Up<br />Titanic<br />Heat<br />Alien<br />",
+     "S2_1": "Alien<br />Up<br />"
+    },
+    {
+     "LISTE": "Dune, Coco, Amelie",
+     "FICHIER": "Dune\nCoco\nAmelie\n",
+     "PAGE": "Dune\nCoco\nAmelie",
+     "S2_0": "Dune<br />Coco<br />Amelie<br />",
+     "S2_1": "Alien<br />Up<br />"
+    },
+    {
+     "LISTE": "Coco, Heat, Dune, Amelie",
+     "FICHIER": "Coco\nHeat\nDune\nAmelie\n",
+     "PAGE": "Coco\nHeat\nDune\nAmelie",
+     "S2_0": "Coco<br />Heat<br />Dune<br />Amelie<br />",
+     "S2_1": "Alien<br />Up<br />"
+    },
+    {
+     "LISTE": "Dune, Coco, Matrix, Heat",
+     "FICHIER": "Dune\nCoco\nMatrix\nHeat\n",
+     "PAGE": "Dune\nCoco\nMatrix\nHeat",
+     "S2_0": "Dune<br />Coco<br />Matrix<br />Heat<br />",
+     "S2_1": "Alien<br />Up<br />"
+    },
+    {
+     "LISTE": "Inception, Avatar, Matrix, Up, Amelie",
+     "FICHIER": "Inception\nAvatar\nMatrix\nUp\nAmelie\n",
+     "PAGE": "Inception\nAvatar\nMatrix\nUp\nAmelie",
+     "S2_0": "Inception<br />Avatar<br />Matrix<br />Up<br />Amelie<br />",
+     "S2_1": "Alien<br />Up<br />"
+    }
+   ]
+  },
+  {
+   "id": "php5-102",
+   "type": "exo",
+   "notion": "5.3",
+   "origine": "td",
+   "titre": "Ajouter un film",
+   "enonce": "Le but : ajouter un film à la fin d'un fichier **sans supprimer les précédents**. (Cours, exercice slide 34)\n\n**Données reçues** :\n- `$_POST['film']` : le titre à ajouter\n- le fichier `films.txt` : un film par ligne\n\n**Ce qu'il fait** :\n1. ouvre `films.txt` dans le bon mode ;\n2. écrit le titre reçu suivi d'un retour à la ligne ;\n3. ferme le fichier.\n\n**Ce qu'il affiche** : `Ajouté : ` suivi du titre.\n\n**Exemple**\n```text\nDonnées : film=[[NEW]]\nPage :\nAjouté : [[NEW]]  (et films.txt se termine par [[NEW]])\n```",
+   "guidage": "**Plan** : mode `a` → `fwrite` avec `\"\\n\"` → `fclose` → message.\n\n**Piège** : le mode `w` effacerait tous les films déjà présents.",
+   "duree": 5.3,
+   "etapes": [
+    {
+     "consigne": "Quel mode garde les films existants et écrit à la fin ? (une lettre)",
+     "question": "Mode ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "a",
+       "\"a\"",
+       "'a'"
+      ]
+     },
+     "corrige": "`a` (append) : écriture à la fin, contenu conservé.",
+     "indices": [
+      "Ce n'est ni r ni w."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris l'instruction qui écrit le titre `$film` suivi d'un retour à la ligne dans `$f`.",
+     "question": "Instruction fwrite ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "fwrite\\s*\\(\\s*\\$f\\s*,\\s*(\\$film\\s*\\.\\s*\"\\\\n\"|\"\\$film\\\\n\"|\"\\{\\$film\\}\\\\n\"|\\$film\\s*\\.\\s*PHP_EOL)\\s*\\)\\s*;?",
+      "exemple": "fwrite($f, $film . \"\\n\");",
+      "flags": ""
+     },
+     "corrige": "`fwrite($f, $film . \"\\n\");` : guillemets doubles pour que `\\n` soit un retour à la ligne.",
+     "indices": [
+      "Colle `\"\\n\"` au titre avec le point."
+     ],
+     "duree": 0.8,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le script :\n1. `$film = $_POST['film'];` ;\n2. `$f = fopen(\"films.txt\", \"a\");` ;\n3. le `fwrite` ;\n4. `fclose($f);` ;\n5. `echo \"Ajouté : \" . htmlspecialchars($film);`.",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "post": {
+         "film": "[[NEW]]"
+        },
+        "fichiers": {
+         "films.txt": "[[FICHIER]]"
+        },
+        "fichiersApres": {
+         "films.txt": "[[F2_0_filmstxt]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "post": {
+         "film": "Matrix"
+        },
+        "fichiers": {
+         "films.txt": "Alien\n"
+        },
+        "fichiersApres": {
+         "films.txt": "[[F2_1_filmstxt]]"
+        }
+       }
+      ],
+      "exemple": "<?php\n$film = $_POST['film'];\n$f = fopen(\"films.txt\", \"a\");\nfwrite($f, $film . \"\\n\");\nfclose($f);\necho \"Ajouté : \" . htmlspecialchars($film);",
+      "exige": [
+       {
+        "motif": "fopen\\s*\\([^)]*[\"']a\\+?[\"']",
+        "msg": "Ouvre le fichier en mode \"a\" pour ne pas effacer les films existants.",
+        "brut": true
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\n$film = $_POST['film'];\n$f = fopen(\"films.txt\", \"a\");\nfwrite($f, $film . \"\\n\");\nfclose($f);\necho \"Ajouté : \" . htmlspecialchars($film);\n```",
+     "indices": [
+      "Mode `\"a\"`, puis `fwrite`, puis `fclose`.",
+      "`fwrite($f, $film . \"\\n\");`"
+     ],
+     "duree": 4
+    }
+   ],
+   "vals": {
+    "NEW": "Titanic",
+    "FICHIER": "Matrix\nInception\nHeat\n",
+    "S2_0": "Ajouté : Titanic",
+    "F2_0_filmstxt": "Matrix\nInception\nHeat\nTitanic\n",
+    "S2_1": "Ajouté : Matrix",
+    "F2_1_filmstxt": "Alien\nMatrix\n"
+   },
+   "variantes": [
+    {
+     "NEW": "Titanic",
+     "FICHIER": "Matrix\nInception\nHeat\n",
+     "S2_0": "Ajouté : Titanic",
+     "F2_0_filmstxt": "Matrix\nInception\nHeat\nTitanic\n",
+     "S2_1": "Ajouté : Matrix",
+     "F2_1_filmstxt": "Alien\nMatrix\n"
+    },
+    {
+     "NEW": "Coco",
+     "FICHIER": "Matrix\nAvatar\nUp\n",
+     "S2_0": "Ajouté : Coco",
+     "F2_0_filmstxt": "Matrix\nAvatar\nUp\nCoco\n",
+     "S2_1": "Ajouté : Matrix",
+     "F2_1_filmstxt": "Alien\nMatrix\n"
+    },
+    {
+     "NEW": "Matrix",
+     "FICHIER": "Heat\nAlien\nDune\n",
+     "S2_0": "Ajouté : Matrix",
+     "F2_0_filmstxt": "Heat\nAlien\nDune\nMatrix\n",
+     "S2_1": "Ajouté : Matrix",
+     "F2_1_filmstxt": "Alien\nMatrix\n"
+    },
+    {
+     "NEW": "Coco",
+     "FICHIER": "Up\nAvatar\nAlien\n",
+     "S2_0": "Ajouté : Coco",
+     "F2_0_filmstxt": "Up\nAvatar\nAlien\nCoco\n",
+     "S2_1": "Ajouté : Matrix",
+     "F2_1_filmstxt": "Alien\nMatrix\n"
+    },
+    {
+     "NEW": "Titanic",
+     "FICHIER": "Alien\nHeat\nUp\n",
+     "S2_0": "Ajouté : Titanic",
+     "F2_0_filmstxt": "Alien\nHeat\nUp\nTitanic\n",
+     "S2_1": "Ajouté : Matrix",
+     "F2_1_filmstxt": "Alien\nMatrix\n"
+    },
+    {
+     "NEW": "Dune",
+     "FICHIER": "Alien\nInception\nHeat\n",
+     "S2_0": "Ajouté : Dune",
+     "F2_0_filmstxt": "Alien\nInception\nHeat\nDune\n",
+     "S2_1": "Ajouté : Matrix",
+     "F2_1_filmstxt": "Alien\nMatrix\n"
+    }
+   ]
+  },
+  {
+   "id": "php5-103",
+   "type": "exo",
+   "notion": "5.4",
+   "origine": "td",
+   "titre": "Rechercher une identité",
+   "enonce": "Le but : chercher si une identité existe dans un fichier. (Cours, exercices slide 34)\n\n**Données reçues** :\n- `$_GET['q']` : le texte cherché (un nom, un prénom ou une date)\n- le fichier `identites.txt` : une identité par ligne, `nom;prénom;date`\n\n**Ce qu'il fait** :\n1. lit le fichier ligne par ligne ;\n2. affiche chaque ligne qui **contient** le texte cherché, sans le `\\n`, suivie de `<br />` ;\n3. compte ces lignes.\n\n**Ce qu'il affiche** : les lignes trouvées puis `[N] résultat(s)` ; si aucune ligne ne correspond, seulement `0 résultat(s)`.\n\n**Exemple**\n```text\nDonnées : q=[[Q]]\nPage :\n[[PAGE]]\n```",
+   "guidage": "**Plan** : un compteur à 0 → la boucle de lecture → `str_contains($ligne, $q)` → afficher et compter → après la boucle, afficher le compteur.",
+   "duree": 7,
+   "etapes": [
+    {
+     "consigne": "Écris la condition « la ligne `$ligne` contient `$q` » (PHP 8).",
+     "question": "Condition ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "str_contains\\s*\\(\\s*\\$ligne\\s*,\\s*\\$q\\s*\\)|strpos\\s*\\(\\s*\\$ligne\\s*,\\s*\\$q\\s*\\)\\s*!==\\s*false",
+      "exemple": "str_contains($ligne, $q)",
+      "flags": ""
+     },
+     "corrige": "`str_contains($ligne, $q)`",
+     "indices": [
+      "Une fonction de PHP 8 dont le nom dit « contient »."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Avec le fichier de l'exemple et `q = [[Q]]`, combien de lignes correspondent ?",
+     "question": "Nombre de résultats ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": "[[NR]]"
+     },
+     "corrige": "**[[NR]]** ligne(s) contiennent `[[Q]]`.",
+     "indices": [
+      "Cherche [[Q]] dans chaque ligne, n'importe où."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le script :\n1. `$q = $_GET['q'];` et `$n = 0;` ;\n2. ouvre `identites.txt` en lecture et boucle avec `fgets` ;\n3. si `str_contains($ligne, $q)` : `echo trim($ligne) . \"<br />\";` et `$n++;` ;\n4. ferme le fichier, puis `echo $n . \" résultat(s)\";`.",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "q": "[[Q]]"
+        },
+        "fichiers": {
+         "identites.txt": "[[ID]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "nom": "aucun résultat",
+        "get": {
+         "q": "Zorro"
+        },
+        "fichiers": {
+         "identites.txt": "[[ID]]"
+        }
+       },
+       {
+        "sortie": "[[S2_2]]",
+        "get": {
+         "q": "2006"
+        },
+        "fichiers": {
+         "identites.txt": "[[ID]]"
+        }
+       }
+      ],
+      "exemple": "<?php\n$q = $_GET['q'];\n$n = 0;\n$f = fopen(\"identites.txt\", \"r\");\nwhile (($ligne = fgets($f)) !== false) {\n    if (str_contains($ligne, $q)) {\n        echo trim($ligne) . \"<br />\";\n        $n++;\n    }\n}\nfclose($f);\necho $n . \" résultat(s)\";",
+      "exige": [
+       {
+        "motif": "fgets\\s*\\(",
+        "msg": "Lis le fichier ligne par ligne avec fgets."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\n$q = $_GET['q'];\n$n = 0;\n$f = fopen(\"identites.txt\", \"r\");\nwhile (($ligne = fgets($f)) !== false) {\n    if (str_contains($ligne, $q)) {\n        echo trim($ligne) . \"<br />\";\n        $n++;\n    }\n}\nfclose($f);\necho $n . \" résultat(s)\";\n```",
+     "indices": [
+      "Le compteur s'affiche **après** la boucle, une seule fois.",
+      "`if (str_contains($ligne, $q)) { echo trim($ligne) . \"<br />\"; $n++; }`"
+     ],
+     "duree": 6
+    }
+   ],
+   "vals": {
+    "Q": "Ines",
+    "ID": "Petit;Hugo;2006-07-21\nMartin;Jade;2004-01-30\nMartin;Adam;2006-03-14\nSimon;Ines;2006-05-09\nDurand;Lea;2005-11-02\n",
+    "NR": "1",
+    "PAGE": "Simon;Ines;2006-05-09\n1 résultat(s)",
+    "S2_0": "Simon;Ines;2006-05-09<br />1 résultat(s)",
+    "S2_1": "0 résultat(s)",
+    "S2_2": "Petit;Hugo;2006-07-21<br />Martin;Adam;2006-03-14<br />Simon;Ines;2006-05-09<br />3 résultat(s)"
+   },
+   "variantes": [
+    {
+     "Q": "Ines",
+     "ID": "Petit;Hugo;2006-07-21\nMartin;Jade;2004-01-30\nMartin;Adam;2006-03-14\nSimon;Ines;2006-05-09\nDurand;Lea;2005-11-02\n",
+     "NR": "1",
+     "PAGE": "Simon;Ines;2006-05-09\n1 résultat(s)",
+     "S2_0": "Simon;Ines;2006-05-09<br />1 résultat(s)",
+     "S2_1": "0 résultat(s)",
+     "S2_2": "Petit;Hugo;2006-07-21<br />Martin;Adam;2006-03-14<br />Simon;Ines;2006-05-09<br />3 résultat(s)"
+    },
+    {
+     "Q": "Hugo",
+     "ID": "Moreau;Lea;2005-02-17\nMartin;Jade;2004-01-30\nPetit;Hugo;2006-07-21\nDurand;Lea;2005-11-02\nSimon;Ines;2006-05-09\n",
+     "NR": "1",
+     "PAGE": "Petit;Hugo;2006-07-21\n1 résultat(s)",
+     "S2_0": "Petit;Hugo;2006-07-21<br />1 résultat(s)",
+     "S2_1": "0 résultat(s)",
+     "S2_2": "Petit;Hugo;2006-07-21<br />Simon;Ines;2006-05-09<br />2 résultat(s)"
+    },
+    {
+     "Q": "Ines",
+     "ID": "Durand;Lea;2005-11-02\nMoreau;Lea;2005-02-17\nSimon;Ines;2006-05-09\nMartin;Jade;2004-01-30\nMartin;Adam;2006-03-14\n",
+     "NR": "1",
+     "PAGE": "Simon;Ines;2006-05-09\n1 résultat(s)",
+     "S2_0": "Simon;Ines;2006-05-09<br />1 résultat(s)",
+     "S2_1": "0 résultat(s)",
+     "S2_2": "Simon;Ines;2006-05-09<br />Martin;Adam;2006-03-14<br />2 résultat(s)"
+    },
+    {
+     "Q": "2005",
+     "ID": "Petit;Hugo;2006-07-21\nDurand;Lea;2005-11-02\nMoreau;Lea;2005-02-17\nMartin;Jade;2004-01-30\nMartin;Adam;2006-03-14\n",
+     "NR": "2",
+     "PAGE": "Durand;Lea;2005-11-02\nMoreau;Lea;2005-02-17\n2 résultat(s)",
+     "S2_0": "Durand;Lea;2005-11-02<br />Moreau;Lea;2005-02-17<br />2 résultat(s)",
+     "S2_1": "0 résultat(s)",
+     "S2_2": "Petit;Hugo;2006-07-21<br />Martin;Adam;2006-03-14<br />2 résultat(s)"
+    },
+    {
+     "Q": "Martin",
+     "ID": "Martin;Jade;2004-01-30\nPetit;Hugo;2006-07-21\nMartin;Adam;2006-03-14\nDurand;Lea;2005-11-02\nSimon;Ines;2006-05-09\n",
+     "NR": "2",
+     "PAGE": "Martin;Jade;2004-01-30\nMartin;Adam;2006-03-14\n2 résultat(s)",
+     "S2_0": "Martin;Jade;2004-01-30<br />Martin;Adam;2006-03-14<br />2 résultat(s)",
+     "S2_1": "0 résultat(s)",
+     "S2_2": "Petit;Hugo;2006-07-21<br />Martin;Adam;2006-03-14<br />Simon;Ines;2006-05-09<br />3 résultat(s)"
+    },
+    {
+     "Q": "2005",
+     "ID": "Simon;Ines;2006-05-09\nMartin;Jade;2004-01-30\nMartin;Adam;2006-03-14\nDurand;Lea;2005-11-02\nMoreau;Lea;2005-02-17\n",
+     "NR": "2",
+     "PAGE": "Durand;Lea;2005-11-02\nMoreau;Lea;2005-02-17\n2 résultat(s)",
+     "S2_0": "Durand;Lea;2005-11-02<br />Moreau;Lea;2005-02-17<br />2 résultat(s)",
+     "S2_1": "0 résultat(s)",
+     "S2_2": "Simon;Ines;2006-05-09<br />Martin;Adam;2006-03-14<br />2 résultat(s)"
+    }
+   ]
+  }
+ ]
+}

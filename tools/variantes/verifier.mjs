@@ -4,9 +4,11 @@
    - QCM : bonnes réponses présentes dans les choix ; numérique : nombre ; regex : l'exemple passe le motif ;
    - bool : l'attendu se lit, les « essais » passent, les « refus » (ex. l'énoncé recopié) sont refusés ; karnaugh / table : expressions lisibles, variables cohérentes ;
    - expr : la réponse attendue (et les « essais ») se lisent et passent leur propre vérification (forme exigée, + C) ;
-   - mode c (interpréteur du site) : l'exemple passe tous les tests et respecte exige/interdit ; un « depart » échoue aux tests de son étape. */
+   - mode c (interpréteur du site) : l'exemple passe tous les tests et respecte exige/interdit ; un « depart » échoue aux tests de son étape.
+   - mode php (PHP 8.5 du site, tools/php-worker) : idem (sortie en texte de page, sans avertissement PHP, fichiers après exécution). */
 import {readFileSync, readdirSync} from "node:fs";
 import {executer} from "./picoc.mjs";
+import {testPHP} from "./php.mjs";
 import {instances, memeSortieC, codeNu, restes} from "./commun.mjs";
 await import(new URL("../../site/expr.js", import.meta.url));   /* globalThis.EXPR : mode « expr » */
 await import(new URL("../../site/bool.js", import.meta.url));   /* globalThis.BOOL : modes « bool », « karnaugh », « table » */
@@ -31,6 +33,21 @@ async function verifC(id, v, depart){
     let echoue = false; const nu = codeNu(depart);
     if((v.exige || []).some(c => !new RegExp(c.motif, c.flags ?? "").test(c.brut ? depart : nu)) || (v.interdit || []).some(c => new RegExp(c.motif, c.flags ?? "").test(c.brut ? depart : nu))) echoue = true;
     for(const t of tests){ if(echoue) break; nC++; const r = await executer(depart, t.entree || ""); if(!r.ok || !memeSortieC(r.out, t.sortie, v)) echoue = true; }
+    if(!echoue) err(id, "le code de départ passe déjà les tests de l'étape");
+  }
+}
+async function verifPHP(id, v, depart){
+  const tests = v.tests || [];
+  if(!tests.length) err(id, "php : aucun test");
+  const contr = code => { const nu = codeNu(code);
+    return (v.exige || []).every(c => new RegExp(c.motif, c.flags ?? "").test(c.brut ? code : nu)) && !(v.interdit || []).some(c => new RegExp(c.motif, c.flags ?? "").test(c.brut ? code : nu)); };
+  if(v.exemple != null){
+    if(!contr(v.exemple)) err(id, "exemple ne respecte pas exige/interdit");
+    for(const t of tests){ nC++; const q = await testPHP(v.exemple, t, v); if(!q.ok) err(id, `exemple échoue (${t.nom || JSON.stringify(t.get || t.post || {})}) : ${q.detail}`); }
+  } else err(id, "php : exemple manquant");
+  if(depart != null && tests.length){
+    let echoue = !contr(depart);
+    for(const t of tests){ if(echoue) break; nC++; const q = await testPHP(depart, t, v); if(!q.ok) echoue = true; }
     if(!echoue) err(id, "le code de départ passe déjà les tests de l'étape");
   }
 }
@@ -85,13 +102,15 @@ for(const f of fichiers){
       const r = restes(x); if(r.length) err(id, `non remplacé : ${[...new Set(r)].join(" ")}`);
       verifSimple(id, x, x.verif);
       if(x.verif && x.verif.mode === "c") await verifC(id, x.verif, x.depart);
+      if(x.verif && x.verif.mode === "php") await verifPHP(id, x.verif, x.depart);
       for(const [n, e] of (x.etapes || []).entries()){
         verifSimple(`${id} étape ${n + 1}`, x, e.verif);
         if(e.verif && e.verif.mode === "c") await verifC(`${id} étape ${n + 1}`, e.verif, e.depart);
+        if(e.verif && e.verif.mode === "php") await verifPHP(`${id} étape ${n + 1}`, e.verif, e.depart);
       }
     }
   }
   console.log(`· ${f}`);
 }
-console.log(`${fichiers.length} fichier(s), ${nVar} variantes, ${nC} exécutions C : ${nErr ? nErr + " erreur(s)" : "tout est bon ✓"}`);
+console.log(`${fichiers.length} fichier(s), ${nVar} variantes, ${nC} exécutions (C / PHP) : ${nErr ? nErr + " erreur(s)" : "tout est bon ✓"}`);
 process.exit(nErr ? 1 : 0);

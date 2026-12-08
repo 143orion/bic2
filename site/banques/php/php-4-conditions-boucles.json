@@ -1,0 +1,1724 @@
+{
+ "id": "php-4-conditions-boucles",
+ "module": "php",
+ "titre": "Conditions et boucles",
+ "ordre": 4,
+ "sources": [
+  "Partie 1 - Découverte du PHP (slides 30 à 32)"
+ ],
+ "tldr": [
+  "`if (…) { } elseif (…) { } else { }` : une seule branche s'exécute, la première dont la condition est vraie.",
+  "`==` compare **après conversion** (`\"18\" == 18` vrai), `===` compare valeur **et** type (`\"18\" === 18` faux). Différent : `!=` / `<>` et `!==`. Par défaut : `===`.",
+  "`&&` (et), `||` (ou), `!` (non) ; évaluation paresseuse : à gauche d'abord.",
+  "`switch ($x) { case 1: …; break; default: … }` : sans `break`, on « tombe » dans le cas suivant.",
+  "`while` (teste avant), `do { } while (…);` (au moins une fois), `for ($i = 0; $i < $n; $i++)` (compteur), `foreach` pour les tableaux (ch. 6).",
+  "`break` sort de la boucle, `continue` passe au tour suivant."
+ ],
+ "notions": [
+  {
+   "id": "4.1",
+   "titre": "if, elseif, else",
+   "corps": "`if` exécute un bloc **seulement si** sa condition est vraie. On enchaîne d'autres cas avec `elseif` et un cas « sinon » avec `else` :\n\n```php\n<?php\n$note = 14;\nif ($note >= 16) {\n    echo \"Très bien\";\n} elseif ($note >= 12) {\n    echo \"Assez bien\";      // ← affiché : 14 >= 12\n} elseif ($note >= 10) {\n    echo \"Passable\";\n} else {\n    echo \"Insuffisant\";\n}\n```\n\n- Les conditions sont testées **dans l'ordre** ; **une seule** branche s'exécute : la première vraie.\n- D'où l'ordre « du plus exigeant au plus large » : si on testait `>= 10` en premier, 14 et 18 donneraient « Passable ».\n- `elseif` s'écrit en un mot (`else if` en deux marche aussi).\n\n### Une condition, deux valeurs : le ternaire\n```php\n<?php\n$age = 17;\n$statut = ($age >= 18) ? \"majeur\" : \"mineur\";\necho $statut;   // mineur\n```\n\n> **Depuis le C** : même syntaxe, même accolades. Seul ajout : le mot-clé `elseif` collé.\n\n> **Piège** : `if ($x = 5)` **range** 5 dans `$x` (et la condition est toujours vraie). Pour comparer : `==` ou `===`.",
+   "rec": "Une condition est une expression qui vaut vrai ou faux, par exemple `$note >= 10`. Les accolades délimitent le bloc à exécuter.",
+   "alt": "C'est un aiguillage : le train prend la première voie dont le feu est vert. Les voies suivantes sont ignorées, même si leur feu est vert aussi. `else` est la voie de garage par défaut.",
+   "pre": [
+    "2.6"
+   ],
+   "ecrans": [
+    {
+     "titre": "Choisir",
+     "texte": "```php\n<?php\nif ($age >= 18) {\n    echo \"Majeur\";\n}\n```\nLe bloc ne s'exécute que si la condition est vraie."
+    },
+    {
+     "titre": "Sinon",
+     "texte": "```php\n<?php\nif ($age >= 18) {\n    echo \"Majeur\";\n} else {\n    echo \"Mineur\";\n}\n```\nExactement un des deux blocs s'exécute."
+    },
+    {
+     "titre": "Plusieurs cas",
+     "texte": "```php\n<?php\nif ($t > 30) { echo \"chaud\"; }\nelseif ($t > 15) { echo \"doux\"; }\nelse { echo \"froid\"; }\n```\nTesté dans l'ordre ; seule la première branche vraie compte."
+    },
+    {
+     "titre": "L'ordre compte",
+     "texte": "Avec `$t = 35` : `$t > 15` est vrai aussi, mais on n'y arrive jamais, la branche `$t > 30` a déjà été prise."
+    },
+    {
+     "titre": "Le ternaire",
+     "texte": "```php\n<?php\n$msg = ($n % 2 == 0) ? \"pair\" : \"impair\";\n```\n`condition ? si_vrai : si_faux`."
+    }
+   ],
+   "check": {
+    "enonce": "Avec `$t = 20`, qu'affiche ce code ?\n```php\n<?php\nif ($t > 10) { echo \"A\"; }\nelseif ($t > 15) { echo \"B\"; }\nelse { echo \"C\"; }\n```",
+    "choix": [
+     "`A`",
+     "`B`",
+     "`AB`",
+     "`C`"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "20 > 10 est vrai : la 1re branche est prise, les autres sont ignorées.\n- `B` : jamais testé, la branche A a déjà été prise.\n- `AB` : une seule branche s'exécute.\n- `C` : seulement si tout est faux."
+   }
+  },
+  {
+   "id": "4.2",
+   "titre": "Comparer : == ou === ?",
+   "corps": "| Opérateur | Vrai si… |\n|---|---|\n| `==` | égaux **après conversion** |\n| `===` | égaux **et** de même type |\n| `!=` ou `<>` | différents (après conversion) |\n| `!==` | différents en valeur **ou** en type |\n| `<`, `>`, `<=`, `>=` | ordre |\n\n`==` essaie de rendre les deux côtés du même type avant de comparer ; `===` ne convertit rien :\n```php\n<?php\n$age = \"18\";              // une chaîne (ex. reçue par $_GET)\nvar_dump($age == 18);     // bool(true)  : \"18\" converti en 18\nvar_dump($age === 18);    // bool(false) : string ≠ int\n```\n\n### Quelques résultats à connaître (PHP 8)\n| Comparaison | `==` | `===` |\n|---|---|---|\n| `\"18\"` et `18` | true | false |\n| `\"1e1\"` et `\"10\"` | true (deux nombres) | false |\n| `0` et `\"abc\"` | **false** (changé en PHP 8) | false |\n| `null` et `false` | true | false |\n| `\"abc\"` et `\"ABC\"` | false | false |\n\n> **À retenir** : utilise `===` par défaut. `==` est pratique pour comparer une saisie (`$_GET`) à un nombre, mais c'est une source classique de bugs et de failles (un `==` laxiste sur un mot de passe…).\n\n> **Depuis le C** : en C, deux valeurs comparées ont un type déclaré. En PHP, `\"18\"` et `18` peuvent être « égaux ».",
+   "rec": "Le type d'une valeur (int, string…) se voit avec `var_dump` (chapitre 3). Ce qui arrive de `$_GET` est toujours une chaîne.",
+   "alt": "`==` compare deux montants en convertissant les devises ; `===` exige en plus la même devise. « 18 € » et « 18 $ » : égaux pour `==` après conversion, différents pour `===`.",
+   "pre": [
+    "2.1",
+    "3.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Deux égalités",
+     "texte": "`==` : même valeur après conversion. `===` : même valeur **et** même type."
+    },
+    {
+     "titre": "L'exemple qui piège",
+     "texte": "```php\n<?php\nvar_dump(\"18\" == 18);   // bool(true)\nvar_dump(\"18\" === 18);  // bool(false)\n```"
+    },
+    {
+     "titre": "Différent",
+     "texte": "`!=` (ou `<>`) est le contraire de `==` ; `!==` le contraire de `===`.\n```php\n<?php\nvar_dump(\"5\" !== 5);   // bool(true)\n```"
+    },
+    {
+     "titre": "PHP 8 a corrigé un piège",
+     "texte": "Avant PHP 8, `0 == \"abc\"` valait true ! En PHP 8, c'est false. Les vieux tutoriels sur Internet peuvent donc se tromper."
+    },
+    {
+     "titre": "La règle",
+     "texte": "Par défaut `===`. Si tu compares une donnée reçue à un nombre, convertis-la d'abord (`(int)`) puis utilise `===`."
+    }
+   ],
+   "check": {
+    "enonce": "Que donne `var_dump(\"10\" === 10);` ?",
+    "choix": [
+     "`bool(false)`",
+     "`bool(true)`",
+     "`int(10)`",
+     "une erreur"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "`===` exige le même type : string contre int → false.\n- `true` : ce serait avec `==`.\n- Une comparaison renvoie toujours un booléen, jamais une erreur ici."
+   }
+  },
+  {
+   "id": "4.3",
+   "titre": "Opérateurs logiques : &&, ||, !",
+   "corps": "Pour combiner des conditions :\n| Opérateur | Sens | Vrai si… |\n|---|---|---|\n| `&&` | et | les deux sont vraies |\n| `\\|\\|` | ou | au moins une est vraie |\n| `!` | non | la condition est fausse |\n\n```php\n<?php\n$age = 20; $inscrit = true;\nif ($age >= 18 && $inscrit) { echo \"Accès OK\"; }\nif ($age < 12 || $age > 65) { echo \"Tarif réduit\"; }\nif (!$inscrit) { echo \"Inscris-toi\"; }\n```\n\n### Évaluation paresseuse\nPHP s'arrête dès qu'il connaît le résultat : dans `A && B`, si A est faux, B n'est **pas** évalué. C'est utile pour protéger une lecture :\n```php\n<?php\nif (isset($_GET['n']) && $_GET['n'] > 0) { /* … */ }   // pas d'avertissement si n manque\n```\n\n### Un intervalle\n`5 <= $x <= 10` n'existe pas : on écrit `$x >= 5 && $x <= 10`.\n\n> **Piège** : PHP a aussi `and` et `or`, mais avec une priorité **plus faible** que `=` : `$ok = true and false;` range `true` dans `$ok` ! Utilise toujours `&&` et `||`.",
+   "rec": "Une condition vaut `true` ou `false` (chapitre 4.1). `isset($x)` vaut true si la variable (ou la clé) existe (chapitre 3.4).",
+   "alt": "`&&` est un videur exigeant : il faut le billet ET la carte d'identité. `||` est plus souple : l'un OU l'autre suffit. `!` retourne la réponse.",
+   "pre": [
+    "4.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "Et",
+     "texte": "```php\n<?php\nif ($note >= 10 && $absences < 3) { echo \"validé\"; }\n```\nLes deux conditions doivent être vraies."
+    },
+    {
+     "titre": "Ou",
+     "texte": "```php\n<?php\nif ($jour == \"samedi\" || $jour == \"dimanche\") { echo \"week-end\"; }\n```\nUne seule suffit."
+    },
+    {
+     "titre": "Non",
+     "texte": "```php\n<?php\n$connecte = false;\nif (!$connecte) { echo \"Connecte-toi\"; }\n```"
+    },
+    {
+     "titre": "Un intervalle",
+     "texte": "« entre 5 et 10 » : `$x >= 5 && $x <= 10`. Jamais `5 <= $x <= 10`."
+    },
+    {
+     "titre": "Paresseux",
+     "texte": "Dans `A && B`, si A est faux, B n'est pas calculé. `isset($_GET['n']) && $_GET['n'] > 0` ne lit jamais une clé absente."
+    }
+   ],
+   "check": {
+    "enonce": "Avec `$x = 12`, quelle condition est vraie ?",
+    "choix": [
+     "`$x > 10 && $x < 20`",
+     "`$x < 10 || $x > 20`",
+     "`!($x == 12)`",
+     "`$x > 10 && $x > 20`"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "12 est bien entre 10 et 20.\n- `||` : 12 n'est ni < 10 ni > 20 → faux.\n- `!($x == 12)` : `$x == 12` est vrai, son contraire est faux.\n- `$x > 20` est faux, donc le `&&` aussi."
+   }
+  },
+  {
+   "id": "4.4",
+   "titre": "switch : choisir parmi des valeurs",
+   "corps": "Quand on compare **une même variable** à plusieurs valeurs précises, `switch` est plus lisible qu'une suite de `elseif` :\n\n```php\n<?php\n$jour = 3;\nswitch ($jour) {\n    case 1:\n        echo \"Lundi\";\n        break;\n    case 2:\n        echo \"Mardi\";\n        break;\n    case 3:\n        echo \"Mercredi\";   // ← affiché\n        break;\n    default:\n        echo \"Autre jour\";\n}\n```\n\n- PHP saute au `case` dont la valeur est égale (**comparaison `==`**) puis exécute la suite.\n- `break` **sort** du switch. Sans `break`, l'exécution **continue dans le cas suivant** (c'est voulu quand plusieurs valeurs partagent le même code).\n- `default` : si aucun cas ne correspond.\n\n```php\n<?php\nswitch ($jour) {\n    case 6:\n    case 7:\n        echo \"Week-end\";   // 6 et 7 partagent ce code\n        break;\n    default:\n        echo \"Semaine\";\n}\n```\n\n> **Astuce** : PHP 8 propose aussi `match`, qui **renvoie** une valeur et compare avec `===` : `$nom = match($jour) { 1 => \"Lundi\", 2 => \"Mardi\", default => \"?\" };`. Le cours utilise `switch`.\n\n> **Depuis le C** : identique, mais `case` accepte aussi des chaînes (`case \"admin\":`).",
+   "rec": "`break` interrompt un bloc et reprend après lui. `default` joue le rôle du `else`.",
+   "alt": "Un switch est un ascenseur : tu appuies sur l'étage (la valeur), il s'arrête au bon `case`. Sans `break`, il continue de descendre et ouvre les portes des étages suivants.",
+   "pre": [
+    "4.1",
+    "4.2"
+   ],
+   "ecrans": [
+    {
+     "titre": "Une variable, plusieurs valeurs",
+     "texte": "```php\n<?php\nswitch ($choix) {\n    case \"a\": echo \"Ajouter\"; break;\n    case \"s\": echo \"Supprimer\"; break;\n    default: echo \"?\";\n}\n```"
+    },
+    {
+     "titre": "Le rôle de break",
+     "texte": "`break` sort du switch. Sans lui, PHP exécute aussi le code des `case` suivants."
+    },
+    {
+     "titre": "Oublier break",
+     "texte": "```php\n<?php\n$n = 1;\nswitch ($n) {\n    case 1: echo \"un \";\n    case 2: echo \"deux\";\n}\n```\nAffiche `un deux` : on « tombe » dans le cas 2."
+    },
+    {
+     "titre": "Regrouper des cas",
+     "texte": "```php\n<?php\ncase 6:\ncase 7:\n    echo \"Week-end\";\n    break;\n```\nDeux valeurs, un même code."
+    },
+    {
+     "titre": "default",
+     "texte": "Si aucun `case` ne correspond, PHP exécute `default` (s'il existe)."
+    }
+   ],
+   "check": {
+    "enonce": "Avec `$n = 2`, qu'affiche ce code ?\n```php\n<?php\nswitch ($n) {\n    case 1: echo \"A\";\n    case 2: echo \"B\";\n    case 3: echo \"C\"; break;\n    default: echo \"D\";\n}\n```",
+    "choix": [
+     "`BC`",
+     "`B`",
+     "`BCD`",
+     "`ABC`"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "On entre au `case 2`, pas de `break` : on continue dans le `case 3`, puis `break`.\n- `B` : il faudrait un `break` après B.\n- `BCD` : le `break` du cas 3 empêche d'aller à `default`.\n- `ABC` : on n'entre pas par le cas 1."
+   }
+  },
+  {
+   "id": "4.5",
+   "titre": "while et do … while",
+   "corps": "Une **boucle** répète un bloc. `while` répète **tant que** la condition est vraie ; elle est testée **avant** chaque tour :\n\n```php\n<?php\n$n = 1;\nwhile ($n <= 5) {\n    echo $n . \" \";\n    $n++;          // sans ça, boucle infinie !\n}\n// 1 2 3 4 5\n```\n\n`do … while` teste **après** le tour : le bloc s'exécute **au moins une fois**.\n```php\n<?php\n$n = 10;\ndo {\n    echo $n;       // affiché une fois, même si la condition est fausse\n    $n++;\n} while ($n <= 5);   // ← point-virgule final\n```\n\n### Quand utiliser while ?\nQuand on **ne sait pas à l'avance** combien de tours il faudra : diviser jusqu'à atteindre 0, lire un fichier jusqu'à la fin (chapitre 5)…\n```php\n<?php\n$x = 1234; $chiffres = 0;\nwhile ($x > 0) {\n    $x = intdiv($x, 10);   // on enlève le dernier chiffre\n    $chiffres++;\n}\necho $chiffres;   // 4\n```\n\n> **Piège** : oublier de faire évoluer la variable de la condition → **boucle infinie** (l'éditeur du site l'arrête au bout de quelques secondes).",
+   "rec": "`$n++` ajoute 1 à `$n` (chapitre 2.6). `intdiv($x, 10)` enlève le dernier chiffre d'un entier positif.",
+   "alt": "`while` : « tant qu'il reste des assiettes sales, laves-en une ». `do … while` : « goûte la soupe, et tant qu'elle est fade, ajoute du sel » (on goûte au moins une fois).",
+   "pre": [
+    "4.1"
+   ],
+   "ecrans": [
+    {
+     "titre": "Répéter",
+     "texte": "```php\n<?php\n$i = 1;\nwhile ($i <= 3) {\n    echo $i;\n    $i++;\n}\n```\nAffiche 123."
+    },
+    {
+     "titre": "Tour par tour",
+     "texte": "Test `1 <= 3` vrai → affiche 1, `$i` = 2 → test vrai → 2 → … → `$i` = 4 : test faux, on sort."
+    },
+    {
+     "titre": "La boucle infinie",
+     "texte": "Sans `$i++`, `$i` reste à 1 et la condition reste vraie pour toujours."
+    },
+    {
+     "titre": "Au moins une fois",
+     "texte": "```php\n<?php\n$i = 10;\ndo { echo $i; } while ($i < 5);\n```\nAffiche 10 : le test arrive après le premier tour."
+    },
+    {
+     "titre": "Nombre de tours inconnu",
+     "texte": "Compter les chiffres de 1234 : on divise par 10 tant que le nombre est positif. 4 tours, mais on ne le savait pas d'avance."
+    }
+   ],
+   "check": {
+    "enonce": "Combien de fois `echo \"x\";` est-il exécuté ?\n```php\n<?php\n$i = 5;\ndo { echo \"x\"; $i++; } while ($i < 3);\n```",
+    "choix": [
+     "1 fois",
+     "0 fois",
+     "3 fois",
+     "à l'infini"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "`do … while` exécute le bloc avant de tester : une fois, puis `6 < 3` est faux.\n- 0 fois : ce serait un `while` simple.\n- 3 fois / infini : la condition est fausse dès le premier test."
+   }
+  },
+  {
+   "id": "4.6",
+   "titre": "for : boucler avec un compteur",
+   "corps": "Quand on connaît le nombre de tours, `for` regroupe les trois morceaux du compteur sur une ligne :\n\n```php\n<?php\nfor ($i = 1; $i <= 5; $i++) {\n    echo $i . \" \";\n}\n// 1 2 3 4 5\n```\n\n`for (initialisation; condition; mise à jour)` :\n1. **initialisation** : une fois, au début (`$i = 1`) ;\n2. **condition** : testée avant chaque tour (`$i <= 5`) ;\n3. **mise à jour** : après chaque tour (`$i++`).\n\n### Exemples classiques\n```php\n<?php\n// table de 7\nfor ($i = 1; $i <= 10; $i++) {\n    echo \"7 x $i = \" . (7 * $i) . \"<br />\";\n}\n// somme de 1 à 100\n$somme = 0;\nfor ($i = 1; $i <= 100; $i++) {\n    $somme += $i;\n}\necho $somme;   // 5050\n```\n\nOn peut aussi compter à rebours (`$i--`) ou par pas (`$i += 2`), et **imbriquer** deux boucles (une ligne, puis chaque colonne).\n\n> **Depuis le C** : identique, avec `$` devant le compteur. Pas besoin de déclarer `int i`.\n\n> **Piège** : `$i <= 10` fait 10 tours en partant de 1, mais **11** en partant de 0. Vérifie toujours le premier et le dernier tour.",
+   "rec": "Un accumulateur (`$somme`) commence à 0 avant la boucle et grossit à chaque tour avec `+=`.",
+   "alt": "`for` est un tour de piste avec un compteur au poignet : on part à 1, on fait un tour, on appuie sur le bouton (+1), et on s'arrête quand le compteur dépasse le nombre prévu.",
+   "pre": [
+    "4.5"
+   ],
+   "ecrans": [
+    {
+     "titre": "Trois morceaux",
+     "texte": "```php\n<?php\nfor ($i = 0; $i < 3; $i++) {\n    echo $i;\n}\n```\nAffiche 012 : départ à 0, on s'arrête avant 3."
+    },
+    {
+     "titre": "Équivalent while",
+     "texte": "```php\n<?php\n$i = 0;\nwhile ($i < 3) {\n    echo $i;\n    $i++;\n}\n```\nMême chose, éclaté sur plusieurs lignes."
+    },
+    {
+     "titre": "Accumuler",
+     "texte": "```php\n<?php\n$s = 0;\nfor ($i = 1; $i <= 4; $i++) { $s += $i; }\necho $s;   // 10\n```\n1 + 2 + 3 + 4 = 10."
+    },
+    {
+     "titre": "À rebours, par pas",
+     "texte": "```php\n<?php\nfor ($i = 10; $i >= 0; $i -= 2) { echo $i . \" \"; }\n```\n10 8 6 4 2 0."
+    },
+    {
+     "titre": "Boucles imbriquées",
+     "texte": "```php\n<?php\nfor ($l = 1; $l <= 2; $l++) {\n    for ($c = 1; $c <= 3; $c++) { echo \"*\"; }\n    echo \"<br />\";\n}\n```\nDeux lignes de trois étoiles."
+    }
+   ],
+   "check": {
+    "enonce": "Combien de tours fait `for ($i = 0; $i <= 10; $i++)` ?",
+    "choix": [
+     "11",
+     "10",
+     "9",
+     "infini"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "De 0 à 10 inclus : 11 valeurs.\n- 10 : ce serait `$i < 10` ou un départ à 1.\n- 9 : aucune borne ne donne 9 ici.\n- `$i++` fait bien avancer le compteur."
+   }
+  },
+  {
+   "id": "4.7",
+   "titre": "break et continue",
+   "corps": "Deux instructions pour interrompre une boucle :\n- **`break`** : sort **immédiatement** de la boucle ;\n- **`continue`** : abandonne **le tour en cours** et passe au suivant.\n\n```php\n<?php\nfor ($i = 1; $i <= 10; $i++) {\n    if ($i % 2 == 0) {\n        continue;          // on saute les pairs\n    }\n    if ($i > 7) {\n        break;             // on s'arrête après 7\n    }\n    echo $i . \" \";\n}\n// 1 3 5 7\n```\n\n### Usage typique : chercher\nDès qu'on a trouvé, inutile de continuer :\n```php\n<?php\n$n = 91;\n$premier = true;\nfor ($d = 2; $d < $n; $d++) {\n    if ($n % $d == 0) {\n        $premier = false;   // un diviseur trouvé\n        break;              // inutile de tester les autres\n    }\n}\necho $premier ? \"premier\" : \"pas premier\";   // pas premier (91 = 7 × 13)\n```\n\n> **Astuce** : `break 2;` sort de **deux** boucles imbriquées d'un coup.\n\n> **Depuis le C** : identique.",
+   "rec": "`%` donne le reste : `$n % $d == 0` signifie « $d divise $n ». Le ternaire `? :` est en 4.1.",
+   "alt": "Dans une file d'attente : `continue`, c'est « pas toi, au suivant ! » ; `break`, c'est « guichet fermé, tout le monde rentre ».",
+   "pre": [
+    "4.6",
+    "4.4"
+   ],
+   "ecrans": [
+    {
+     "titre": "Sortir : break",
+     "texte": "```php\n<?php\nfor ($i = 1; $i <= 100; $i++) {\n    if ($i * $i > 50) { break; }\n    echo $i . \" \";\n}\n```\n1 2 3 4 5 6 7 : à 8, 64 > 50, on sort."
+    },
+    {
+     "titre": "Sauter : continue",
+     "texte": "```php\n<?php\nfor ($i = 1; $i <= 5; $i++) {\n    if ($i == 3) { continue; }\n    echo $i;\n}\n```\n1245 : le tour de 3 est abandonné."
+    },
+    {
+     "titre": "Chercher un diviseur",
+     "texte": "On teste les diviseurs un par un ; au premier trouvé, `break` : le nombre n'est pas premier, inutile d'aller plus loin."
+    },
+    {
+     "titre": "Après un break",
+     "texte": "L'exécution reprend **juste après** la boucle. Une variable « drapeau » (`$premier`) dit ce qui s'est passé."
+    }
+   ],
+   "check": {
+    "enonce": "Qu'affiche ce code ?\n```php\n<?php\nfor ($i = 1; $i <= 5; $i++) {\n    if ($i == 4) { break; }\n    echo $i;\n}\n```",
+    "choix": [
+     "`123`",
+     "`1235`",
+     "`1234`",
+     "`12345`"
+    ],
+    "verif": {
+     "attendu": [
+      0
+     ]
+    },
+    "explication": "À `$i = 4`, `break` sort avant l'affichage.\n- `1235` : ce serait `continue`.\n- `1234` : le echo de 4 n'est jamais atteint.\n- `12345` : la boucle est interrompue."
+   }
+  }
+ ],
+ "items": [
+  {
+   "id": "php4-001",
+   "type": "qcm",
+   "notion": "4.1",
+   "origine": "cours",
+   "enonce": "Dans `if / elseif / else`, combien de blocs s'exécutent au plus ?",
+   "choix": [
+    "un seul",
+    "tous ceux dont la condition est vraie",
+    "deux",
+    "aucun"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Dès qu'une condition est vraie, son bloc s'exécute et les suivants sont ignorés.\n- Plusieurs blocs : seulement avec plusieurs `if` indépendants."
+  },
+  {
+   "id": "php4-002",
+   "type": "saisie",
+   "notion": "4.1",
+   "origine": "cours",
+   "enonce": "Avec `$t = [[T]]`, qu'affiche ce code ?\n```php\n<?php\nif ($t > 30) { echo \"chaud\"; }\nelseif ($t > 15) { echo \"doux\"; }\nelse { echo \"froid\"; }\n```",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[R]]",
+    "exemple": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "On teste dans l'ordre avec [[T]] : la première condition vraie donne **[[R]]**.",
+   "vals": {
+    "T": "38",
+    "R": "chaud"
+   },
+   "variantes": [
+    {
+     "T": "38",
+     "R": "chaud"
+    },
+    {
+     "T": "28",
+     "R": "doux"
+    },
+    {
+     "T": "22",
+     "R": "doux"
+    },
+    {
+     "T": "16",
+     "R": "doux"
+    },
+    {
+     "T": "12",
+     "R": "froid"
+    },
+    {
+     "T": "-2",
+     "R": "froid"
+    }
+   ]
+  },
+  {
+   "id": "php4-003",
+   "type": "trous",
+   "notion": "4.1",
+   "origine": "cours",
+   "enonce": "<?php\n$age = 20;\n$statut = ($age >= 18) [_] \"majeur\" [_] \"mineur\";",
+   "fragments": [
+    "?",
+    ":",
+    "&&",
+    "else"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "?",
+     ":"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "Ternaire : `condition ? si_vrai : si_faux`."
+  },
+  {
+   "id": "php4-004",
+   "type": "qcm",
+   "notion": "4.1",
+   "origine": "cours",
+   "enonce": "Que fait `if ($x = 0) { echo \"zéro\"; }` ?",
+   "choix": [
+    "Range 0 dans `$x` et n'affiche jamais rien",
+    "Affiche zéro si `$x` vaut 0",
+    "Provoque une erreur de syntaxe",
+    "Affiche toujours zéro"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`=` affecte : `$x` reçoit 0, et la condition vaut 0, donc faux.\n- Pour comparer : `==` ou `===`.\n- C'est une syntaxe valide (d'où le piège)."
+  },
+  {
+   "id": "php4-005",
+   "type": "saisie",
+   "notion": "4.2",
+   "origine": "cours",
+   "enonce": "Que donne `var_dump(\"[[N]]\" == [[N]]);` ?",
+   "verif": {
+    "mode": "regex",
+    "motif": "bool\\(true\\)",
+    "exemple": "bool(true)"
+   },
+   "duree": 0.67,
+   "explication": "`==` convertit la chaîne en nombre avant de comparer : **bool(true)**.",
+   "vals": {
+    "N": "406"
+   },
+   "variantes": [
+    {
+     "N": "406"
+    },
+    {
+     "N": "423"
+    },
+    {
+     "N": "708"
+    },
+    {
+     "N": "529"
+    },
+    {
+     "N": "936"
+    },
+    {
+     "N": "937"
+    }
+   ]
+  },
+  {
+   "id": "php4-006",
+   "type": "saisie",
+   "notion": "4.2",
+   "origine": "cours",
+   "enonce": "Que donne `var_dump(\"[[N]]\" === [[N]]);` ?",
+   "verif": {
+    "mode": "regex",
+    "motif": "bool\\(false\\)",
+    "exemple": "bool(false)"
+   },
+   "duree": 0.67,
+   "explication": "`===` exige aussi le même type (string ≠ int) : **bool(false)**.",
+   "vals": {
+    "N": "840"
+   },
+   "variantes": [
+    {
+     "N": "840"
+    },
+    {
+     "N": "623"
+    },
+    {
+     "N": "891"
+    },
+    {
+     "N": "483"
+    },
+    {
+     "N": "771"
+    },
+    {
+     "N": "210"
+    }
+   ]
+  },
+  {
+   "id": "php4-007",
+   "type": "qcm-multi",
+   "notion": "4.2",
+   "origine": "cours",
+   "enonce": "En PHP 8, coche les comparaisons qui valent `true`.",
+   "choix": [
+    "`\"5\" == 5`",
+    "`null == false`",
+    "`0 == \"abc\"`",
+    "`\"5\" === 5`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0,
+     1
+    ]
+   },
+   "duree": 0.5,
+   "explication": "`\"5\" == 5` (conversion) et `null == false` (deux « vides ») sont vrais.\n- `0 == \"abc\"` : faux depuis PHP 8.\n- `===` : types différents."
+  },
+  {
+   "id": "php4-008",
+   "type": "qcm",
+   "notion": "4.2",
+   "origine": "cours",
+   "enonce": "Quel opérateur signifie « différent en valeur **ou** en type » ?",
+   "choix": [
+    "`!==`",
+    "`!=`",
+    "`<>`",
+    "`=!`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`!==` est le contraire de `===`.\n- `!=` et `<>` : contraires de `==` (après conversion).\n- `=!` n'existe pas."
+  },
+  {
+   "id": "php4-009",
+   "type": "saisie",
+   "notion": "4.3",
+   "origine": "cours",
+   "enonce": "Écris la condition « `$x` est compris entre 1 et 100 inclus ».",
+   "verif": {
+    "mode": "regex",
+    "motif": "\\(?\\s*(\\$x\\s*>=\\s*1|1\\s*<=\\s*\\$x)\\s*&&\\s*(\\$x\\s*<=\\s*100|100\\s*>=\\s*\\$x)\\s*\\)?",
+    "exemple": "$x >= 1 && $x <= 100"
+   },
+   "duree": 0.67,
+   "explication": "On combine deux comparaisons avec `&&` : `$x >= 1 && $x <= 100`."
+  },
+  {
+   "id": "php4-010",
+   "type": "qcm",
+   "notion": "4.3",
+   "origine": "cours",
+   "enonce": "Avec `$a = true; $b = false;`, que vaut `!$a || $b` ?",
+   "choix": [
+    "`false`",
+    "`true`",
+    "erreur",
+    "`null`"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`!$a` vaut false, `$b` vaut false : false OU false = **false**.\n- `true` : il faudrait au moins une condition vraie."
+  },
+  {
+   "id": "php4-011",
+   "type": "qcm",
+   "notion": "4.3",
+   "origine": "cours",
+   "enonce": "Pourquoi écrire `isset($_GET['n']) && $_GET['n'] > 0` dans cet ordre ?",
+   "choix": [
+    "Si `n` manque, la 2e partie n'est pas évaluée (pas d'avertissement)",
+    "Parce que `&&` lit de droite à gauche",
+    "Pour aller plus vite uniquement",
+    "L'ordre n'a aucune importance"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Évaluation paresseuse : `isset` faux → PHP ne lit pas `$_GET['n']`.\n- `&&` lit de gauche à droite.\n- Dans l'autre ordre, une clé absente déclencherait *Undefined array key*."
+  },
+  {
+   "id": "php4-012",
+   "type": "saisie",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "Avec `$c = \"[[C]]\"`, qu'affiche ce code ?\n```php\n<?php\nswitch ($c) {\n    case \"a\": echo \"Ajouter\"; break;\n    case \"s\": echo \"Supprimer\"; break;\n    case \"q\": echo \"Quitter\"; break;\n    default: echo \"Inconnu\";\n}\n```",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[R]]",
+    "exemple": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "On saute au `case` égal à `\"[[C]]\"` (ou à `default`) : **[[R]]**.",
+   "vals": {
+    "C": "s",
+    "R": "Supprimer"
+   },
+   "variantes": [
+    {
+     "C": "s",
+     "R": "Supprimer"
+    },
+    {
+     "C": "z",
+     "R": "Inconnu"
+    },
+    {
+     "C": "q",
+     "R": "Quitter"
+    },
+    {
+     "C": "a",
+     "R": "Ajouter"
+    },
+    {
+     "C": "x",
+     "R": "Inconnu"
+    }
+   ]
+  },
+  {
+   "id": "php4-013",
+   "type": "qcm",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "À quoi sert `break` dans un `switch` ?",
+   "choix": [
+    "Sortir du switch au lieu d'exécuter les cas suivants",
+    "Arrêter tout le script",
+    "Passer au cas suivant",
+    "Rien, il est facultatif et sans effet"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "Sans `break`, l'exécution « tombe » dans le cas suivant.\n- Arrêter le script : c'est `exit`.\n- Passer au cas suivant : c'est ce qui arrive **sans** `break`."
+  },
+  {
+   "id": "php4-014",
+   "type": "trous",
+   "notion": "4.4",
+   "origine": "cours",
+   "enonce": "<?php\nswitch ($note) {\n    [_] 20:\n        echo \"Parfait\";\n        [_];\n    [_]:\n        echo \"Pas parfait\";\n}",
+   "fragments": [
+    "case",
+    "break",
+    "default",
+    "else",
+    "continue"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     "case",
+     "break",
+     "default"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "`case valeur:` pour un cas, `break;` pour en sortir, `default:` pour tous les autres."
+  },
+  {
+   "id": "php4-015",
+   "type": "saisie",
+   "notion": "4.5",
+   "origine": "cours",
+   "enonce": "Qu'affiche ce code ?\n```php\n<?php\n$n = [[N]];\nwhile ($n > 0) {\n    echo $n;\n    $n -= [[P]];\n}\n```",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[R]]",
+    "exemple": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "On affiche puis on retire [[P]] tant que `$n` est positif : **[[R]]**.",
+   "vals": {
+    "N": "12",
+    "P": "3",
+    "R": "12963"
+   },
+   "variantes": [
+    {
+     "N": "12",
+     "P": "3",
+     "R": "12963"
+    },
+    {
+     "N": "11",
+     "P": "2",
+     "R": "1197531"
+    },
+    {
+     "N": "8",
+     "P": "2",
+     "R": "8642"
+    },
+    {
+     "N": "11",
+     "P": "3",
+     "R": "11852"
+    },
+    {
+     "N": "6",
+     "P": "4",
+     "R": "62"
+    },
+    {
+     "N": "12",
+     "P": "4",
+     "R": "1284"
+    }
+   ]
+  },
+  {
+   "id": "php4-016",
+   "type": "qcm",
+   "notion": "4.5",
+   "origine": "cours",
+   "enonce": "Quelle boucle exécute son bloc **au moins une fois** ?",
+   "choix": [
+    "`do … while`",
+    "`while`",
+    "`for`",
+    "aucune"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`do … while` teste la condition après le bloc.\n- `while` et `for` testent avant : 0 tour possible."
+  },
+  {
+   "id": "php4-017",
+   "type": "saisie",
+   "notion": "4.6",
+   "origine": "cours",
+   "enonce": "Combien de tours fait `for ($i = [[D]]; $i < [[F]]; $i++)` ?",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "De [[D]] à [[F]] − 1 : [[F]] − [[D]] = **[[R]]** tours.",
+   "vals": {
+    "D": "1",
+    "F": "20",
+    "R": "19"
+   },
+   "variantes": [
+    {
+     "D": "1",
+     "F": "20",
+     "R": "19"
+    },
+    {
+     "D": "1",
+     "F": "14",
+     "R": "13"
+    },
+    {
+     "D": "0",
+     "F": "19",
+     "R": "19"
+    },
+    {
+     "D": "4",
+     "F": "13",
+     "R": "9"
+    },
+    {
+     "D": "5",
+     "F": "18",
+     "R": "13"
+    },
+    {
+     "D": "5",
+     "F": "15",
+     "R": "10"
+    }
+   ]
+  },
+  {
+   "id": "php4-018",
+   "type": "saisie",
+   "notion": "4.6",
+   "origine": "cours",
+   "enonce": "Qu'affiche ce code ?\n```php\n<?php\n$s = 0;\nfor ($i = 1; $i <= [[N]]; $i++) {\n    $s += $i;\n}\necho $s;\n```",
+   "verif": {
+    "mode": "numerique",
+    "attendu": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "1 + 2 + … + [[N]] = **[[R]]**.",
+   "vals": {
+    "N": "7",
+    "R": "28"
+   },
+   "variantes": [
+    {
+     "N": "7",
+     "R": "28"
+    },
+    {
+     "N": "13",
+     "R": "91"
+    },
+    {
+     "N": "9",
+     "R": "45"
+    },
+    {
+     "N": "16",
+     "R": "136"
+    },
+    {
+     "N": "6",
+     "R": "21"
+    },
+    {
+     "N": "14",
+     "R": "105"
+    }
+   ]
+  },
+  {
+   "id": "php4-019",
+   "type": "trous",
+   "notion": "4.6",
+   "origine": "cours",
+   "enonce": "<?php\n// affiche 10 9 8 … 1\nfor ($i = 10; $i [_] 1; $i[_]) {\n    echo $i . \" \";\n}",
+   "fragments": [
+    ">=",
+    "<=",
+    "--",
+    "++",
+    ">"
+   ],
+   "verif": {
+    "mode": "trous",
+    "attendu": [
+     ">=",
+     "--"
+    ]
+   },
+   "duree": 0.5,
+   "explication": "On part de 10 et on descend (`$i--`) tant que `$i >= 1`."
+  },
+  {
+   "id": "php4-020",
+   "type": "saisie",
+   "notion": "4.7",
+   "origine": "cours",
+   "enonce": "Qu'affiche ce code ?\n```php\n<?php\nfor ($i = 1; $i <= [[N]]; $i++) {\n    if ($i % [[K]] == 0) { continue; }\n    echo $i;\n}\n```",
+   "verif": {
+    "mode": "regex",
+    "motif": "[[R]]",
+    "exemple": "[[R]]"
+   },
+   "duree": 0.67,
+   "explication": "Les multiples de [[K]] sont sautés : **[[R]]**.",
+   "vals": {
+    "N": "7",
+    "K": "3",
+    "R": "12457"
+   },
+   "variantes": [
+    {
+     "N": "7",
+     "K": "3",
+     "R": "12457"
+    },
+    {
+     "N": "6",
+     "K": "2",
+     "R": "135"
+    },
+    {
+     "N": "8",
+     "K": "2",
+     "R": "1357"
+    },
+    {
+     "N": "6",
+     "K": "3",
+     "R": "1245"
+    },
+    {
+     "N": "9",
+     "K": "3",
+     "R": "124578"
+    },
+    {
+     "N": "8",
+     "K": "3",
+     "R": "124578"
+    }
+   ]
+  },
+  {
+   "id": "php4-021",
+   "type": "qcm",
+   "notion": "4.7",
+   "origine": "cours",
+   "enonce": "Où reprend l'exécution après un `break` dans une boucle `for` ?",
+   "choix": [
+    "Juste après la boucle",
+    "Au tour suivant",
+    "Au début du script",
+    "Au `case` suivant"
+   ],
+   "verif": {
+    "mode": "exact",
+    "attendu": [
+     0
+    ]
+   },
+   "duree": 0.33,
+   "explication": "`break` sort de la boucle : on continue avec l'instruction qui suit son `}`.\n- Tour suivant : c'est `continue`."
+  },
+  {
+   "id": "php4-101",
+   "type": "exo",
+   "notion": "4.3",
+   "origine": "td",
+   "titre": "Accès autorisé ?",
+   "enonce": "Le but : vérifier un login et un mot de passe envoyés par un formulaire. (Cours, exercice slide 32)\n\n**Données reçues** :\n- `$_POST['login']` : le login tapé\n- `$_POST['mdp']` : le mot de passe tapé\n\n**Ce qu'il fait** :\n1. range le bon couple dans deux variables : `$bonLogin = \"[[L]]\"` et `$bonMdp = \"[[M]]\"` ;\n2. compare **strictement** les deux valeurs reçues aux bonnes.\n\n**Ce qu'il affiche** : `accès autorisé` si le login **et** le mot de passe sont justes, sinon `accès refusé`.\n\n**Exemple**\n```text\nDonnées : login=[[L]], mdp=[[M]]\nPage :\naccès autorisé\n```",
+   "guidage": "**Plan** : 1. deux variables pour le bon couple → 2. lire les deux valeurs reçues → 3. un `if` avec `===` et `&&` → 4. un `else`.\n\n**Piège** : un mot de passe se compare avec `===`, jamais `==` (comparaisons laxistes).",
+   "duree": 5.3,
+   "etapes": [
+    {
+     "consigne": "Les deux conditions doivent être vraies à la fois. Quel opérateur logique les relie ?",
+     "question": "Opérateur ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "&&",
+       "and"
+      ]
+     },
+     "corrige": "`&&` : login juste **et** mot de passe juste.",
+     "indices": [
+      "« et » en PHP s'écrit avec deux caractères identiques."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris la condition complète du `if` (sans le `if` ni les parenthèses extérieures), avec `$login` et `$mdp` déjà lus.",
+     "question": "Condition ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\$login\\s*===\\s*\\$bonLogin\\s*&&\\s*\\$mdp\\s*===\\s*\\$bonMdp|\\$bonLogin\\s*===\\s*\\$login\\s*&&\\s*\\$bonMdp\\s*===\\s*\\$mdp",
+      "exemple": "$login === $bonLogin && $mdp === $bonMdp",
+      "flags": ""
+     },
+     "corrige": "`$login === $bonLogin && $mdp === $bonMdp`",
+     "indices": [
+      "Deux comparaisons strictes `===`, reliées par `&&`."
+     ],
+     "duree": 0.8,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le script :\n1. `$bonLogin` et `$bonMdp` ;\n2. `$login = $_POST['login'];` et `$mdp = $_POST['mdp'];` ;\n3. `if (…) { echo \"accès autorisé\"; } else { echo \"accès refusé\"; }`.",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "nom": "bons identifiants",
+        "post": {
+         "login": "[[L]]",
+         "mdp": "[[M]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "nom": "mauvais mot de passe",
+        "post": {
+         "login": "[[L]]",
+         "mdp": "1234"
+        }
+       },
+       {
+        "sortie": "[[S2_2]]",
+        "nom": "mauvais login",
+        "post": {
+         "login": "invite",
+         "mdp": "[[M]]"
+        }
+       },
+       {
+        "sortie": "[[S2_3]]",
+        "nom": "les deux faux",
+        "post": {
+         "login": "x",
+         "mdp": "y"
+        }
+       }
+      ],
+      "exemple": "<?php\n$bonLogin = \"[[L]]\";\n$bonMdp = \"[[M]]\";\n$login = $_POST['login'];\n$mdp = $_POST['mdp'];\nif ($login === $bonLogin && $mdp === $bonMdp) {\n    echo \"accès autorisé\";\n} else {\n    echo \"accès refusé\";\n}",
+      "exige": [
+       {
+        "motif": "===",
+        "msg": "Compare avec === (comparaison stricte)."
+       },
+       {
+        "motif": "&&|\\band\\b",
+        "msg": "Les deux conditions doivent être vraies : relie-les avec &&."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\n$bonLogin = \"[[L]]\";\n$bonMdp = \"[[M]]\";\n$login = $_POST['login'];\n$mdp = $_POST['mdp'];\nif ($login === $bonLogin && $mdp === $bonMdp) {\n    echo \"accès autorisé\";\n} else {\n    echo \"accès refusé\";\n}\n```",
+     "indices": [
+      "Un seul `if` avec deux comparaisons reliées par `&&`.",
+      "`if ($login === $bonLogin && $mdp === $bonMdp) { … } else { … }`"
+     ],
+     "duree": 4
+    }
+   ],
+   "vals": {
+    "L": "esilv",
+    "M": "B1c2",
+    "S2_0": "accès autorisé",
+    "S2_1": "accès refusé",
+    "S2_2": "accès refusé",
+    "S2_3": "accès refusé"
+   },
+   "variantes": [
+    {
+     "L": "esilv",
+     "M": "B1c2",
+     "S2_0": "accès autorisé",
+     "S2_1": "accès refusé",
+     "S2_2": "accès refusé",
+     "S2_3": "accès refusé"
+    },
+    {
+     "L": "prof",
+     "M": "esilv2026",
+     "S2_0": "accès autorisé",
+     "S2_1": "accès refusé",
+     "S2_2": "accès refusé",
+     "S2_3": "accès refusé"
+    },
+    {
+     "L": "admin",
+     "M": "B1c2",
+     "S2_0": "accès autorisé",
+     "S2_1": "accès refusé",
+     "S2_2": "accès refusé",
+     "S2_3": "accès refusé"
+    },
+    {
+     "L": "prof",
+     "M": "azerty123",
+     "S2_0": "accès autorisé",
+     "S2_1": "accès refusé",
+     "S2_2": "accès refusé",
+     "S2_3": "accès refusé"
+    },
+    {
+     "L": "admin",
+     "M": "esilv2026",
+     "S2_0": "accès autorisé",
+     "S2_1": "accès refusé",
+     "S2_2": "accès refusé",
+     "S2_3": "accès refusé"
+    },
+    {
+     "L": "root",
+     "M": "azerty123",
+     "S2_0": "accès autorisé",
+     "S2_1": "accès refusé",
+     "S2_2": "accès refusé",
+     "S2_3": "accès refusé"
+    }
+   ]
+  },
+  {
+   "id": "php4-102",
+   "type": "exo",
+   "notion": "4.6",
+   "origine": "cours",
+   "titre": "Table de multiplication",
+   "enonce": "Le but : afficher la table de multiplication d'un nombre reçu dans l'adresse.\n\n**Données reçues** :\n- `$_GET['n']` : un entier\n\n**Ce qu'il fait** :\n1. lit `n` (converti en entier) ;\n2. pour `i` de 1 à 10, affiche une ligne.\n\n**Ce qu'il affiche** : 10 lignes de la forme `[[N]] x i = résultat`.\n\n**Exemple**\n```text\nDonnées : n=[[N]]\nPage :\n[[N]] x 1 = [[N]]\n[[N]] x 2 = [[N2]]\n…\n[[N]] x 10 = [[N10]]\n```",
+   "guidage": "**Plan** : 1. `$n = (int) $_GET['n'];` → 2. `for ($i = 1; $i <= 10; $i++)` → 3. une ligne par tour, terminée par `<br />`.",
+   "duree": 5,
+   "etapes": [
+    {
+     "consigne": "Écris l'en-tête de la boucle `for` qui fait varier `$i` de 1 à 10 inclus.",
+     "question": "En-tête du for ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "for\\s*\\(\\s*\\$i\\s*=\\s*1\\s*;\\s*\\$i\\s*(<=\\s*10|<\\s*11)\\s*;\\s*(\\$i\\+\\+|\\+\\+\\$i|\\$i\\s*\\+=\\s*1)\\s*\\)",
+      "exemple": "for ($i = 1; $i <= 10; $i++)",
+      "flags": ""
+     },
+     "corrige": "`for ($i = 1; $i <= 10; $i++)`",
+     "indices": [
+      "Initialisation ; condition ; mise à jour.",
+      "La borne 10 est incluse : `<=`."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Pour `n = [[N]]`, quelle est la 7e ligne affichée ?",
+     "question": "7e ligne ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "[[N]]\\s*x\\s*7\\s*=\\s*[[N7]]",
+      "exemple": "[[N]] x 7 = [[N7]]"
+     },
+     "corrige": "`[[N]] x 7 = [[N7]]`.",
+     "indices": [
+      "Multiplie [[N]] par 7."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le script :\n1. `$n = (int) $_GET['n'];` ;\n2. une boucle `for` de 1 à 10 ;\n3. dans la boucle : `echo $n . \" x \" . $i . \" = \" . ($n * $i) . \"<br />\";`.",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "n": "[[N]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "get": {
+         "n": "[[M]]"
+        }
+       }
+      ],
+      "exemple": "<?php\n$n = (int) $_GET['n'];\nfor ($i = 1; $i <= 10; $i++) {\n    echo $n . \" x \" . $i . \" = \" . ($n * $i) . \"<br />\";\n}",
+      "exige": [
+       {
+        "motif": "\\bfor\\s*\\(|\\bwhile\\s*\\(",
+        "msg": "Utilise une boucle."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\n$n = (int) $_GET['n'];\nfor ($i = 1; $i <= 10; $i++) {\n    echo $n . \" x \" . $i . \" = \" . ($n * $i) . \"<br />\";\n}\n```",
+     "indices": [
+      "Les parenthèses autour de `$n * $i` sont importantes avec le point.",
+      "Tu peux aussi écrire `echo \"$n x $i = \" . ($n * $i) . \"<br />\";`"
+     ],
+     "duree": 4
+    }
+   ],
+   "vals": {
+    "N": "2",
+    "M": "4",
+    "N2": "4",
+    "N7": "14",
+    "N10": "20",
+    "S2_0": "2 x 1 = 2<br />2 x 2 = 4<br />2 x 3 = 6<br />2 x 4 = 8<br />2 x 5 = 10<br />2 x 6 = 12<br />2 x 7 = 14<br />2 x 8 = 16<br />2 x 9 = 18<br />2 x 10 = 20<br />",
+    "S2_1": "4 x 1 = 4<br />4 x 2 = 8<br />4 x 3 = 12<br />4 x 4 = 16<br />4 x 5 = 20<br />4 x 6 = 24<br />4 x 7 = 28<br />4 x 8 = 32<br />4 x 9 = 36<br />4 x 10 = 40<br />"
+   },
+   "variantes": [
+    {
+     "N": "2",
+     "M": "4",
+     "N2": "4",
+     "N7": "14",
+     "N10": "20",
+     "S2_0": "2 x 1 = 2<br />2 x 2 = 4<br />2 x 3 = 6<br />2 x 4 = 8<br />2 x 5 = 10<br />2 x 6 = 12<br />2 x 7 = 14<br />2 x 8 = 16<br />2 x 9 = 18<br />2 x 10 = 20<br />",
+     "S2_1": "4 x 1 = 4<br />4 x 2 = 8<br />4 x 3 = 12<br />4 x 4 = 16<br />4 x 5 = 20<br />4 x 6 = 24<br />4 x 7 = 28<br />4 x 8 = 32<br />4 x 9 = 36<br />4 x 10 = 40<br />"
+    },
+    {
+     "N": "8",
+     "M": "15",
+     "N2": "16",
+     "N7": "56",
+     "N10": "80",
+     "S2_0": "8 x 1 = 8<br />8 x 2 = 16<br />8 x 3 = 24<br />8 x 4 = 32<br />8 x 5 = 40<br />8 x 6 = 48<br />8 x 7 = 56<br />8 x 8 = 64<br />8 x 9 = 72<br />8 x 10 = 80<br />",
+     "S2_1": "15 x 1 = 15<br />15 x 2 = 30<br />15 x 3 = 45<br />15 x 4 = 60<br />15 x 5 = 75<br />15 x 6 = 90<br />15 x 7 = 105<br />15 x 8 = 120<br />15 x 9 = 135<br />15 x 10 = 150<br />"
+    },
+    {
+     "N": "6",
+     "M": "5",
+     "N2": "12",
+     "N7": "42",
+     "N10": "60",
+     "S2_0": "6 x 1 = 6<br />6 x 2 = 12<br />6 x 3 = 18<br />6 x 4 = 24<br />6 x 5 = 30<br />6 x 6 = 36<br />6 x 7 = 42<br />6 x 8 = 48<br />6 x 9 = 54<br />6 x 10 = 60<br />",
+     "S2_1": "5 x 1 = 5<br />5 x 2 = 10<br />5 x 3 = 15<br />5 x 4 = 20<br />5 x 5 = 25<br />5 x 6 = 30<br />5 x 7 = 35<br />5 x 8 = 40<br />5 x 9 = 45<br />5 x 10 = 50<br />"
+    },
+    {
+     "N": "5",
+     "M": "10",
+     "N2": "10",
+     "N7": "35",
+     "N10": "50",
+     "S2_0": "5 x 1 = 5<br />5 x 2 = 10<br />5 x 3 = 15<br />5 x 4 = 20<br />5 x 5 = 25<br />5 x 6 = 30<br />5 x 7 = 35<br />5 x 8 = 40<br />5 x 9 = 45<br />5 x 10 = 50<br />",
+     "S2_1": "10 x 1 = 10<br />10 x 2 = 20<br />10 x 3 = 30<br />10 x 4 = 40<br />10 x 5 = 50<br />10 x 6 = 60<br />10 x 7 = 70<br />10 x 8 = 80<br />10 x 9 = 90<br />10 x 10 = 100<br />"
+    },
+    {
+     "N": "4",
+     "M": "10",
+     "N2": "8",
+     "N7": "28",
+     "N10": "40",
+     "S2_0": "4 x 1 = 4<br />4 x 2 = 8<br />4 x 3 = 12<br />4 x 4 = 16<br />4 x 5 = 20<br />4 x 6 = 24<br />4 x 7 = 28<br />4 x 8 = 32<br />4 x 9 = 36<br />4 x 10 = 40<br />",
+     "S2_1": "10 x 1 = 10<br />10 x 2 = 20<br />10 x 3 = 30<br />10 x 4 = 40<br />10 x 5 = 50<br />10 x 6 = 60<br />10 x 7 = 70<br />10 x 8 = 80<br />10 x 9 = 90<br />10 x 10 = 100<br />"
+    },
+    {
+     "N": "8",
+     "M": "10",
+     "N2": "16",
+     "N7": "56",
+     "N10": "80",
+     "S2_0": "8 x 1 = 8<br />8 x 2 = 16<br />8 x 3 = 24<br />8 x 4 = 32<br />8 x 5 = 40<br />8 x 6 = 48<br />8 x 7 = 56<br />8 x 8 = 64<br />8 x 9 = 72<br />8 x 10 = 80<br />",
+     "S2_1": "10 x 1 = 10<br />10 x 2 = 20<br />10 x 3 = 30<br />10 x 4 = 40<br />10 x 5 = 50<br />10 x 6 = 60<br />10 x 7 = 70<br />10 x 8 = 80<br />10 x 9 = 90<br />10 x 10 = 100<br />"
+    }
+   ]
+  },
+  {
+   "id": "php4-103",
+   "type": "exo",
+   "notion": "4.7",
+   "origine": "td",
+   "titre": "Nombres premiers",
+   "enonce": "Le but : afficher tous les nombres premiers jusqu'à une borne. (Cours, exercice slide 32 : de 1 à 100)\n\n**Données reçues** :\n- `$_GET['max']` : la borne (entier, au moins 2)\n\n**Ce qu'il fait** :\n1. pour chaque nombre `n` de 2 à `max`, cherche un diviseur `d` entre 2 et `n - 1` ;\n2. s'il n'en trouve aucun, `n` est premier.\n\n**Ce qu'il affiche** : les nombres premiers séparés par une espace.\n\n**Exemple**\n```text\nDonnées : max=[[MAX]]\nPage :\n[[PR]]\n```",
+   "guidage": "**Plan** : 1. une boucle sur `n` → 2. à l'intérieur, une boucle sur `d` avec une variable `$premier` → 3. `break` dès qu'un diviseur est trouvé → 4. afficher si `$premier` est resté vrai.\n\n**Piège** : 1 n'est pas premier : on commence à 2.",
+   "duree": 10,
+   "etapes": [
+    {
+     "consigne": "Comment savoir en PHP que `d` divise `n` ? Écris la condition.",
+     "question": "Condition « d divise n » ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "\\$n\\s*%\\s*\\$d\\s*(==|===)\\s*0",
+      "exemple": "$n % $d == 0",
+      "flags": ""
+     },
+     "corrige": "`$n % $d == 0` : le reste de la division est nul.",
+     "indices": [
+      "Utilise le reste `%`."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Une fois un diviseur trouvé, que faut-il écrire pour arrêter de chercher ? (un mot)",
+     "question": "Instruction ?",
+     "verif": {
+      "mode": "exact",
+      "attendu": [
+       "break",
+       "break;"
+      ]
+     },
+     "corrige": "`break` : le nombre n'est pas premier, inutile de tester les autres diviseurs.",
+     "indices": [
+      "Elle sort de la boucle la plus proche."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Jalon : affiche seulement **si [[J]] est premier** (`premier` ou `pas premier`), sans lire `$_GET`.\n1. `$n = [[J]];` et `$premier = true;` ;\n2. `for ($d = 2; $d < $n; $d++)` : si `$n % $d == 0`, `$premier = false;` puis `break;` ;\n3. affiche selon `$premier`.",
+     "question": "Jalon : [[J]] est-il premier ?",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "<?php\n$n = [[J]];\n$premier = true;\nfor ($d = 2; $d < $n; $d++) {\n    if ($n % $d == 0) {\n        $premier = false;\n        break;\n    }\n}\nif ($premier) {\n    echo \"premier\";\n} else {\n    echo \"pas premier\";\n}",
+      "exige": [
+       {
+        "motif": "\\bbreak\\b",
+        "msg": "Arrête la recherche avec break dès qu'un diviseur est trouvé."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\n$n = [[J]];\n$premier = true;\nfor ($d = 2; $d < $n; $d++) {\n    if ($n % $d == 0) {\n        $premier = false;\n        break;\n    }\n}\nif ($premier) {\n    echo \"premier\";\n} else {\n    echo \"pas premier\";\n}\n```",
+     "indices": [
+      "`$premier` commence à `true` ; il passe à `false` au premier diviseur."
+     ],
+     "duree": 3,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le script complet :\n1. `$max = (int) $_GET['max'];` ;\n2. une boucle `for ($n = 2; $n <= $max; $n++)` qui contient le test du jalon ;\n3. si `$premier`, `echo $n . \" \";`.",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S3_0]]",
+        "get": {
+         "max": "[[MAX]]"
+        }
+       },
+       {
+        "sortie": "[[S3_1]]",
+        "get": {
+         "max": "100"
+        }
+       },
+       {
+        "sortie": "[[S3_2]]",
+        "get": {
+         "max": "2"
+        }
+       }
+      ],
+      "exemple": "<?php\n$max = (int) $_GET['max'];\nfor ($n = 2; $n <= $max; $n++) {\n    $premier = true;\n    for ($d = 2; $d < $n; $d++) {\n        if ($n % $d == 0) {\n            $premier = false;\n            break;\n        }\n    }\n    if ($premier) {\n        echo $n . \" \";\n    }\n}",
+      "exige": [
+       {
+        "motif": "\\bbreak\\b",
+        "msg": "Arrête la recherche avec break dès qu'un diviseur est trouvé."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\n$max = (int) $_GET['max'];\nfor ($n = 2; $n <= $max; $n++) {\n    $premier = true;\n    for ($d = 2; $d < $n; $d++) {\n        if ($n % $d == 0) {\n            $premier = false;\n            break;\n        }\n    }\n    if ($premier) {\n        echo $n . \" \";\n    }\n}\n```",
+     "depart": "<?php\n$n = [[J]];\n$premier = true;\nfor ($d = 2; $d < $n; $d++) {\n    if ($n % $d == 0) {\n        $premier = false;\n        break;\n    }\n}\nif ($premier) {\n    echo \"premier\";\n} else {\n    echo \"pas premier\";\n}",
+     "indices": [
+      "Enveloppe le jalon dans une boucle sur `$n` ; remets `$premier = true` au début de **chaque** tour.",
+      "Remplace le `if/else` final par : `if ($premier) { echo $n . \" \"; }`."
+     ],
+     "duree": 6
+    }
+   ],
+   "vals": {
+    "MAX": "24",
+    "J": "53",
+    "PR": "2 3 5 7 11 13 17 19 23",
+    "S2_0": "premier",
+    "S3_0": "2 3 5 7 11 13 17 19 23 ",
+    "S3_1": "2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 ",
+    "S3_2": "2 "
+   },
+   "variantes": [
+    {
+     "MAX": "24",
+     "J": "53",
+     "PR": "2 3 5 7 11 13 17 19 23",
+     "S2_0": "premier",
+     "S3_0": "2 3 5 7 11 13 17 19 23 ",
+     "S3_1": "2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 ",
+     "S3_2": "2 "
+    },
+    {
+     "MAX": "18",
+     "J": "57",
+     "PR": "2 3 5 7 11 13 17",
+     "S2_0": "pas premier",
+     "S3_0": "2 3 5 7 11 13 17 ",
+     "S3_1": "2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 ",
+     "S3_2": "2 "
+    },
+    {
+     "MAX": "37",
+     "J": "91",
+     "PR": "2 3 5 7 11 13 17 19 23 29 31 37",
+     "S2_0": "pas premier",
+     "S3_0": "2 3 5 7 11 13 17 19 23 29 31 37 ",
+     "S3_1": "2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 ",
+     "S3_2": "2 "
+    },
+    {
+     "MAX": "15",
+     "J": "29",
+     "PR": "2 3 5 7 11 13",
+     "S2_0": "premier",
+     "S3_0": "2 3 5 7 11 13 ",
+     "S3_1": "2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 ",
+     "S3_2": "2 "
+    },
+    {
+     "MAX": "34",
+     "J": "51",
+     "PR": "2 3 5 7 11 13 17 19 23 29 31",
+     "S2_0": "pas premier",
+     "S3_0": "2 3 5 7 11 13 17 19 23 29 31 ",
+     "S3_1": "2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 ",
+     "S3_2": "2 "
+    },
+    {
+     "MAX": "27",
+     "J": "23",
+     "PR": "2 3 5 7 11 13 17 19 23",
+     "S2_0": "premier",
+     "S3_0": "2 3 5 7 11 13 17 19 23 ",
+     "S3_1": "2 3 5 7 11 13 17 19 23 29 31 37 41 43 47 53 59 61 67 71 73 79 83 89 97 ",
+     "S3_2": "2 "
+    }
+   ]
+  },
+  {
+   "id": "php4-104",
+   "type": "exo",
+   "notion": "4.4",
+   "origine": "cours",
+   "titre": "Jour de la semaine",
+   "enonce": "Le but : traduire un numéro de jour en nom avec `switch`.\n\n**Données reçues** :\n- `$_GET['j']` : un numéro (entier)\n\n**Ce qu'il fait** :\n1. lit `j` en entier ;\n2. 1 → `Lundi`, 2 → `Mardi`, …, 5 → `Vendredi`, 6 et 7 → `Week-end`, autre → `Numéro invalide`.\n\n**Ce qu'il affiche** : le texte correspondant.\n\n**Exemple**\n```text\nDonnées : j=[[J]]\nPage :\n[[NOMJ]]\n```",
+   "guidage": "**Plan** : un `switch` sur `$j`, un `case` par jour avec `break`, les cas 6 et 7 regroupés, `default` pour le reste.",
+   "duree": 4.5,
+   "etapes": [
+    {
+     "consigne": "Si on oublie le `break` après `case 1: echo \"Lundi\";`, qu'affiche le script pour `j = 1` ? (début de la sortie)",
+     "question": "Ce qui s'affiche ?",
+     "verif": {
+      "mode": "regex",
+      "motif": "LundiMardi.*",
+      "exemple": "LundiMardi…"
+     },
+     "corrige": "Sans `break`, on tombe dans le `case 2` : `LundiMardi`… jusqu'au prochain `break`.",
+     "indices": [
+      "L'exécution continue dans le cas suivant."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le script :\n1. `$j = (int) $_GET['j'];` ;\n2. `switch ($j)` avec `case 1:` à `case 5:` (un `echo` et un `break` chacun) ;\n3. `case 6:` et `case 7:` regroupés pour `Week-end` ;\n4. `default:` pour `Numéro invalide`.",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S1_0]]",
+        "get": {
+         "j": "[[J]]"
+        }
+       },
+       {
+        "sortie": "[[S1_1]]",
+        "get": {
+         "j": "6"
+        }
+       },
+       {
+        "sortie": "[[S1_2]]",
+        "get": {
+         "j": "7"
+        }
+       },
+       {
+        "sortie": "[[S1_3]]",
+        "get": {
+         "j": "9"
+        }
+       },
+       {
+        "sortie": "[[S1_4]]",
+        "get": {
+         "j": "1"
+        }
+       }
+      ],
+      "exemple": "<?php\n$j = (int) $_GET['j'];\nswitch ($j) {\n    case 1:\n        echo \"Lundi\";\n        break;\n    case 2:\n        echo \"Mardi\";\n        break;\n    case 3:\n        echo \"Mercredi\";\n        break;\n    case 4:\n        echo \"Jeudi\";\n        break;\n    case 5:\n        echo \"Vendredi\";\n        break;\n    case 6:\n    case 7:\n        echo \"Week-end\";\n        break;\n    default:\n        echo \"Numéro invalide\";\n}",
+      "exige": [
+       {
+        "motif": "\\bswitch\\s*\\(",
+        "msg": "Utilise un switch."
+       },
+       {
+        "motif": "\\bdefault\\s*:",
+        "msg": "Prévois le cas default."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\n$j = (int) $_GET['j'];\nswitch ($j) {\n    case 1:\n        echo \"Lundi\";\n        break;\n    case 2:\n        echo \"Mardi\";\n        break;\n    case 3:\n        echo \"Mercredi\";\n        break;\n    case 4:\n        echo \"Jeudi\";\n        break;\n    case 5:\n        echo \"Vendredi\";\n        break;\n    case 6:\n    case 7:\n        echo \"Week-end\";\n        break;\n    default:\n        echo \"Numéro invalide\";\n}\n```",
+     "indices": [
+      "Chaque `case` se termine par `break;`, sauf `case 6:` qui tombe volontairement dans `case 7:`.",
+      "`default: echo \"Numéro invalide\";`"
+     ],
+     "duree": 4
+    }
+   ],
+   "vals": {
+    "J": "3",
+    "NOMJ": "Mercredi",
+    "S1_0": "Mercredi",
+    "S1_1": "Week-end",
+    "S1_2": "Week-end",
+    "S1_3": "Numéro invalide",
+    "S1_4": "Lundi"
+   },
+   "variantes": [
+    {
+     "J": "3",
+     "NOMJ": "Mercredi",
+     "S1_0": "Mercredi",
+     "S1_1": "Week-end",
+     "S1_2": "Week-end",
+     "S1_3": "Numéro invalide",
+     "S1_4": "Lundi"
+    },
+    {
+     "J": "2",
+     "NOMJ": "Mardi",
+     "S1_0": "Mardi",
+     "S1_1": "Week-end",
+     "S1_2": "Week-end",
+     "S1_3": "Numéro invalide",
+     "S1_4": "Lundi"
+    },
+    {
+     "J": "1",
+     "NOMJ": "Lundi",
+     "S1_0": "Lundi",
+     "S1_1": "Week-end",
+     "S1_2": "Week-end",
+     "S1_3": "Numéro invalide",
+     "S1_4": "Lundi"
+    },
+    {
+     "J": "5",
+     "NOMJ": "Vendredi",
+     "S1_0": "Vendredi",
+     "S1_1": "Week-end",
+     "S1_2": "Week-end",
+     "S1_3": "Numéro invalide",
+     "S1_4": "Lundi"
+    },
+    {
+     "J": "4",
+     "NOMJ": "Jeudi",
+     "S1_0": "Jeudi",
+     "S1_1": "Week-end",
+     "S1_2": "Week-end",
+     "S1_3": "Numéro invalide",
+     "S1_4": "Lundi"
+    }
+   ]
+  },
+  {
+   "id": "php4-105",
+   "type": "exo",
+   "notion": "4.5",
+   "origine": "cours",
+   "titre": "Compter les chiffres",
+   "enonce": "Le but : compter les chiffres d'un entier positif avec une boucle `while`.\n\n**Données reçues** :\n- `$_GET['n']` : un entier positif\n\n**Ce qu'il fait** :\n1. tant que le nombre est supérieur à 0, le divise par 10 (division entière) et compte un chiffre.\n\n**Ce qu'il affiche** : `[[N]] a [[C]] chiffres` (avec les valeurs).\n\n**Exemple**\n```text\nDonnées : n=[[N]]\nPage :\n[[N]] a [[C]] chiffres\n```",
+   "guidage": "**Plan** : garde une copie du nombre pour l'affichage, un compteur à 0, puis `while ($x > 0)` avec `intdiv($x, 10)`.\n\n**Piège** : on divise une **copie** ; sinon on ne peut plus afficher le nombre de départ.",
+   "duree": 4.5,
+   "etapes": [
+    {
+     "consigne": "Que vaut `intdiv([[N]], 10)` ?",
+     "question": "Résultat ?",
+     "verif": {
+      "mode": "numerique",
+      "attendu": "[[D]]"
+     },
+     "corrige": "On enlève le dernier chiffre : **[[D]]**.",
+     "indices": [
+      "Division entière par 10."
+     ],
+     "duree": 0.5,
+     "guideSeul": true
+    },
+    {
+     "consigne": "Écris le script :\n1. `$n = (int) $_GET['n'];` et `$x = $n;` ;\n2. `$c = 0;` ;\n3. `while ($x > 0) { $x = intdiv($x, 10); $c++; }` ;\n4. `echo $n . \" a \" . $c . \" chiffres\";`.",
+     "question": "Écris le script complet.",
+     "verif": {
+      "mode": "php",
+      "tests": [
+       {
+        "sortie": "[[S1_0]]",
+        "get": {
+         "n": "[[N]]"
+        }
+       },
+       {
+        "sortie": "[[S1_1]]",
+        "get": {
+         "n": "7"
+        }
+       },
+       {
+        "sortie": "[[S1_2]]",
+        "get": {
+         "n": "100000"
+        }
+       }
+      ],
+      "exemple": "<?php\n$n = (int) $_GET['n'];\n$x = $n;\n$c = 0;\nwhile ($x > 0) {\n    $x = intdiv($x, 10);\n    $c++;\n}\necho $n . \" a \" . $c . \" chiffres\";",
+      "exige": [
+       {
+        "motif": "\\bwhile\\s*\\(",
+        "msg": "Utilise une boucle while."
+       }
+      ],
+      "interdit": [
+       {
+        "motif": "strlen",
+        "msg": "Ici, on compte avec une boucle, pas avec strlen."
+       }
+      ]
+     },
+     "corrige": "Une solution possible :\n```php\n<?php\n$n = (int) $_GET['n'];\n$x = $n;\n$c = 0;\nwhile ($x > 0) {\n    $x = intdiv($x, 10);\n    $c++;\n}\necho $n . \" a \" . $c . \" chiffres\";\n```",
+     "indices": [
+      "Le compteur `$c` augmente de 1 à chaque tour.",
+      "`while ($x > 0) { $x = intdiv($x, 10); $c++; }`"
+     ],
+     "duree": 4
+    }
+   ],
+   "vals": {
+    "N": "123456",
+    "C": "6",
+    "D": "12345",
+    "S1_0": "123456 a 6 chiffres",
+    "S1_1": "7 a 1 chiffres",
+    "S1_2": "100000 a 6 chiffres"
+   },
+   "variantes": [
+    {
+     "N": "123456",
+     "C": "6",
+     "D": "12345",
+     "S1_0": "123456 a 6 chiffres",
+     "S1_1": "7 a 1 chiffres",
+     "S1_2": "100000 a 6 chiffres"
+    },
+    {
+     "N": "98765",
+     "C": "5",
+     "D": "9876",
+     "S1_0": "98765 a 5 chiffres",
+     "S1_1": "7 a 1 chiffres",
+     "S1_2": "100000 a 6 chiffres"
+    },
+    {
+     "N": "7001",
+     "C": "4",
+     "D": "700",
+     "S1_0": "7001 a 4 chiffres",
+     "S1_1": "7 a 1 chiffres",
+     "S1_2": "100000 a 6 chiffres"
+    },
+    {
+     "N": "90",
+     "C": "2",
+     "D": "9",
+     "S1_0": "90 a 2 chiffres",
+     "S1_1": "7 a 1 chiffres",
+     "S1_2": "100000 a 6 chiffres"
+    },
+    {
+     "N": "1234",
+     "C": "4",
+     "D": "123",
+     "S1_0": "1234 a 4 chiffres",
+     "S1_1": "7 a 1 chiffres",
+     "S1_2": "100000 a 6 chiffres"
+    },
+    {
+     "N": "305",
+     "C": "3",
+     "D": "30",
+     "S1_0": "305 a 3 chiffres",
+     "S1_1": "7 a 1 chiffres",
+     "S1_2": "100000 a 6 chiffres"
+    }
+   ]
+  }
+ ]
+}
