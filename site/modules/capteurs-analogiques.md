@@ -14,7 +14,7 @@ Cours ESILV « Capteurs analogiques » : cours 1 (signaux, capteurs, CAN/CNA, pa
 | 6 | `ca-6-filtres` | Filtres actifs d'ordre 1 | cours 2 II · TP3 B.5 |
 | 7 | `ca-7-arduino` | Prise en main d'Arduino | TP0 · TP1 (liaison série, Blink) · TP séance 2 (TMP36, FSR) |
 
-45 notions (0.1-0.4 · 1.1-1.6 · 2.1-2.7 · 3.1-3.6 · 4.1-4.5 · 5.1-5.8 · 6.1-6.3 · 7.1-7.6), 156 items (56 saisies, 53 QCM, 18 trous, 9 QCM multi, 20 exos). Ids : `ca<chapitre>-0xx` (questions courtes), `ca<chapitre>-1xx` (exos). Checks : id par défaut `<chapitre>-ctl-<n° de notion>`. Ne jamais réutiliser un id.
+45 notions (0.1-0.4 · 1.1-1.6 · 2.1-2.7 · 3.1-3.6 · 4.1-4.5 · 5.1-5.8 · 6.1-6.3 · 7.1-7.6), 167 items (58 saisies, 62 QCM, 18 trous, 9 QCM multi, 20 exos). Ids : `ca<chapitre>-0xx` (questions courtes), `ca<chapitre>-1xx` (exos). Checks : id par défaut `<chapitre>-ctl-<n° de notion>`. Ne jamais réutiliser un id.
 
 ## D.A. retenue : « Datasheet » (14/11/2026)
 - Fiche technique de composant : graphite, orange « pointe de sonde », typo mono technique, aucun effet.
@@ -45,3 +45,5 @@ Cours ESILV « Capteurs analogiques » : cours 1 (signaux, capteurs, CAN/CNA, pa
 - Durées théoriques à vérifier dans le panel après les premiers passages.
 
 **Quiz 1 partie B** (sujet d'entraînement) : QCM et saisies à valeurs tirées (`ca1-018`…`021`, `ca2-021`…`028`, `ca3-015`…`018`), générateurs `cap-*`, `oct-bits`, `bin-qcm*`, `can-*-qcm` et graphe `caract-lin` dans `capteurs-analogiques.js`. Bouton **quiz.exe** en haut des Exos : les items marqués `"quiz": "Quiz 1 · partie B"` (30 questions des ch. 1 à 3, nouvelles et anciennes du même genre), filtrables par chapitre. Leurres des QCM = erreurs typiques (unité inversée, offset oublié, bit faux, $2^{N-1}$…).
+
+**Mock test · éval AOP** (sujet d'entraînement donné le 09/12/2026, recopié tel quel) : 11 questions marquées `"quiz": "Mock test · éval AOP"`, rangées dans la banque de leur notion (`ca0-010`, `ca2-029`, `ca4-015`…`018`, `ca5-018`…`022`, `origine: "annale"`) et numérotées dans l'ordre du sujet par le champ `rang`. Aucune variante : le lecteur le traite comme un **sujet fixe** (joué en entier, dans l'ordre, sans interrupteur « Faisable de tête »). Schémas redessinés : `eval-2inv`, `eval-ab`, `eval-ref` (+ `saturation`, `comparateur` `inv`, `inverseur`, `millman3b` existants). Réponses retenues : caractéristique → « aucune n'est vraie » (2 régimes, pas 3) ; Millman → −3 V ($V_3$ a son + côté masse) ; montages a) et b) → même gain (+4) ; montage $V_e$ / $V_{ref}$ sur − sans retour → pas linéaire ; datasheet en auto-évaluation.

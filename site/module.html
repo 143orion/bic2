@@ -166,7 +166,9 @@ function tableau(lignes){
   const tete = sep ? cel(lignes[0]) : null, corps = (sep ? lignes.slice(2) : lignes).map(cel);
   return `<div class="md-table-wrap"><table class="md-table">${tete ? `<thead><tr>${tete.map(c => `<th>${mdInline(c)}</th>`).join("")}</tr></thead>` : ""}<tbody>${corps.map(r => `<tr>${r.map(c => `<td>${mdInline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
-function md(s){
+/* md : renvois {{2.1}} / {{ch3}} en texte simple (corrections, sessions : pas de saut hors de l'exo) ; riche : en boutons cliquables */
+const md = s => mdBrut(s).replace(/\{\{(ch)?(\d+(?:\.\d+)?)\}\}/g, (m, c, id) => `<span class="cf-txt">cf. ${c ? "ch. " : ""}${id}</span>`);
+function mdBrut(s){
   if(Array.isArray(s)) s = s.join("\n");
   const blocs = [];
   const t = String(s ?? "").replace(/```([\w-]*)\n?([\s\S]*?)```/g, (_, lang, c) => (blocs.push(blocCode(lang, c)), `\n\u0002${blocs.length-1}\u0002\n`));
@@ -1448,7 +1450,7 @@ function xref(html){
     return S.notionParId[id] ? cf(id) : m;
   });
 }
-const riche = s => xref(md(s));
+const riche = s => xref(mdBrut(s));
 
 /* =====================================================================
    VUES
@@ -1849,11 +1851,14 @@ const quizNoms = () => [...new Set(chapsVis().flatMap(c => (c.items || []).map(i
 const quizChaps = nom => chapsVis().filter(c => (c.items || []).some(it => it.quiz === nom && estCourt(it)));
 const quizChoix = nom => { const q = S2.fl.quiz || (S2.fl.quiz = {}); return q[nom] || (q[nom] = new Set()); };   /* vide = tous les chapitres */
 const quizItems = nom => { const ch = quizChoix(nom); return quizChaps(nom).filter(c => !ch.size || ch.has(c.id)).flatMap(c => c.items.filter(it => it.quiz === nom && estCourt(it))); };
+/* sujet fixe (aucune variante, ex. un mock recopié tel quel) : joué en entier, dans l'ordre du sujet (champ « rang » des items) */
+const quizFixe = nom => quizItems(nom).every(it => !aVariantes(it));
 function panneauQuiz(){
   const noms = quizNoms(); if(!noms.length) return "";
   return noms.map((nom, k) => { const ch = quizChoix(nom), cs = quizChaps(nom), n = quizItems(nom).length;
-    return `<section class="fenetre ex-quiz" data-titre="quiz.exe"><div class="eq-t"><b>${esc(nom)}</b><span class="vide-txt">Questions type de l'éval (QCM et réponses courtes), valeurs tirées à chaque fois. La notion de chaque question est affichée.</span></div>
-      ${EXT.tete ? `<label class="p-option"><input type="checkbox" role="switch" data-tete ${tete() ? "checked" : ""}><span class="p-switch" aria-hidden="true"></span>Faisable de tête : valeurs rondes, calculs du niveau de l'éval (sinon, calculatrice)</label>` : ""}
+    const fixe = quizFixe(nom);
+    return `<section class="fenetre ex-quiz" data-titre="quiz.exe"><div class="eq-t"><b>${esc(nom)}</b><span class="vide-txt">${fixe ? "Sujet d'entraînement tel qu'il a été donné, joué en entier et dans l'ordre. Correction détaillée de chaque question à la fin. La notion de chaque question est affichée." : "Questions type de l'éval (QCM et réponses courtes), valeurs tirées à chaque fois. La notion de chaque question est affichée."}</span></div>
+      ${EXT.tete && !fixe ? `<label class="p-option"><input type="checkbox" role="switch" data-tete ${tete() ? "checked" : ""}><span class="p-switch" aria-hidden="true"></span>Faisable de tête : valeurs rondes, calculs du niveau de l'éval (sinon, calculatrice)</label>` : ""}
       <span class="puces"><button type="button" class="${!ch.size ? "on" : ""}" data-m="qch" data-q="${k}" data-id="">Tous les chapitres</button>${cs.map(c => `<button type="button" class="${ch.has(c.id) ? "on" : ""}" data-m="qch" data-q="${k}" data-id="${esc(c.id)}">Ch. ${esc(String(c.ordre ?? 0))} · ${esc(c.titre || c.id)}</button>`).join("")}</span>
       <div class="actions"><button type="button" class="btn plein" data-m="qgo" data-q="${k}" ${n ? "" : "disabled"}>Lancer · ${n} question${n > 1 ? "s" : ""} ›</button></div></section>`; }).join("");
 }
@@ -1911,7 +1916,8 @@ async function sessionExpress(quiz = null){
   ouvrirSession(lib, async zone => {
     const moi = S.vue, st = etats();
     const prio = it => { const s = st[it.id]; return !s ? 1 : s.erreur ? 0 : s.auj ? 4 : s.maitrise ? 3 : 2; };
-    const serie = melanger(pool).map(it => [prio(it), it]).sort((a, b) => a[0] - b[0]).slice(0, 10).map(x => x[1]);
+    const serie = quiz && quizFixe(quiz) ? pool.slice().sort((a, b) => (+a.rang || 0) - (+b.rang || 0))
+      : melanger(pool).map(it => [prio(it), it]).sort((a, b) => a[0] - b[0]).slice(0, 10).map(x => x[1]);
     const barre = document.createElement("div"); barre.className = "progression"; barre.innerHTML = `<i></i><span></span>`; zone.before(barre);
     for(let k = 0; k < serie.length; k++){
       barre.querySelector("i").style.width = (k/serie.length*100) + "%"; barre.querySelector("span").textContent = `${k+1}/${serie.length}`;

@@ -41,6 +41,13 @@ function NINV(dx, o = {}){ const a = o.a || "R1", b = o.b || "R2"; return [
   ["w",[[dx+115,130],[dx+115,180],[dx+140,180]]], ["R",dx+140,180,dx+235,180,{id:b,label:b,val:o.vb,lp:"bottom"}], ["w",[[dx+235,180],[dx+260,180],[dx+260,110]]],
   ["w",[[dx+230,110],[dx+280,110]]], ["n",dx+260,110]]; }
 const ES = (xi, xo, ei = "V_e", es = "V_s") => [["n",xi,90], lab(xi-6,84,ei), ["n",xo,110], lab(xo+6,104,es,"start")];
+/* décale verticalement des éléments de schéma (empiler deux montages) */
+const decaleY = (els, dy) => els.map(e => { const [t, ...a] = e;
+  if(t === "w" || t === "c") return [t, a[0].map(([x, y]) => [x, y + dy]), ...a.slice(1)];
+  if(t === "R" || t === "C" || t === "S") return [t, a[0], a[1] + dy, a[2], a[3] + dy, ...a.slice(4)];
+  return [t, a[0], a[1] + dy, ...a.slice(2)]; });
+const EVAL2INV = () => [...INV(40,{va:"R",vb:"4R",id:"A1"}), ["w",[[320,110],[320,90]]],
+  ...INV(320,{a:"R3",b:"R4",va:"R",vb:"R",id:"A2"}), ...ES(40,600)];
 
 /* ---------- graphes (repère : zone x0..x1, y0 (bas)..y1 (haut)) ---------- */
 function repere(o){
@@ -109,6 +116,16 @@ const schemas = {
     /* 4 */ box(555,4); el.push(["w",[[565,90],[595,90]]],["n",565,90],lab(561,84,"V_e"),["AO",595,110,{id:"M4",haut:"-"}],["w",[[595,130],[580,130],[580,190]]],["g",580,190],["w",[[675,110],[705,110]]],["n",690,110],lab(705,100,"V_s","end"),["R",690,110,690,190,{id:"R",label:"R",lp:"right"}],["g",690,190]);
     return {vb:"-30 10 770 200", el};
   },
+  /* Type éval (mock du 09/12) : deux inverseurs en cascade, gains −4R/R puis −R/R */
+  "eval-2inv": () => ({vb:"-40 0 680 175", el:EVAL2INV()}),
+  /* Type éval : montage a) non-inverseur (R, 3R) au-dessus du montage b) (deux inverseurs) */
+  "eval-ab": () => ({vb:"-40 0 680 450", el:[["t",-30,34,"a)",{a:"start"}], ...NINV(40,{va:"R",vb:"3R"}), ...ES(40,320),
+    ["t",-30,266,"b)",{a:"start"}], ...decaleY(EVAL2INV(), 240)]}),
+  /* Type éval : R1 depuis V_e et R2 depuis V_ref sur l'entrée −, + à la masse, aucune liaison de la sortie vers les entrées */
+  "eval-ref": () => ({vb:"-50 10 400 160", el:[
+    ["R",40,90,135,90,{id:"R1",label:"R1"}], ["w",[[135,90],[190,90]]], ["n",155,90], ["t",158,82,"A",{a:"start",cls:"val"}],
+    ["n",40,40], lab(34,34,"V_ref"), ["R",40,40,135,40,{id:"R2",label:"R2"}], ["w",[[135,40],[155,40],[155,90]]],
+    ["AO",190,110,{id:"AO",haut:"-"}], ["w",[[190,130],[170,130],[170,150]]], ["g",170,150], ["w",[[270,110],[310,110]]], ...ES(40,310)]}),
   /* Millman : 3 branches (rappels) */
   "millman3b": v => ({vb:"0 0 420 225", el:[
     ["w",[[60,40],[330,40]]], ["w",[[60,200],[330,200]]],
