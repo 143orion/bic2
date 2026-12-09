@@ -438,7 +438,13 @@ const SCENARIOS = {
     if(!(await pg.$('[data-q="dd-q-meadows"]')) && app === "ordi") erreurs.push(`[${app}] DD : la question du rapport Meadows n'est pas dans la partie 2`);
     if(await pg.$('[data-q="dd-q-donut"]')) erreurs.push(`[${app}] DD : une question de la partie 1 s'affiche dans la partie 2`);
     await capture(pg, `dd-partie2-${app}`);
+    /* les parties se cochent : partie 1 en plus → les deux ; on décoche la 2 → partie 1 seule */
     await pg.click('#dd-parts [data-p="1"]'); await attendre(300);
+    if(!(await pg.$('#dd-parts [data-p="1"].on')) || !(await pg.$('#dd-parts [data-p="2"].on'))) erreurs.push(`[${app}] DD : impossible de cocher les deux parties`);
+    if(app === "ordi" && (!(await pg.$('[data-q="dd-q-donut"]')) || !(await pg.$('[data-q="dd-q-meadows"]')))) erreurs.push(`[${app}] DD : les deux parties cochées n'affichent pas toutes les questions`);
+    await capture(pg, `dd-deux-parties-${app}`);
+    await pg.click('#dd-parts [data-p="2"]'); await attendre(300);
+    if(await pg.$('#dd-parts [data-p="2"].on')) erreurs.push(`[${app}] DD : la partie 2 ne se décoche pas`);
     await pg.click('#dd-pg [data-go="dd"]'); await attendre(200);
     if(!(await pg.$('#dd-pg .dd-wl[data-n="piliers"]'))) erreurs.push(`[${app}] DD : les liens entre notes ne s'affichent pas`);
     if(app === "ordi"){

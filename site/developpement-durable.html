@@ -64,6 +64,9 @@ html{scrollbar-gutter:stable;overflow-y:scroll}
 .dd-parts .dd-seg{background:color-mix(in srgb,var(--m-bg) 92%,transparent)}
 .dd-parts .dd-seg button{font-size:13px;padding:6px 14px}
 .dd-pinfo{font-size:11px;color:var(--dd-gris)}
+.dd-pseg button{display:inline-flex;align-items:center;gap:6px}
+.dd-pck{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:0;margin-left:-2px;transition:opacity .15s}
+.dd-pseg button.on .dd-pck{opacity:1}
 .dd-main{margin-top:16px}
 /* icônes */
 .dd-ic{width:1em;height:1em;vertical-align:-2px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -209,6 +212,7 @@ body.dd-intro .dd-mk.f2{animation:dd-pulse .7s ease-in-out 2}
   #dd-tete{display:none}
   .dd-main{margin-top:10px}
   .dd-parts{margin:0 0 2px}.dd-parts .dd-seg button{min-height:36px}.dd-pinfo{flex-basis:100%}
+  .dd-pseg{flex-wrap:nowrap}.dd-pseg small{display:none}.dd-parts .dd-pseg button{font-size:13px;padding:6px 14px}
   .dd-page{padding:16px 16px 20px;border-radius:12px}
   .dd-pt{font-size:25px}.dd-nb,.dd-rep,.dd-ess{font-size:17px}
   .dd-wl{padding:2px 0}
@@ -345,7 +349,7 @@ const legende = () => `<div class="dd-leg"><span>${mk(2)}Annoncée</span><span>$
 
 /* ---------------- état ---------------- */
 const S = {cours:[], notes:{}, proprio:{}, fil:{}, questions:[], items:{}, dates:[], couleur:{},
-  tout:{cours:[], questions:[], dates:[]}, partie:1, parties:[],   /* tout = les 9 cours ; cours / questions / dates = ceux de la partie affichée */
+  tout:{cours:[], questions:[], dates:[]}, sel:new Set(), parties:[],   /* tout = les 9 cours ; cours / questions / dates = ceux des parties cochées (sel) */
   page:{t:"moc", id:null}, ctx:null, tree:new Set(), droite:"q", peek:null, peekHist:[],
   vue:"cours", sous:"qcm", ex:null, exCh:new Set(), cur:null, modeC:"carte",
   mqs:false, mfil:"tous"};   /* téléphone : onglet Questions ouvert, filtre de la liste */
@@ -967,13 +971,19 @@ function barreParties(){
   const z = $("#dd-parts"); if(!z) return;
   z.hidden = S.parties.length < 2 || (S.vue === "exo" && !!S.ex);
   if(z.hidden) return;
-  z.innerHTML = `<span class="dd-plab">Contrôle</span><div class="dd-seg" role="tablist" aria-label="Partie du module">${S.parties.map(p => `<button role="tab" data-p="${p.n}" class="${p.n === S.partie ? "on" : ""}" aria-selected="${p.n === S.partie}">Partie ${p.n} <small>cours ${p.de} à ${p.a}</small></button>`).join("")}</div>
-   <small class="dd-pinfo">${S.questions.length} questions du jour J · ${Object.values(S.items).filter(it => dansPartie(it._c)).length} exercices</small>`;
-  z.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { if(+b.dataset.p !== S.partie){ choisirPartie(+b.dataset.p); rendre(); scrollTo({top:0}); } });
+  /* les parties se cochent comme des cases : une seule, ou plusieurs pour tout réviser d'un coup (au moins une reste cochée) */
+  const coche = '<svg class="dd-pck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  z.innerHTML = `<span class="dd-plab">Contrôle</span><div class="dd-seg dd-pseg" role="group" aria-label="Parties à réviser">${S.parties.map(p => `<button role="checkbox" data-p="${p.n}" class="${S.sel.has(p.n) ? "on" : ""}" aria-checked="${S.sel.has(p.n)}">${coche}Partie ${p.n} <small>cours ${p.de} à ${p.a}</small></button>`).join("")}</div>
+   <small class="dd-pinfo">${S.sel.size > 1 ? "Les deux parties · " : ""}${S.questions.length} questions du jour J · ${Object.values(S.items).filter(it => dansPartie(it._c)).length} exercices${S.sel.size === 1 ? " · coche l'autre partie pour tout réviser" : ""}</small>`;
+  z.querySelectorAll("[data-p]").forEach(b => b.onclick = () => {
+    const n = +b.dataset.p, sel = new Set(S.sel);
+    if(sel.has(n)){ if(sel.size === 1) return; sel.delete(n); } else sel.add(n);
+    choisirPartie([...sel]); rendre(); scrollTo({top:0});
+  });
 }
-function choisirPartie(n){
-  S.partie = n;
-  S.cours = S.tout.cours.filter(c => c.partie === n);
+function choisirPartie(ns){
+  S.sel = new Set([].concat(ns));
+  S.cours = S.tout.cours.filter(c => S.sel.has(c.partie));
   S.questions = S.tout.questions.filter(q => dansPartie(q.cours));
   S.dates = S.tout.dates.filter(d => dansPartie(d.c));
   const ann = c => S.questions.filter(q => q.cours === c.id && q.force === 2).length;   /* on ouvre le cours qui porte le plus de questions annoncées */
@@ -1017,11 +1027,11 @@ chs.forEach((ch, k) => {
 S.tout.dates.sort((a, b) => String(a.annee).localeCompare(String(b.annee)));
 for(const id of Object.keys(S.fil)) S.fil[id] = S.fil[id].filter(n => S.notes[n]);
 if(!S.tout.cours.length){ $("#dd").innerHTML = `<section class="fenetre l-vide" data-titre="erreur.log"><p><b>Le module n'a pas pu être chargé.</b></p><div class="actions"><a class="btn" href="index.html#modules">Retour au hub</a></div></section>`; return; }
-/* deux parties (une par contrôle) : on ouvre la dernière, sauf ?partie=n dans l'adresse */
+/* deux parties (une par contrôle) : on ouvre la dernière, sauf ?partie=n (ou ?partie=1,2) dans l'adresse */
 for(const c of S.tout.cours){ let p = S.parties.find(x => x.n === c.partie); if(!p) S.parties.push(p = {n:c.partie, de:c.ordre, a:c.ordre}); p.de = Math.min(p.de, c.ordre); p.a = Math.max(p.a, c.ordre); }
 S.parties.sort((a, b) => a.n - b.n);
-const pDem = +new URLSearchParams(location.search).get("partie");
-choisirPartie(S.parties.some(p => p.n === pDem) ? pDem : S.parties[S.parties.length - 1].n);
+const pDem = (new URLSearchParams(location.search).get("partie") || "").split(",").map(Number).filter(n => S.parties.some(p => p.n === n));
+choisirPartie(pDem.length ? pDem : S.parties[S.parties.length - 1].n);
 $("#dd").innerHTML = `<header class="dd-win" id="dd-tete"></header><nav class="dd-parts" id="dd-parts" hidden></nav><div class="dd-main" id="dd-main"></div>`;
 await pInit;
 rendre();

@@ -6,8 +6,8 @@ Identifiant **`dev-durable`** : c'est celui du placeholder créé dans le panel,
 
 ## Deux parties (une par contrôle)
 - Chaque chapitre porte `partie` (1 ou 2) : **partie 1** = cours 1 à 4 (1er contrôle), **partie 2** = cours 5 à 9 (2e contrôle, annoncé le 12/11/2026).
-- Sélecteur « Contrôle · Partie 1 / Partie 2 » sous l'en-tête (ordi et téléphone, masqué pendant une série). Il filtre **tout** : cours de la colonne de gauche, questions du jour J (numérotées Q1… dans chaque partie), dates, QCM / vérités, « Mes erreurs », flashcards, compteurs du téléphone. Les notes restent partagées : un lien `[[…]]` vers une note de l'autre partie s'ouvre normalement ; un renvoi `{{dd-q-…}}` vers une question de l'autre partie s'affiche « (cf. partie n) ».
-- La page s'ouvre sur la **dernière partie** (`?partie=1` dans l'adresse pour forcer), sur le cours qui porte le plus de questions annoncées. Le choix n'est pas mémorisé (rien en localStorage).
+- Sélecteur « Contrôle · Partie 1 / Partie 2 » sous l'en-tête (ordi et téléphone, masqué pendant une série). Les parties se **cochent comme des cases** : une seule, ou les deux pour tout réviser d'un coup (au moins une reste cochée ; avec les deux, les questions sont numérotées Q1 à Q38). Il filtre **tout** : cours de la colonne de gauche, questions du jour J (numérotées Q1… dans chaque partie), dates, QCM / vérités, « Mes erreurs », flashcards, compteurs du téléphone. Les notes restent partagées : un lien `[[…]]` vers une note de l'autre partie s'ouvre normalement ; un renvoi `{{dd-q-…}}` vers une question de l'autre partie s'affiche « (cf. partie n) ».
+- La page s'ouvre sur la **dernière partie** (`?partie=1` ou `?partie=1,2` dans l'adresse pour forcer), sur le cours qui porte le plus de questions annoncées. Le choix n'est pas mémorisé (rien en localStorage).
 - Ajouter une partie : mettre `partie: 3` dans les chapitres concernés ; le sélecteur se construit tout seul.
 
 ## Questions qui peuvent retomber
