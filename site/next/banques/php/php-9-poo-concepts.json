@@ -1,0 +1,2168 @@
+{
+ "id": "php-9-poo-concepts",
+ "module": "php",
+ "titre": "POO : concepts et diagramme de classes",
+ "ordre": 9,
+ "sources": [
+  "Partie 2 - Découverte du PHP orienté objet (slides 36 à 55)"
+ ],
+ "tldr": [
+  "**Classe** = un nouveau type (le plan) ; **objet** = une **instance** de la classe (une voiture précise). Un objet a des **attributs** (données) et des **méthodes** (fonctions).",
+  "**Constructeur** : crée l'objet et initialise ses attributs · **destructeur** : le détruit · **accesseurs** : getter (lire) et setter (modifier) · **encapsulation** : attributs privés, accès par une interface publique.",
+  "Diagramme de classes : 3 compartiments (nom, attributs, méthodes). Visibilité : `+` public, `-` private, `#` protected.",
+  "Cardinalités : 1 – 1, 1 – n (`1..*`), n – n. **Composition** (losange plein, lien fort : la partie meurt avec le tout) · **agrégation** (losange vide, lien faible). Notions subjectives : dépendent du projet.",
+  "**Héritage** (triangle vide vers la mère) : relation « est un », transitive, non réflexive, non symétrique, sans cycle.",
+  "Modéliser : noms → classes, verbes → méthodes, adjectifs / caractéristiques → attributs. Attention aux informations cachées."
+ ],
+ "notions": [
+  {
+   "id": "9.1",
+   "titre": "Classe, objet, instance",
+   "pre": [],
+   "corps": "La **programmation orientée objet** (POO) organise un programme autour d'**objets** qui ressemblent aux choses du problème : une voiture, un compte bancaire, un personnage de jeu…\n\n| Mot | Sens | Exemple |\n|---|---|---|\n| **Classe** | un **nouveau type** : le plan, le moule | la classe `Voiture` |\n| **Objet** | une chose concrète construite à partir de la classe | « la Mercedes de Léa » |\n| **Instance** | synonyme d'objet : « un objet est une **instance** d'une classe » | `$mercedes` est une instance de `Voiture` |\n\nUne seule classe permet de créer **autant d'objets qu'on veut**, chacun avec ses propres valeurs : deux voitures de la classe `Voiture` peuvent avoir des couleurs différentes.\n\n### Pourquoi ?\n- regrouper au même endroit les **données** et les **actions** qui vont ensemble ;\n- protéger les données (on verra l'**encapsulation**) ;\n- réutiliser et étendre du code (l'**héritage**, 9.6).\n\n> **Depuis le C** : une classe ressemble à une `struct` qui contiendrait **aussi** les fonctions qui la manipulent.",
+   "bloques": {
+    "rappel": "Un type (int, string…) dit ce qu'une valeur peut contenir (chapitre 2.1). Une classe est un type que l'on invente soi-même.",
+    "autre": "La classe, c'est le plan d'architecte d'une maison ; les objets sont les maisons construites d'après ce plan. Même plan, mais chaque maison a sa propre couleur de volets et ses propres habitants."
+   },
+   "pasapas": [
+    {
+     "titre": "Penser en objets",
+     "texte": "Dans un jeu, on manipule un personnage, des ennemis, des niveaux. La POO crée un « type » pour chacun : c'est plus proche de la façon dont on décrit le problème."
+    },
+    {
+     "titre": "La classe",
+     "texte": "La classe `Voiture` décrit ce qu'est **toute** voiture : une couleur, une vitesse, et ce qu'elle sait faire (accélérer, freiner)."
+    },
+    {
+     "titre": "Les objets",
+     "texte": "`$mercedes` et `$clio` sont deux **objets** (deux **instances**) de la classe `Voiture`, chacun avec sa couleur et sa vitesse."
+    },
+    {
+     "titre": "Le vocabulaire",
+     "texte": "« un objet est une instance d'une classe » : retiens cette phrase, elle tombe souvent en QCM."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-9-poo-concepts-ctl-0",
+      "question": "Dans la phrase « `$clio` est une voiture », que représente `$clio` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "un objet, instance de la classe Voiture",
+       "pieges": [
+        {
+         "t": "la classe Voiture"
+        },
+        {
+         "t": "un attribut de Voiture"
+        },
+        {
+         "t": "une méthode de Voiture"
+        }
+       ]
+      },
+      "corrige": "`$clio` est une chose concrète construite d'après le plan `Voiture` : un objet.\n- La classe est le plan lui-même.\n- Attribut et méthode sont des éléments **à l'intérieur** d'une classe."
+     }
+    }
+   ]
+  },
+  {
+   "id": "9.2",
+   "titre": "Attributs, méthodes et encapsulation",
+   "pre": [
+    "9.1"
+   ],
+   "corps": "Une classe réunit :\n- des **attributs** : les **données internes** de l'objet (couleur, vitesse, solde…) ;\n- des **méthodes** : les **fonctions** (ou procédures) qui agissent sur l'objet (accélérer, créditer…).\n\n### Méthodes particulières\n| Méthode | Rôle |\n|---|---|\n| **Constructeur** | **crée** l'objet et **initialise** ses attributs |\n| **Destructeur** | **détruit** l'objet (et libère ses ressources : un fichier ouvert…) |\n| **Accesseur en lecture** (*getter*) | lit un attribut : `getSolde()` |\n| **Accesseur en écriture** (*setter*) | modifie un attribut, en **vérifiant** la valeur : `setCouleur(...)` |\n\n### L'encapsulation\nLes attributs sont **privés** : seul le code de la classe y touche. L'extérieur passe par des méthodes **publiques** (l'**interface**). Trois bénéfices :\n1. **protection des données** : impossible de mettre un solde à -1 000 000 si le setter refuse ;\n2. **interface standardisée** : on sait comment utiliser l'objet sans connaître son fonctionnement interne ;\n3. **modularité** : on peut changer l'intérieur de la classe sans casser le code qui l'utilise.\n\n> **Depuis le C** : l'interface d'une classe joue le rôle d'un fichier d'en-tête `.h` : ce qu'on a le droit d'utiliser, sans montrer l'implémentation.",
+   "bloques": {
+    "rappel": "Une fonction (chapitre 8) regroupe des instructions sous un nom. Une méthode est une fonction rangée dans une classe.",
+    "autre": "Une machine à café : les attributs sont à l'intérieur (eau, grains, température), tu n'y touches pas directement. Les méthodes sont les boutons (« espresso », « allonger ») : c'est l'interface. Le constructeur la monte en usine, le destructeur la démonte."
+   },
+   "pasapas": [
+    {
+     "titre": "Données et actions",
+     "texte": "Attributs = ce que l'objet **sait** (son état). Méthodes = ce que l'objet **fait**."
+    },
+    {
+     "titre": "Naissance et mort",
+     "texte": "Le **constructeur** prépare un objet neuf (valeurs de départ). Le **destructeur** est appelé quand l'objet disparaît."
+    },
+    {
+     "titre": "Getters et setters",
+     "texte": "`getX()` renvoie la valeur d'un attribut ; `setX(valeur)` la modifie après vérification."
+    },
+    {
+     "titre": "L'encapsulation",
+     "texte": "Attributs **privés**, méthodes **publiques**. L'extérieur ne peut pas mettre l'objet dans un état absurde."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-9-poo-concepts-ctl-1",
+      "question": "Quel est le rôle d'un **constructeur** ?",
+      "rep": {
+       "type": "choix",
+       "bon": "Créer l'objet et initialiser ses attributs",
+       "pieges": [
+        {
+         "t": "Lire la valeur d'un attribut"
+        },
+        {
+         "t": "Détruire l'objet"
+        },
+        {
+         "t": "Rendre un attribut public"
+        }
+       ]
+      },
+      "corrige": "Le constructeur prépare l'objet à sa création.\n- Lire un attribut : un getter.\n- Détruire : le destructeur.\n- La visibilité ne change pas à l'exécution."
+     }
+    }
+   ]
+  },
+  {
+   "id": "9.3",
+   "titre": "Le diagramme de classes et la visibilité",
+   "pre": [
+    "9.2"
+   ],
+   "corps": "Un **diagramme de classes** (notation UML) dessine les classes d'un programme **avant** de le coder. Chaque classe est un rectangle à **trois compartiments** :\n1. le **nom** de la classe ;\n2. les **attributs** (avec leur type) ;\n3. les **opérations** (méthodes, avec paramètres et type de retour).\n\n### Les trois visibilités\n| Symbole | Mot-clé | Accessible depuis… |\n|---|---|---|\n| `+` | **public** | partout |\n| `-` | **private** | l'intérieur de la classe seulement |\n| `#` | **protected** | la classe et ses classes **filles** (héritage) |\n\nDans l'exemple du cours, le compte a un attribut **privé** `- solde` : on ne le modifie qu'avec `crediter` et `debiter`, qui sont **publiques**.",
+   "figure": {
+    "type": "modele",
+    "modele": "uml",
+    "vals": {
+     "classes": [
+      {
+       "id": "compte",
+       "nom": "Compte",
+       "x": 20,
+       "y": 20,
+       "w": 230,
+       "attrs": [
+        "- solde : int"
+       ],
+       "meths": [
+        "+ Compte()",
+        "+ getSolde() : int",
+        "+ crediter(int somme) : void",
+        "+ debiter(int somme) : void"
+       ]
+      },
+      {
+       "id": "client",
+       "nom": "Client",
+       "x": 420,
+       "y": 20,
+       "w": 210,
+       "attrs": [
+        "- name : string"
+       ],
+       "meths": [
+        "+ Client()",
+        "+ getName() : string",
+        "+ setName(string val) : void"
+       ]
+      }
+     ],
+     "liens": [
+      {
+       "de": "client",
+       "a": "compte",
+       "type": "assoc",
+       "cards": [
+        "1",
+        "1..*"
+       ],
+       "label": "possède"
+      }
+     ]
+    }
+   },
+   "bloques": {
+    "rappel": "Encapsulation (9.2) : attributs privés, méthodes publiques. La visibilité est la façon de l'écrire.",
+    "autre": "Le diagramme est le plan d'une maison vu de dessus : on voit les pièces (classes), leur contenu (attributs, méthodes) et les portes qui les relient (relations), avant de poser la première brique."
+   },
+   "pasapas": [
+    {
+     "titre": "Trois compartiments",
+     "texte": "Nom en haut, attributs au milieu, méthodes en bas.",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "compte",
+         "nom": "Compte",
+         "x": 20,
+         "y": 20,
+         "w": 230,
+         "attrs": [
+          "- solde : int"
+         ],
+         "meths": [
+          "+ Compte()",
+          "+ getSolde() : int",
+          "+ crediter(int somme) : void",
+          "+ debiter(int somme) : void"
+         ]
+        },
+        {
+         "id": "client",
+         "nom": "Client",
+         "x": 420,
+         "y": 20,
+         "w": 210,
+         "attrs": [
+          "- name : string"
+         ],
+         "meths": [
+          "+ Client()",
+          "+ getName() : string",
+          "+ setName(string val) : void"
+         ]
+        }
+       ],
+       "liens": [
+        {
+         "de": "client",
+         "a": "compte",
+         "type": "assoc",
+         "cards": [
+          "1",
+          "1..*"
+         ],
+         "label": "possède"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "+ public",
+     "texte": "`+ crediter(int somme)` : n'importe quel code peut créditer le compte."
+    },
+    {
+     "titre": "- private",
+     "texte": "`- solde : int` : seule la classe `Compte` lit et modifie le solde directement."
+    },
+    {
+     "titre": "# protected",
+     "texte": "Visible dans la classe **et ses filles** (héritage, 9.6), invisible ailleurs."
+    },
+    {
+     "titre": "Deux classes reliées",
+     "texte": "Un trait relie `Client` et `Compte` : c'est une **relation**, avec ses cardinalités (9.4).",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "compte",
+         "nom": "Compte",
+         "x": 20,
+         "y": 20,
+         "w": 230,
+         "attrs": [
+          "- solde : int"
+         ],
+         "meths": [
+          "+ Compte()",
+          "+ getSolde() : int",
+          "+ crediter(int somme) : void",
+          "+ debiter(int somme) : void"
+         ]
+        },
+        {
+         "id": "client",
+         "nom": "Client",
+         "x": 420,
+         "y": 20,
+         "w": 210,
+         "attrs": [
+          "- name : string"
+         ],
+         "meths": [
+          "+ Client()",
+          "+ getName() : string",
+          "+ setName(string val) : void"
+         ]
+        }
+       ],
+       "liens": [
+        {
+         "de": "client",
+         "a": "compte",
+         "type": "assoc",
+         "cards": [
+          "1",
+          "1..*"
+         ],
+         "label": "possède"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-9-poo-concepts-ctl-2",
+      "question": "Dans un diagramme de classes, que signifie `# m_name : string` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "Attribut protégé de type string",
+       "pieges": [
+        {
+         "t": "Attribut public de type string"
+        },
+        {
+         "t": "Attribut privé de type string"
+        },
+        {
+         "t": "Méthode qui renvoie une string"
+        }
+       ]
+      },
+      "corrige": "`#` = protected.\n- `+` serait public, `-` privé.\n- Une méthode a des parenthèses."
+     }
+    }
+   ]
+  },
+  {
+   "id": "9.4",
+   "titre": "Les cardinalités",
+   "pre": [
+    "9.3"
+   ],
+   "corps": "Une relation entre deux classes porte des **cardinalités** : combien d'objets d'un côté sont liés à combien de l'autre.\n\n| Cardinalité | Exemple |\n|---|---|\n| **1 – 1** | une personne ↔ une carte d'identité |\n| **1 – n** (ou n – 1) | un client ↔ plusieurs comptes ; chaque compte ↔ un seul client |\n| **n – n** | des étudiants ↔ des cours (chacun suit plusieurs cours, chaque cours a plusieurs étudiants) |\n\n### Lire les nombres sur le dessin\nSur le diagramme, chaque nombre se lit **depuis l'autre classe**. Exemple du cours :\n- côté `Compte` : `1..*` → **un** client possède **un ou plusieurs** comptes ;\n- côté `Client` : `1` → **un** compte appartient à **un seul** client.\n\nNotations : `1` (exactement un), `0..1` (zéro ou un), `*` ou `0..*` (zéro ou plusieurs), `1..*` (au moins un), `4` (exactement 4).",
+   "figure": {
+    "type": "modele",
+    "modele": "uml",
+    "vals": {
+     "classes": [
+      {
+       "id": "compte",
+       "nom": "Compte",
+       "x": 20,
+       "y": 20,
+       "w": 230,
+       "attrs": [
+        "- solde : int"
+       ],
+       "meths": [
+        "+ Compte()",
+        "+ getSolde() : int",
+        "+ crediter(int somme) : void",
+        "+ debiter(int somme) : void"
+       ]
+      },
+      {
+       "id": "client",
+       "nom": "Client",
+       "x": 420,
+       "y": 20,
+       "w": 210,
+       "attrs": [
+        "- name : string"
+       ],
+       "meths": [
+        "+ Client()",
+        "+ getName() : string",
+        "+ setName(string val) : void"
+       ]
+      }
+     ],
+     "liens": [
+      {
+       "de": "client",
+       "a": "compte",
+       "type": "assoc",
+       "cards": [
+        "1",
+        "1..*"
+       ],
+       "label": "possède"
+      }
+     ]
+    }
+   },
+   "bloques": {
+    "rappel": "Une relation (un trait) relie deux classes du diagramme (9.3).",
+    "autre": "Pense à « combien ? » dans les deux sens : un client, combien de comptes ? (1..*). Un compte, combien de clients ? (1). Les deux réponses font la cardinalité 1 – n."
+   },
+   "pasapas": [
+    {
+     "titre": "Deux questions",
+     "texte": "Pour une relation entre A et B : un A est lié à combien de B ? Un B est lié à combien de A ?"
+    },
+    {
+     "titre": "1 – n",
+     "texte": "Un client a **1..*** comptes ; un compte a **1** client.",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "compte",
+         "nom": "Compte",
+         "x": 20,
+         "y": 20,
+         "w": 230,
+         "attrs": [
+          "- solde : int"
+         ],
+         "meths": [
+          "+ Compte()",
+          "+ getSolde() : int",
+          "+ crediter(int somme) : void",
+          "+ debiter(int somme) : void"
+         ]
+        },
+        {
+         "id": "client",
+         "nom": "Client",
+         "x": 420,
+         "y": 20,
+         "w": 210,
+         "attrs": [
+          "- name : string"
+         ],
+         "meths": [
+          "+ Client()",
+          "+ getName() : string",
+          "+ setName(string val) : void"
+         ]
+        }
+       ],
+       "liens": [
+        {
+         "de": "client",
+         "a": "compte",
+         "type": "assoc",
+         "cards": [
+          "1",
+          "1..*"
+         ],
+         "label": "possède"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "n – n",
+     "texte": "Un étudiant suit plusieurs cours ; un cours accueille plusieurs étudiants."
+    },
+    {
+     "titre": "Les notations",
+     "texte": "`1`, `0..1`, `*`, `1..*`, ou un nombre exact comme `4`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-9-poo-concepts-ctl-3",
+      "question": "Un auteur écrit plusieurs livres, et chaque livre n'a qu'un auteur. Quelle cardinalité ?",
+      "rep": {
+       "type": "choix",
+       "bon": "1 – n",
+       "pieges": [
+        {
+         "t": "1 – 1"
+        },
+        {
+         "t": "n – n"
+        },
+        {
+         "t": "0 – 0"
+        }
+       ]
+      },
+      "corrige": "Un côté « plusieurs », l'autre « un seul » : 1 – n.\n- 1 – 1 : un auteur n'écrirait qu'un livre.\n- n – n : un livre aurait plusieurs auteurs."
+     }
+    }
+   ]
+  },
+  {
+   "id": "9.5",
+   "titre": "Agrégation et composition",
+   "pre": [
+    "9.4"
+   ],
+   "corps": "Deux relations « **contient** » particulières :\n\n| Relation | Dessin | Lien | La partie peut exister sans le tout ? |\n|---|---|---|---|\n| **Agrégation** | losange **vide** ◇ côté « tout » | **faible** | **oui** |\n| **Composition** | losange **plein** ◆ côté « tout » | **fort** | **non** : elle disparaît avec le tout |\n\n- **Composition** (exemple du cours) : un `Compte` est composé d'`Enregistrement`s (l'historique des opérations). Si on supprime le compte, ses enregistrements n'ont plus de sens : ils disparaissent avec lui.\n- **Agrégation** (exemple du cours) : une `Voiture` a 4 roues, un moteur, un châssis. Une roue peut être démontée et remontée sur une autre voiture : lien faible.\n\n> **À retenir** : le cours insiste : ce sont des notions **subjectives**, qui dépendent du **projet** et du **contexte** de l'application. Pour un casse automobile, le moteur vit sans la voiture ; pour un jeu de course, il n'existe peut-être pas en dehors d'elle.",
+   "figure": {
+    "type": "modele",
+    "modele": "uml",
+    "vals": {
+     "classes": [
+      {
+       "id": "compte",
+       "nom": "Compte",
+       "x": 20,
+       "y": 20,
+       "w": 230,
+       "attrs": [
+        "- solde : int"
+       ],
+       "meths": [
+        "+ crediter(int somme) : void"
+       ]
+      },
+      {
+       "id": "enr",
+       "nom": "Enregistrement",
+       "x": 20,
+       "y": 200,
+       "w": 260,
+       "meths": [
+        "+ action(string description) : void"
+       ]
+      }
+     ],
+     "liens": [
+      {
+       "de": "compte",
+       "a": "enr",
+       "type": "compose",
+       "cards": [
+        "1",
+        "0..*"
+       ]
+      }
+     ],
+     "notes": [
+      {
+       "x": 320,
+       "y": 120,
+       "texte": "un enregistrement n'existe pas\nsans son compte : composition"
+      }
+     ]
+    }
+   },
+   "bloques": {
+    "rappel": "Cardinalités (9.4) : `1`, `4`, `0..*`… s'écrivent aussi sur ces relations.",
+    "autre": "Composition : un livre et ses pages (brûler le livre, c'est brûler les pages). Agrégation : une bibliothèque et ses livres (la bibliothèque ferme, les livres partent ailleurs)."
+   },
+   "pasapas": [
+    {
+     "titre": "Composition",
+     "texte": "Losange **plein** côté `Compte` : les enregistrements appartiennent au compte et meurent avec lui.",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "compte",
+         "nom": "Compte",
+         "x": 20,
+         "y": 20,
+         "w": 230,
+         "attrs": [
+          "- solde : int"
+         ],
+         "meths": [
+          "+ crediter(int somme) : void"
+         ]
+        },
+        {
+         "id": "enr",
+         "nom": "Enregistrement",
+         "x": 20,
+         "y": 200,
+         "w": 260,
+         "meths": [
+          "+ action(string description) : void"
+         ]
+        }
+       ],
+       "liens": [
+        {
+         "de": "compte",
+         "a": "enr",
+         "type": "compose",
+         "cards": [
+          "1",
+          "0..*"
+         ]
+        }
+       ],
+       "notes": [
+        {
+         "x": 320,
+         "y": 120,
+         "texte": "un enregistrement n'existe pas\nsans son compte : composition"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "Agrégation",
+     "texte": "Losanges **vides** côté `Voiture` : roues, moteur et châssis peuvent exister séparément.",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "voiture",
+         "nom": "Voiture",
+         "x": 20,
+         "y": 90,
+         "w": 150,
+         "attrs": [
+          "- roues[]",
+          "- moteur",
+          "- chassis"
+         ]
+        },
+        {
+         "id": "roue",
+         "nom": "Roue",
+         "x": 380,
+         "y": 10,
+         "w": 120
+        },
+        {
+         "id": "moteur",
+         "nom": "Moteur",
+         "x": 380,
+         "y": 110,
+         "w": 120
+        },
+        {
+         "id": "chassis",
+         "nom": "Châssis",
+         "x": 380,
+         "y": 210,
+         "w": 120
+        }
+       ],
+       "liens": [
+        {
+         "de": "voiture",
+         "a": "roue",
+         "type": "agrege",
+         "cards": [
+          "1",
+          "4"
+         ]
+        },
+        {
+         "de": "voiture",
+         "a": "moteur",
+         "type": "agrege",
+         "cards": [
+          "1",
+          "1"
+         ]
+        },
+        {
+         "de": "voiture",
+         "a": "chassis",
+         "type": "agrege",
+         "cards": [
+          "1",
+          "1"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "Les cardinalités aussi",
+     "texte": "Une voiture a **4** roues, **1** moteur, **1** châssis.",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "voiture",
+         "nom": "Voiture",
+         "x": 20,
+         "y": 90,
+         "w": 150,
+         "attrs": [
+          "- roues[]",
+          "- moteur",
+          "- chassis"
+         ]
+        },
+        {
+         "id": "roue",
+         "nom": "Roue",
+         "x": 380,
+         "y": 10,
+         "w": 120
+        },
+        {
+         "id": "moteur",
+         "nom": "Moteur",
+         "x": 380,
+         "y": 110,
+         "w": 120
+        },
+        {
+         "id": "chassis",
+         "nom": "Châssis",
+         "x": 380,
+         "y": 210,
+         "w": 120
+        }
+       ],
+       "liens": [
+        {
+         "de": "voiture",
+         "a": "roue",
+         "type": "agrege",
+         "cards": [
+          "1",
+          "4"
+         ]
+        },
+        {
+         "de": "voiture",
+         "a": "moteur",
+         "type": "agrege",
+         "cards": [
+          "1",
+          "1"
+         ]
+        },
+        {
+         "de": "voiture",
+         "a": "chassis",
+         "type": "agrege",
+         "cards": [
+          "1",
+          "1"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "C'est subjectif",
+     "texte": "Le même lien peut être une composition dans un projet et une agrégation dans un autre : tout dépend de ce que l'application doit représenter."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-9-poo-concepts-ctl-4",
+      "question": "Quelle relation se dessine avec un losange **plein** ?",
+      "rep": {
+       "type": "choix",
+       "bon": "La composition",
+       "pieges": [
+        {
+         "t": "L'agrégation"
+        },
+        {
+         "t": "L'héritage"
+        },
+        {
+         "t": "Une association simple"
+        }
+       ]
+      },
+      "corrige": "Losange plein = composition (lien fort).\n- Agrégation : losange vide.\n- Héritage : triangle vide.\n- Association : un simple trait."
+     }
+    }
+   ]
+  },
+  {
+   "id": "9.6",
+   "titre": "L'héritage",
+   "pre": [
+    "9.3"
+   ],
+   "corps": "L'**héritage** est une relation de **parenté** entre classes : une classe **fille** (dérivée, spécialisée) hérite des attributs et méthodes de sa classe **mère** (de base, super-classe). On la reconnaît à la phrase « **est un** » : un étudiant **est une** personne.\n\nExemple du cours : `Person` (nom, âge) est la mère de `Student` (+ promotion, notes) et d'`Employee` (+ salaire, compétences). Les attributs communs sont écrits **une seule fois**, dans `Person`. Sur le dessin : un **triangle vide** pointe vers la mère.\n\n### Les propriétés de l'héritage\n| Propriété | Sens |\n|---|---|\n| **transitive** | si Square hérite de Rectangle et Rectangle de Shape, alors Square hérite de Shape |\n| **non réflexive** | une classe n'hérite pas d'elle-même |\n| **non symétrique** | si B hérite de A, A n'hérite pas de B |\n| **pas de cycle** | impossible : A hérite de B, B de C, C de A |\n\n**Avantages** : factorisation du code, réutilisabilité, modularité.\n\n### Généraliser, spécialiser\nMonter vers la mère, c'est **généraliser** (une `Oeuvre` regroupe ce qui est commun aux livres, opéras, films) ; descendre vers les filles, c'est **spécialiser** (un `Roman` est un `Livre` particulier).",
+   "figure": {
+    "type": "modele",
+    "modele": "uml",
+    "vals": {
+     "classes": [
+      {
+       "id": "person",
+       "nom": "Person",
+       "x": 150,
+       "y": 10,
+       "w": 220,
+       "attrs": [
+        "# m_name : string",
+        "- m_age : int"
+       ],
+       "meths": [
+        "+ display() : void"
+       ]
+      },
+      {
+       "id": "student",
+       "nom": "Student",
+       "x": 10,
+       "y": 190,
+       "w": 210,
+       "attrs": [
+        "- m_promotion : int",
+        "- m_grades : array"
+       ],
+       "meths": [
+        "+ addGrade(float g) : bool"
+       ]
+      },
+      {
+       "id": "employee",
+       "nom": "Employee",
+       "x": 300,
+       "y": 190,
+       "w": 210,
+       "attrs": [
+        "- m_salary : int",
+        "- m_skills : array"
+       ],
+       "meths": [
+        "+ addSkill(string s) : void"
+       ]
+      }
+     ],
+     "liens": [
+      {
+       "de": "student",
+       "a": "person",
+       "type": "herite"
+      },
+      {
+       "de": "employee",
+       "a": "person",
+       "type": "herite"
+      }
+     ]
+    }
+   },
+   "bloques": {
+    "rappel": "Un attribut `#` protected (9.3) est justement visible dans les classes filles.",
+    "autre": "C'est un arbre généalogique : l'enfant hérite des traits de ses parents (et de ses grands-parents, c'est transitif), puis ajoute les siens. Un parent, lui, n'hérite pas de son enfant."
+   },
+   "pasapas": [
+    {
+     "titre": "Est un",
+     "texte": "Un étudiant **est une** personne, un employé **est une** personne : relation d'héritage.",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "person",
+         "nom": "Person",
+         "x": 150,
+         "y": 10,
+         "w": 220,
+         "attrs": [
+          "# m_name : string",
+          "- m_age : int"
+         ],
+         "meths": [
+          "+ display() : void"
+         ]
+        },
+        {
+         "id": "student",
+         "nom": "Student",
+         "x": 10,
+         "y": 190,
+         "w": 210,
+         "attrs": [
+          "- m_promotion : int",
+          "- m_grades : array"
+         ],
+         "meths": [
+          "+ addGrade(float g) : bool"
+         ]
+        },
+        {
+         "id": "employee",
+         "nom": "Employee",
+         "x": 300,
+         "y": 190,
+         "w": 210,
+         "attrs": [
+          "- m_salary : int",
+          "- m_skills : array"
+         ],
+         "meths": [
+          "+ addSkill(string s) : void"
+         ]
+        }
+       ],
+       "liens": [
+        {
+         "de": "student",
+         "a": "person",
+         "type": "herite"
+        },
+        {
+         "de": "employee",
+         "a": "person",
+         "type": "herite"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "Factoriser",
+     "texte": "Le nom et l'âge sont dans `Person` : les filles en héritent sans les réécrire.",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "person",
+         "nom": "Person",
+         "x": 150,
+         "y": 10,
+         "w": 220,
+         "attrs": [
+          "# m_name : string",
+          "- m_age : int"
+         ],
+         "meths": [
+          "+ display() : void"
+         ]
+        },
+        {
+         "id": "student",
+         "nom": "Student",
+         "x": 10,
+         "y": 190,
+         "w": 210,
+         "attrs": [
+          "- m_promotion : int",
+          "- m_grades : array"
+         ],
+         "meths": [
+          "+ addGrade(float g) : bool"
+         ]
+        },
+        {
+         "id": "employee",
+         "nom": "Employee",
+         "x": 300,
+         "y": 190,
+         "w": 210,
+         "attrs": [
+          "- m_salary : int",
+          "- m_skills : array"
+         ],
+         "meths": [
+          "+ addSkill(string s) : void"
+         ]
+        }
+       ],
+       "liens": [
+        {
+         "de": "student",
+         "a": "person",
+         "type": "herite"
+        },
+        {
+         "de": "employee",
+         "a": "person",
+         "type": "herite"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "Transitive",
+     "texte": "Square hérite de Rectangle, qui hérite de Shape : Square **est aussi** une Shape.",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "shape",
+         "nom": "Shape",
+         "x": 230,
+         "y": 10,
+         "w": 120
+        },
+        {
+         "id": "point",
+         "nom": "Point",
+         "x": 10,
+         "y": 130,
+         "w": 110
+        },
+        {
+         "id": "rect",
+         "nom": "Rectangle",
+         "x": 230,
+         "y": 130,
+         "w": 120
+        },
+        {
+         "id": "circle",
+         "nom": "Circle",
+         "x": 450,
+         "y": 130,
+         "w": 110
+        },
+        {
+         "id": "square",
+         "nom": "Square",
+         "x": 230,
+         "y": 250,
+         "w": 120
+        }
+       ],
+       "liens": [
+        {
+         "de": "point",
+         "a": "shape",
+         "type": "herite"
+        },
+        {
+         "de": "rect",
+         "a": "shape",
+         "type": "herite"
+        },
+        {
+         "de": "circle",
+         "a": "shape",
+         "type": "herite"
+        },
+        {
+         "de": "square",
+         "a": "rect",
+         "type": "herite"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "Pas de cycle",
+     "texte": "Une classe ne peut pas être sa propre ancêtre, ni directement (réflexive) ni par un détour (cycle)."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-9-poo-concepts-ctl-5",
+      "question": "Square hérite de Rectangle, Rectangle hérite de Shape. Quelle propriété permet de dire que Square est une Shape ?",
+      "rep": {
+       "type": "choix",
+       "bon": "La transitivité",
+       "pieges": [
+        {
+         "t": "La symétrie"
+        },
+        {
+         "t": "La réflexivité"
+        },
+        {
+         "t": "La composition"
+        }
+       ]
+      },
+      "corrige": "L'héritage est transitif : il se transmet sur plusieurs générations.\n- Il n'est ni symétrique ni réflexif.\n- La composition est une autre relation."
+     }
+    }
+   ]
+  },
+  {
+   "id": "9.7",
+   "titre": "Modéliser un énoncé",
+   "pre": [
+    "9.5",
+    "9.6"
+   ],
+   "corps": "Méthode du cours pour passer d'un texte à un diagramme : on **souligne** les mots de l'énoncé.\n\n| Dans l'énoncé | Devient… |\n|---|---|\n| **nom** (personnage, niveau, monde…) | une **classe** |\n| **verbe** (marcher, sauter, charger…) | une **méthode** |\n| **adjectif**, caractéristique (taille, couleur…) | un **attribut** |\n| valeur (8 mondes, 4 niveaux, 360 s) | la **valeur** d'un attribut ou une **cardinalité** |\n\n### L'exemple de Mario\n> « Mario (le personnage principal) ne peut que marcher, courir et sauter. Il rencontre des ennemis mobiles de différentes tailles, couleurs… en parcourant un niveau 2D avec scrolling horizontal. Il y a au total 8 mondes composés de 4 niveaux chacun. Pour passer d'un niveau à un autre, il faut atteindre la ligne d'arrivée en moins de 360 secondes. »\n\n- Classes : `Personnage`, `Ennemi`, `Niveau`, `Monde`.\n- Méthodes : `marcher`, `courir`, `sauter` (Personnage), `seDeplacer` (Ennemi), `charger`, `scroller`, `gagner` (Niveau)…\n- Attributs : `taille`, `couleur` (Ennemi), `numero`, `temps_max = 360` (Niveau), `numero_max = 8` (Monde).\n- Relations : un monde est **composé** d'exactement **4** niveaux ; un niveau contient Mario et des ennemis ; les ennemis peuvent être de **différents types** → héritage.\n\n> **Piège** : il y a des **informations cachées** : « mobiles » suggère une méthode `seDeplacer` ; « différents types d'ennemis » suggère une classe mère `Ennemi` et des classes filles.",
+   "figure": {
+    "type": "modele",
+    "modele": "uml",
+    "vals": {
+     "classes": [
+      {
+       "id": "monde",
+       "nom": "Monde",
+       "x": 10,
+       "y": 10,
+       "w": 170,
+       "attrs": [
+        "- numero : int",
+        "- numero_max : int"
+       ],
+       "meths": [
+        "+ changer() : void"
+       ]
+      },
+      {
+       "id": "niveau",
+       "nom": "Niveau",
+       "x": 280,
+       "y": 10,
+       "w": 190,
+       "attrs": [
+        "- numero : int",
+        "- temps_max : int"
+       ],
+       "meths": [
+        "+ charger() : void",
+        "+ scroller() : void"
+       ]
+      },
+      {
+       "id": "perso",
+       "nom": "Personnage",
+       "x": 200,
+       "y": 220,
+       "w": 180,
+       "attrs": [
+        "- nom : string",
+        "- taille : int"
+       ],
+       "meths": [
+        "+ marcher()",
+        "+ courir()",
+        "+ sauter()"
+       ]
+      },
+      {
+       "id": "ennemi",
+       "nom": "Ennemi",
+       "x": 440,
+       "y": 220,
+       "w": 170,
+       "attrs": [
+        "- couleur",
+        "- taille"
+       ],
+       "meths": [
+        "+ seDeplacer()"
+       ]
+      }
+     ],
+     "liens": [
+      {
+       "de": "monde",
+       "a": "niveau",
+       "type": "compose",
+       "cards": [
+        "1",
+        "4"
+       ]
+      },
+      {
+       "de": "niveau",
+       "a": "perso",
+       "type": "agrege",
+       "cards": [
+        "1",
+        "1"
+       ]
+      },
+      {
+       "de": "niveau",
+       "a": "ennemi",
+       "type": "agrege",
+       "cards": [
+        "1",
+        "0..*"
+       ]
+      }
+     ]
+    }
+   },
+   "bloques": {
+    "rappel": "Classes, attributs, méthodes (9.2) ; composition, agrégation (9.5) ; héritage (9.6).",
+    "autre": "C'est un exercice de grammaire : les noms deviennent des boîtes, les verbes des boutons sur ces boîtes, les adjectifs des étiquettes collées dessus."
+   },
+   "pasapas": [
+    {
+     "titre": "Souligner les noms",
+     "texte": "Mario (personnage), ennemis, niveau, mondes → quatre classes candidates."
+    },
+    {
+     "titre": "Souligner les verbes",
+     "texte": "marcher, courir, sauter → méthodes du personnage. « mobiles » → `seDeplacer` pour les ennemis."
+    },
+    {
+     "titre": "Les caractéristiques",
+     "texte": "tailles, couleurs → attributs. 360 secondes → `temps_max`. 8 mondes → `numero_max`."
+    },
+    {
+     "titre": "Les relations",
+     "texte": "8 mondes **composés de 4** niveaux : composition, cardinalité 4.",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "monde",
+         "nom": "Monde",
+         "x": 10,
+         "y": 10,
+         "w": 170,
+         "attrs": [
+          "- numero : int",
+          "- numero_max : int"
+         ],
+         "meths": [
+          "+ changer() : void"
+         ]
+        },
+        {
+         "id": "niveau",
+         "nom": "Niveau",
+         "x": 280,
+         "y": 10,
+         "w": 190,
+         "attrs": [
+          "- numero : int",
+          "- temps_max : int"
+         ],
+         "meths": [
+          "+ charger() : void",
+          "+ scroller() : void"
+         ]
+        },
+        {
+         "id": "perso",
+         "nom": "Personnage",
+         "x": 200,
+         "y": 220,
+         "w": 180,
+         "attrs": [
+          "- nom : string",
+          "- taille : int"
+         ],
+         "meths": [
+          "+ marcher()",
+          "+ courir()",
+          "+ sauter()"
+         ]
+        },
+        {
+         "id": "ennemi",
+         "nom": "Ennemi",
+         "x": 440,
+         "y": 220,
+         "w": 170,
+         "attrs": [
+          "- couleur",
+          "- taille"
+         ],
+         "meths": [
+          "+ seDeplacer()"
+         ]
+        }
+       ],
+       "liens": [
+        {
+         "de": "monde",
+         "a": "niveau",
+         "type": "compose",
+         "cards": [
+          "1",
+          "4"
+         ]
+        },
+        {
+         "de": "niveau",
+         "a": "perso",
+         "type": "agrege",
+         "cards": [
+          "1",
+          "1"
+         ]
+        },
+        {
+         "de": "niveau",
+         "a": "ennemi",
+         "type": "agrege",
+         "cards": [
+          "1",
+          "0..*"
+         ]
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "Les informations cachées",
+     "texte": "« des ennemis de différents types » : une classe `Ennemi` mère, des filles (Goomba, Koopa…). L'énoncé ne le dit pas en toutes lettres."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-9-poo-concepts-ctl-6",
+      "question": "Dans « le héros **saute** par-dessus les **ennemis** **rouges** », que devient « saute » ?",
+      "rep": {
+       "type": "choix",
+       "bon": "une méthode",
+       "pieges": [
+        {
+         "t": "une classe"
+        },
+        {
+         "t": "un attribut"
+        },
+        {
+         "t": "une cardinalité"
+        }
+       ]
+      },
+      "corrige": "Un verbe devient une méthode.\n- Classe : un nom (ennemis).\n- Attribut : une caractéristique (rouges)."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "php-9-poo-concepts-b-01",
+   "titre": "POO : concepts et diagramme de classes",
+   "notions": [
+    "9.1",
+    "9.2",
+    "9.3",
+    "9.4",
+    "9.5",
+    "9.6",
+    "9.7"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "php9-001",
+   "notion": "9.1",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.1"
+     ],
+     "question": "Complète : « un objet est … d'une classe ».",
+     "rep": {
+      "type": "choix",
+      "bon": "une instance",
+      "pieges": [
+       {
+        "t": "un attribut"
+       },
+       {
+        "t": "une méthode"
+       },
+       {
+        "t": "une copie du code"
+       }
+      ]
+     },
+     "corrige": "Vocabulaire du cours : un objet est une **instance** d'une classe.\n- Attribut et méthode sont des membres de la classe.\n- Un objet ne copie pas le code."
+    }
+   ]
+  },
+  {
+   "id": "php9-002",
+   "notion": "9.1",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.1"
+     ],
+     "question": "À quoi peut-on apparenter une classe ?",
+     "rep": {
+      "type": "choix",
+      "bon": "à un nouveau type",
+      "pieges": [
+       {
+        "t": "à une variable"
+       },
+       {
+        "t": "à une boucle"
+       },
+       {
+        "t": "à un fichier"
+       }
+      ]
+     },
+     "corrige": "Le cours : « Classe = peut être apparenté à un nouveau type »."
+    }
+   ]
+  },
+  {
+   "id": "php9-003",
+   "notion": "9.1",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "9.1"
+     ],
+     "question": "Coche les affirmations vraies.",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "On peut créer plusieurs objets d'une même classe",
+       "Un objet est construit d'après une classe"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "Deux objets d'une même classe ont forcément les mêmes valeurs"
+       },
+       {
+        "t": "Une classe est un objet particulier"
+       }
+      ]
+     },
+     "corrige": "Une classe est un plan : on en tire autant d'objets que voulu, chacun avec ses valeurs.\n- Les valeurs peuvent différer.\n- La classe n'est pas un objet : c'est son modèle."
+    }
+   ]
+  },
+  {
+   "id": "php9-004",
+   "notion": "9.2",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.2"
+     ],
+     "question": "Comment appelle-t-on une donnée interne d'un objet ?",
+     "rep": {
+      "type": "choix",
+      "bon": "un attribut",
+      "pieges": [
+       {
+        "t": "une méthode"
+       },
+       {
+        "t": "une instance"
+       },
+       {
+        "t": "un constructeur"
+       }
+      ]
+     },
+     "corrige": "Attribut = donnée ; méthode = fonction ; instance = objet ; constructeur = méthode de création."
+    }
+   ]
+  },
+  {
+   "id": "php9-005",
+   "notion": "9.2",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.2"
+     ],
+     "question": "Quel est le rôle d'un **setter** ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Modifier un attribut, en vérifiant la valeur",
+      "pieges": [
+       {
+        "t": "Lire un attribut"
+       },
+       {
+        "t": "Créer l'objet"
+       },
+       {
+        "t": "Supprimer un attribut"
+       }
+      ]
+     },
+     "corrige": "Accesseur en **écriture** : il change l'attribut et peut refuser une valeur incorrecte.\n- Lire : getter.\n- Créer : constructeur."
+    }
+   ]
+  },
+  {
+   "id": "php9-006",
+   "notion": "9.2",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "9.2"
+     ],
+     "question": "Coche les bénéfices de l'encapsulation cités dans le cours.",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "Protection des données",
+       "Définition d'une interface standardisée",
+       "Modularité du code"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "Exécution plus rapide"
+       }
+      ]
+     },
+     "corrige": "Les trois avantages du cours : protection, interface standardisée, modularité. La vitesse n'en fait pas partie."
+    }
+   ]
+  },
+  {
+   "id": "php9-007",
+   "notion": "9.2",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "9.2"
+     ],
+     "question": "Par quel mot commence, par convention, le nom d'un accesseur en **lecture** ? (3 lettres)",
+     "rep": {
+      "type": "texte",
+      "motif": "get",
+      "exemple": "get"
+     },
+     "corrige": "Les getters s'écrivent `getCouleur()`, `getSolde()`…"
+    }
+   ]
+  },
+  {
+   "id": "php9-008",
+   "notion": "9.3",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.3"
+     ],
+     "question": "Combien de compartiments a une classe dans un diagramme de classes ?",
+     "rep": {
+      "type": "choix",
+      "bon": "3",
+      "pieges": [
+       {
+        "t": "2"
+       },
+       {
+        "t": "4"
+       },
+       {
+        "t": "1"
+       }
+      ]
+     },
+     "corrige": "Nom, attributs, opérations (méthodes)."
+    }
+   ]
+  },
+  {
+   "id": "php9-009",
+   "notion": "9.3",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "V": "public",
+      "S": "+",
+      "SM": "\\+"
+     },
+     {
+      "V": "private",
+      "S": "-",
+      "SM": "-"
+     },
+     {
+      "V": "protected",
+      "S": "#",
+      "SM": "#"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "9.3"
+     ],
+     "question": "Quel symbole indique la visibilité **[[V]]** dans un diagramme de classes ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\s*[[SM]]\\s*",
+      "exemple": "[[S]]"
+     },
+     "corrige": "`+` public, `-` private, `#` protected : ici **[[S]]**."
+    }
+   ]
+  },
+  {
+   "id": "php9-010",
+   "notion": "9.3",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.3"
+     ],
+     "question": "Un attribut `- solde : int`. Qui peut le lire directement ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Seulement le code de la classe",
+      "pieges": [
+       {
+        "t": "Tout le programme"
+       },
+       {
+        "t": "La classe et ses filles"
+       },
+       {
+        "t": "Personne"
+       }
+      ]
+     },
+     "corrige": "`-` = private : seulement l'intérieur de la classe. Les autres passent par un getter.\n- Classe et filles : ce serait `#`."
+    }
+   ]
+  },
+  {
+   "id": "php9-011",
+   "notion": "9.4",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.4"
+     ],
+     "question": "Un client a un ou plusieurs comptes ; un compte a un seul client. Quelle notation côté **Compte** ?",
+     "rep": {
+      "type": "choix",
+      "bon": "`1..*`",
+      "pieges": [
+       {
+        "t": "`1`"
+       },
+       {
+        "t": "`0..1`"
+       },
+       {
+        "t": "`*..*`"
+       }
+      ]
+     },
+     "corrige": "On lit depuis l'autre classe : un client a **1..*** comptes.\n- `1` est la notation côté Client.\n- `*..*` n'existe pas."
+    }
+   ]
+  },
+  {
+   "id": "php9-012",
+   "notion": "9.4",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.4"
+     ],
+     "question": "Des étudiants suivent des cours ; chaque cours a plusieurs étudiants et chaque étudiant suit plusieurs cours.",
+     "rep": {
+      "type": "choix",
+      "bon": "n – n",
+      "pieges": [
+       {
+        "t": "1 – n"
+       },
+       {
+        "t": "1 – 1"
+       },
+       {
+        "t": "composition"
+       }
+      ]
+     },
+     "corrige": "Plusieurs des deux côtés : n – n."
+    }
+   ]
+  },
+  {
+   "id": "php9-013",
+   "notion": "9.4",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "9.4"
+     ],
+     "question": "Que signifie la notation `0..1` ? (réponse courte)",
+     "rep": {
+      "type": "texte",
+      "motif": "(z[ée]ro|0)\\s*(ou|à|a)\\s*(un|1)",
+      "exemple": "zéro ou un"
+     },
+     "corrige": "`0..1` : facultatif, au plus un."
+    }
+   ]
+  },
+  {
+   "id": "php9-014",
+   "notion": "9.5",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.5"
+     ],
+     "question": "Dans une **composition**, que devient la partie quand le tout est supprimé ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Elle est supprimée aussi",
+      "pieges": [
+       {
+        "t": "Elle continue d'exister"
+       },
+       {
+        "t": "Elle devient la classe mère"
+       },
+       {
+        "t": "Elle est copiée"
+       }
+      ]
+     },
+     "corrige": "Composition = lien fort : la partie n'existe pas sans le tout.\n- Continuer d'exister : agrégation."
+    }
+   ]
+  },
+  {
+   "id": "php9-015",
+   "notion": "9.5",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.5"
+     ],
+     "question": "Une équipe de foot et ses joueurs (un joueur peut changer d'équipe). Quelle relation semble la plus juste ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Agrégation",
+      "pieges": [
+       {
+        "t": "Composition"
+       },
+       {
+        "t": "Héritage"
+       },
+       {
+        "t": "Aucune relation"
+       }
+      ]
+     },
+     "corrige": "Le joueur existe sans l'équipe : lien faible, agrégation.\n- Héritage : un joueur n'**est** pas une équipe."
+    }
+   ]
+  },
+  {
+   "id": "php9-016",
+   "notion": "9.5",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "9.5"
+     ],
+     "question": "D'après le cours, de quoi dépend le choix entre agrégation et composition ? (un ou deux mots)",
+     "rep": {
+      "type": "texte",
+      "motif": ".*(projet|contexte).*",
+      "exemple": "du projet (et du contexte)"
+     },
+     "corrige": "Ce sont des notions **subjectives** : elles dépendent du projet et du contexte de l'application."
+    }
+   ]
+  },
+  {
+   "id": "php9-017",
+   "notion": "9.6",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.6"
+     ],
+     "question": "Quelle phrase caractérise une relation d'héritage entre B et A ?",
+     "rep": {
+      "type": "choix",
+      "bon": "B **est un** A",
+      "pieges": [
+       {
+        "t": "B **contient** un A"
+       },
+       {
+        "t": "B **utilise** un A"
+       },
+       {
+        "t": "B **crée** un A"
+       }
+      ]
+     },
+     "corrige": "Héritage = « est un ».\n- « contient » : agrégation ou composition.\n- « utilise » : association."
+    }
+   ]
+  },
+  {
+   "id": "php9-018",
+   "notion": "9.6",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "9.6"
+     ],
+     "question": "Coche les propriétés de l'héritage.",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "transitive",
+       "non symétrique",
+       "non réflexive"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "cycles autorisés"
+       }
+      ]
+     },
+     "corrige": "Le cours : transitive, non réflexive, non symétrique, **pas de cycle**."
+    }
+   ]
+  },
+  {
+   "id": "php9-019",
+   "notion": "9.6",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.6"
+     ],
+     "question": "Sur un diagramme, comment dessine-t-on l'héritage ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Un triangle vide pointant vers la classe mère",
+      "pieges": [
+       {
+        "t": "Un losange plein côté mère"
+       },
+       {
+        "t": "Un triangle pointant vers la fille"
+       },
+       {
+        "t": "Une flèche en pointillés"
+       }
+      ]
+     },
+     "corrige": "Le triangle vide est côté **mère** : la fille « pointe » vers ce dont elle hérite.\n- Losange : agrégation / composition."
+    }
+   ]
+  },
+  {
+   "id": "php9-020",
+   "notion": "9.6",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.6"
+     ],
+     "question": "Remonter de `Roman` vers `Livre` puis vers `Oeuvre`, c'est…",
+     "rep": {
+      "type": "choix",
+      "bon": "généraliser",
+      "pieges": [
+       {
+        "t": "spécialiser"
+       },
+       {
+        "t": "composer"
+       },
+       {
+        "t": "instancier"
+       }
+      ]
+     },
+     "corrige": "On va vers ce qui est plus général : généralisation. Descendre vers les filles : spécialisation."
+    }
+   ]
+  },
+  {
+   "id": "php9-021",
+   "notion": "9.7",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "9.7"
+     ],
+     "question": "En modélisant un énoncé, que devient en général un **nom** ?",
+     "rep": {
+      "type": "choix",
+      "bon": "une classe",
+      "pieges": [
+       {
+        "t": "une méthode"
+       },
+       {
+        "t": "un attribut"
+       },
+       {
+        "t": "une cardinalité"
+       }
+      ]
+     },
+     "corrige": "Méthode du cours : noms → classes, verbes → méthodes, adjectifs → attributs."
+    }
+   ]
+  },
+  {
+   "id": "php9-022",
+   "notion": "9.7",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "« Il y a au total 8 mondes composés de 4 niveaux chacun. » Quelle cardinalité met-on côté `Niveau` sur la relation Monde – Niveau ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "9.7"
+     ],
+     "question": "« Il y a au total 8 mondes composés de 4 niveaux chacun. » Quelle cardinalité met-on côté `Niveau` sur la relation Monde – Niveau ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 4
+     },
+     "corrige": "Un monde est composé d'**exactement 4** niveaux."
+    }
+   ]
+  },
+  {
+   "id": "php9-101",
+   "notion": "9.7",
+   "brique": "php-9-poo-concepts-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Modéliser un mini RPG",
+   "forme": "exo",
+   "enonce": "Le but : identifier les classes et les relations d'un cahier des charges, puis dessiner un diagramme simplifié. (Cours, exercice slide 55)\n\n**Cahier des charges** :\n> « Vlad (le héros) évolue dans un monde nommé Weyard où règne l'alchimie : une puissante magie capable d'anéantir le monde. Mais cette puissance a été libérée par les méchants Salamandar et Phoenixia. Vlad part donc à l'aventure avec son ami Garet pour récupérer les 4 étoiles élémentaires renfermant cette puissance. Chaque personnage a des pouvoirs spéciaux nommés psynergie. Au cours du jeu, on pourra rencontrer 3 types d'ennemis : des rats, des squelettes et des chauves-souris. Weyard est composé de 3 villes nommées Val, Vault et Imil. Dans chaque ville, on trouve une auberge et un magasin de potions… »\n\nRéponds aux questions : chacune correspond à une décision de modélisation.",
+   "duree": 3,
+   "guidage": "**Plan** : 1. souligne les noms (classes) → 2. repère les « types de » (héritage) → 3. repère « composé de » (composition) et les nombres (cardinalités).",
+   "etapes": [
+    {
+     "notions": [
+      "9.7"
+     ],
+     "consigne": "Vlad, Garet, Salamandar et Phoenixia ont tous un nom et des pouvoirs (psynergie). Quelle **classe mère** commune crées-tu ? (un nom)",
+     "question": "Classe mère ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*(personnage|perso|character).*",
+      "exemple": "Personnage"
+     },
+     "indices": [
+      "Le cahier des charges dit « Chaque **personnage** a des pouvoirs »."
+     ],
+     "corrige": "Une classe **Personnage** (nom, psynergie), dont héritent par exemple Héros et Méchant.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "9.7"
+     ],
+     "consigne": "« 3 types d'ennemis : des rats, des squelettes et des chauves-souris ». Quelle relation entre `Rat` et `Ennemi` ?",
+     "question": "Relation ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*h[ée]rit.*",
+      "exemple": "héritage"
+     },
+     "indices": [
+      "Teste la phrase « un rat … un ennemi »."
+     ],
+     "corrige": "**Héritage** : un rat **est un** ennemi (Rat, Squelette, ChauveSouris héritent d'Ennemi).",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "9.7"
+     ],
+     "consigne": "« Weyard est **composé** de 3 villes ». Quelle relation entre `Monde` et `Ville` ?",
+     "question": "Relation ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*compos.*",
+      "exemple": "composition"
+     },
+     "indices": [
+      "Le verbe de l'énoncé donne la réponse."
+     ],
+     "corrige": "**Composition** (losange plein côté Monde) : une ville n'existe pas hors de son monde.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "9.7"
+     ],
+     "consigne": "Quelle cardinalité côté `Ville` ? (un nombre)",
+     "question": "Cardinalité ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 3
+     },
+     "indices": [
+      "Compte les villes nommées."
+     ],
+     "corrige": "Exactement **3** villes : Val, Vault et Imil.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "9.7"
+     ],
+     "consigne": "Dans chaque ville : une auberge et un magasin de potions. Combien d'auberges par ville ?",
+     "question": "Auberges par ville ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 1
+     },
+     "indices": [
+      "« une auberge »."
+     ],
+     "corrige": "**1** auberge par ville (et 1 magasin) : cardinalité 1 côté Auberge.",
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "9.7"
+     ],
+     "consigne": "Combien d'**étoiles élémentaires** faut-il récupérer ? (c'est une valeur d'attribut ou une cardinalité)",
+     "question": "Nombre d'étoiles ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 4
+     },
+     "indices": [
+      "Relis la 3e phrase."
+     ],
+     "corrige": "**4** étoiles : par exemple une classe `Etoile`, avec une cardinalité 4 côté Etoile sur la relation avec `Monde` (ou un attribut `nb_etoiles = 4`).",
+     "duree": 0.5
+    }
+   ]
+  }
+ ]
+}

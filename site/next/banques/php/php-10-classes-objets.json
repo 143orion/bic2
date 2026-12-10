@@ -1,0 +1,1675 @@
+{
+ "id": "php-10-classes-objets",
+ "module": "php",
+ "titre": "Classes et objets",
+ "ordre": 10,
+ "sources": [
+  "Partie 2 - Découverte du PHP orienté objet (slides 56 à 82)"
+ ],
+ "tldr": [
+  "`class Car { private int $m_speed = 0; public function accelerate(): void { … } }` : nom en **Majuscule**, attributs **privés** et **typés**, préfixés `m_` ; méthodes en **minuscule**.",
+  "`$c = new Car(…);` crée un objet ; `$c->accelerate();` appelle une méthode ; dans la classe, `$this->m_speed` désigne l'attribut de **cet** objet.",
+  "Constructeur `__construct(…)` : **un seul** en PHP (par défaut ou avec paramètres), **jamais** de type de retour. Destructeur `__destruct()` : sans paramètre, libère les ressources.",
+  "Getter `getX(): type { return $this->m_x; }` (renvoie toujours une valeur) · setter `setX(type $v): void` (vérifie avant de modifier). Les méthodes passent par les accesseurs.",
+  "`$this` = l'objet courant (une méthode peut `return $this;`) ; `self::$s_compteur` pour un attribut **statique** (partagé par tous les objets, préfixe `s_`).",
+  "Composition en code : un attribut qui contient un autre objet (`Ligne` a deux `Point`)."
+ ],
+ "notions": [
+  {
+   "id": "10.1",
+   "titre": "Déclarer une classe",
+   "pre": [
+    "9.3",
+    "8.4"
+   ],
+   "corps": "```php\n<?php\nclass Car\n{\n    // Attributs (member variables)\n    private int $m_color;\n    private int $m_maxspeed;\n    private int $m_speed = 0;\n    private string $m_model = \"\";\n\n    // Constructeur avec paramètres\n    function __construct(int $color, int $maxspeed, string $model) {\n        $this->m_color = $color;\n        $this->m_maxspeed = $maxspeed;\n        $this->m_model = $model;\n    }\n\n    // Getters et setters\n    public function getColor(): int { return $this->m_color; }\n    public function getModel(): string { return $this->m_model; }\n    public function setColor(int $color): void { $this->m_color = $color; }\n}\n```\n\n### Les règles de la déclaration\n- Mot-clé **`class`**, puis le nom avec une **première lettre en MAJUSCULE**. Le `;` après l'accolade fermante est facultatif.\n- **Attributs** : visibilité (`private`), **type** (`int`, `string`…), nom **préfixé par `m_`** (pour *member*), valeur par défaut éventuelle.\n- **Partie privée** (`private`) : accessible **uniquement à l'intérieur** de la classe → on y met les attributs (encapsulation).\n- **Partie publique** (`public`) : accessible **à l'intérieur et à l'extérieur** → constructeurs, destructeur, méthodes, accesseurs.\n\n### Les bonnes pratiques du cours\n| | Convention |\n|---|---|\n| A | première lettre en **majuscule** pour le nom des classes |\n| B | attributs préfixés par **`m_`** |\n| C | variables statiques préfixées par **`s_`** |\n| D | première lettre en **minuscule** pour les méthodes |\n| E | noms clairs et courts |\n| F | libérer les ressources (fichiers…) dans le destructeur |\n\n> **Depuis le C** : pas de fichier `.h` séparé : la classe déclare et définit ses méthodes au même endroit.\n\n> **Piège** : ne pas oublier le **type** de l'attribut (`private int $m_speed`) : le cours y insiste.",
+   "bloques": {
+    "rappel": "Encapsulation et visibilité `+ - #` (chapitre 9.2 et 9.3) ; une méthode est une fonction typée (8.4) écrite dans la classe.",
+    "autre": "La classe est la fiche technique d'un modèle de voiture : on y écrit quelles pièces elle a (attributs) et quels boutons elle offre (méthodes). Rien ne roule encore : il faut fabriquer une voiture (`new`)."
+   },
+   "pasapas": [
+    {
+     "titre": "Le squelette",
+     "texte": "```php\n<?php\nclass Car\n{\n}\n```\n`class` et un nom en Majuscule."
+    },
+    {
+     "titre": "Des attributs privés",
+     "texte": "```php\n<?php\nclass Car {\n    private int $m_speed = 0;\n    private string $m_model = \"\";\n}\n```\nVisibilité, type, `$m_nom`, valeur par défaut."
+    },
+    {
+     "titre": "Des méthodes publiques",
+     "texte": "```php\n<?php\nclass Car {\n    private int $m_speed = 0;\n    public function getSpeed(): int {\n        return $this->m_speed;\n    }\n}\n```"
+    },
+    {
+     "titre": "Les conventions",
+     "texte": "Classe en Majuscule, méthode en minuscule, attribut `m_`, statique `s_`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-10-classes-objets-ctl-0",
+      "question": "Quelle déclaration d'attribut respecte les conventions du cours ?",
+      "rep": {
+       "type": "choix",
+       "bon": "`private int $m_speed = 0;`",
+       "pieges": [
+        {
+         "t": "`public $speed;`"
+        },
+        {
+         "t": "`private $Speed;`"
+        },
+        {
+         "t": "`int m_speed = 0;`"
+        }
+       ]
+      },
+      "corrige": "Privé, typé, préfixé `m_`.\n- `public` casse l'encapsulation, et le type manque.\n- `$Speed` : ni type ni préfixe.\n- Il manque la visibilité et le `$`."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.2",
+   "titre": "Créer un objet : new, -> et $this",
+   "pre": [
+    "10.1"
+   ],
+   "corps": "### Créer : new\n```php\n<?php\n$mercedes = new Car(3, 250, \"Classe A\");   // appelle le constructeur\n$clio = new Car(1, 180, \"Clio\");          // un 2e objet, indépendant\n```\n\n### Utiliser : la flèche ->\nOn appelle une méthode **sur** un objet avec `->` :\n```php\n<?php\necho $mercedes->getModel();     // Classe A\n$clio->setColor(5);\necho $clio->getColor();         // 5 ; $mercedes n'a pas changé\n```\n\n### Dans la classe : $this\n`$this` désigne **l'objet sur lequel la méthode est appelée**. `$this->m_model` = « l'attribut `m_model` de **cet** objet-ci » :\n- dans `$mercedes->getModel()`, `$this` est `$mercedes` ;\n- dans `$clio->getModel()`, `$this` est `$clio`.\n\n> **Piège** : `$this->m_model` **sans `$`** devant `m_model`. Écrire `$this->$m_model` cherche un attribut dont le nom est **dans** la variable `$m_model`.\n\n> **Piège** : depuis l'extérieur, `echo $mercedes->m_model;` provoque une erreur fatale *Cannot access private property* : c'est l'encapsulation qui protège l'attribut.\n\n> **Depuis le C** : `->` rappelle l'accès à un champ via un pointeur de structure (`p->x`). En PHP, une variable objet se comporte comme une **référence** : `$b = $a;` ne copie pas l'objet, les deux variables désignent **le même**.",
+   "bloques": {
+    "rappel": "`new Car(…)` appelle le constructeur (10.3) ; les attributs privés ne sont visibles que dans la classe (10.1).",
+    "autre": "`new` sort une voiture de l'usine. `->` est la main qui appuie sur un bouton de **cette** voiture. `$this`, c'est la voiture qui parle d'elle-même : « mon compteur, mon modèle »."
+   },
+   "pasapas": [
+    {
+     "titre": "new",
+     "texte": "```php\n<?php\n$v = new Car(1, 180, \"Clio\");\n```\nCrée un objet et exécute le constructeur."
+    },
+    {
+     "titre": "La flèche",
+     "texte": "```php\n<?php\necho $v->getModel();\n```\nAppelle la méthode `getModel` **de** `$v`."
+    },
+    {
+     "titre": "$this",
+     "texte": "Dans `getModel`, `$this->m_model` vaut le modèle de l'objet sur lequel on a appelé la méthode."
+    },
+    {
+     "titre": "Deux objets indépendants",
+     "texte": "`$a->setColor(2);` ne change pas la couleur de `$b` : chaque objet a ses propres attributs."
+    },
+    {
+     "titre": "Le privé est protégé",
+     "texte": "`$v->m_model` depuis l'extérieur → *Cannot access private property Car::$m_model*."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-10-classes-objets-ctl-1",
+      "question": "Dans une méthode, comment lire l'attribut `m_speed` de l'objet courant ?",
+      "rep": {
+       "type": "choix",
+       "bon": "`$this->m_speed`",
+       "pieges": [
+        {
+         "t": "`$this->$m_speed`"
+        },
+        {
+         "t": "`this.m_speed`"
+        },
+        {
+         "t": "`$m_speed`"
+        }
+       ]
+      },
+      "corrige": "`$this->` puis le nom de l'attribut **sans** `$`.\n- `$this->$m_speed` : nom d'attribut variable (piège).\n- `this.` : syntaxe d'autres langages.\n- `$m_speed` seul : variable locale inexistante."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.3",
+   "titre": "Le constructeur",
+   "pre": [
+    "10.2",
+    "8.1"
+   ],
+   "corps": "Le **constructeur** `__construct` (deux _ devant) est appelé automatiquement par `new`. Son rôle : **créer l'objet et initialiser ses attributs**.\n\nEn PHP, il y a **un seul constructeur** par classe : au choix\n- un **constructeur par défaut** : sans paramètre, il met des valeurs « par défaut » ;\n```php\n<?php\nfunction __construct() {\n    $this->m_color = -1;\n    $this->m_maxspeed = 0;\n    $this->m_model = \"\";\n}\n```\n- ou un **constructeur avec paramètres** : au minimum un paramètre, il initialise avec des valeurs particulières.\n```php\n<?php\nfunction __construct(int $color, int $maxspeed, string $model) {\n    $this->m_color = $color;\n    $this->m_maxspeed = $maxspeed;\n    $this->m_model = $model;\n}\n```\n\n> **Astuce** : pour avoir les deux à la fois, on donne des **valeurs par défaut** aux paramètres : `function __construct(int $color = -1, int $maxspeed = 0, string $model = \"\")`. Alors `new Car()` et `new Car(3, 250, \"A\")` marchent.\n\n> **Piège** : le constructeur **ne déclare pas de valeur de retour** : `function __construct(): void {}` est une erreur fatale.\n\n> **Piège** : un attribut typé sans valeur par défaut et que le constructeur oublie d'initialiser provoque *must not be accessed before initialization* à la première lecture.",
+   "bloques": {
+    "rappel": "Une fonction peut avoir des paramètres avec valeurs par défaut (8.1). `$this->` désigne l'objet en cours de création (10.2).",
+    "autre": "Le constructeur, c'est la chaîne de montage : chaque voiture qui sort de l'usine passe par elle et repart avec sa couleur, sa vitesse max et son modèle réglés."
+   },
+   "pasapas": [
+    {
+     "titre": "Appelé par new",
+     "texte": "`new Car(3, 250, \"A\")` exécute `__construct(3, 250, \"A\")` sur l'objet tout neuf."
+    },
+    {
+     "titre": "Par défaut",
+     "texte": "Sans paramètre : il range des valeurs de départ fixes."
+    },
+    {
+     "titre": "Avec paramètres",
+     "texte": "Il copie les arguments dans les attributs : `$this->m_model = $model;`."
+    },
+    {
+     "titre": "Un seul en PHP",
+     "texte": "On ne peut pas écrire deux `__construct`. Les valeurs par défaut des paramètres permettent d'avoir les deux usages."
+    },
+    {
+     "titre": "Pas de type de retour",
+     "texte": "`__construct(): void` → erreur fatale. Le constructeur ne renvoie rien, et ne le dit pas."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-10-classes-objets-ctl-2",
+      "question": "Combien de constructeurs une classe PHP peut-elle avoir ?",
+      "rep": {
+       "type": "choix",
+       "bon": "Un seul",
+       "pieges": [
+        {
+         "t": "Deux (par défaut et avec paramètres)"
+        },
+        {
+         "t": "Autant qu'on veut"
+        },
+        {
+         "t": "Aucun, ils n'existent pas en PHP"
+        }
+       ]
+      },
+      "corrige": "Le cours : « Au choix, 1 seul constructeur en PHP ».\n- Deux : c'est possible en C++ ou Java (surcharge), pas en PHP.\n- On imite les deux avec des valeurs par défaut."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.4",
+   "titre": "Le destructeur",
+   "pre": [
+    "10.3",
+    "5.1"
+   ],
+   "corps": "Le **destructeur** `__destruct` est appelé quand l'objet est **détruit** : quand plus aucune variable ne le désigne (`$v = null;`), ou à la fin du script.\n\n```php\n<?php\nclass Journal {\n    private $m_fichier;\n    function __construct(string $nom) {\n        $this->m_fichier = fopen($nom, \"a\");\n    }\n    function __destruct() {\n        fclose($this->m_fichier);     // libérer la ressource\n    }\n}\n```\n\n- **Un seul** destructeur, **sans paramètre**, **sans valeur de retour**.\n- Très utile pour **libérer les ressources** : fermer un fichier, une connexion…\n- S'il n'y a rien à libérer, on peut ne pas l'écrire.\n\n```php\n<?php\nclass A {\n    function __construct() { echo \"C\"; }\n    function __destruct() { echo \"D\"; }\n}\n$a = new A();   // C\necho \"x\";       // x\n$a = null;      // D : plus personne ne désigne l'objet\necho \"y\";       // y   → la page affiche CxDy\n```\n\n> **Depuis le C** : PHP libère la mémoire tout seul (pas de `free`). Le destructeur sert surtout aux ressources **externes** (fichiers ouverts).",
+   "bloques": {
+    "rappel": "`fopen` / `fclose` (chapitre 5.1) ouvrent et ferment un fichier. Le constructeur (10.3) est le pendant du destructeur.",
+    "autre": "Le destructeur, c'est le dernier client qui éteint la lumière et ferme la porte : quand l'objet s'en va, il range ce qu'il avait ouvert."
+   },
+   "pasapas": [
+    {
+     "titre": "Quand ?",
+     "texte": "Quand plus aucune variable ne désigne l'objet, ou à la fin du script."
+    },
+    {
+     "titre": "La signature",
+     "texte": "`function __destruct() { … }` : pas de paramètre, pas de type de retour."
+    },
+    {
+     "titre": "Libérer",
+     "texte": "Un objet qui ouvre un fichier dans son constructeur le ferme dans son destructeur."
+    },
+    {
+     "titre": "Ordre d'affichage",
+     "texte": "Construction (C), travail (x), `$a = null` (D), suite (y) : CxDy."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-10-classes-objets-ctl-3",
+      "question": "Quelle signature de destructeur est correcte ?",
+      "rep": {
+       "type": "choix",
+       "bon": "`function __destruct() { … }`",
+       "pieges": [
+        {
+         "t": "`function __destruct(int $x) { … }`"
+        },
+        {
+         "t": "`function __destruct(): bool { … }`"
+        },
+        {
+         "t": "`function ~Car() { … }`"
+        }
+       ]
+      },
+      "corrige": "Pas de paramètre, pas de type de retour.\n- `~Car()` : syntaxe du C++."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.5",
+   "titre": "Les accesseurs : getters et setters",
+   "pre": [
+    "10.2",
+    "9.2"
+   ],
+   "corps": "### Getter : lire\n- permet de **lire** la valeur d'un attribut ;\n- **renvoie toujours** une valeur (c'est une fonction) ;\n- nom préfixé par **`get`**.\n```php\n<?php\npublic function getSpeed(): int {\n    return $this->m_speed;\n}\n```\n\n### Setter : modifier\n- permet de **modifier** un attribut ;\n- **ne renvoie pas** de valeur (dans 98 % des cas : `: void`) ;\n- nom préfixé par **`set`** ;\n- permet de **faire des tests** sur les données avant de les accepter.\n```php\n<?php\npublic function setColor(int $color): void {\n    // on vérifie l'intégrité de la donnée\n    if ($color > 0) {\n        $this->m_color = $color;\n    }\n}\n```\n\nLes deux respectent l'**encapsulation** : l'attribut reste privé, mais l'extérieur peut le lire et le modifier **sous contrôle**.\n\n> **À retenir** : un attribut sans setter est **en lecture seule** depuis l'extérieur ; un attribut sans getter ni setter est **invisible**.",
+   "bloques": {
+    "rappel": "Encapsulation (9.2) : attributs privés + interface publique. Une fonction typée `: int` renvoie un int, `: void` rien (8.4).",
+    "autre": "Le getter est le guichet « renseignements » : il te donne l'info sans te laisser entrer. Le setter est le guichet « modifications » : il vérifie ton formulaire avant de changer quoi que ce soit."
+   },
+   "pasapas": [
+    {
+     "titre": "Lire",
+     "texte": "```php\n<?php\npublic function getModel(): string {\n    return $this->m_model;\n}\n```"
+    },
+    {
+     "titre": "Modifier",
+     "texte": "```php\n<?php\npublic function setModel(string $m): void {\n    $this->m_model = $m;\n}\n```"
+    },
+    {
+     "titre": "Vérifier",
+     "texte": "```php\n<?php\npublic function setAge(int $a): void {\n    if ($a >= 0 && $a <= 130) {\n        $this->m_age = $a;\n    }\n}\n```\nUne valeur absurde est simplement refusée."
+    },
+    {
+     "titre": "Utiliser",
+     "texte": "```php\n<?php\n$p->setAge(200);   // refusé\necho $p->getAge(); // l'ancienne valeur\n```"
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-10-classes-objets-ctl-4",
+      "question": "Qu'est-ce qui distingue un **setter** d'un getter selon le cours ?",
+      "rep": {
+       "type": "choix",
+       "bon": "Il modifie l'attribut et ne renvoie pas de valeur (en général)",
+       "pieges": [
+        {
+         "t": "Il renvoie toujours une valeur"
+        },
+        {
+         "t": "Il est privé"
+        },
+        {
+         "t": "Il ne peut pas faire de test"
+        }
+       ]
+      },
+      "corrige": "Setter : modifie, `: void` dans 98 % des cas, et **peut** tester la donnée.\n- « renvoie toujours » : c'est le getter.\n- Les accesseurs sont publics."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.6",
+   "titre": "Les méthodes et le pointeur $this",
+   "pre": [
+    "10.5"
+   ],
+   "corps": "Deux types de méthodes, comme en C : les **fonctions** (renvoient une valeur) et les **procédures** (`void`). Elles **interagissent avec les données internes** de la classe, commencent par une **minuscule**, et **doivent utiliser les accesseurs** (en théorie).\n\n### Exemple « incorrect » (accès direct aux attributs)\n```php\n<?php\npublic function accelerate(): void {\n    if ($this->m_speed + 10 <= $this->m_maxspeed) {\n        $this->m_speed += 10;\n        echo \"Current speed = \" . $this->m_speed . \"<br />\";\n    } else {\n        echo \"Max speed (\" . $this->m_maxspeed . \") reached ! Cannot accelerate... <br />\";\n    }\n}\n```\n\n### Exemple « correct » (via les accesseurs)\n```php\n<?php\npublic function accelerate(): void {\n    if ($this->getSpeed() + 10 <= $this->getMaxspeed()) {\n        $this->setSpeed($this->getSpeed() + 10);\n        echo \"Current speed = \" . $this->getSpeed() . \"<br />\";\n    } else {\n        echo \"Max speed (\" . $this->getMaxspeed() . \") reached ! Cannot accelerate... <br />\";\n    }\n}\n```\nPourquoi ? Si un jour le setter ajoute une vérification, toutes les méthodes en profitent.\n\n### Le pointeur $this\n`$this` est passé **automatiquement** à chaque méthode, au constructeur et au destructeur : c'est un « pointeur » sur l'objet. Il sert aussi quand une méthode doit **renvoyer l'objet lui-même** :\n```php\n<?php\npublic function getObject(): Car {\n    return $this;\n}\n```\n\n### self et les attributs statiques\nUn attribut **`static`** appartient à la **classe**, pas à un objet : il est **partagé** par tous les objets (préfixe `s_`). On l'atteint avec **`self::`** (dans la classe) ou `NomClasse::` (dehors) :\n```php\n<?php\nclass Car {\n    private static int $s_nbVoitures = 0;\n    function __construct() { self::$s_nbVoitures++; }\n    public static function getNbVoitures(): int { return self::$s_nbVoitures; }\n}\nnew Car(); new Car();\necho Car::getNbVoitures();   // 2\n```\n\n> **Piège** : `$this` pour un objet, `self::` pour un membre statique (avec `$` : `self::$s_nbVoitures`).\n\n> **Piège** (repéré dans les slides) : `$this->getMaxspeed` sans parenthèses lit un **attribut** qui n'existe pas ; un appel de méthode a toujours ses `()`.",
+   "bloques": {
+    "rappel": "Getters et setters (10.5). Une variable « partagée » par tous les objets correspond à une donnée de la classe entière (un compteur, un maximum commun).",
+    "autre": "`$this`, c'est « moi » pour un objet. `self::$s_…`, c'est « nous, la famille » : le tableau d'affichage commun de la classe, que tous les objets lisent et modifient."
+   },
+   "pasapas": [
+    {
+     "titre": "Passer par les accesseurs",
+     "texte": "`$this->getSpeed()` plutôt que `$this->m_speed` : si les règles du setter changent, toutes les méthodes suivent."
+    },
+    {
+     "titre": "Une méthode qui agit",
+     "texte": "`accelerate()` lit la vitesse, vérifie la vitesse max, puis appelle `setSpeed`."
+    },
+    {
+     "titre": "$this, l'objet courant",
+     "texte": "`return $this;` renvoie l'objet lui-même (utile pour enchaîner : `$v->setColor(2)->setModel(\"A\")`)."
+    },
+    {
+     "titre": "Statique : partagé",
+     "texte": "`private static int $s_n = 0;` : un seul compteur pour toute la classe, lu avec `self::$s_n`."
+    },
+    {
+     "titre": "this ou self ?",
+     "texte": "`$this->m_x` : un attribut de **cet** objet. `self::$s_x` : un attribut **statique** de la classe."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-10-classes-objets-ctl-5",
+      "question": "Comment incrémenter, dans le constructeur, l'attribut statique `$s_compteur` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "`self::$s_compteur++;`",
+       "pieges": [
+        {
+         "t": "`$this->s_compteur++;`"
+        },
+        {
+         "t": "`self->s_compteur++;`"
+        },
+        {
+         "t": "`$s_compteur++;`"
+        }
+       ]
+      },
+      "corrige": "Membre statique → `self::` puis le nom **avec** `$`.\n- `$this->` désigne un attribut d'objet.\n- `self->` n'existe pas.\n- `$s_compteur` seul : variable locale."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.7",
+   "titre": "Un objet dans un objet : la composition en code",
+   "pre": [
+    "10.5",
+    "9.5"
+   ],
+   "corps": "Un attribut peut contenir **un autre objet**. C'est ainsi qu'on code une composition (9.5) : une `Ligne` est composée de **deux** `Point` (exercice du cours).\n\n```php\n<?php\nclass Point {\n    private float $m_x;\n    private float $m_y;\n    function __construct(float $x = 0, float $y = 0) {\n        $this->m_x = $x;\n        $this->m_y = $y;\n    }\n    public function getX(): float { return $this->m_x; }\n    public function getY(): float { return $this->m_y; }\n}\n\nclass Ligne {\n    private Point $m_a;\n    private Point $m_b;\n    function __construct(Point $a, Point $b) {\n        $this->m_a = $a;\n        $this->m_b = $b;\n    }\n    public function affiche(): void {\n        echo \"(\" . $this->m_a->getX() . \", \" . $this->m_a->getY() . \") - (\"\n           . $this->m_b->getX() . \", \" . $this->m_b->getY() . \")<br />\";\n    }\n}\n\n$l = new Ligne(new Point(0, 0), new Point(3, 4));\n$l->affiche();     // (0, 0) - (3, 4)\n```\n\n- Le **type d'un attribut** peut être une classe : `private Point $m_a;`.\n- On **enchaîne** les flèches : `$this->m_a->getX()` = « la coordonnée x de **mon** point A ».\n- La `Ligne` n'accède pas aux attributs privés du `Point` : elle passe par ses **getters** (encapsulation respectée).",
+   "bloques": {
+    "rappel": "Composition (9.5) : la partie vit dans le tout. Getters (10.5) pour lire des attributs privés.",
+    "autre": "Une ligne, c'est une ficelle tendue entre deux punaises : la ligne ne connaît pas l'intérieur des punaises, elle leur demande juste « où es-tu ? » (getX, getY)."
+   },
+   "pasapas": [
+    {
+     "titre": "Un attribut objet",
+     "texte": "`private Point $m_a;` : l'attribut contient un objet `Point`."
+    },
+    {
+     "titre": "Le construire",
+     "texte": "`new Ligne(new Point(0, 0), new Point(3, 4))` : on crée les deux points, puis la ligne qui les garde."
+    },
+    {
+     "titre": "Enchaîner les flèches",
+     "texte": "`$this->m_a->getX()` : mon attribut `m_a` (un Point), puis sa méthode `getX()`."
+    },
+    {
+     "titre": "Encapsulation respectée",
+     "texte": "La ligne n'écrit jamais `$this->m_a->m_x` (privé) : elle passe par `getX()`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-10-classes-objets-ctl-6",
+      "question": "Dans `Ligne`, comment lire l'ordonnée du point B ?",
+      "rep": {
+       "type": "choix",
+       "bon": "`$this->m_b->getY()`",
+       "pieges": [
+        {
+         "t": "`$this->m_b->m_y`"
+        },
+        {
+         "t": "`$m_b->getY()`"
+        },
+        {
+         "t": "`Point::getY()`"
+        }
+       ]
+      },
+      "corrige": "Mon attribut `m_b`, puis son getter.\n- `->m_y` : attribut privé de Point → erreur.\n- `$m_b` sans `$this->` : variable locale inexistante.\n- `Point::` : appel statique, sans objet."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "php-10-classes-objets-b-01",
+   "titre": "Classes et objets",
+   "notions": [
+    "10.1",
+    "10.2",
+    "10.3",
+    "10.4",
+    "10.5",
+    "10.6",
+    "10.7"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "php10-001",
+   "notion": "10.1",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.1"
+     ],
+     "question": "Quel mot-clé déclare une classe ?",
+     "rep": {
+      "type": "choix",
+      "bon": "`class`",
+      "pieges": [
+       {
+        "t": "`new`"
+       },
+       {
+        "t": "`struct`"
+       },
+       {
+        "t": "`object`"
+       }
+      ]
+     },
+     "corrige": "`class Nom { … }`. `new` crée un objet ; `struct` est du C."
+    }
+   ]
+  },
+  {
+   "id": "php10-002",
+   "notion": "10.1",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "10.1"
+     ],
+     "question": "Coche les conventions données par le cours.",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "Nom de classe avec une majuscule",
+       "Attributs préfixés par `m_`",
+       "Variables statiques préfixées par `s_`"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "Méthodes avec une majuscule"
+       }
+      ]
+     },
+     "corrige": "Les méthodes commencent par une **minuscule** (convention D du cours)."
+    }
+   ]
+  },
+  {
+   "id": "php10-003",
+   "notion": "10.1",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.1"
+     ],
+     "question": "Où est accessible un membre `private` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Uniquement à l'intérieur de la classe",
+      "pieges": [
+       {
+        "t": "Partout"
+       },
+       {
+        "t": "Dans la classe et ses filles"
+       },
+       {
+        "t": "Uniquement dans le constructeur"
+       }
+      ]
+     },
+     "corrige": "`private` : intérieur seulement. `protected` : classe et filles. `public` : partout."
+    }
+   ]
+  },
+  {
+   "id": "php10-004",
+   "notion": "10.1",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "10.1"
+     ],
+     "question": "<?php\n[_] Produit\n{\n    [_] float $m_prix = 0;\n    [_] function getPrix(): float {\n        return $this->m_prix;\n    }\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "class",
+       "private",
+       "public",
+       "static",
+       "new"
+      ],
+      "attendu": [
+       "class",
+       "private",
+       "public"
+      ]
+     },
+     "corrige": "Classe, attribut privé (encapsulation), méthode publique."
+    }
+   ]
+  },
+  {
+   "id": "php10-005",
+   "notion": "10.2",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.2"
+     ],
+     "question": "Quelle ligne crée un objet `Car` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "`$c = new Car(1, 180, \"Clio\");`",
+      "pieges": [
+       {
+        "t": "`$c = Car(1, 180, \"Clio\");`"
+       },
+       {
+        "t": "`$c = class Car(…);`"
+       },
+       {
+        "t": "`Car $c = new Car();`"
+       }
+      ]
+     },
+     "corrige": "`new NomClasse(arguments)`.\n- Sans `new`, PHP cherche une **fonction** Car.\n- `Car $c = …` : syntaxe Java / C++."
+    }
+   ]
+  },
+  {
+   "id": "php10-006",
+   "notion": "10.2",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.2"
+     ],
+     "question": "Que provoque `echo $voiture->m_model;` hors de la classe, si `m_model` est privé ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Erreur fatale *Cannot access private property*",
+      "pieges": [
+       {
+        "t": "Affiche le modèle"
+       },
+       {
+        "t": "Affiche une chaîne vide"
+       },
+       {
+        "t": "Un simple avertissement"
+       }
+      ]
+     },
+     "corrige": "L'encapsulation est vérifiée par PHP : accès refusé, le script s'arrête."
+    }
+   ]
+  },
+  {
+   "id": "php10-007",
+   "notion": "10.2",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "K": "9",
+      "R": "91"
+     },
+     {
+      "K": "6",
+      "R": "61"
+     },
+     {
+      "K": "5",
+      "R": "51"
+     },
+     {
+      "K": "4",
+      "R": "41"
+     },
+     {
+      "K": "2",
+      "R": "21"
+     },
+     {
+      "K": "8",
+      "R": "81"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.2"
+     ],
+     "question": "Qu'affiche ce code ?\n```php\n<?php\nclass Compteur {\n    private int $m_n = 0;\n    public function plus(): void { $this->m_n++; }\n    public function get(): int { return $this->m_n; }\n}\n$a = new Compteur();\n$b = new Compteur();\nfor ($i = 0; $i < [[K]]; $i++) { $a->plus(); }\n$b->plus();\necho $a->get() . $b->get();\n```",
+     "rep": {
+      "type": "texte",
+      "motif": "[[R]]",
+      "exemple": "[[R]]"
+     },
+     "corrige": "Chaque objet a son propre `m_n` : `$a` arrive à [[K]], `$b` à 1 → **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "php10-008",
+   "notion": "10.2",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.2"
+     ],
+     "question": "Après `$a = new Compteur(); $b = $a; $b->plus();`, combien vaut `$a->get()` (départ à 0) ?",
+     "rep": {
+      "type": "choix",
+      "bon": "1",
+      "pieges": [
+       {
+        "t": "0"
+       },
+       {
+        "t": "2"
+       },
+       {
+        "t": "erreur"
+       }
+      ]
+     },
+     "corrige": "`$b = $a` ne copie pas l'objet : les deux variables désignent **le même** objet.\n- 0 : ce serait vrai avec `$b = clone $a;`."
+    }
+   ]
+  },
+  {
+   "id": "php10-009",
+   "notion": "10.3",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.3"
+     ],
+     "question": "Quel est le nom du constructeur en PHP ?",
+     "rep": {
+      "type": "choix",
+      "bon": "`__construct`",
+      "pieges": [
+       {
+        "t": "le nom de la classe"
+       },
+       {
+        "t": "`construct`"
+       },
+       {
+        "t": "`__init__`"
+       }
+      ]
+     },
+     "corrige": "`__construct` (deux soulignés). Le nom de la classe : C++ / Java. `__init__` : Python."
+    }
+   ]
+  },
+  {
+   "id": "php10-010",
+   "notion": "10.3",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.3"
+     ],
+     "question": "Que se passe-t-il avec `public function __construct(): void { }` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Erreur fatale : un constructeur ne déclare pas de type de retour",
+      "pieges": [
+       {
+        "t": "Rien de spécial"
+       },
+       {
+        "t": "Le constructeur renvoie null"
+       },
+       {
+        "t": "Avertissement seulement"
+       }
+      ]
+     },
+     "corrige": "Le cours : « ne pas faire `function __construct() : void {}` »."
+    }
+   ]
+  },
+  {
+   "id": "php10-011",
+   "notion": "10.3",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "10.3"
+     ],
+     "question": "<?php\nclass Rect {\n    private float $m_l;\n    private float $m_h;\n    function [_](float $l = 1, float $h = 1) {\n        [_]->m_l = $l;\n        $this->m_h = $h;\n    }\n}\n$r = [_] Rect(3, 2);",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "__construct",
+       "$this",
+       "new",
+       "self",
+       "this"
+      ],
+      "attendu": [
+       "__construct",
+       "$this",
+       "new"
+      ]
+     },
+     "corrige": "Le constructeur s'appelle `__construct`, il initialise via `$this->`, et `new` le déclenche."
+    }
+   ]
+  },
+  {
+   "id": "php10-012",
+   "notion": "10.3",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Avec `function __construct(int $c = -1, int $v = 0)`, quelle valeur reçoit `$v` lors de `new Car([[C]])` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "C": "8"
+     },
+     {
+      "C": "1"
+     },
+     {
+      "C": "9"
+     },
+     {
+      "C": "7"
+     },
+     {
+      "C": "4"
+     },
+     {
+      "C": "6"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.3"
+     ],
+     "question": "Avec `function __construct(int $c = -1, int $v = 0)`, quelle valeur reçoit `$v` lors de `new Car([[C]])` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0
+     },
+     "corrige": "Un seul argument est fourni : `$c` = [[C]], et `$v` prend sa valeur par défaut **0**."
+    }
+   ]
+  },
+  {
+   "id": "php10-013",
+   "notion": "10.4",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.4"
+     ],
+     "question": "Quand le destructeur est-il appelé ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Quand plus aucune variable ne désigne l'objet, ou en fin de script",
+      "pieges": [
+       {
+        "t": "À chaque appel de méthode"
+       },
+       {
+        "t": "Juste après le constructeur"
+       },
+       {
+        "t": "Jamais automatiquement"
+       }
+      ]
+     },
+     "corrige": "Le destructeur s'exécute à la destruction de l'objet (`$a = null;`, fin du script…)."
+    }
+   ]
+  },
+  {
+   "id": "php10-014",
+   "notion": "10.4",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "C1": "C",
+      "D1": "D"
+     },
+     {
+      "C1": "debut",
+      "D1": "fin"
+     },
+     {
+      "C1": "A",
+      "D1": "Z"
+     },
+     {
+      "C1": "on",
+      "D1": "off"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.4"
+     ],
+     "question": "Qu'affiche la page ?\n```php\n<?php\nclass A {\n    function __construct() { echo \"[[C1]]\"; }\n    function __destruct() { echo \"[[D1]]\"; }\n}\n$a = new A();\necho \"x\";\n$a = null;\necho \"y\";\n```",
+     "rep": {
+      "type": "texte",
+      "motif": "[[C1]]x[[D1]]y",
+      "exemple": "[[C1]]x[[D1]]y",
+      "flags": ""
+     },
+     "corrige": "Construction, puis x, puis `$a = null` détruit l'objet (destructeur), puis y : **[[C1]]x[[D1]]y**."
+    }
+   ]
+  },
+  {
+   "id": "php10-015",
+   "notion": "10.5",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "question": "Que doit **toujours** faire un getter ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Renvoyer une valeur",
+      "pieges": [
+       {
+        "t": "Modifier l'attribut"
+       },
+       {
+        "t": "Afficher l'attribut avec echo"
+       },
+       {
+        "t": "Être privé"
+       }
+      ]
+     },
+     "corrige": "Le cours : un getter « retourne TOUJOURS une valeur »."
+    }
+   ]
+  },
+  {
+   "id": "php10-016",
+   "notion": "10.5",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Qu'affiche ce code ?\n```php\n<?php\nclass Note {\n    private int $m_val = [[V0]];\n    public function setVal(int $v): void {\n        if ($v >= 0 && $v <= 20) { $this->m_val = $v; }\n    }\n    public function getVal(): int { return $this->m_val; }\n}\n$n = new Note();\n$n->setVal([[V1]]);\n$n->setVal([[V2]]);\necho $n->getVal();\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "V0": "12",
+      "V1": "5",
+      "V2": "-1",
+      "R": "5"
+     },
+     {
+      "V0": "6",
+      "V1": "17",
+      "V2": "42",
+      "R": "17"
+     },
+     {
+      "V0": "8",
+      "V1": "19",
+      "V2": "-1",
+      "R": "19"
+     },
+     {
+      "V0": "8",
+      "V1": "15",
+      "V2": "-1",
+      "R": "15"
+     },
+     {
+      "V0": "12",
+      "V1": "2",
+      "V2": "21",
+      "R": "2"
+     },
+     {
+      "V0": "13",
+      "V1": "7",
+      "V2": "-1",
+      "R": "7"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "question": "Qu'affiche ce code ?\n```php\n<?php\nclass Note {\n    private int $m_val = [[V0]];\n    public function setVal(int $v): void {\n        if ($v >= 0 && $v <= 20) { $this->m_val = $v; }\n    }\n    public function getVal(): int { return $this->m_val; }\n}\n$n = new Note();\n$n->setVal([[V1]]);\n$n->setVal([[V2]]);\necho $n->getVal();\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "Le setter refuse les valeurs hors de [0, 20] : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "php10-017",
+   "notion": "10.5",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "question": "<?php\npublic function [_](string $m): [_] {\n    if (strlen($m) > 0) {\n        $this->m_model = $m;\n    }\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "setModel",
+       "void",
+       "getModel",
+       "string"
+      ],
+      "attendu": [
+       "setModel",
+       "void"
+      ]
+     },
+     "corrige": "Un setter : préfixe `set`, ne renvoie rien (`void`), et vérifie la donnée."
+    }
+   ]
+  },
+  {
+   "id": "php10-018",
+   "notion": "10.6",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.6"
+     ],
+     "question": "Selon le cours, pourquoi la méthode `accelerate` « correcte » passe-t-elle par `getSpeed()` / `setSpeed()` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Pour respecter l'encapsulation et profiter des vérifications des accesseurs",
+      "pieges": [
+       {
+        "t": "Parce que `$this->m_speed` est interdit dans la classe"
+       },
+       {
+        "t": "Pour aller plus vite"
+       },
+       {
+        "t": "Parce que les méthodes ne voient pas les attributs"
+       }
+      ]
+     },
+     "corrige": "Dans la classe, `$this->m_speed` est permis ; mais passer par les accesseurs centralise les règles (le setter peut vérifier)."
+    }
+   ]
+  },
+  {
+   "id": "php10-019",
+   "notion": "10.6",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.6"
+     ],
+     "question": "Que renvoie la méthode `public function getObject(): Car { return $this; }` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "L'objet sur lequel elle est appelée",
+      "pieges": [
+       {
+        "t": "Une copie de la classe"
+       },
+       {
+        "t": "`null`"
+       },
+       {
+        "t": "Le nom de la classe"
+       }
+      ]
+     },
+     "corrige": "`$this` désigne l'objet courant : la méthode le renvoie lui-même."
+    }
+   ]
+  },
+  {
+   "id": "php10-020",
+   "notion": "10.6",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Qu'affiche ce code ?\n```php\n<?php\nclass Ticket {\n    private static int $s_n = 0;\n    function __construct() { self::$s_n++; }\n    public static function total(): int { return self::$s_n; }\n}\nfor ($i = 0; $i < [[K]]; $i++) { new Ticket(); }\necho Ticket::total();\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "K": "8"
+     },
+     {
+      "K": "6"
+     },
+     {
+      "K": "9"
+     },
+     {
+      "K": "7"
+     },
+     {
+      "K": "5"
+     },
+     {
+      "K": "2"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.6"
+     ],
+     "question": "Qu'affiche ce code ?\n```php\n<?php\nclass Ticket {\n    private static int $s_n = 0;\n    function __construct() { self::$s_n++; }\n    public static function total(): int { return self::$s_n; }\n}\nfor ($i = 0; $i < [[K]]; $i++) { new Ticket(); }\necho Ticket::total();\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[K]]"
+     },
+     "corrige": "L'attribut statique est **partagé** : chaque `new` l'incrémente → **[[K]]**."
+    }
+   ]
+  },
+  {
+   "id": "php10-021",
+   "notion": "10.7",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.7"
+     ],
+     "question": "Comment déclarer un attribut qui contient un objet `Point` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "`private Point $m_a;`",
+      "pieges": [
+       {
+        "t": "`private $m_a = Point;`"
+       },
+       {
+        "t": "`private object Point $m_a;`"
+       },
+       {
+        "t": "`Point private $m_a;`"
+       }
+      ]
+     },
+     "corrige": "Le type d'un attribut peut être une classe : visibilité, type `Point`, nom."
+    }
+   ]
+  },
+  {
+   "id": "php10-101",
+   "notion": "10.5",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "La classe Rectangle",
+   "forme": "exo",
+   "enonce": "Le but : écrire une classe complète en respectant l'encapsulation. (Cours, exercice slide 81)\n\n**La classe** : `Rectangle` avec :\n- deux attributs privés `m_largeur` et `m_hauteur` (float) ;\n- un constructeur qui les initialise ;\n- un destructeur (vide) ;\n- deux getters `getLargeur()` et `getHauteur()` ;\n- deux méthodes `perimetre(): float` et `aire(): float`, qui **utilisent les getters** ;\n- une méthode `affiche(): void` qui écrit les 4 valeurs.\n\n**Données reçues** :\n- `$_GET['l']` et `$_GET['h']` : largeur et hauteur (réels)\n\n**Ce qu'il fait** :\n1. crée un `Rectangle` avec les données reçues ;\n2. appelle `affiche()`.\n\n**Ce qu'il affiche** : 4 lignes : `Largeur : …`, `Hauteur : …`, `Aire : …`, `Périmètre : …`.\n\n**Exemple**\n```text\nDonnées : l=[[L]], h=[[H]]\nPage :\nLargeur : [[L]]\nHauteur : [[H]]\nAire : [[A]]\nPérimètre : [[P]]\n```",
+   "duree": 13.5,
+   "variantes": {
+    "liste": [
+     {
+      "L": "2",
+      "H": "12",
+      "A": "24",
+      "P": "28",
+      "S2_0": "2",
+      "S3_0": "Largeur : 2<br />Hauteur : 12<br />Aire : 24<br />Périmètre : 28",
+      "S3_1": "Largeur : 2.5<br />Hauteur : 4<br />Aire : 10<br />Périmètre : 13"
+     },
+     {
+      "L": "4",
+      "H": "8",
+      "A": "32",
+      "P": "24",
+      "S2_0": "4",
+      "S3_0": "Largeur : 4<br />Hauteur : 8<br />Aire : 32<br />Périmètre : 24",
+      "S3_1": "Largeur : 2.5<br />Hauteur : 4<br />Aire : 10<br />Périmètre : 13"
+     },
+     {
+      "L": "4",
+      "H": "10",
+      "A": "40",
+      "P": "28",
+      "S2_0": "4",
+      "S3_0": "Largeur : 4<br />Hauteur : 10<br />Aire : 40<br />Périmètre : 28",
+      "S3_1": "Largeur : 2.5<br />Hauteur : 4<br />Aire : 10<br />Périmètre : 13"
+     },
+     {
+      "L": "10",
+      "H": "11",
+      "A": "110",
+      "P": "42",
+      "S2_0": "10",
+      "S3_0": "Largeur : 10<br />Hauteur : 11<br />Aire : 110<br />Périmètre : 42",
+      "S3_1": "Largeur : 2.5<br />Hauteur : 4<br />Aire : 10<br />Périmètre : 13"
+     },
+     {
+      "L": "4",
+      "H": "11",
+      "A": "44",
+      "P": "30",
+      "S2_0": "4",
+      "S3_0": "Largeur : 4<br />Hauteur : 11<br />Aire : 44<br />Périmètre : 30",
+      "S3_1": "Largeur : 2.5<br />Hauteur : 4<br />Aire : 10<br />Périmètre : 13"
+     },
+     {
+      "L": "2",
+      "H": "10",
+      "A": "20",
+      "P": "24",
+      "S2_0": "2",
+      "S3_0": "Largeur : 2<br />Hauteur : 10<br />Aire : 20<br />Périmètre : 24",
+      "S3_1": "Largeur : 2.5<br />Hauteur : 4<br />Aire : 10<br />Périmètre : 13"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. attributs privés → 2. constructeur → 3. getters → 4. `aire` et `perimetre` → 5. `affiche` → 6. hors de la classe : `new` puis `affiche()`.",
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "consigne": "Écris le corps de la méthode `aire()` (une ligne, en passant par les getters).",
+     "question": "Corps de aire() ?",
+     "rep": {
+      "type": "texte",
+      "motif": "return\\s+\\$this->getLargeur\\(\\)\\s*\\*\\s*\\$this->getHauteur\\(\\)\\s*;?|return\\s+\\$this->getHauteur\\(\\)\\s*\\*\\s*\\$this->getLargeur\\(\\)\\s*;?",
+      "exemple": "return $this->getLargeur() * $this->getHauteur();",
+      "flags": ""
+     },
+     "indices": [
+      "Une méthode qui calcule **renvoie** le résultat.",
+      "Les getters s'appellent sur `$this`, avec des parenthèses."
+     ],
+     "corrige": "`return $this->getLargeur() * $this->getHauteur();`",
+     "guide": true,
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.5"
+     ],
+     "consigne": "Pour une largeur [[L]] et une hauteur [[H]], que vaut le périmètre ?",
+     "question": "Périmètre ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[P]]",
+      "tol": 0.001
+     },
+     "indices": [
+      "2 × (largeur + hauteur)."
+     ],
+     "corrige": "2 × ([[L]] + [[H]]) = **[[P]]**.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "10.5"
+     ],
+     "consigne": "Jalon : la classe avec ses attributs, son constructeur et ses deux getters, puis un test : crée `new Rectangle((float) $_GET['l'], (float) $_GET['h'])` et affiche `$r->getLargeur()`.",
+     "question": "Jalon : attributs, constructeur, getters.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "l": "[[L]]",
+         "h": "[[H]]"
+        }
+       }
+      ],
+      "exemple": "<?php\nclass Rectangle\n{\n    private float $m_largeur;\n    private float $m_hauteur;\n\n    function __construct(float $largeur, float $hauteur) {\n        $this->m_largeur = $largeur;\n        $this->m_hauteur = $hauteur;\n    }\n\n    public function getLargeur(): float { return $this->m_largeur; }\n    public function getHauteur(): float { return $this->m_hauteur; }\n}\n\n$r = new Rectangle((float) $_GET['l'], (float) $_GET['h']);\necho $r->getLargeur();",
+      "exige": [
+       {
+        "motif": "private\\s+float\\s+\\$m_largeur",
+        "msg": "Déclare l'attribut privé m_largeur (float)."
+       },
+       {
+        "motif": "__construct\\s*\\(",
+        "msg": "Écris un constructeur."
+       }
+      ]
+     },
+     "indices": [
+      "`private float $m_largeur;` et `private float $m_hauteur;`",
+      "Le constructeur copie ses paramètres dans `$this->m_…`."
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\nclass Rectangle\n{\n    private float $m_largeur;\n    private float $m_hauteur;\n\n    function __construct(float $largeur, float $hauteur) {\n        $this->m_largeur = $largeur;\n        $this->m_hauteur = $hauteur;\n    }\n\n    public function getLargeur(): float { return $this->m_largeur; }\n    public function getHauteur(): float { return $this->m_hauteur; }\n}\n\n$r = new Rectangle((float) $_GET['l'], (float) $_GET['h']);\necho $r->getLargeur();\n```",
+     "guide": true,
+     "duree": 4
+    },
+    {
+     "notions": [
+      "10.5"
+     ],
+     "consigne": "Complète la classe : destructeur vide, `perimetre()`, `aire()` (via les getters) et `affiche()` (4 lignes, chacune terminée par `<br />` sauf la dernière). Hors de la classe : crée le rectangle et appelle `affiche()`.",
+     "question": "Écris le script complet.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S3_0]]",
+        "get": {
+         "l": "[[L]]",
+         "h": "[[H]]"
+        }
+       },
+       {
+        "sortie": "[[S3_1]]",
+        "get": {
+         "l": "2.5",
+         "h": "4"
+        }
+       }
+      ],
+      "exemple": "<?php\nclass Rectangle\n{\n    private float $m_largeur;\n    private float $m_hauteur;\n\n    function __construct(float $largeur, float $hauteur) {\n        $this->m_largeur = $largeur;\n        $this->m_hauteur = $hauteur;\n    }\n\n    function __destruct() {\n    }\n\n    public function getLargeur(): float { return $this->m_largeur; }\n    public function getHauteur(): float { return $this->m_hauteur; }\n\n    public function perimetre(): float {\n        return 2 * ($this->getLargeur() + $this->getHauteur());\n    }\n\n    public function aire(): float {\n        return $this->getLargeur() * $this->getHauteur();\n    }\n\n    public function affiche(): void {\n        echo \"Largeur : \" . $this->getLargeur() . \"<br />\";\n        echo \"Hauteur : \" . $this->getHauteur() . \"<br />\";\n        echo \"Aire : \" . $this->aire() . \"<br />\";\n        echo \"Périmètre : \" . $this->perimetre();\n    }\n}\n\n$r = new Rectangle((float) $_GET['l'], (float) $_GET['h']);\n$r->affiche();",
+      "exige": [
+       {
+        "motif": "private\\s+float\\s+\\$m_largeur",
+        "msg": "Garde les attributs privés (encapsulation)."
+       },
+       {
+        "motif": "__destruct\\s*\\(",
+        "msg": "Ajoute un destructeur (même vide)."
+       },
+       {
+        "motif": "function\\s+aire\\s*\\(",
+        "msg": "Écris la méthode aire."
+       },
+       {
+        "motif": "function\\s+perimetre\\s*\\(",
+        "msg": "Écris la méthode perimetre."
+       },
+       {
+        "motif": "->\\s*affiche\\s*\\(",
+        "msg": "Affiche le rectangle en appelant affiche()."
+       }
+      ]
+     },
+     "indices": [
+      "`affiche` appelle `$this->aire()` et `$this->perimetre()`.",
+      "Hors de la classe : `$r = new Rectangle(…); $r->affiche();`"
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\nclass Rectangle\n{\n    private float $m_largeur;\n    private float $m_hauteur;\n\n    function __construct(float $largeur, float $hauteur) {\n        $this->m_largeur = $largeur;\n        $this->m_hauteur = $hauteur;\n    }\n\n    function __destruct() {\n    }\n\n    public function getLargeur(): float { return $this->m_largeur; }\n    public function getHauteur(): float { return $this->m_hauteur; }\n\n    public function perimetre(): float {\n        return 2 * ($this->getLargeur() + $this->getHauteur());\n    }\n\n    public function aire(): float {\n        return $this->getLargeur() * $this->getHauteur();\n    }\n\n    public function affiche(): void {\n        echo \"Largeur : \" . $this->getLargeur() . \"<br />\";\n        echo \"Hauteur : \" . $this->getHauteur() . \"<br />\";\n        echo \"Aire : \" . $this->aire() . \"<br />\";\n        echo \"Périmètre : \" . $this->perimetre();\n    }\n}\n\n$r = new Rectangle((float) $_GET['l'], (float) $_GET['h']);\n$r->affiche();\n```",
+     "depart": "<?php\nclass Rectangle\n{\n    private float $m_largeur;\n    private float $m_hauteur;\n\n    function __construct(float $largeur, float $hauteur) {\n        $this->m_largeur = $largeur;\n        $this->m_hauteur = $hauteur;\n    }\n\n    public function getLargeur(): float { return $this->m_largeur; }\n    public function getHauteur(): float { return $this->m_hauteur; }\n}\n\n$r = new Rectangle((float) $_GET['l'], (float) $_GET['h']);\necho $r->getLargeur();",
+     "duree": 8
+    }
+   ]
+  },
+  {
+   "id": "php10-102",
+   "notion": "10.7",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Point et Ligne",
+   "forme": "exo",
+   "enonce": "Le but : coder une composition : une ligne composée de deux points. (Cours, exercice slide 82)\n\n**La classe** : `Point` (attributs privés `m_x`, `m_y` en float, constructeur, getters `getX`, `getY`) et `Ligne` (deux attributs privés de type `Point`, constructeur qui reçoit deux `Point`, méthode `affiche(): void`).\n\n**Données reçues** :\n- `$_GET['ax']`, `$_GET['ay']`, `$_GET['bx']`, `$_GET['by']` : les coordonnées des deux points\n\n**Ce qu'il fait** :\n1. crée les deux points puis la ligne ;\n2. appelle `affiche()`.\n\n**Ce qu'il affiche** : `(ax, ay) - (bx, by)`.\n\n**Exemple**\n```text\nDonnées : ax=[[AX]], ay=[[AY]], bx=[[BX]], by=[[BY]]\nPage :\n([[AX]], [[AY]]) - ([[BX]], [[BY]])\n```",
+   "duree": 8.5,
+   "variantes": {
+    "liste": [
+     {
+      "AX": "-3",
+      "AY": "2",
+      "BX": "6",
+      "BY": "3",
+      "S1_0": "(-3, 2) - (6, 3)",
+      "S1_1": "(-1, 2.5) - (0, 0)"
+     },
+     {
+      "AX": "1",
+      "AY": "3",
+      "BX": "6",
+      "BY": "3",
+      "S1_0": "(1, 3) - (6, 3)",
+      "S1_1": "(-1, 2.5) - (0, 0)"
+     },
+     {
+      "AX": "-5",
+      "AY": "-5",
+      "BX": "4",
+      "BY": "9",
+      "S1_0": "(-5, -5) - (4, 9)",
+      "S1_1": "(-1, 2.5) - (0, 0)"
+     },
+     {
+      "AX": "1",
+      "AY": "0",
+      "BX": "2",
+      "BY": "3",
+      "S1_0": "(1, 0) - (2, 3)",
+      "S1_1": "(-1, 2.5) - (0, 0)"
+     },
+     {
+      "AX": "-3",
+      "AY": "-5",
+      "BX": "4",
+      "BY": "1",
+      "S1_0": "(-3, -5) - (4, 1)",
+      "S1_1": "(-1, 2.5) - (0, 0)"
+     },
+     {
+      "AX": "-1",
+      "AY": "-2",
+      "BX": "9",
+      "BY": "9",
+      "S1_0": "(-1, -2) - (9, 9)",
+      "S1_1": "(-1, 2.5) - (0, 0)"
+     }
+    ]
+   },
+   "guidage": "**Plan** : la classe Point d'abord (testable seule) → la classe Ligne → enchaîner les flèches dans `affiche`.",
+   "etapes": [
+    {
+     "notions": [
+      "10.7"
+     ],
+     "consigne": "Dans `Ligne::affiche()`, écris l'expression qui lit l'abscisse du point A (attribut `m_a`).",
+     "question": "Abscisse de A ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\$this->m_a->getX\\(\\)",
+      "exemple": "$this->m_a->getX()",
+      "flags": ""
+     },
+     "indices": [
+      "Deux flèches à la suite."
+     ],
+     "corrige": "`$this->m_a->getX()` : mon point A, puis son getter.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "10.7"
+     ],
+     "consigne": "Écris les deux classes, puis :\n1. `$a = new Point((float) $_GET['ax'], (float) $_GET['ay']);` et `$b` de même ;\n2. `$l = new Ligne($a, $b);` ;\n3. `$l->affiche();`.",
+     "question": "Écris le script complet.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S1_0]]",
+        "get": {
+         "ax": "[[AX]]",
+         "ay": "[[AY]]",
+         "bx": "[[BX]]",
+         "by": "[[BY]]"
+        }
+       },
+       {
+        "sortie": "[[S1_1]]",
+        "get": {
+         "ax": "-1",
+         "ay": "2.5",
+         "bx": "0",
+         "by": "0"
+        }
+       }
+      ],
+      "exemple": "<?php\nclass Point\n{\n    private float $m_x;\n    private float $m_y;\n\n    function __construct(float $x = 0, float $y = 0) {\n        $this->m_x = $x;\n        $this->m_y = $y;\n    }\n\n    public function getX(): float { return $this->m_x; }\n    public function getY(): float { return $this->m_y; }\n}\n\nclass Ligne\n{\n    private Point $m_a;\n    private Point $m_b;\n\n    function __construct(Point $a, Point $b) {\n        $this->m_a = $a;\n        $this->m_b = $b;\n    }\n\n    public function affiche(): void {\n        echo \"(\" . $this->m_a->getX() . \", \" . $this->m_a->getY() . \") - (\" . $this->m_b->getX() . \", \" . $this->m_b->getY() . \")\";\n    }\n}\n\n$a = new Point((float) $_GET['ax'], (float) $_GET['ay']);\n$b = new Point((float) $_GET['bx'], (float) $_GET['by']);\n$l = new Ligne($a, $b);\n$l->affiche();",
+      "exige": [
+       {
+        "motif": "class\\s+Point\\b",
+        "msg": "Écris la classe Point."
+       },
+       {
+        "motif": "class\\s+Ligne\\b",
+        "msg": "Écris la classe Ligne."
+       },
+       {
+        "motif": "private\\s+Point\\s+\\$",
+        "msg": "Les attributs de Ligne sont de type Point (privés)."
+       }
+      ],
+      "interdit": [
+       {
+        "motif": "m_[ab]\\s*->\\s*m_[xy]",
+        "msg": "Ligne ne doit pas lire les attributs privés de Point : passe par getX() et getY()."
+       }
+      ]
+     },
+     "indices": [
+      "Teste d'abord `Point` seule (`echo $a->getX();`).",
+      "`affiche` : `\"(\" . $this->m_a->getX() . \", \" . … . \")\"`."
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\nclass Point\n{\n    private float $m_x;\n    private float $m_y;\n\n    function __construct(float $x = 0, float $y = 0) {\n        $this->m_x = $x;\n        $this->m_y = $y;\n    }\n\n    public function getX(): float { return $this->m_x; }\n    public function getY(): float { return $this->m_y; }\n}\n\nclass Ligne\n{\n    private Point $m_a;\n    private Point $m_b;\n\n    function __construct(Point $a, Point $b) {\n        $this->m_a = $a;\n        $this->m_b = $b;\n    }\n\n    public function affiche(): void {\n        echo \"(\" . $this->m_a->getX() . \", \" . $this->m_a->getY() . \") - (\" . $this->m_b->getX() . \", \" . $this->m_b->getY() . \")\";\n    }\n}\n\n$a = new Point((float) $_GET['ax'], (float) $_GET['ay']);\n$b = new Point((float) $_GET['bx'], (float) $_GET['by']);\n$l = new Ligne($a, $b);\n$l->affiche();\n```",
+     "duree": 8
+    }
+   ]
+  },
+  {
+   "id": "php10-103",
+   "notion": "10.6",
+   "brique": "php-10-classes-objets-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "La voiture qui accélère",
+   "forme": "exo",
+   "enonce": "Le but : écrire des méthodes qui passent par les accesseurs, comme l'exemple « correct » du cours.\n\n**La classe** : `Car` avec les attributs privés `m_speed` (int, 0 au départ) et `m_maxspeed` (int), un constructeur qui reçoit la vitesse max, les getters `getSpeed`, `getMaxspeed`, le setter `setSpeed`, et deux méthodes :\n- `accelerate()` : +10 si on ne dépasse pas la vitesse max, sinon affiche `Max speed reached`;\n- `brake()` : −15 si la vitesse reste positive ou nulle, sinon affiche `Speed cannot be negative`.\nChaque changement réussi affiche `Current speed = …`. Chaque message finit par `<br />`.\n\n**Données reçues** :\n- `$_GET['max']` : la vitesse maximale\n- `$_GET['actions']` : une suite de lettres, `a` (accélérer) ou `f` (freiner), ex. `[[ACT]]`\n\n**Ce qu'il fait** :\n1. crée la voiture, puis exécute les actions dans l'ordre.\n\n**Ce qu'il affiche** : un message par action.\n\n**Exemple**\n```text\nDonnées : max=[[MAX]], actions=[[ACT]]\nPage :\n[[PAGE]]\n```",
+   "duree": 9.8,
+   "variantes": {
+    "liste": [
+     {
+      "MAX": "30",
+      "ACT": "aaff",
+      "PAGE": "Current speed = 10\nCurrent speed = 20\nCurrent speed = 5\nSpeed cannot be negative",
+      "S1_0": "Current speed = 10<br />Current speed = 20<br />Current speed = 5<br />Speed cannot be negative<br />",
+      "S1_1": "Current speed = 10<br />Current speed = 20<br />Max speed reached<br />Current speed = 5<br />Speed cannot be negative<br />"
+     },
+     {
+      "MAX": "30",
+      "ACT": "aaf",
+      "PAGE": "Current speed = 10\nCurrent speed = 20\nCurrent speed = 5",
+      "S1_0": "Current speed = 10<br />Current speed = 20<br />Current speed = 5<br />",
+      "S1_1": "Current speed = 10<br />Current speed = 20<br />Max speed reached<br />Current speed = 5<br />Speed cannot be negative<br />"
+     },
+     {
+      "MAX": "40",
+      "ACT": "faa",
+      "PAGE": "Speed cannot be negative\nCurrent speed = 10\nCurrent speed = 20",
+      "S1_0": "Speed cannot be negative<br />Current speed = 10<br />Current speed = 20<br />",
+      "S1_1": "Current speed = 10<br />Current speed = 20<br />Max speed reached<br />Current speed = 5<br />Speed cannot be negative<br />"
+     },
+     {
+      "MAX": "30",
+      "ACT": "afaf",
+      "PAGE": "Current speed = 10\nSpeed cannot be negative\nCurrent speed = 20\nCurrent speed = 5",
+      "S1_0": "Current speed = 10<br />Speed cannot be negative<br />Current speed = 20<br />Current speed = 5<br />",
+      "S1_1": "Current speed = 10<br />Current speed = 20<br />Max speed reached<br />Current speed = 5<br />Speed cannot be negative<br />"
+     },
+     {
+      "MAX": "20",
+      "ACT": "aaaaff",
+      "PAGE": "Current speed = 10\nCurrent speed = 20\nMax speed reached\nMax speed reached\nCurrent speed = 5\nSpeed cannot be negative",
+      "S1_0": "Current speed = 10<br />Current speed = 20<br />Max speed reached<br />Max speed reached<br />Current speed = 5<br />Speed cannot be negative<br />",
+      "S1_1": "Current speed = 10<br />Current speed = 20<br />Max speed reached<br />Current speed = 5<br />Speed cannot be negative<br />"
+     },
+     {
+      "MAX": "40",
+      "ACT": "aaf",
+      "PAGE": "Current speed = 10\nCurrent speed = 20\nCurrent speed = 5",
+      "S1_0": "Current speed = 10<br />Current speed = 20<br />Current speed = 5<br />",
+      "S1_1": "Current speed = 10<br />Current speed = 20<br />Max speed reached<br />Current speed = 5<br />Speed cannot be negative<br />"
+     }
+    ]
+   },
+   "guidage": "**Plan** : la classe → `str_split($_GET['actions'])` donne un tableau de lettres → une boucle qui appelle `accelerate()` ou `brake()`.\n\n**Piège** : passe par `getSpeed()` / `setSpeed()`, pas par `$this->m_speed` dans les méthodes.",
+   "etapes": [
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "Écris la condition de `accelerate()` (en passant par les getters).",
+     "question": "Condition ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\$this->getSpeed\\(\\)\\s*\\+\\s*10\\s*<=\\s*\\$this->getMaxspeed\\(\\)",
+      "exemple": "$this->getSpeed() + 10 <= $this->getMaxspeed()",
+      "flags": ""
+     },
+     "indices": [
+      "Avec parenthèses : ce sont des appels de méthode."
+     ],
+     "corrige": "`$this->getSpeed() + 10 <= $this->getMaxspeed()`",
+     "guide": true,
+     "duree": 0.8
+    },
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "Écris le script complet : la classe `Car`, puis `$c = new Car((int) $_GET['max']);` et `foreach (str_split($_GET['actions']) as $x)` : `a` → `$c->accelerate();`, `f` → `$c->brake();`.",
+     "question": "Écris le script complet.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S1_0]]",
+        "get": {
+         "max": "[[MAX]]",
+         "actions": "[[ACT]]"
+        }
+       },
+       {
+        "sortie": "[[S1_1]]",
+        "get": {
+         "max": "20",
+         "actions": "aaaff"
+        }
+       }
+      ],
+      "exemple": "<?php\nclass Car\n{\n    private int $m_speed = 0;\n    private int $m_maxspeed;\n\n    function __construct(int $maxspeed) {\n        $this->m_maxspeed = $maxspeed;\n    }\n\n    public function getSpeed(): int { return $this->m_speed; }\n    public function getMaxspeed(): int { return $this->m_maxspeed; }\n    public function setSpeed(int $speed): void { $this->m_speed = $speed; }\n\n    public function accelerate(): void {\n        if ($this->getSpeed() + 10 <= $this->getMaxspeed()) {\n            $this->setSpeed($this->getSpeed() + 10);\n            echo \"Current speed = \" . $this->getSpeed() . \"<br />\";\n        } else {\n            echo \"Max speed reached<br />\";\n        }\n    }\n\n    public function brake(): void {\n        if ($this->getSpeed() - 15 >= 0) {\n            $this->setSpeed($this->getSpeed() - 15);\n            echo \"Current speed = \" . $this->getSpeed() . \"<br />\";\n        } else {\n            echo \"Speed cannot be negative<br />\";\n        }\n    }\n}\n\n$c = new Car((int) $_GET['max']);\nforeach (str_split($_GET['actions']) as $x) {\n    if ($x === \"a\") {\n        $c->accelerate();\n    } elseif ($x === \"f\") {\n        $c->brake();\n    }\n}",
+      "exige": [
+       {
+        "motif": "function\\s+accelerate\\s*\\(",
+        "msg": "Écris la méthode accelerate."
+       },
+       {
+        "motif": "function\\s+brake\\s*\\(",
+        "msg": "Écris la méthode brake."
+       },
+       {
+        "motif": "setSpeed\\s*\\(\\s*\\$this->getSpeed\\(\\)",
+        "msg": "Dans les méthodes, passe par setSpeed($this->getSpeed() …), comme l'exemple correct du cours."
+       }
+      ]
+     },
+     "indices": [
+      "`str_split(\"aaf\")` donne `[\"a\", \"a\", \"f\"]`.",
+      "Dans `brake` : `if ($this->getSpeed() - 15 >= 0)`."
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\nclass Car\n{\n    private int $m_speed = 0;\n    private int $m_maxspeed;\n\n    function __construct(int $maxspeed) {\n        $this->m_maxspeed = $maxspeed;\n    }\n\n    public function getSpeed(): int { return $this->m_speed; }\n    public function getMaxspeed(): int { return $this->m_maxspeed; }\n    public function setSpeed(int $speed): void { $this->m_speed = $speed; }\n\n    public function accelerate(): void {\n        if ($this->getSpeed() + 10 <= $this->getMaxspeed()) {\n            $this->setSpeed($this->getSpeed() + 10);\n            echo \"Current speed = \" . $this->getSpeed() . \"<br />\";\n        } else {\n            echo \"Max speed reached<br />\";\n        }\n    }\n\n    public function brake(): void {\n        if ($this->getSpeed() - 15 >= 0) {\n            $this->setSpeed($this->getSpeed() - 15);\n            echo \"Current speed = \" . $this->getSpeed() . \"<br />\";\n        } else {\n            echo \"Speed cannot be negative<br />\";\n        }\n    }\n}\n\n$c = new Car((int) $_GET['max']);\nforeach (str_split($_GET['actions']) as $x) {\n    if ($x === \"a\") {\n        $c->accelerate();\n    } elseif ($x === \"f\") {\n        $c->brake();\n    }\n}\n```",
+     "duree": 9
+    }
+   ]
+  }
+ ]
+}

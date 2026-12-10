@@ -1,0 +1,4074 @@
+{
+ "id": "c-5-tableaux",
+ "module": "langage-c",
+ "titre": "Tableaux",
+ "ordre": 5,
+ "sources": [
+  "Langage C : Tableaux 1D",
+  "TD Boucles, chaînes et tableaux (intermédiaire)"
+ ],
+ "tldr": [
+  "`int t[N];` · indices de 0 à N − 1 · `int t[5] = {1, 2};` → le reste vaut 0 · taille **constante** (`#define N 10`).",
+  "Saisie, affichage, comparaison : **case par case**, dans un `for (int i = 0; i < n; i++)`.",
+  "Taille physique = capacité ; taille logique `tl` = cases utilisées. Ajouter : `if (tl < TP) t[tl++] = x;` · supprimer le dernier : `tl--`.",
+  "Somme part de 0 · min/max partent de `t[0]` · recherche : `pos = -1` puis `break` · décaler : `t[i] = t[i + 1]`.",
+  "`printf(\"%d\", T)` et `T1 == T2` manipulent des **adresses**, pas le contenu."
+ ],
+ "notions": [
+  {
+   "id": "5.1",
+   "titre": "Déclarer, initialiser, parcourir",
+   "pre": [
+    "4.3",
+    "2.1"
+   ],
+   "corps": "Un **tableau** est une zone mémoire **contiguë** qui contient plusieurs éléments **du même type**, rangés les uns après les autres. Chaque élément est repéré par un **indice** qui va de **0 à N − 1**.\n\n```c\nint notes[5];                        // 5 entiers : notes[0] … notes[4]\nint notes2[5] = {12, 15, 8, 10, 17}; // initialisation directe\nint notes3[5] = {1, 2};              // notes3[2] à notes3[4] valent 0\nnotes[0] = 20;                       // modifie le 1er élément\nprintf(\"%d\\n\", notes2[2]);           // affiche le 3e élément : 8\n```\n\n| Indice | 0 | 1 | 2 | 3 | 4 |\n|---|---|---|---|---|---|\n| `notes2[i]` | 12 | 15 | 8 | 10 | 17 |\n\n### Parcourir avec une boucle\nOn ne peut pas afficher ni saisir un tableau « d'un coup » : on passe **case par case** avec un `for`.\n```c\n#define N 5\nint t[N];\nfor (int i = 0; i < N; i++) {     // saisie\n    scanf(\"%d\", &t[i]);\n}\nfor (int i = 0; i < N; i++) {     // affichage\n    printf(\"%d \", t[i]);\n}\n```\n\n> **À retenir** : la taille d'un tableau statique est **fixe** et doit être une **constante** (un nombre ou un `#define`). Le premier indice est 0, le dernier est `N - 1`.\n\n> **Astuce** : `sizeof(t) / sizeof(t[0])` donne le nombre d'éléments d'un tableau déclaré dans la même fonction.",
+   "bloques": {
+    "rappel": "Un tableau, c'est N variables du même type, collées en mémoire, accessibles par `t[0]` … `t[N-1]`. On les traite une par une dans une boucle `for (int i = 0; i < N; i++)`.",
+    "autre": "Une rangée de casiers numérotés à partir de 0 : `t[3]` est le 4e casier. Tous les casiers ont la même taille (le même type)."
+   },
+   "pasapas": [
+    {
+     "titre": "Pourquoi un tableau ?",
+     "texte": "Pour stocker 30 notes, tu ne vas pas créer 30 variables `note1`, `note2`… Un **tableau** range plusieurs valeurs **du même type** dans une zone mémoire **contiguë** (les unes à côté des autres), sous un seul nom.\n\nChaque élément est repéré par un **indice**, un numéro de case."
+    },
+    {
+     "titre": "Déclarer un tableau",
+     "texte": "```c\nint notes[5];\n```\n\nCette ligne réserve 5 entiers. Les indices vont de **0 à 4** : le premier élément est `notes[0]`, le dernier `notes[4]`. Pour N éléments, le dernier indice est **N − 1**.\n\nComme pour une variable, les cases ne sont pas initialisées : elles contiennent n'importe quoi tant qu'on n'y a rien écrit."
+    },
+    {
+     "titre": "Initialiser",
+     "texte": "```c\nint notes2[5] = {12, 15, 8, 10, 17};   // toutes les valeurs\nint notes3[5] = {1, 2};                // les autres cases valent 0\n```\n\n| Indice | 0 | 1 | 2 | 3 | 4 |\n|---|---|---|---|---|---|\n| `notes2[i]` | 12 | 15 | 8 | 10 | 17 |\n\nSi on donne moins de valeurs que de cases, les cases restantes sont mises à **0**."
+    },
+    {
+     "titre": "Lire et modifier une case",
+     "texte": "```c\nnotes[0] = 20;                 // modifie le 1er élément\nprintf(\"%d\\n\", notes2[2]);     // affiche le 3e élément : 8\n```\n\n`notes2[2]` est le **troisième** élément, car on compte à partir de 0. C'est la source d'erreurs la plus fréquente : l'élément n° k est à l'indice k − 1."
+    },
+    {
+     "titre": "Parcourir avec une boucle",
+     "texte": "On ne peut pas lire ou afficher un tableau « d'un coup » : on passe **case par case** avec un `for`.\n\n```c\n#define N 5\nint t[N];\nfor (int i = 0; i < N; i++) {      // saisie\n    scanf(\"%d\", &t[i]);\n}\nfor (int i = 0; i < N; i++) {      // affichage\n    printf(\"%d \", t[i]);\n}\n```\n\nOn utilise `i < N` (pas `<=`) parce que le dernier indice est N − 1."
+    },
+    {
+     "titre": "Taille fixe et constante",
+     "texte": "La taille d'un tableau statique doit être **connue à la compilation** : un nombre, ou un `#define`. Elle ne change plus ensuite.\n\n```c\n#define N 5\nint t[N];    // ✓\n```\n\nAstuce : `sizeof(t) / sizeof(t[0])` donne le nombre d'éléments, à condition de le calculer dans la fonction où `t` est déclaré."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-5-tableaux-ctl-0",
+      "question": "Dans `int t[5] = {4, 8, 15, 16, 23};`, que vaut `t[2]` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "15",
+       "pieges": [
+        {
+         "t": "8"
+        },
+        {
+         "t": "16"
+        },
+        {
+         "t": "rien : l'indice 2 n'existe pas"
+        }
+       ]
+      },
+      "corrige": "Les indices commencent à 0 : t[0] = 4, t[1] = 8, t[2] = 15."
+     }
+    }
+   ]
+  },
+  {
+   "id": "5.2",
+   "titre": "Taille physique et taille logique",
+   "pre": [
+    "5.1"
+   ],
+   "corps": "| | Taille **physique** | Taille **logique** |\n|---|---|---|\n| Ce que c'est | la mémoire réellement réservée | le nombre de cases **utilisées** |\n| Fixée par | la déclaration (constante) | le programme, pendant l'exécution |\n| Exemple | `int t[20];` → 20 | `int tl = 7;` |\n\nOn réserve « large » (taille physique), puis on n'utilise que les `tl` premières cases :\n```c\n#define TP 20\nint t[TP];\nint tl;                       // taille logique\nscanf(\"%d\", &tl);             // tl <= TP\nfor (int i = 0; i < tl; i++) {\n    scanf(\"%d\", &t[i]);\n}\n```\n\n### Ajouter à la fin, supprimer le dernier\n```c\nif (tl < TP) {        // reste-t-il de la place ?\n    t[tl] = x;        // la première case libre est t[tl]\n    tl++;\n}\nif (tl > 0) {         // supprimer le dernier : on oublie la case\n    tl--;\n}\n```\n\n> **À retenir** : toutes les boucles vont jusqu'à `tl`, jamais jusqu'à `TP` : au-delà, les cases contiennent n'importe quoi.\n\n> **Piège** : avant d'ajouter, vérifie `tl < TP` ; sinon tu écris hors du tableau.",
+   "bloques": {
+    "rappel": "La taille physique est la capacité du tableau (fixe) ; la taille logique est le nombre d'éléments vraiment remplis (variable). On travaille toujours sur les `tl` premières cases.",
+    "autre": "Une boîte à œufs de 20 places (physique) dans laquelle il n'y a que 7 œufs (logique)."
+   },
+   "pasapas": [
+    {
+     "titre": "Deux tailles, deux idées",
+     "texte": "Comme la taille d'un tableau est fixe, on en réserve souvent plus qu'il n'en faut. Il faut alors distinguer :\n\n| | Taille **physique** | Taille **logique** |\n|---|---|---|\n| C'est | la mémoire réservée | le nombre de cases **utilisées** |\n| Fixée par | la déclaration | le programme, à l'exécution |\n| Exemple | `int t[20];` → 20 | `int tl = 7;` |"
+    },
+    {
+     "titre": "Un exemple concret",
+     "texte": "Imagine une salle de 20 chaises (taille physique) où 7 personnes sont assises (taille logique). Les 7 premières chaises sont occupées ; les 13 autres sont vides mais existent.\n\n```c\n#define TP 20\nint t[TP];\nint tl = 7;\n```\n\nLes cases `t[0]` à `t[6]` sont valides ; `t[7]` à `t[19]` contiennent n'importe quoi."
+    },
+    {
+     "titre": "Lire jusqu'à la taille logique",
+     "texte": "```c\nint tl;\nscanf(\"%d\", &tl);              // nombre d'éléments voulus (tl <= TP)\nfor (int i = 0; i < tl; i++) {\n    scanf(\"%d\", &t[i]);\n}\n```\n\nToutes les boucles vont jusqu'à **`tl`**, jamais jusqu'à `TP` : au-delà de `tl`, les cases ne contiennent rien d'utile."
+    },
+    {
+     "titre": "Ajouter à la fin",
+     "texte": "```c\nif (tl < TP) {     // reste-t-il de la place ?\n    t[tl] = x;     // première case libre = t[tl]\n    tl++;          // un élément de plus\n}\n```\n\nLa première case libre est exactement `t[tl]` (si 7 cases sont utilisées, ce sont les indices 0 à 6, donc la suivante est la 7). On vérifie d'abord `tl < TP`, sinon on écrirait hors du tableau."
+    },
+    {
+     "titre": "Supprimer le dernier",
+     "texte": "```c\nif (tl > 0) {\n    tl--;\n}\n```\n\nOn n'efface rien : on **oublie** simplement la dernière case en diminuant la taille logique. La valeur reste en mémoire, mais plus aucune boucle n'ira la lire.\n\n**À retenir** : la taille logique est une simple variable que tu mets à jour ; elle définit ce qui compte dans le tableau."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-5-tableaux-ctl-1",
+      "question": "Dans un tableau de taille physique 20 qui contient `tl = 7` éléments, à quel indice ajoute-t-on un nouvel élément ?",
+      "rep": {
+       "type": "choix",
+       "bon": "7",
+       "pieges": [
+        {
+         "t": "8"
+        },
+        {
+         "t": "20"
+        },
+        {
+         "t": "6"
+        }
+       ]
+      },
+      "corrige": "Les éléments occupent les indices 0 à 6 : la première case libre est `t[tl]`, soit `t[7]`."
+     }
+    }
+   ]
+  },
+  {
+   "id": "5.3",
+   "titre": "Erreurs fréquentes avec les tableaux",
+   "pre": [
+    "5.1"
+   ],
+   "corps": "Ces erreurs viennent souvent d'autres langages (Python…) ; le cours les liste toutes :\n\n| À ne pas faire | Pourquoi | À la place |\n|---|---|---|\n| `int n; int T[n];` | la taille d'un tableau statique doit être **constante** | `#define N 10` puis `int T[N];` |\n| `scanf(\"%d\", T);` | ne lit qu'**une** case | une boucle `for` avec `scanf(\"%d\", &T[i]);` |\n| `printf(\"%d\", T);` | affiche une **adresse**, pas le contenu | une boucle `for` avec `printf(\"%d \", T[i]);` |\n| `T[-1] = 0;` | pas d'indice négatif | indices de 0 à N − 1 |\n| `n = len(T);` | `len` n'existe pas en C | garder la taille dans une variable |\n| `if (T1 == T2)` | compare les **adresses**, pas le contenu | comparer case par case |\n\n> **Piège** : dépasser la taille (`t[5]` dans un tableau de 5) est un **comportement indéfini** : le programme peut planter, afficher n'importe quoi… ou sembler marcher. Le compilateur ne te prévient pas.\n\n```c\nint t[5];\nfor (int i = 0; i <= 5; i++) {   // ✗ i = 5 sort du tableau\n    t[i] = 0;\n}\nfor (int i = 0; i < 5; i++) {    // ✓\n    t[i] = 0;\n}\n```",
+   "bloques": {
+    "rappel": "Un nom de tableau seul (`T`) désigne l'adresse de sa première case. D'où les surprises : `printf(\"%d\", T)` affiche une adresse et `T1 == T2` compare deux adresses.",
+    "autre": "Le nom du tableau est l'adresse de la rangée de casiers, pas son contenu : comparer deux adresses ne dit pas si les casiers contiennent la même chose."
+   },
+   "pasapas": [
+    {
+     "titre": "Des erreurs venues d'autres langages",
+     "texte": "Si tu viens de Python, certains réflexes ne fonctionnent pas en C. Le cours liste six erreurs fréquentes. Pour chacune, on voit ce qui est faux, pourquoi, et la bonne manière de faire."
+    },
+    {
+     "titre": "Taille variable et taille négative",
+     "texte": "```c\nint n; scanf(\"%d\", &n);\nint T[n];        // ✗ la taille doit être constante\n```\nUn tableau statique a une taille connue à la compilation. Corrige avec `#define N 10` puis `int T[N];`.\n\n```c\nT[-1] = 0;       // ✗ il n'y a pas d'indice négatif\n```\nLes indices vont de 0 à N − 1. Un indice négatif écrit dans la mémoire **avant** le tableau."
+    },
+    {
+     "titre": "Lire et afficher sans boucle",
+     "texte": "```c\nscanf(\"%d\", T);      // ✗ ne lit qu'UNE valeur\nprintf(\"%d\", T);     // ✗ affiche une adresse, pas le contenu\n```\n\n`T` seul désigne l'**adresse** du tableau, pas ses valeurs. Pour lire ou afficher, il faut une boucle sur les indices :\n\n```c\nfor (int i = 0; i < N; i++) scanf(\"%d\", &T[i]);\nfor (int i = 0; i < N; i++) printf(\"%d \", T[i]);\n```"
+    },
+    {
+     "titre": "len() et comparaison",
+     "texte": "```c\nn = len(T);          // ✗ len n'existe pas en C\nif (T1 == T2)        // ✗ compare les ADRESSES\n```\n\nUn tableau ne connaît pas sa propre taille : garde-la dans une variable. Et `T1 == T2` demande « les deux tableaux sont-ils au **même endroit** en mémoire ? », presque toujours faux. Pour comparer, on parcourt case par case."
+    },
+    {
+     "titre": "Le grand piège : sortir du tableau",
+     "texte": "```c\nint t[5];\nfor (int i = 0; i <= 5; i++) {   // ✗ i = 5 est hors du tableau\n    t[i] = 0;\n}\n```\n\nÉcrire `t[5]` dans un tableau de 5 cases (indices 0 à 4) est un **comportement indéfini** : le programme peut planter, afficher n'importe quoi… ou sembler marcher. **Le compilateur ne prévient pas.**\n\nCorrection : `i < 5`. Vérifie toujours la borne de tes boucles."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-5-tableaux-ctl-2",
+      "question": "Que compare `if (T1 == T2)` pour deux tableaux ?",
+      "rep": {
+       "type": "choix",
+       "bon": "leurs adresses",
+       "pieges": [
+        {
+         "t": "leur contenu, case par case"
+        },
+        {
+         "t": "leurs tailles"
+        },
+        {
+         "t": "leur premier élément"
+        }
+       ]
+      },
+      "corrige": "Le nom d'un tableau est son adresse : `==` compare deux adresses, donc c'est (presque) toujours faux."
+     }
+    }
+   ]
+  },
+  {
+   "id": "5.4",
+   "titre": "Algorithmes classiques sur un tableau",
+   "pre": [
+    "5.1",
+    "4.6"
+   ],
+   "corps": "Tous ces algorithmes sont un **parcours** avec une variable qui « retient » quelque chose.\n\n| But | Variable | Départ | À chaque case |\n|---|---|---|---|\n| Somme | `s` | `0` | `s += t[i];` |\n| Minimum | `min` | `t[0]` | `if (t[i] < min) min = t[i];` |\n| Occurrences de `v` | `nb` | `0` | `if (t[i] == v) nb++;` |\n| Première position de `v` | `pos` | `-1` | `if (t[i] == v) { pos = i; break; }` |\n\n### Décaler à gauche, de façon circulaire\n```c\nint premier = t[0];             // on met le 1er de côté\nfor (int i = 0; i < n - 1; i++) {\n    t[i] = t[i + 1];            // chacun prend la place de son voisin de gauche\n}\nt[n - 1] = premier;             // le 1er passe à la fin\n```\n\n### Supprimer la case d'indice `pos`\n```c\nfor (int i = pos; i < n - 1; i++) {\n    t[i] = t[i + 1];            // on referme le trou\n}\nn--;                            // un élément de moins\n```\n\n> **Piège** : pour un minimum ou un maximum, pars de `t[0]`, pas de `0` : si toutes les valeurs sont négatives (ou toutes positives pour un minimum), `0` donnerait un faux résultat.\n\n> **Astuce** : `pos = -1` au départ signifie « pas trouvé » : après la boucle, `if (pos == -1)`.",
+   "bloques": {
+    "rappel": "Une moyenne est une somme divisée par le nombre d'éléments (en réel !). Une recherche s'arrête au premier élément trouvé (`break`).",
+    "autre": "Parcourir un tableau, c'est passer devant chaque casier avec un carnet : on y note le total, le plus petit vu jusqu'ici, ou la position de ce qu'on cherche."
+   },
+   "pasapas": [
+    {
+     "titre": "Le principe commun",
+     "texte": "Presque tous les algorithmes sur un tableau sont un **parcours** pendant lequel une variable « retient » quelque chose : une somme, le plus petit élément, un compteur, une position.\n\nPour chacun, trois questions : **quelle variable ? quelle valeur de départ ? que fait-on à chaque case ?**"
+    },
+    {
+     "titre": "Somme et comptage",
+     "texte": "```c\nint s = 0;\nfor (int i = 0; i < n; i++) {\n    s += t[i];                 // on ajoute chaque élément\n}\n\nint nb = 0;\nfor (int i = 0; i < n; i++) {\n    if (t[i] == v) nb++;       // on compte les occurrences de v\n}\n```\n\nLes deux démarrent à **0** : c'est l'élément neutre de l'addition."
+    },
+    {
+     "titre": "Minimum (ou maximum)",
+     "texte": "```c\nint min = t[0];                // on part du 1er élément\nfor (int i = 1; i < n; i++) {\n    if (t[i] < min) min = t[i];\n}\n```\n\nPourquoi pas `min = 0` ? Si toutes les valeurs sont positives, `0` serait plus petit que tout le monde et donnerait un faux résultat. **On part toujours de `t[0]`.**"
+    },
+    {
+     "titre": "Chercher une position",
+     "texte": "```c\nint pos = -1;                  // -1 = pas trouvé\nfor (int i = 0; i < n; i++) {\n    if (t[i] == v) {\n        pos = i;\n        break;                 // on s'arrête à la première\n    }\n}\nif (pos == -1) printf(\"absent\\n\");\n```\n\n`-1` n'est jamais un indice valide, c'est donc une valeur parfaite pour dire « pas trouvé »."
+    },
+    {
+     "titre": "Décaler à gauche, de façon circulaire",
+     "texte": "```c\nint premier = t[0];              // on met le 1er de côté\nfor (int i = 0; i < n - 1; i++) {\n    t[i] = t[i + 1];             // chacun prend la place de son voisin\n}\nt[n - 1] = premier;              // le 1er passe à la fin\n```\n\nSi on écrasait `t[0]` sans le sauvegarder, sa valeur serait perdue. On remplit de gauche à droite : chaque case est copiée **avant** d'être écrasée."
+    },
+    {
+     "titre": "Supprimer une case",
+     "texte": "```c\nfor (int i = pos; i < n - 1; i++) {\n    t[i] = t[i + 1];             // on referme le trou\n}\nn--;                             // un élément de moins\n```\n\nPour supprimer la case `pos`, chaque élément qui la suit recule d'une place, puis la taille logique diminue. Même mécanique que le décalage, en s'arrêtant sur le trou."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-5-tableaux-ctl-3",
+      "question": "Pour chercher le minimum d'un tableau, quelle valeur de départ choisir pour `min` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "t[0]",
+       "pieges": [
+        {
+         "t": "0"
+        },
+        {
+         "t": "-1"
+        },
+        {
+         "t": "100"
+        }
+       ]
+      },
+      "corrige": "On part du premier élément : n'importe quelle constante risque d'être plus petite que toutes les valeurs."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "c-5-tableaux-b-01",
+   "titre": "Tableaux",
+   "notions": [
+    "5.1",
+    "5.2",
+    "5.3",
+    "5.4"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "c5-001",
+   "notion": "5.1",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Combien de cases contient le tableau déclaré par `[[TYPE]] [[NOM]][[[N]]];` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "TYPE": "int",
+      "NOM": "t",
+      "N": "9"
+     },
+     {
+      "TYPE": "int",
+      "NOM": "t",
+      "N": "4"
+     },
+     {
+      "TYPE": "double",
+      "NOM": "temperatures",
+      "N": "10"
+     },
+     {
+      "TYPE": "int",
+      "NOM": "t",
+      "N": "5"
+     },
+     {
+      "TYPE": "int",
+      "NOM": "notes",
+      "N": "6"
+     },
+     {
+      "TYPE": "char",
+      "NOM": "lettres",
+      "N": "8"
+     },
+     {
+      "TYPE": "int",
+      "NOM": "notes",
+      "N": "10"
+     },
+     {
+      "TYPE": "char",
+      "NOM": "lettres",
+      "N": "16"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "5.1"
+     ],
+     "question": "Combien de cases contient le tableau déclaré par `[[TYPE]] [[NOM]][[[N]]];` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[N]]"
+     },
+     "corrige": "Le nombre entre crochets, c'est le nombre de cases : ici **[[N]]**. Le type (`[[TYPE]]`) dit seulement ce que contient chaque case."
+    }
+   ]
+  },
+  {
+   "id": "c5-002",
+   "notion": "5.1",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Quel est l'indice de la **dernière** case de `[[TYPE]] [[NOM]][[[N]]];` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "TYPE": "int",
+      "NOM": "scores",
+      "N": "13",
+      "M": "12"
+     },
+     {
+      "TYPE": "int",
+      "NOM": "notes",
+      "N": "6",
+      "M": "5"
+     },
+     {
+      "TYPE": "double",
+      "NOM": "temperatures",
+      "N": "5",
+      "M": "4"
+     },
+     {
+      "TYPE": "double",
+      "NOM": "prix",
+      "N": "6",
+      "M": "5"
+     },
+     {
+      "TYPE": "double",
+      "NOM": "temperatures",
+      "N": "9",
+      "M": "8"
+     },
+     {
+      "TYPE": "double",
+      "NOM": "temperatures",
+      "N": "15",
+      "M": "14"
+     },
+     {
+      "TYPE": "double",
+      "NOM": "temperatures",
+      "N": "10",
+      "M": "9"
+     },
+     {
+      "TYPE": "double",
+      "NOM": "prix",
+      "N": "14",
+      "M": "13"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "5.1"
+     ],
+     "question": "Quel est l'indice de la **dernière** case de `[[TYPE]] [[NOM]][[[N]]];` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[M]]"
+     },
+     "corrige": "Les cases sont numérotées à partir de 0 : de `[[NOM]][0]` à `[[NOM]][[[M]]]`. Le dernier indice vaut donc [[N]] − 1 = **[[M]]**."
+    }
+   ]
+  },
+  {
+   "id": "c5-003",
+   "notion": "5.1",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Que vaut `t[[[K]]]` après `int t[[[N]]] = {[[A]], [[B]]};` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "N": "5",
+      "A": "1",
+      "B": "2",
+      "K": "4"
+     },
+     {
+      "N": "9",
+      "A": "17",
+      "B": "13",
+      "K": "7"
+     },
+     {
+      "N": "7",
+      "A": "3",
+      "B": "2",
+      "K": "4"
+     },
+     {
+      "N": "6",
+      "A": "14",
+      "B": "11",
+      "K": "3"
+     },
+     {
+      "N": "5",
+      "A": "10",
+      "B": "20",
+      "K": "2"
+     },
+     {
+      "N": "5",
+      "A": "11",
+      "B": "11",
+      "K": "3"
+     },
+     {
+      "N": "5",
+      "A": "2",
+      "B": "3",
+      "K": "4"
+     },
+     {
+      "N": "6",
+      "A": "2",
+      "B": "7",
+      "K": "2"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "5.1"
+     ],
+     "question": "Que vaut `t[[[K]]]` après `int t[[[N]]] = {[[A]], [[B]]};` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0
+     },
+     "corrige": "On n'a donné que 2 valeurs : elles remplissent `t[0]` et `t[1]`. Toutes les autres cases, dont `t[[[K]]]`, sont mises à **0**."
+    }
+   ]
+  },
+  {
+   "id": "c5-004",
+   "notion": "5.1",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Qu'affiche ce code ?\n```c\nint t[4] = {[[A]], [[B]], [[C]], [[D]]};\nint s = 0;\nfor (int i = 0; i < 4; i++) s += t[i];\nprintf(\"%d\", s);\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "A": "8",
+      "B": "5",
+      "C": "7",
+      "D": "5",
+      "S": "25"
+     },
+     {
+      "A": "2",
+      "B": "3",
+      "C": "6",
+      "D": "9",
+      "S": "20"
+     },
+     {
+      "A": "2",
+      "B": "4",
+      "C": "8",
+      "D": "3",
+      "S": "17"
+     },
+     {
+      "A": "0",
+      "B": "3",
+      "C": "6",
+      "D": "7",
+      "S": "16"
+     },
+     {
+      "A": "7",
+      "B": "6",
+      "C": "8",
+      "D": "7",
+      "S": "28"
+     },
+     {
+      "A": "4",
+      "B": "9",
+      "C": "2",
+      "D": "0",
+      "S": "15"
+     },
+     {
+      "A": "1",
+      "B": "9",
+      "C": "4",
+      "D": "4",
+      "S": "18"
+     },
+     {
+      "A": "2",
+      "B": "5",
+      "C": "3",
+      "D": "4",
+      "S": "14"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "5.1"
+     ],
+     "question": "Qu'affiche ce code ?\n```c\nint t[4] = {[[A]], [[B]], [[C]], [[D]]};\nint s = 0;\nfor (int i = 0; i < 4; i++) s += t[i];\nprintf(\"%d\", s);\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[S]]"
+     },
+     "corrige": "La boucle additionne les 4 cases une par une : [[A]] + [[B]] + [[C]] + [[D]] = **[[S]]**."
+    }
+   ]
+  },
+  {
+   "id": "c5-005",
+   "notion": "5.1",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "5.1"
+     ],
+     "question": "int t[N];\nfor (int i = [_]; i [_] N; i++) {\n    scanf(\"%d\", [_]);\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "0",
+       "1",
+       "<",
+       "<=",
+       "&t[i]",
+       "t"
+      ],
+      "attendu": [
+       "0",
+       "<",
+       "&t[i]"
+      ]
+     },
+     "corrige": "On part de 0, on s'arrête avant N, et `scanf` reçoit l'adresse de la case : `&t[i]`."
+    }
+   ]
+  },
+  {
+   "id": "c5-006",
+   "notion": "5.1",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{60, 70, 80, 40, 30}",
+      "DEB": "3",
+      "PAS": "3",
+      "IDX": "3, 0",
+      "R": "40 60"
+     },
+     {
+      "TAB": "{60, 20, 10, 80, 90}",
+      "DEB": "4",
+      "PAS": "1",
+      "IDX": "4, 3, 2, 1, 0",
+      "R": "90 80 10 20 60"
+     },
+     {
+      "TAB": "{20, 50, 90, 60, 30}",
+      "DEB": "3",
+      "PAS": "2",
+      "IDX": "3, 1",
+      "R": "60 50"
+     },
+     {
+      "TAB": "{30, 20, 90, 60, 80}",
+      "DEB": "3",
+      "PAS": "1",
+      "IDX": "3, 2, 1, 0",
+      "R": "60 90 20 30"
+     },
+     {
+      "TAB": "{20, 50, 70, 80, 40}",
+      "DEB": "3",
+      "PAS": "2",
+      "IDX": "3, 1",
+      "R": "80 50"
+     },
+     {
+      "TAB": "{40, 10, 60, 70, 80}",
+      "DEB": "3",
+      "PAS": "2",
+      "IDX": "3, 1",
+      "R": "70 10"
+     },
+     {
+      "TAB": "{80, 70, 50, 30, 40}",
+      "DEB": "3",
+      "PAS": "3",
+      "IDX": "3, 0",
+      "R": "30 80"
+     },
+     {
+      "TAB": "{50, 70, 90, 80, 10}",
+      "DEB": "4",
+      "PAS": "1",
+      "IDX": "4, 3, 2, 1, 0",
+      "R": "10 80 90 70 50"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "5.1"
+     ],
+     "question": "Qu'affiche ce code ? (nombres séparés par des espaces)\n```c\nint t[5] = [[TAB]];\nfor (int i = [[DEB]]; i >= 0; i -= [[PAS]]) printf(\"%d \", t[i]);\n```",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[R]]"
+      ]
+     },
+     "corrige": "`i` vaut successivement [[IDX]], puis devient négatif et la boucle s'arrête. On affiche donc les cases correspondantes : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c5-007",
+   "notion": "5.2",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "5.2"
+     ],
+     "question": "Que représente la **taille logique** d'un tableau ?",
+     "rep": {
+      "type": "choix",
+      "bon": "le nombre de cases réellement utilisées",
+      "pieges": [
+       {
+        "t": "la mémoire réservée"
+       },
+       {
+        "t": "la taille d'une case"
+       },
+       {
+        "t": "le dernier indice possible"
+       }
+      ]
+     },
+     "corrige": "La taille logique compte les éléments remplis ; la physique est la capacité."
+    }
+   ]
+  },
+  {
+   "id": "c5-008",
+   "notion": "5.2",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "5.2"
+     ],
+     "question": "Avant d'ajouter un élément à la fin, que faut-il vérifier ?",
+     "rep": {
+      "type": "choix",
+      "bon": "tl < TP",
+      "pieges": [
+       {
+        "t": "tl > 0"
+       },
+       {
+        "t": "tl == TP"
+       },
+       {
+        "t": "rien"
+       }
+      ]
+     },
+     "corrige": "Il faut qu'il reste une case libre : taille logique < taille physique."
+    }
+   ]
+  },
+  {
+   "id": "c5-009",
+   "notion": "5.2",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Un tableau a une taille physique de [[TP]] et une taille logique `tl = [[A]]`. On ajoute [[XA]] à la fin, puis on supprime [[YS]] le dernier élément. Que vaut `tl` maintenant ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "TP": "20",
+      "A": "6",
+      "X": "2",
+      "Y": "1",
+      "XA": "2 éléments",
+      "YS": "une fois",
+      "R": "7"
+     },
+     {
+      "TP": "10",
+      "A": "8",
+      "X": "3",
+      "Y": "3",
+      "XA": "3 éléments",
+      "YS": "3 fois",
+      "R": "8"
+     },
+     {
+      "TP": "15",
+      "A": "7",
+      "X": "3",
+      "Y": "2",
+      "XA": "3 éléments",
+      "YS": "2 fois",
+      "R": "8"
+     },
+     {
+      "TP": "20",
+      "A": "4",
+      "X": "3",
+      "Y": "3",
+      "XA": "3 éléments",
+      "YS": "3 fois",
+      "R": "4"
+     },
+     {
+      "TP": "15",
+      "A": "8",
+      "X": "3",
+      "Y": "2",
+      "XA": "3 éléments",
+      "YS": "2 fois",
+      "R": "9"
+     },
+     {
+      "TP": "15",
+      "A": "4",
+      "X": "1",
+      "Y": "2",
+      "XA": "1 élément",
+      "YS": "2 fois",
+      "R": "3"
+     },
+     {
+      "TP": "20",
+      "A": "4",
+      "X": "1",
+      "Y": "2",
+      "XA": "1 élément",
+      "YS": "2 fois",
+      "R": "3"
+     },
+     {
+      "TP": "15",
+      "A": "7",
+      "X": "3",
+      "Y": "1",
+      "XA": "3 éléments",
+      "YS": "une fois",
+      "R": "9"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "5.2"
+     ],
+     "question": "Un tableau a une taille physique de [[TP]] et une taille logique `tl = [[A]]`. On ajoute [[XA]] à la fin, puis on supprime [[YS]] le dernier élément. Que vaut `tl` maintenant ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "Chaque ajout fait `tl++`, chaque suppression `tl--` : [[A]] + [[X]] − [[Y]] = **[[R]]**. La taille physique, elle, ne bouge jamais."
+    }
+   ]
+  },
+  {
+   "id": "c5-010",
+   "notion": "5.3",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "5.3"
+     ],
+     "question": "Que fait `printf(\"%d\", T);` si `T` est un tableau d'entiers ?",
+     "rep": {
+      "type": "choix",
+      "bon": "il affiche une adresse (ou n'importe quoi), pas le contenu",
+      "pieges": [
+       {
+        "t": "il affiche tous les éléments"
+       },
+       {
+        "t": "il affiche le premier élément"
+       },
+       {
+        "t": "il affiche la taille"
+       }
+      ]
+     },
+     "corrige": "Le nom du tableau désigne son adresse ; il faut une boucle pour afficher les éléments."
+    }
+   ]
+  },
+  {
+   "id": "c5-011",
+   "notion": "5.3",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "5.3"
+     ],
+     "question": "Lesquelles de ces lignes sont des erreurs dans le cours ?",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "int n = 5; int T[n];",
+       "if (T1 == T2)",
+       "n = len(T);"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "int T[10] = {0};"
+       }
+      ]
+     },
+     "corrige": "`int T[10] = {0};` est correct (tout à 0). Les trois autres sont listées comme erreurs."
+    }
+   ]
+  },
+  {
+   "id": "c5-012",
+   "notion": "5.3",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "variantes": {
+    "liste": [
+     {
+      "N": "9",
+      "M": "8"
+     },
+     {
+      "N": "7",
+      "M": "6"
+     },
+     {
+      "N": "6",
+      "M": "5"
+     },
+     {
+      "N": "4",
+      "M": "3"
+     },
+     {
+      "N": "11",
+      "M": "10"
+     },
+     {
+      "N": "8",
+      "M": "7"
+     },
+     {
+      "N": "10",
+      "M": "9"
+     },
+     {
+      "N": "5",
+      "M": "4"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "5.3"
+     ],
+     "question": "Quelle boucle **sort** du tableau `int t[[[N]]];` (elle lit une case qui n'existe pas) ?",
+     "rep": {
+      "type": "choix",
+      "bon": "for (int i = 0; i <= [[N]]; i++)",
+      "pieges": [
+       {
+        "t": "for (int i = 0; i < [[N]]; i++)"
+       },
+       {
+        "t": "for (int i = [[M]]; i >= 0; i--)"
+       },
+       {
+        "t": "for (int i = 1; i < [[N]]; i++)"
+       }
+      ]
+     },
+     "corrige": "Avec `i <= [[N]]`, le dernier tour lit `t[[[N]]]`, qui n'existe pas : le dernier indice est [[M]]. Les autres boucles restent entre 0 et [[M]] (celle qui part de 1 saute juste la première case)."
+    }
+   ]
+  },
+  {
+   "id": "c5-013",
+   "notion": "5.4",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Combien vaut `nb` à la fin ?\n```c\nint t[6] = [[TAB]];\nint nb = 0;\nfor (int i = 0; i < 6; i++) if (t[i] == [[X]]) nb++;\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{9, 7, 7, 7, 3, 7}",
+      "X": "9",
+      "POS": "0",
+      "R": "1"
+     },
+     {
+      "TAB": "{4, 2, 3, 3, 2, 3}",
+      "X": "3",
+      "POS": "2, 3, 5",
+      "R": "3"
+     },
+     {
+      "TAB": "{8, 5, 8, 5, 4, 5}",
+      "X": "8",
+      "POS": "0, 2",
+      "R": "2"
+     },
+     {
+      "TAB": "{7, 4, 4, 4, 7, 3}",
+      "X": "7",
+      "POS": "0, 4",
+      "R": "2"
+     },
+     {
+      "TAB": "{4, 4, 7, 4, 4, 7}",
+      "X": "4",
+      "POS": "0, 1, 3, 4",
+      "R": "4"
+     },
+     {
+      "TAB": "{3, 3, 3, 5, 9, 5}",
+      "X": "3",
+      "POS": "0, 1, 2",
+      "R": "3"
+     },
+     {
+      "TAB": "{9, 4, 3, 4, 4, 4}",
+      "X": "9",
+      "POS": "0",
+      "R": "1"
+     },
+     {
+      "TAB": "{5, 5, 5, 5, 5, 5}",
+      "X": "5",
+      "POS": "0, 1, 2, 3, 4, 5",
+      "R": "6"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "5.4"
+     ],
+     "question": "Combien vaut `nb` à la fin ?\n```c\nint t[6] = [[TAB]];\nint nb = 0;\nfor (int i = 0; i < 6; i++) if (t[i] == [[X]]) nb++;\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "`nb` augmente de 1 à chaque case égale à [[X]] : [[X]] apparaît aux indices [[POS]], donc **[[R]]** fois."
+    }
+   ]
+  },
+  {
+   "id": "c5-014",
+   "notion": "5.4",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Que vaut `pos` à la fin ?\n```c\nint t[5] = [[TAB]];\nint pos = -1;\nfor (int i = 0; i < 5; i++) {\n    if (t[i] == [[X]]) { pos = i; break; }\n}\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{3, 2, 4, 7, 5}",
+      "X": "4",
+      "R": "2"
+     },
+     {
+      "TAB": "{2, 6, 8, 3, 2}",
+      "X": "2",
+      "R": "0"
+     },
+     {
+      "TAB": "{5, 9, 7, 4, 4}",
+      "X": "4",
+      "R": "3"
+     },
+     {
+      "TAB": "{5, 2, 3, 8, 8}",
+      "X": "8",
+      "R": "3"
+     },
+     {
+      "TAB": "{8, 4, 1, 7, 3}",
+      "X": "4",
+      "R": "1"
+     },
+     {
+      "TAB": "{8, 3, 6, 9, 3}",
+      "X": "3",
+      "R": "1"
+     },
+     {
+      "TAB": "{3, 4, 7, 6, 1}",
+      "X": "1",
+      "R": "4"
+     },
+     {
+      "TAB": "{8, 8, 1, 3, 4}",
+      "X": "8",
+      "R": "0"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "5.4"
+     ],
+     "question": "Que vaut `pos` à la fin ?\n```c\nint t[5] = [[TAB]];\nint pos = -1;\nfor (int i = 0; i < 5; i++) {\n    if (t[i] == [[X]]) { pos = i; break; }\n}\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "La première case qui vaut [[X]] est à l'indice **[[R]]** ; le `break` arrête la boucle tout de suite, donc une éventuelle deuxième occurrence n'est jamais vue."
+    }
+   ]
+  },
+  {
+   "id": "c5-015",
+   "notion": "5.4",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{7, 1, 5, 9}",
+      "P": "7",
+      "R": "1 5 9 7"
+     },
+     {
+      "TAB": "{7, 4, 3, 6}",
+      "P": "7",
+      "R": "4 3 6 7"
+     },
+     {
+      "TAB": "{9, 5, 4, 2}",
+      "P": "9",
+      "R": "5 4 2 9"
+     },
+     {
+      "TAB": "{5, 7, 2, 3}",
+      "P": "5",
+      "R": "7 2 3 5"
+     },
+     {
+      "TAB": "{7, 5, 1, 6}",
+      "P": "7",
+      "R": "5 1 6 7"
+     },
+     {
+      "TAB": "{6, 3, 7, 2}",
+      "P": "6",
+      "R": "3 7 2 6"
+     },
+     {
+      "TAB": "{1, 2, 9, 7}",
+      "P": "1",
+      "R": "2 9 7 1"
+     },
+     {
+      "TAB": "{8, 7, 2, 3}",
+      "P": "8",
+      "R": "7 2 3 8"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "5.4"
+     ],
+     "question": "Après un décalage circulaire **à gauche** de `[[TAB]]`, que contient le tableau ? (nombres séparés par des espaces)",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[R]]"
+      ]
+     },
+     "corrige": "Chaque valeur recule d'une case, et la première ([[P]]) fait le tour pour se placer à la fin : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c5-016",
+   "notion": "5.4",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "5.4"
+     ],
+     "question": "int min = [_];\nfor (int i = 1; i < n; i++) {\n    if (t[i] [_] min) {\n        min = [_];\n    }\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "t[0]",
+       "0",
+       "<",
+       ">",
+       "t[i]",
+       "i"
+      ],
+      "attendu": [
+       "t[0]",
+       "<",
+       "t[i]"
+      ]
+     },
+     "corrige": "On part du premier élément et on garde tout élément plus petit."
+    }
+   ]
+  },
+  {
+   "id": "c5-101",
+   "notion": "5.1",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Indices pairs entre accolades",
+   "forme": "exo",
+   "enonce": "Le but : parcourir un tableau en sautant une case sur deux. (Tableaux_chainex, intermédiaire ex. 1)\n\n**Au clavier** : rien, le programme ne lit aucune donnée.\n\n**Le tableau**, à recopier : `int t[[[N]]] = [[TAB]];`\n\n**Ce qu'il affiche** : sur une ligne, entre accolades et séparées par des espaces, les valeurs rangées dans les cases d'**indice pair** (cases 0, 2, 4…).\n\n**Sortie attendue**\n```text\n[[RES]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "N": "10",
+      "TAB": "{47, 22, -16, 73, 71, 50, -13, 43, 13, 3}",
+      "RES": "{ 47 -16 71 -13 13 }",
+      "M": "9",
+      "NP": "5",
+      "MP": "8",
+      "S1_0": "47 -16 71 -13 13 ",
+      "S2_0": "{ 47 -16 71 -13 13 }"
+     },
+     {
+      "N": "10",
+      "TAB": "{21, 31, 26, -37, 54, 75, 39, 12, 68, 36}",
+      "RES": "{ 21 26 54 39 68 }",
+      "M": "9",
+      "NP": "5",
+      "MP": "8",
+      "S1_0": "21 26 54 39 68 ",
+      "S2_0": "{ 21 26 54 39 68 }"
+     },
+     {
+      "N": "13",
+      "TAB": "{-33, 95, 48, -6, 75, 79, 31, 71, -25, 43, 55, -5, 34}",
+      "RES": "{ -33 48 75 31 -25 55 34 }",
+      "M": "12",
+      "NP": "7",
+      "MP": "12",
+      "S1_0": "-33 48 75 31 -25 55 34 ",
+      "S2_0": "{ -33 48 75 31 -25 55 34 }"
+     },
+     {
+      "N": "11",
+      "TAB": "{-38, -28, 37, 93, 23, 28, -24, 18, 22, 90, 35}",
+      "RES": "{ -38 37 23 -24 22 35 }",
+      "M": "10",
+      "NP": "6",
+      "MP": "10",
+      "S1_0": "-38 37 23 -24 22 35 ",
+      "S2_0": "{ -38 37 23 -24 22 35 }"
+     },
+     {
+      "N": "12",
+      "TAB": "{67, -27, -29, 99, -11, 81, 43, 20, 97, -6, 54, 5}",
+      "RES": "{ 67 -29 -11 43 97 54 }",
+      "M": "11",
+      "NP": "6",
+      "MP": "10",
+      "S1_0": "67 -29 -11 43 97 54 ",
+      "S2_0": "{ 67 -29 -11 43 97 54 }"
+     },
+     {
+      "N": "15",
+      "TAB": "{32, -26, 83, 59, 35, -37, -39, 46, 17, 65, -17, 0, 12, 62, -5}",
+      "RES": "{ 32 83 35 -39 17 -17 12 -5 }",
+      "M": "14",
+      "NP": "8",
+      "MP": "14",
+      "S1_0": "32 83 35 -39 17 -17 12 -5 ",
+      "S2_0": "{ 32 83 35 -39 17 -17 12 -5 }"
+     },
+     {
+      "N": "15",
+      "TAB": "{4, 72, -12, 55, 81, -39, 94, -2, 68, -35, 19, 98, -25, 92, 58}",
+      "RES": "{ 4 -12 81 94 68 19 -25 58 }",
+      "M": "14",
+      "NP": "8",
+      "MP": "14",
+      "S1_0": "4 -12 81 94 68 19 -25 58 ",
+      "S2_0": "{ 4 -12 81 94 68 19 -25 58 }"
+     },
+     {
+      "N": "13",
+      "TAB": "{-40, 49, -17, 87, -12, 30, -33, -26, 96, 8, 86, 23, -19}",
+      "RES": "{ -40 -17 -12 -33 96 86 -19 }",
+      "M": "12",
+      "NP": "7",
+      "MP": "12",
+      "S1_0": "-40 -17 -12 -33 96 86 -19 ",
+      "S2_0": "{ -40 -17 -12 -33 96 86 -19 }"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. repérer quelles cases ont un indice pair → 2. les parcourir en sautant une case sur deux → 3. ajouter les accolades autour.\n\n**Piège** : on parle de la **position** paire (l'indice), pas de la valeur paire.",
+   "etapes": [
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Les [[N]] cases sont numérotées de 0 à [[M]]. Compte celles dont le numéro est pair (0, 2, 4…) : c'est le nombre de valeurs que ton programme devra afficher.",
+     "question": "Combien de cases ont un indice pair ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[NP]]"
+     },
+     "indices": [
+      "Écris les numéros de 0 à [[M]] et barre les impairs.",
+      "0, 2, 4… jusqu'à [[MP]] : compte-les."
+     ],
+     "corrige": "Les indices pairs vont de 0 à [[MP]] de 2 en 2 : cela fait **[[NP]]** cases.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Premier jalon, sans les accolades :\n1. déclare le tableau ;\n2. `for (int i = 0; i < [[N]]; i += 2)` : `i` avance de 2 à chaque tour ;\n3. dans la boucle, affiche `t[i]` suivi d'une espace ;\n4. après la boucle, `printf(\"\\n\");`.",
+     "question": "Affiche les valeurs des cases d'indice pair.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S1_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]] = [[TAB]];\n    for (int i = 0; i < [[N]]; i += 2) {\n        printf(\"%d \", t[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Remplace `i++` par une instruction qui ajoute 2 à `i`.",
+      "`for (int i = 0; i < [[N]]; i += 2)`, et dans la boucle `printf(\"%d \", t[i]);`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]] = [[TAB]];\n    for (int i = 0; i < [[N]]; i += 2) {\n        printf(\"%d \", t[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.2
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Ajoute les accolades :\n1. juste avant la boucle, `printf(\"{ \");` ;\n2. après la boucle, remplace `printf(\"\\n\");` par `printf(\"}\\n\");`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]] = [[TAB]];\n    printf(\"{ \");\n    for (int i = 0; i < [[N]]; i += 2) {\n        printf(\"%d \", t[i]);\n    }\n    printf(\"}\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Un `printf(\"{ \");` avant la boucle, un `printf(\"}\\n\");` après.",
+      "Chaque valeur est déjà suivie d'une espace : le `}` final tombe donc au bon endroit."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]] = [[TAB]];\n    printf(\"{ \");\n    for (int i = 0; i < [[N]]; i += 2) {\n        printf(\"%d \", t[i]);\n    }\n    printf(\"}\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]] = [[TAB]];\n    for (int i = 0; i < [[N]]; i += 2) {\n        printf(\"%d \", t[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}",
+     "duree": 2.3
+    }
+   ]
+  },
+  {
+   "id": "c5-102",
+   "notion": "5.1",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Produit des valeurs impaires",
+   "forme": "exo",
+   "enonce": "Le but : repérer les valeurs impaires (même négatives) et les multiplier. (Tableaux_chainex, intermédiaire ex. 2)\n\n**Au clavier** : rien, le programme ne lit aucune donnée.\n\n**Le tableau**, à recopier : `int t[14] = [[TAB]];`\n\n**Ce qu'il affiche** : le produit de toutes les valeurs **impaires** du tableau.\n\n**Sortie attendue**\n```text\n[[P]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{-5, 30, 10, 24, -14, -22, 18, 15, 7, -6, -10, 17, -32, 22}",
+      "P": "-8925",
+      "A": "3",
+      "Q": "-1",
+      "S2_0": "-5 15 7 17 ",
+      "S3_0": "-8925"
+     },
+     {
+      "TAB": "{13, -7, -6, -7, 20, 17, 10, -4, -6, -22, -14, 5, 9, -4}",
+      "P": "487305",
+      "A": "3",
+      "Q": "-1",
+      "S2_0": "13 -7 -7 17 5 9 ",
+      "S3_0": "487305"
+     },
+     {
+      "TAB": "{-3, -10, 17, 14, -6, 26, -5, -5, 16, -4, 11, 16, 28, 19}",
+      "P": "-266475",
+      "A": "3",
+      "Q": "-1",
+      "S2_0": "-3 17 -5 -5 11 19 ",
+      "S3_0": "-266475"
+     },
+     {
+      "TAB": "{19, -16, -30, -14, 16, -5, -6, 19, -8, 28, 9, 4, -22, -18}",
+      "P": "-16245",
+      "A": "7",
+      "Q": "-3",
+      "S2_0": "19 -5 19 9 ",
+      "S3_0": "-16245"
+     },
+     {
+      "TAB": "{-7, -28, -20, 30, -16, 11, 0, -5, 19, 18, 4, -32, -14, -10}",
+      "P": "7315",
+      "A": "9",
+      "Q": "-4",
+      "S2_0": "-7 11 -5 19 ",
+      "S3_0": "7315"
+     },
+     {
+      "TAB": "{-10, 17, 7, 10, 18, 28, 7, -7, -28, 28, 13, 7, 0, -32}",
+      "P": "-530621",
+      "A": "9",
+      "Q": "-4",
+      "S2_0": "17 7 7 -7 13 7 ",
+      "S3_0": "-530621"
+     },
+     {
+      "TAB": "{28, 19, -3, 28, 18, 22, 28, 15, -7, 17, 2, -14, -26, 13}",
+      "P": "1322685",
+      "A": "5",
+      "Q": "-2",
+      "S2_0": "19 -3 15 -7 17 13 ",
+      "S3_0": "1322685"
+     },
+     {
+      "TAB": "{14, 17, -2, -14, -7, -32, -2, 11, 13, 30, -18, 0, 28, 7}",
+      "P": "-119119",
+      "A": "9",
+      "Q": "-4",
+      "S2_0": "17 -7 11 13 7 ",
+      "S3_0": "-119119"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. savoir reconnaître un entier impair, même négatif → 2. ne garder que ces valeurs → 3. les multiplier dans une variable qui part de **1**.\n\n**Piège** : en C, `-3 % 2` vaut `-1`, pas `1`.",
+   "etapes": [
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Pour savoir si un nombre est impair, on regarde le reste de sa division par 2 avec `%`. Attention : en C, ce reste garde le **signe** du nombre de départ. Que vaut `-[[A]] % 2` ?",
+     "question": "Que vaut `-[[A]] % 2` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": -1
+     },
+     "indices": [
+      "Le reste a le même signe que -[[A]].",
+      "Le reste vaut -1."
+     ],
+     "corrige": "-[[A]] = 2 × ([[Q]]) + (-1) : le reste vaut **-1**. Un test `t[i] % 2 == 1` raterait donc les impairs négatifs.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Écris seulement la **condition** (ce qu'on mettrait entre les parenthèses d'un `if`) qui est vraie quand `t[i]` est impair, **y compris** s'il est négatif.",
+     "question": "Condition « `t[i]` est impair » ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*t\\[i\\]\\s*%\\s*2\\s*(!=\\s*0)?\\s*\\)?|\\(?\\s*t\\[i\\]\\s*%\\s*2\\s*==\\s*1\\s*\\|\\|\\s*t\\[i\\]\\s*%\\s*2\\s*==\\s*-\\s*1\\s*\\)?",
+      "exemple": "t[i] % 2 != 0"
+     },
+     "indices": [
+      "Un nombre pair a un reste nul. Un impair a un reste… pas nul.",
+      "Teste si le reste est **différent de 0** : `!=`."
+     ],
+     "corrige": "`t[i] % 2 != 0` : le reste est 1 ou -1, donc différent de 0.",
+     "guide": true,
+     "duree": 0.6
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Premier jalon, repérer les impairs :\n1. déclare le tableau ;\n2. `for (int i = 0; i < 14; i++)` : si `t[i] % 2 != 0`, affiche `t[i]` suivi d'une espace ;\n3. après la boucle, `printf(\"\\n\");`.",
+     "question": "Affiche les valeurs impaires.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[14] = [[TAB]];\n    for (int i = 0; i < 14; i++) {\n        if (t[i] % 2 != 0) {\n            printf(\"%d \", t[i]);\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Une boucle sur les 14 cases, avec un `if` dedans.",
+      "`if (t[i] % 2 != 0) { printf(\"%d \", t[i]); }`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[14] = [[TAB]];\n    for (int i = 0; i < 14; i++) {\n        if (t[i] % 2 != 0) {\n            printf(\"%d \", t[i]);\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.2
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Multiplie au lieu d'afficher :\n1. avant la boucle, `int p = 1;` (un produit part de 1) ;\n2. dans le `if`, remplace le `printf` par `p *= t[i];` ;\n3. après la boucle, affiche `p`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S3_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[14] = [[TAB]];\n    int p = 1;\n    for (int i = 0; i < 14; i++) {\n        if (t[i] % 2 != 0) {\n            p *= t[i];\n        }\n    }\n    printf(\"%d\\n\", p);\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "Déclare `int p = 1;` avant la boucle, puis `p *= t[i];` à la place du `printf`.",
+      "Le `printf(\"%d\\n\", p);` se place **après** la boucle."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[14] = [[TAB]];\n    int p = 1;\n    for (int i = 0; i < 14; i++) {\n        if (t[i] % 2 != 0) {\n            p *= t[i];\n        }\n    }\n    printf(\"%d\\n\", p);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[14] = [[TAB]];\n    for (int i = 0; i < 14; i++) {\n        if (t[i] % 2 != 0) {\n            printf(\"%d \", t[i]);\n        }\n    }\n    printf(\"\\n\");\n    return 0;\n}",
+     "duree": 2.7
+    }
+   ]
+  },
+  {
+   "id": "c5-103",
+   "notion": "5.1",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Tableau de 25 cases",
+   "forme": "exo",
+   "enonce": "Le but : remplir un tableau avec une boucle, puis transformer chaque case. (Tableaux_chainex, intermédiaire ex. 3, adapté)\n\n**Au clavier** : rien, le programme ne lit aucune donnée.\n\n**Ce qu'il fait** :\n1. crée un tableau `t` de [[N]] entiers ;\n2. met **toutes** les cases à 1 ;\n3. multiplie chaque case `i` par `[[K]] * i`.\n\n**Ce qu'il affiche** : le tableau sur une ligne, valeurs séparées par une espace.\n\nL'affichage commence par `0 [[K]] [[K2]] [[K3]] …`",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "N": "20",
+      "K": "4",
+      "J": "15",
+      "M": "19",
+      "K2": "8",
+      "K3": "12",
+      "KJ": "60",
+      "S2_0": "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 ",
+      "S3_0": "0 4 8 12 16 20 24 28 32 36 40 44 48 52 56 60 64 68 72 76 "
+     },
+     {
+      "N": "20",
+      "K": "2",
+      "J": "5",
+      "M": "19",
+      "K2": "4",
+      "K3": "6",
+      "KJ": "10",
+      "S2_0": "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 ",
+      "S3_0": "0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 "
+     },
+     {
+      "N": "20",
+      "K": "2",
+      "J": "12",
+      "M": "19",
+      "K2": "4",
+      "K3": "6",
+      "KJ": "24",
+      "S2_0": "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 ",
+      "S3_0": "0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 "
+     },
+     {
+      "N": "17",
+      "K": "5",
+      "J": "6",
+      "M": "16",
+      "K2": "10",
+      "K3": "15",
+      "KJ": "30",
+      "S2_0": "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 ",
+      "S3_0": "0 5 10 15 20 25 30 35 40 45 50 55 60 65 70 75 80 "
+     },
+     {
+      "N": "28",
+      "K": "4",
+      "J": "13",
+      "M": "27",
+      "K2": "8",
+      "K3": "12",
+      "KJ": "52",
+      "S2_0": "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 ",
+      "S3_0": "0 4 8 12 16 20 24 28 32 36 40 44 48 52 56 60 64 68 72 76 80 84 88 92 96 100 104 108 "
+     },
+     {
+      "N": "30",
+      "K": "2",
+      "J": "19",
+      "M": "29",
+      "K2": "4",
+      "K3": "6",
+      "KJ": "38",
+      "S2_0": "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 ",
+      "S3_0": "0 2 4 6 8 10 12 14 16 18 20 22 24 26 28 30 32 34 36 38 40 42 44 46 48 50 52 54 56 58 "
+     },
+     {
+      "N": "23",
+      "K": "4",
+      "J": "5",
+      "M": "22",
+      "K2": "8",
+      "K3": "12",
+      "KJ": "20",
+      "S2_0": "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 ",
+      "S3_0": "0 4 8 12 16 20 24 28 32 36 40 44 48 52 56 60 64 68 72 76 80 84 88 "
+     },
+     {
+      "N": "22",
+      "K": "4",
+      "J": "6",
+      "M": "21",
+      "K2": "8",
+      "K3": "12",
+      "KJ": "24",
+      "S2_0": "1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 ",
+      "S3_0": "0 4 8 12 16 20 24 28 32 36 40 44 48 52 56 60 64 68 72 76 80 84 "
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. déclarer [[N]] cases → 2. les mettre toutes à 1 → 3. multiplier chacune par `[[K]] * i` → 4. afficher.\n\n**Piège** : les indices vont de 0 à **[[M]]**, pas jusqu'à [[N]].",
+   "etapes": [
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "La case d'indice `i` vaut 1 au départ, puis on la multiplie par `[[K]] * i`. Que contient la case d'indice [[J]] à la fin ?",
+     "question": "Valeur de `t[[[J]]]` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[KJ]]"
+     },
+     "indices": [
+      "Remplace `i` par [[J]] dans `[[K]] * i`."
+     ],
+     "corrige": "1 × ([[K]] × [[J]]) = **[[KJ]]**.",
+     "guide": true,
+     "duree": 0.38
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Ta boucle doit passer par toutes les cases, de 0 à [[M]], sans jamais aller jusqu'à [[N]]. Écris seulement la **condition** qu'on met au milieu du `for` (entre les deux `;`), avec la variable `i`.",
+     "question": "Condition de la boucle ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*i\\s*<\\s*[[N]]\\s*\\)?|\\(?\\s*i\\s*<=\\s*[[M]]\\s*\\)?",
+      "exemple": "i < [[N]]"
+     },
+     "indices": [
+      "Le dernier indice est [[M]], pas [[N]].",
+      "`i < [[N]]`."
+     ],
+     "corrige": "Les indices valides vont de 0 à [[M]] : `i < [[N]]` (ou `i <= [[M]]`).",
+     "guide": true,
+     "duree": 0.48
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Premier jalon, sans multiplication :\n1. déclare `int t[[[N]]];` ;\n2. première boucle `for (int i = 0; i < [[N]]; i++)` : `t[i] = 1;` ;\n3. seconde boucle : affiche `t[i]` suivi d'une espace ;\n4. termine par `printf(\"\\n\");`. Tu dois voir [[N]] fois `1`.",
+     "question": "Remplis de 1 et affiche.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]];\n    for (int i = 0; i < [[N]]; i++) {\n        t[i] = 1;\n    }\n    for (int i = 0; i < [[N]]; i++) {\n        printf(\"%d \", t[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Une boucle pour remplir (`t[i] = 1;`), une autre pour afficher.",
+      "Deux `for (int i = 0; i < [[N]]; i++)` à la suite."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]];\n    for (int i = 0; i < [[N]]; i++) {\n        t[i] = 1;\n    }\n    for (int i = 0; i < [[N]]; i++) {\n        printf(\"%d \", t[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.14
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Ajoute la multiplication :\n1. dans la seconde boucle, **avant** le `printf`, ajoute `t[i] = t[i] * ([[K]] * i);` ;\n2. le reste ne change pas.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S3_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]];\n    for (int i = 0; i < [[N]]; i++) {\n        t[i] = 1;\n    }\n    for (int i = 0; i < [[N]]; i++) {\n        t[i] = t[i] * ([[K]] * i);\n        printf(\"%d \", t[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "Une seule ligne à ajouter : `t[i] = t[i] * ([[K]] * i);`, avant le `printf` de cette case.",
+      "La case 0 vaut 1 × 0 = 0 : l'affichage doit commencer par `0 [[K]] [[K2]] …`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]];\n    for (int i = 0; i < [[N]]; i++) {\n        t[i] = 1;\n    }\n    for (int i = 0; i < [[N]]; i++) {\n        t[i] = t[i] * ([[K]] * i);\n        printf(\"%d \", t[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]];\n    for (int i = 0; i < [[N]]; i++) {\n        t[i] = 1;\n    }\n    for (int i = 0; i < [[N]]; i++) {\n        printf(\"%d \", t[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "c5-104",
+   "notion": "5.1",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Les jours de chaque mois",
+   "forme": "exo",
+   "enonce": "Le but : ranger des données dans un tableau et les afficher avec leur numéro. (Tableaux_chainex, intermédiaire ex. 4, adapté)\n\n**Au clavier** : rien, le programme ne lit aucune donnée.\n\n**Le tableau** `jours` contient le nombre de jours de chaque mois d'une année **[[ANNEE]]** : `{31, [[FEV]], 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}`.\n\n**Ce qu'il affiche** : une ligne par mois, de la forme `Mois 1 : 31 jours`.\n\n**Sortie attendue**\n```text\nMois 1 : 31 jours\nMois 2 : [[FEV]] jours\n…\nMois 12 : 31 jours\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "ANNEE": "bissextile",
+      "FEV": "29",
+      "MOIS": "août",
+      "NM": "8",
+      "IM": "7",
+      "S2_0": "31\n29\n31\n30\n31\n30\n31\n31\n30\n31\n30\n31",
+      "S3_0": "Mois 1 : 31 jours\nMois 2 : 29 jours\nMois 3 : 31 jours\nMois 4 : 30 jours\nMois 5 : 31 jours\nMois 6 : 30 jours\nMois 7 : 31 jours\nMois 8 : 31 jours\nMois 9 : 30 jours\nMois 10 : 31 jours\nMois 11 : 30 jours\nMois 12 : 31 jours"
+     },
+     {
+      "ANNEE": "bissextile",
+      "FEV": "29",
+      "MOIS": "décembre",
+      "NM": "12",
+      "IM": "11",
+      "S2_0": "31\n29\n31\n30\n31\n30\n31\n31\n30\n31\n30\n31",
+      "S3_0": "Mois 1 : 31 jours\nMois 2 : 29 jours\nMois 3 : 31 jours\nMois 4 : 30 jours\nMois 5 : 31 jours\nMois 6 : 30 jours\nMois 7 : 31 jours\nMois 8 : 31 jours\nMois 9 : 30 jours\nMois 10 : 31 jours\nMois 11 : 30 jours\nMois 12 : 31 jours"
+     },
+     {
+      "ANNEE": "non bissextile",
+      "FEV": "28",
+      "MOIS": "mars",
+      "NM": "3",
+      "IM": "2",
+      "S2_0": "31\n28\n31\n30\n31\n30\n31\n31\n30\n31\n30\n31",
+      "S3_0": "Mois 1 : 31 jours\nMois 2 : 28 jours\nMois 3 : 31 jours\nMois 4 : 30 jours\nMois 5 : 31 jours\nMois 6 : 30 jours\nMois 7 : 31 jours\nMois 8 : 31 jours\nMois 9 : 30 jours\nMois 10 : 31 jours\nMois 11 : 30 jours\nMois 12 : 31 jours"
+     },
+     {
+      "ANNEE": "non bissextile",
+      "FEV": "28",
+      "MOIS": "août",
+      "NM": "8",
+      "IM": "7",
+      "S2_0": "31\n28\n31\n30\n31\n30\n31\n31\n30\n31\n30\n31",
+      "S3_0": "Mois 1 : 31 jours\nMois 2 : 28 jours\nMois 3 : 31 jours\nMois 4 : 30 jours\nMois 5 : 31 jours\nMois 6 : 30 jours\nMois 7 : 31 jours\nMois 8 : 31 jours\nMois 9 : 30 jours\nMois 10 : 31 jours\nMois 11 : 30 jours\nMois 12 : 31 jours"
+     },
+     {
+      "ANNEE": "non bissextile",
+      "FEV": "28",
+      "MOIS": "septembre",
+      "NM": "9",
+      "IM": "8",
+      "S2_0": "31\n28\n31\n30\n31\n30\n31\n31\n30\n31\n30\n31",
+      "S3_0": "Mois 1 : 31 jours\nMois 2 : 28 jours\nMois 3 : 31 jours\nMois 4 : 30 jours\nMois 5 : 31 jours\nMois 6 : 30 jours\nMois 7 : 31 jours\nMois 8 : 31 jours\nMois 9 : 30 jours\nMois 10 : 31 jours\nMois 11 : 30 jours\nMois 12 : 31 jours"
+     },
+     {
+      "ANNEE": "non bissextile",
+      "FEV": "28",
+      "MOIS": "juillet",
+      "NM": "7",
+      "IM": "6",
+      "S2_0": "31\n28\n31\n30\n31\n30\n31\n31\n30\n31\n30\n31",
+      "S3_0": "Mois 1 : 31 jours\nMois 2 : 28 jours\nMois 3 : 31 jours\nMois 4 : 30 jours\nMois 5 : 31 jours\nMois 6 : 30 jours\nMois 7 : 31 jours\nMois 8 : 31 jours\nMois 9 : 30 jours\nMois 10 : 31 jours\nMois 11 : 30 jours\nMois 12 : 31 jours"
+     },
+     {
+      "ANNEE": "bissextile",
+      "FEV": "29",
+      "MOIS": "juin",
+      "NM": "6",
+      "IM": "5",
+      "S2_0": "31\n29\n31\n30\n31\n30\n31\n31\n30\n31\n30\n31",
+      "S3_0": "Mois 1 : 31 jours\nMois 2 : 29 jours\nMois 3 : 31 jours\nMois 4 : 30 jours\nMois 5 : 31 jours\nMois 6 : 30 jours\nMois 7 : 31 jours\nMois 8 : 31 jours\nMois 9 : 30 jours\nMois 10 : 31 jours\nMois 11 : 30 jours\nMois 12 : 31 jours"
+     },
+     {
+      "ANNEE": "non bissextile",
+      "FEV": "28",
+      "MOIS": "avril",
+      "NM": "4",
+      "IM": "3",
+      "S2_0": "31\n28\n31\n30\n31\n30\n31\n31\n30\n31\n30\n31",
+      "S3_0": "Mois 1 : 31 jours\nMois 2 : 28 jours\nMois 3 : 31 jours\nMois 4 : 30 jours\nMois 5 : 31 jours\nMois 6 : 30 jours\nMois 7 : 31 jours\nMois 8 : 31 jours\nMois 9 : 30 jours\nMois 10 : 31 jours\nMois 11 : 30 jours\nMois 12 : 31 jours"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. un tableau de 12 entiers → 2. une boucle sur les 12 cases → 3. pour la case `i`, afficher `i + 1` (le numéro du mois) et `jours[i]` (son nombre de jours).\n\n**Piège** : janvier est rangé à l'indice 0, mais on l'affiche « Mois 1 ».",
+   "etapes": [
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Le tableau commence par janvier, puis février, mars… Comme les indices démarrent à 0, à quel **indice** se trouve [[MOIS]] ?",
+     "question": "Indice de [[MOIS]] ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[IM]]"
+     },
+     "indices": [
+      "Janvier → 0, février → 1, mars → 2…",
+      "Numéro du mois moins 1."
+     ],
+     "corrige": "[[MOIS]] est le mois n° [[NM]] ; on enlève 1 parce qu'on compte à partir de 0 : indice **[[IM]]**.",
+     "guide": true,
+     "duree": 0.38
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Pour la case d'indice `i`, quel numéro de mois faut-il afficher ? Écris l'expression avec `i` (par exemple, la case 2 doit afficher « Mois 3 »).",
+     "question": "Numéro de mois affiché pour la case `i` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "i\\s*\\+\\s*1|1\\s*\\+\\s*i",
+      "exemple": "i + 1"
+     },
+     "indices": [
+      "Indice 0 → mois 1, indice 1 → mois 2…",
+      "`i + 1`"
+     ],
+     "corrige": "Pour `i = 0` on affiche 1 : le numéro vaut `i + 1`.",
+     "guide": true,
+     "duree": 0.48
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Premier jalon, les nombres seuls :\n1. déclare `int jours[12] = {31, [[FEV]], …};` ;\n2. `for (int i = 0; i < 12; i++)` : affiche `jours[i]` suivi de `\\n`.",
+     "question": "Affiche les 12 durées.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int jours[12] = {31, [[FEV]], 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};\n    for (int i = 0; i < 12; i++) {\n        printf(\"%d\\n\", jours[i]);\n    }\n    return 0;\n}"
+     },
+     "indices": [
+      "`int jours[12] = {31, [[FEV]], …};` puis une boucle de 0 à 11.",
+      "`for (int i = 0; i < 12; i++) printf(\"%d\\n\", jours[i]);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int jours[12] = {31, [[FEV]], 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};\n    for (int i = 0; i < 12; i++) {\n        printf(\"%d\\n\", jours[i]);\n    }\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.14
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Ajoute le texte :\n1. remplace le `printf` par `printf(\"Mois %d : %d jours\\n\", i + 1, jours[i]);` ;\n2. `i + 1` parce que la case 0 correspond au mois 1.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S3_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int jours[12] = {31, [[FEV]], 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};\n    for (int i = 0; i < 12; i++) {\n        printf(\"Mois %d : %d jours\\n\", i + 1, jours[i]);\n    }\n    return 0;\n}"
+     },
+     "indices": [
+      "Le format devient `\"Mois %d : %d jours\\n\"`, avec `i + 1` puis `jours[i]`.",
+      "`printf(\"Mois %d : %d jours\\n\", i + 1, jours[i]);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int jours[12] = {31, [[FEV]], 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};\n    for (int i = 0; i < 12; i++) {\n        printf(\"Mois %d : %d jours\\n\", i + 1, jours[i]);\n    }\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int jours[12] = {31, [[FEV]], 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};\n    for (int i = 0; i < 12; i++) {\n        printf(\"%d\\n\", jours[i]);\n    }\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "c5-105",
+   "notion": "5.1",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Saisie, somme et moyenne",
+   "forme": "exo",
+   "enonce": "Le but : remplir un tableau au clavier, puis le parcourir pour calculer. (exercice du cours Tableaux)\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. les [[N]] valeurs du tableau (des entiers).\n\n**Ce qu'il affiche** : sur une première ligne, le tableau (valeurs séparées par une espace) ; sur la ligne suivante, la **somme** puis la **moyenne** avec 2 décimales.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "N": "6",
+      "SS": "45",
+      "E0": "18 9 10 11 -3 15",
+      "E1": "4 35 12 59 26 80",
+      "SD": "7",
+      "SR": "3",
+      "S2_0": "18 9 10 11 -3 15 ",
+      "S2_1": "4 35 12 59 26 80 ",
+      "S3_0": "18 9 10 11 -3 15 \n60 10.00",
+      "S3_1": "4 35 12 59 26 80 \n216 36.00"
+     },
+     {
+      "N": "5",
+      "SS": "43",
+      "E0": "4 5 18 2 15",
+      "E1": "40 68 23 3 82",
+      "SD": "8",
+      "SR": "3",
+      "S2_0": "4 5 18 2 15 ",
+      "S2_1": "40 68 23 3 82 ",
+      "S3_0": "4 5 18 2 15 \n44 8.80",
+      "S3_1": "40 68 23 3 82 \n216 43.20"
+     },
+     {
+      "N": "6",
+      "SS": "38",
+      "E0": "18 -3 15 19 19 19",
+      "E1": "56 63 93 16 86 36",
+      "SD": "6",
+      "SR": "2",
+      "S2_0": "18 -3 15 19 19 19 ",
+      "S2_1": "56 63 93 16 86 36 ",
+      "S3_0": "18 -3 15 19 19 19 \n87 14.50",
+      "S3_1": "56 63 93 16 86 36 \n350 58.33"
+     },
+     {
+      "N": "5",
+      "SS": "36",
+      "E0": "16 19 -3 11 15",
+      "E1": "38 26 39 80 30",
+      "SD": "7",
+      "SR": "1",
+      "S2_0": "16 19 -3 11 15 ",
+      "S2_1": "38 26 39 80 30 ",
+      "S3_0": "16 19 -3 11 15 \n58 11.60",
+      "S3_1": "38 26 39 80 30 \n213 42.60"
+     },
+     {
+      "N": "4",
+      "SS": "19",
+      "E0": "9 5 1 18",
+      "E1": "78 47 98 41",
+      "SD": "4",
+      "SR": "3",
+      "S2_0": "9 5 1 18 ",
+      "S2_1": "78 47 98 41 ",
+      "S3_0": "9 5 1 18 \n33 8.25",
+      "S3_1": "78 47 98 41 \n264 66.00"
+     },
+     {
+      "N": "4",
+      "SS": "37",
+      "E0": "-4 11 12 13",
+      "E1": "24 42 87 72",
+      "SD": "9",
+      "SR": "1",
+      "S2_0": "-4 11 12 13 ",
+      "S2_1": "24 42 87 72 ",
+      "S3_0": "-4 11 12 13 \n32 8.00",
+      "S3_1": "24 42 87 72 \n225 56.25"
+     },
+     {
+      "N": "6",
+      "SS": "27",
+      "E0": "12 7 7 4 20 -1",
+      "E1": "84 17 0 21 31 32",
+      "SD": "4",
+      "SR": "3",
+      "S2_0": "12 7 7 4 20 -1 ",
+      "S2_1": "84 17 0 21 31 32 ",
+      "S3_0": "12 7 7 4 20 -1 \n49 8.17",
+      "S3_1": "84 17 0 21 31 32 \n185 30.83"
+     },
+     {
+      "N": "6",
+      "SS": "19",
+      "E0": "14 11 -1 -1 8 15",
+      "E1": "5 12 51 35 98 42",
+      "SD": "3",
+      "SR": "1",
+      "S2_0": "14 11 -1 -1 8 15 ",
+      "S2_1": "5 12 51 35 98 42 ",
+      "S3_0": "14 11 -1 -1 8 15 \n46 7.67",
+      "S3_1": "5 12 51 35 98 42 \n243 40.50"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. remplir le tableau avec `scanf` dans une boucle → 2. l'afficher, en ajoutant chaque valeur à la somme au passage → 3. calculer une moyenne **réelle**.\n\n**Piège** : `s / [[N]]` avec deux `int` est une division entière : la partie décimale est perdue.",
+   "etapes": [
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Dans la boucle de saisie, `scanf` doit ranger l'entier tapé dans la case d'indice `i` du tableau `t`. Écris cette instruction (n'oublie pas que `scanf` veut l'**adresse** de la case).",
+     "question": "Lecture de `t[i]` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "scanf\\(\\s*\\\"%d\\\"\\s*,\\s*&\\s*t\\[i\\]\\s*\\)\\s*;",
+      "exemple": "scanf(\"%d\", &t[i]);"
+     },
+     "indices": [
+      "`scanf` attend l'adresse de la variable : pense au `&`.",
+      "`scanf(\"%d\", &t[i]);`"
+     ],
+     "corrige": "On passe l'**adresse** de la case : `scanf(\"%d\", &t[i]);`.",
+     "guide": true,
+     "duree": 0.6
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "La somme `s` est un `int` qui vaut [[SS]]. Que vaut `s / [[N]]` en C, où les deux opérandes sont des entiers ?",
+     "question": "Valeur de `s / [[N]]` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[SD]]"
+     },
+     "indices": [
+      "Combien de fois [[N]] rentre-t-il dans [[SS]] ?",
+      "La partie décimale est perdue : [[SD]]."
+     ],
+     "corrige": "[[SS]] = [[N]] × [[SD]] + [[SR]] : la division entière garde **[[SD]]** et jette le reste. Pour une moyenne exacte, il faut un réel : `s / [[N]].0`.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Premier jalon :\n1. déclare `int t[[[N]]];` ;\n2. boucle de saisie : `scanf(\"%d\", &t[i]);` ;\n3. boucle d'affichage : `t[i]` suivi d'une espace, puis `\\n` après la boucle.",
+     "question": "Saisis puis affiche le tableau.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]];\n    for (int i = 0; i < [[N]]; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    for (int i = 0; i < [[N]]; i++) {\n        printf(\"%d \", t[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Une boucle de saisie, puis une boucle d'affichage.",
+      "`scanf(\"%d\", &t[i]);` dans la première, `printf(\"%d \", t[i]);` dans la seconde."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]];\n    for (int i = 0; i < [[N]]; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    for (int i = 0; i < [[N]]; i++) {\n        printf(\"%d \", t[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.3
+    },
+    {
+     "notions": [
+      "5.1"
+     ],
+     "consigne": "Ajoute la somme et la moyenne :\n1. avant l'affichage, `int s = 0;` ;\n2. dans la boucle d'affichage, ajoute `s += t[i];` ;\n3. après la boucle : `printf(\"\\n%d %.2f\\n\", s, s / [[N]].0);` (le `[[N]].0` rend la division réelle).",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]], s = 0;\n    for (int i = 0; i < [[N]]; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    for (int i = 0; i < [[N]]; i++) {\n        printf(\"%d \", t[i]);\n        s += t[i];\n    }\n    printf(\"\\n%d %.2f\\n\", s, s / [[N]].0);\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "`int s = 0;` avant la boucle, `s += t[i];` dedans. Après : `printf(\"\\n%d %.2f\\n\", s, s / [[N]].0);`",
+      "`%.2f` affiche 2 décimales ; `[[N]].0` (un réel) évite la division entière."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]], s = 0;\n    for (int i = 0; i < [[N]]; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    for (int i = 0; i < [[N]]; i++) {\n        printf(\"%d \", t[i]);\n        s += t[i];\n    }\n    printf(\"\\n%d %.2f\\n\", s, s / [[N]].0);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]];\n    for (int i = 0; i < [[N]]; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    for (int i = 0; i < [[N]]; i++) {\n        printf(\"%d \", t[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}",
+     "duree": 2.6
+    }
+   ]
+  },
+  {
+   "id": "c5-106",
+   "notion": "5.2",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Ajouter puis supprimer",
+   "forme": "exo",
+   "enonce": "Le but : gérer la **taille logique** d'un tableau : le nombre de cases utilisées, qui change quand on ajoute ou supprime.\n\n**La taille physique** : `#define TP [[TP]]` et `int t[TP];` (elle ne change jamais).\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. la taille logique `tl` (au plus `TP`) ;\n2. les `tl` valeurs du tableau ;\n3. une valeur `x` à ajouter.\n\n**Ce qu'il fait** :\n1. ajoute `x` à la fin, **seulement s'il reste de la place** (`tl < TP`) ;\n2. affiche le tableau ;\n3. supprime le dernier élément (s'il y en a un) ;\n4. affiche de nouveau le tableau.\n\n**Ce qu'il affiche** : deux lignes, une par affichage.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S4_0]]\n```",
+   "duree": 7,
+   "variantes": {
+    "liste": [
+     {
+      "TP": "12",
+      "E0": "6\n23 40 37 26 17 10\n70",
+      "E1": "1\n7\n19",
+      "E2": "12\n1 5 1 8 6 3 8 2 7 3 1 5\n73",
+      "S2_0": "23 40 37 26 17 10 70 ",
+      "S2_1": "7 19 ",
+      "S2_2": "1 5 1 8 6 3 8 2 7 3 1 5 ",
+      "S4_0": "23 40 37 26 17 10 70 \n23 40 37 26 17 10 ",
+      "S4_1": "7 19 \n7 ",
+      "S4_2": "1 5 1 8 6 3 8 2 7 3 1 5 \n1 5 1 8 6 3 8 2 7 3 1 "
+     },
+     {
+      "TP": "10",
+      "E0": "4\n25 2 36 48\n54",
+      "E1": "1\n2\n17",
+      "E2": "10\n2 9 2 2 7 8 7 7 1 5\n68",
+      "S2_0": "25 2 36 48 54 ",
+      "S2_1": "2 17 ",
+      "S2_2": "2 9 2 2 7 8 7 7 1 5 ",
+      "S4_0": "25 2 36 48 54 \n25 2 36 48 ",
+      "S4_1": "2 17 \n2 ",
+      "S4_2": "2 9 2 2 7 8 7 7 1 5 \n2 9 2 2 7 8 7 7 1 "
+     },
+     {
+      "TP": "12",
+      "E0": "6\n24 14 46 13 16 15\n62",
+      "E1": "1\n1\n11",
+      "E2": "12\n8 2 4 9 5 5 3 4 4 9 9 8\n35",
+      "S2_0": "24 14 46 13 16 15 62 ",
+      "S2_1": "1 11 ",
+      "S2_2": "8 2 4 9 5 5 3 4 4 9 9 8 ",
+      "S4_0": "24 14 46 13 16 15 62 \n24 14 46 13 16 15 ",
+      "S4_1": "1 11 \n1 ",
+      "S4_2": "8 2 4 9 5 5 3 4 4 9 9 8 \n8 2 4 9 5 5 3 4 4 9 9 "
+     },
+     {
+      "TP": "12",
+      "E0": "6\n6 34 3 29 7 16\n54",
+      "E1": "1\n9\n10",
+      "E2": "12\n3 6 6 5 6 4 4 6 4 9 9 4\n29",
+      "S2_0": "6 34 3 29 7 16 54 ",
+      "S2_1": "9 10 ",
+      "S2_2": "3 6 6 5 6 4 4 6 4 9 9 4 ",
+      "S4_0": "6 34 3 29 7 16 54 \n6 34 3 29 7 16 ",
+      "S4_1": "9 10 \n9 ",
+      "S4_2": "3 6 6 5 6 4 4 6 4 9 9 4 \n3 6 6 5 6 4 4 6 4 9 9 "
+     },
+     {
+      "TP": "10",
+      "E0": "4\n21 10 21 5\n73",
+      "E1": "1\n3\n17",
+      "E2": "10\n8 4 7 9 8 7 9 3 1 8\n17",
+      "S2_0": "21 10 21 5 73 ",
+      "S2_1": "3 17 ",
+      "S2_2": "8 4 7 9 8 7 9 3 1 8 ",
+      "S4_0": "21 10 21 5 73 \n21 10 21 5 ",
+      "S4_1": "3 17 \n3 ",
+      "S4_2": "8 4 7 9 8 7 9 3 1 8 \n8 4 7 9 8 7 9 3 1 "
+     },
+     {
+      "TP": "12",
+      "E0": "2\n16 47\n52",
+      "E1": "1\n9\n11",
+      "E2": "12\n3 9 9 9 7 6 3 3 1 8 7 9\n23",
+      "S2_0": "16 47 52 ",
+      "S2_1": "9 11 ",
+      "S2_2": "3 9 9 9 7 6 3 3 1 8 7 9 ",
+      "S4_0": "16 47 52 \n16 47 ",
+      "S4_1": "9 11 \n9 ",
+      "S4_2": "3 9 9 9 7 6 3 3 1 8 7 9 \n3 9 9 9 7 6 3 3 1 8 7 "
+     },
+     {
+      "TP": "12",
+      "E0": "3\n36 36 5\n80",
+      "E1": "1\n9\n18",
+      "E2": "12\n6 5 9 1 5 9 4 9 5 8 2 4\n71",
+      "S2_0": "36 36 5 80 ",
+      "S2_1": "9 18 ",
+      "S2_2": "6 5 9 1 5 9 4 9 5 8 2 4 ",
+      "S4_0": "36 36 5 80 \n36 36 5 ",
+      "S4_1": "9 18 \n9 ",
+      "S4_2": "6 5 9 1 5 9 4 9 5 8 2 4 \n6 5 9 1 5 9 4 9 5 8 2 "
+     },
+     {
+      "TP": "12",
+      "E0": "5\n39 19 34 50 24\n73",
+      "E1": "1\n9\n20",
+      "E2": "12\n2 2 3 7 9 9 2 5 5 6 1 9\n97",
+      "S2_0": "39 19 34 50 24 73 ",
+      "S2_1": "9 20 ",
+      "S2_2": "2 2 3 7 9 9 2 5 5 6 1 9 ",
+      "S4_0": "39 19 34 50 24 73 \n39 19 34 50 24 ",
+      "S4_1": "9 20 \n9 ",
+      "S4_2": "2 2 3 7 9 9 2 5 5 6 1 9 \n2 2 3 7 9 9 2 5 5 6 1 "
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. lire `tl`, les `tl` valeurs, puis `x` → 2. ajouter : ranger `x` dans `t[tl]` puis `tl++` (seulement si `tl < TP`) → 3. afficher → 4. supprimer : un simple `tl--` (si `tl > 0`) → 5. afficher.\n\n**À retenir** : on ne touche jamais à la taille physique ; seule la taille **logique** change.",
+   "etapes": [
+    {
+     "notions": [
+      "5.2"
+     ],
+     "consigne": "Le tableau contient `tl` valeurs, rangées dans les cases 0 à `tl - 1`. La première case libre est donc juste après. Écris l'instruction qui range `x` dans cette case.",
+     "question": "Où écrire `x` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "t\\[tl\\]\\s*=\\s*x\\s*;",
+      "exemple": "t[tl] = x;"
+     },
+     "indices": [
+      "Si `tl` vaut 3, les cases 0, 1, 2 sont occupées.",
+      "`t[tl] = x;`"
+     ],
+     "corrige": "La première case libre est `t[tl]` : `t[tl] = x;`.",
+     "guide": true,
+     "duree": 0.58
+    },
+    {
+     "notions": [
+      "5.2"
+     ],
+     "consigne": "Après l'ajout, le tableau contient une valeur de plus. Écris l'instruction qui met à jour la taille logique `tl`.",
+     "question": "Mise à jour de `tl` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "tl\\s*\\+\\+\\s*;|\\+\\+\\s*tl\\s*;|tl\\s*\\+=\\s*1\\s*;|tl\\s*=\\s*tl\\s*\\+\\s*1\\s*;",
+      "exemple": "tl++;"
+     },
+     "indices": [
+      "Une valeur de plus : `tl` doit augmenter.",
+      "`tl++;`"
+     ],
+     "corrige": "`tl++;` : la taille logique augmente de 1.",
+     "guide": true,
+     "duree": 0.49
+    },
+    {
+     "notions": [
+      "5.2"
+     ],
+     "consigne": "Premier jalon, l'ajout :\n1. en haut : `#define TP [[TP]]` ; dans `main` : `int t[TP], tl, x;` ;\n2. lis `tl`, puis les `tl` valeurs, puis `x` ;\n3. si `tl < TP` : `t[tl] = x;` puis `tl++;` ;\n4. affiche les `tl` cases sur une ligne.",
+     "question": "Lis, ajoute et affiche.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\n#define TP [[TP]]\n\nint main(void) {\n    int t[TP], tl, x;\n    scanf(\"%d\", &tl);\n    for (int i = 0; i < tl; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    scanf(\"%d\", &x);\n    if (tl < TP) {\n        t[tl] = x;\n        tl++;\n    }\n    for (int i = 0; i < tl; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Dans l'ordre : `scanf` de `tl`, boucle de saisie, `scanf` de `x`, ajout, affichage.",
+      "L'ajout est protégé par `if (tl < TP) { t[tl] = x; tl++; }`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\n#define TP [[TP]]\n\nint main(void) {\n    int t[TP], tl, x;\n    scanf(\"%d\", &tl);\n    for (int i = 0; i < tl; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    scanf(\"%d\", &x);\n    if (tl < TP) {\n        t[tl] = x;\n        tl++;\n    }\n    for (int i = 0; i < tl; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.94
+    },
+    {
+     "notions": [
+      "5.2"
+     ],
+     "consigne": "Pour **supprimer le dernier élément**, faut-il vraiment effacer sa case ? Non : il suffit que le programme ne la compte plus. Écris l'unique instruction qui fait ça.",
+     "question": "Suppression du dernier ?",
+     "rep": {
+      "type": "texte",
+      "motif": "tl\\s*--\\s*;|--\\s*tl\\s*;|tl\\s*-=\\s*1\\s*;|tl\\s*=\\s*tl\\s*-\\s*1\\s*;",
+      "exemple": "tl--;"
+     },
+     "indices": [
+      "Les cases au-delà de `tl` sont simplement ignorées.",
+      "`tl--;`"
+     ],
+     "corrige": "`tl--;` : la case existe toujours, mais elle sort de la partie utilisée.",
+     "guide": true,
+     "duree": 0.49
+    },
+    {
+     "notions": [
+      "5.2"
+     ],
+     "consigne": "Ajoute la suppression :\n1. après le premier affichage, si `tl > 0` : `tl--;` (la dernière case n'est plus comptée, inutile de l'effacer) ;\n2. affiche de nouveau les `tl` cases, sur une deuxième ligne.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S4_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S4_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S4_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\n#define TP [[TP]]\n\nint main(void) {\n    int t[TP], tl, x;\n    scanf(\"%d\", &tl);\n    for (int i = 0; i < tl; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    scanf(\"%d\", &x);\n    if (tl < TP) {\n        t[tl] = x;\n        tl++;\n    }\n    for (int i = 0; i < tl; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    if (tl > 0) {\n        tl--;\n    }\n    for (int i = 0; i < tl; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "#\\s*define\\s+TP\\b",
+        "brut": true,
+        "msg": "Définis la taille physique avec #define TP [[TP]]."
+       }
+      ]
+     },
+     "indices": [
+      "Après le premier affichage : `if (tl > 0) { tl--; }` puis la même boucle d'affichage.",
+      "Deux lignes en sortie, la seconde a une valeur de moins que la première."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\n#define TP [[TP]]\n\nint main(void) {\n    int t[TP], tl, x;\n    scanf(\"%d\", &tl);\n    for (int i = 0; i < tl; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    scanf(\"%d\", &x);\n    if (tl < TP) {\n        t[tl] = x;\n        tl++;\n    }\n    for (int i = 0; i < tl; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    if (tl > 0) {\n        tl--;\n    }\n    for (int i = 0; i < tl; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\n#define TP [[TP]]\n\nint main(void) {\n    int t[TP], tl, x;\n    scanf(\"%d\", &tl);\n    for (int i = 0; i < tl; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    scanf(\"%d\", &x);\n    if (tl < TP) {\n        t[tl] = x;\n        tl++;\n    }\n    for (int i = 0; i < tl; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}",
+     "duree": 3.5
+    }
+   ]
+  },
+  {
+   "id": "c5-107",
+   "notion": "5.3",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Afficher un tableau",
+   "forme": "exo",
+   "enonce": "Ce programme doit afficher les [[N]] valeurs du tableau, séparées par des espaces : `[[RES]]`. Il affiche pourtant tout autre chose.\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]] = [[TAB]];\n    printf(\"%d\\n\", t);\n    return 0;\n}\n```\n\n**À corriger** : l'affichage : un tableau s'affiche case par case.\n\n**Sortie attendue**\n```text\n[[RES]]\n```",
+   "duree": 3,
+   "variantes": {
+    "liste": [
+     {
+      "N": "4",
+      "M": "3",
+      "TAB": "{19, 43, 48, 58}",
+      "RES": "19 43 48 58",
+      "S2_0": "19 43 48 58 "
+     },
+     {
+      "N": "3",
+      "M": "2",
+      "TAB": "{26, 28, 32}",
+      "RES": "26 28 32",
+      "S2_0": "26 28 32 "
+     },
+     {
+      "N": "4",
+      "M": "3",
+      "TAB": "{7, 14, 25, 46}",
+      "RES": "7 14 25 46",
+      "S2_0": "7 14 25 46 "
+     },
+     {
+      "N": "5",
+      "M": "4",
+      "TAB": "{2, 4, 35, 40, 43}",
+      "RES": "2 4 35 40 43",
+      "S2_0": "2 4 35 40 43 "
+     },
+     {
+      "N": "5",
+      "M": "4",
+      "TAB": "{4, 19, 20, 35, 40}",
+      "RES": "4 19 20 35 40",
+      "S2_0": "4 19 20 35 40 "
+     },
+     {
+      "N": "4",
+      "M": "3",
+      "TAB": "{27, 34, 45, 49}",
+      "RES": "27 34 45 49",
+      "S2_0": "27 34 45 49 "
+     },
+     {
+      "N": "5",
+      "M": "4",
+      "TAB": "{13, 25, 27, 29, 40}",
+      "RES": "13 25 27 29 40",
+      "S2_0": "13 25 27 29 40 "
+     },
+     {
+      "N": "4",
+      "M": "3",
+      "TAB": "{39, 40, 58, 60}",
+      "RES": "39 40 58 60",
+      "S2_0": "39 40 58 60 "
+     }
+    ]
+   },
+   "guidage": "**Diagnostic** : 1. que désigne vraiment `t` tout seul dans `printf(\"%d\\n\", t)` ? → 2. comment afficher chaque case ? → 3. corriger.\n\n**À retenir** : en C, un tableau ne s'affiche jamais d'un coup, mais case par case.",
+   "etapes": [
+    {
+     "notions": [
+      "5.3"
+     ],
+     "consigne": "Dans `printf(\"%d\\n\", t);`, on donne à `printf` le nom du tableau, sans crochets. Que désigne `t` tout seul ? (réponds en quelques mots)",
+     "question": "Que désigne `t` seul ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*adresse.*",
+      "exemple": "l'adresse du tableau"
+     },
+     "indices": [
+      "Un nom de tableau seul n'est pas une valeur.",
+      "C'est l'adresse du tableau."
+     ],
+     "corrige": "`t` seul est l'**adresse** de la première case, pas son contenu : `%d` affiche donc un nombre sans rapport avec 4 8 15.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "5.3"
+     ],
+     "consigne": "Pour afficher les cases une par une, il faut une boucle. Écris l'en-tête complet du `for` (variable `i`) qui passe par les [[N]] cases du tableau.",
+     "question": "En-tête de la boucle ?",
+     "rep": {
+      "type": "texte",
+      "motif": "for\\s*\\(\\s*(int\\s+)?i\\s*=\\s*0\\s*;\\s*i\\s*(<\\s*[[N]]|<=\\s*[[M]])\\s*;\\s*(i\\+\\+|\\+\\+i|i\\s*\\+=\\s*1|i\\s*=\\s*i\\s*\\+\\s*1)\\s*\\)\\s*\\{?",
+      "exemple": "for (int i = 0; i < [[N]]; i++)"
+     },
+     "indices": [
+      "[[N]] cases : indices de 0 à [[M]].",
+      "`for (int i = 0; i < [[N]]; i++)`"
+     ],
+     "corrige": "[[N]] cases, indices de 0 à [[M]] : `for (int i = 0; i < [[N]]; i++)`.",
+     "guide": true,
+     "duree": 0.6
+    },
+    {
+     "notions": [
+      "5.3"
+     ],
+     "consigne": "**À faire** :\n1. supprime la ligne `printf(\"%d\\n\", t);` ;\n2. à sa place, `for (int i = 0; i < [[N]]; i++)` qui affiche `t[i]` suivi d'une espace ;\n3. après la boucle, `printf(\"\\n\");`.",
+     "question": "Corrige le programme.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]] = [[TAB]];\n    for (int i = 0; i < [[N]]; i++) {\n        printf(\"%d \", t[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "Remplace le `printf` actuel par une boucle qui affiche `t[i]`.",
+      "`for (int i = 0; i < [[N]]; i++) { printf(\"%d \", t[i]); }` puis `printf(\"\\n\");`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]] = [[TAB]];\n    for (int i = 0; i < [[N]]; i++) {\n        printf(\"%d \", t[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[[[N]]] = [[TAB]];\n    printf(\"%d\\n\", t);\n    return 0;\n}",
+     "duree": 1.9
+    }
+   ]
+  },
+  {
+   "id": "c5-108",
+   "notion": "5.3",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Deux tableaux égaux ?",
+   "forme": "exo",
+   "enonce": "Ce programme doit dire si deux tableaux de [[N]] entiers contiennent les mêmes valeurs dans le même ordre. Il répond **toujours** `differents`.\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t1[[[N]]], t2[[[N]]];\n    for (int i = 0; i < [[N]]; i++) scanf(\"%d\", &t1[i]);\n    for (int i = 0; i < [[N]]; i++) scanf(\"%d\", &t2[i]);\n    if (t1 == t2) {\n        printf(\"egaux\\n\");\n    } else {\n        printf(\"differents\\n\");\n    }\n    return 0;\n}\n```\n\n**Au clavier** : les [[N]] valeurs du premier tableau, puis les [[N]] valeurs du second.\n\n**À corriger** : la comparaison : elle doit se faire case par case.\n\n**Ce qu'il affiche** : `egaux` ou `differents`.",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "N": "4",
+      "E0": "2 4 8 0\n2 4 8 0",
+      "E1": "2 4 8 0\n2 4 8 4",
+      "E2": "8 5 9 3\n2 5 9 3",
+      "E3": "9 4 9 9\n9 4 9 9",
+      "S2_0": "egaux",
+      "S2_1": "differents",
+      "S2_2": "differents",
+      "S2_3": "egaux"
+     },
+     {
+      "N": "4",
+      "E0": "9 3 6 8\n9 3 6 8",
+      "E1": "9 3 6 8\n9 3 6 5",
+      "E2": "7 2 2 6\n4 2 2 6",
+      "E3": "2 7 3 8\n2 7 3 8",
+      "S2_0": "egaux",
+      "S2_1": "differents",
+      "S2_2": "differents",
+      "S2_3": "egaux"
+     },
+     {
+      "N": "3",
+      "E0": "0 8 4\n0 8 4",
+      "E1": "0 8 4\n0 8 6",
+      "E2": "1 6 4\n3 6 4",
+      "E3": "6 3 2\n6 3 2",
+      "S2_0": "egaux",
+      "S2_1": "differents",
+      "S2_2": "differents",
+      "S2_3": "egaux"
+     },
+     {
+      "N": "4",
+      "E0": "8 7 9 8\n8 7 9 8",
+      "E1": "8 7 9 8\n8 7 9 3",
+      "E2": "3 0 9 1\n9 0 9 1",
+      "E3": "7 5 9 5\n7 5 9 5",
+      "S2_0": "egaux",
+      "S2_1": "differents",
+      "S2_2": "differents",
+      "S2_3": "egaux"
+     },
+     {
+      "N": "5",
+      "E0": "8 9 5 6 8\n8 9 5 6 8",
+      "E1": "8 9 5 6 8\n8 9 5 6 5",
+      "E2": "0 6 7 0 8\n7 6 7 0 8",
+      "E3": "3 7 2 1 7\n3 7 2 1 7",
+      "S2_0": "egaux",
+      "S2_1": "differents",
+      "S2_2": "differents",
+      "S2_3": "egaux"
+     },
+     {
+      "N": "3",
+      "E0": "3 5 9\n3 5 9",
+      "E1": "3 5 9\n3 5 5",
+      "E2": "5 5 3\n1 5 3",
+      "E3": "8 8 7\n8 8 7",
+      "S2_0": "egaux",
+      "S2_1": "differents",
+      "S2_2": "differents",
+      "S2_3": "egaux"
+     },
+     {
+      "N": "4",
+      "E0": "6 6 8 4\n6 6 8 4",
+      "E1": "6 6 8 4\n6 6 8 8",
+      "E2": "6 0 6 8\n0 0 6 8",
+      "E3": "1 6 1 4\n1 6 1 4",
+      "S2_0": "egaux",
+      "S2_1": "differents",
+      "S2_2": "differents",
+      "S2_3": "egaux"
+     },
+     {
+      "N": "5",
+      "E0": "4 7 4 0 5\n4 7 4 0 5",
+      "E1": "4 7 4 0 5\n4 7 4 0 7",
+      "E2": "8 5 0 5 7\n5 5 0 5 7",
+      "E3": "5 7 8 8 3\n5 7 8 8 3",
+      "S2_0": "egaux",
+      "S2_1": "differents",
+      "S2_2": "differents",
+      "S2_3": "egaux"
+     }
+    ]
+   },
+   "guidage": "**Diagnostic** : 1. que compare vraiment `t1 == t2` ? → 2. comment comparer les valeurs ? → 3. corriger.\n\n**Astuce** : pars du principe que les tableaux sont égaux, et change d'avis dès qu'une case diffère.",
+   "etapes": [
+    {
+     "notions": [
+      "5.3"
+     ],
+     "consigne": "Rappel : un nom de tableau seul (sans crochets) ne donne pas son contenu. Alors, que compare `t1 == t2` ? (réponse courte)",
+     "question": "Que compare `t1 == t2` ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*adresse.*",
+      "exemple": "les adresses"
+     },
+     "indices": [
+      "Pense à ce que représente un nom de tableau seul.",
+      "Les adresses."
+     ],
+     "corrige": "Elle compare les **adresses** des deux tableaux : deux tableaux distincts ont toujours des adresses différentes, d'où le `differents` systématique.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "5.3"
+     ],
+     "consigne": "On utilise un indicateur : `egaux = 1` au départ (« jusqu'ici, tout est pareil »). Dans la boucle, si `t1[i] != t2[i]`, quelle instruction faut-il exécuter ?",
+     "question": "Que faire quand une case diffère ?",
+     "rep": {
+      "type": "texte",
+      "motif": "egaux\\s*=\\s*0\\s*;",
+      "exemple": "egaux = 0;"
+     },
+     "indices": [
+      "L'indicateur ne doit plus affirmer « égaux ».",
+      "`egaux = 0;`"
+     ],
+     "corrige": "`egaux = 0;` : une seule différence suffit à les rendre différents.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "5.3"
+     ],
+     "consigne": "**À faire** :\n1. déclare `int egaux = 1;` (« jusqu'ici, tout est pareil ») ;\n2. après les lectures, `for (int i = 0; i < [[N]]; i++)` : si `t1[i] != t2[i]`, `egaux = 0;` ;\n3. remplace `if (t1 == t2)` par `if (egaux)`.",
+     "question": "Corrige le programme.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S2_2]]"
+       },
+       {
+        "entree": "[[E3]]",
+        "sortie": "[[S2_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t1[[[N]]], t2[[[N]]], egaux = 1;\n    for (int i = 0; i < [[N]]; i++) scanf(\"%d\", &t1[i]);\n    for (int i = 0; i < [[N]]; i++) scanf(\"%d\", &t2[i]);\n    for (int i = 0; i < [[N]]; i++) {\n        if (t1[i] != t2[i]) {\n            egaux = 0;\n        }\n    }\n    if (egaux) {\n        printf(\"egaux\\n\");\n    } else {\n        printf(\"differents\\n\");\n    }\n    return 0;\n}",
+      "interdit": [
+       {
+        "motif": "t1\\s*==\\s*t2|t2\\s*==\\s*t1",
+        "msg": "t1 == t2 compare des adresses : compare case par case."
+       }
+      ]
+     },
+     "indices": [
+      "`int egaux = 1;`, une boucle sur les [[N]] cases, et `if (t1[i] != t2[i]) egaux = 0;`.",
+      "Après la boucle : `if (egaux) printf(\"egaux\\n\"); else printf(\"differents\\n\");`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t1[[[N]]], t2[[[N]]], egaux = 1;\n    for (int i = 0; i < [[N]]; i++) scanf(\"%d\", &t1[i]);\n    for (int i = 0; i < [[N]]; i++) scanf(\"%d\", &t2[i]);\n    for (int i = 0; i < [[N]]; i++) {\n        if (t1[i] != t2[i]) {\n            egaux = 0;\n        }\n    }\n    if (egaux) {\n        printf(\"egaux\\n\");\n    } else {\n        printf(\"differents\\n\");\n    }\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t1[[[N]]], t2[[[N]]];\n    for (int i = 0; i < [[N]]; i++) scanf(\"%d\", &t1[i]);\n    for (int i = 0; i < [[N]]; i++) scanf(\"%d\", &t2[i]);\n    if (t1 == t2) {\n        printf(\"egaux\\n\");\n    } else {\n        printf(\"differents\\n\");\n    }\n    return 0;\n}",
+     "duree": 4
+    }
+   ]
+  },
+  {
+   "id": "c5-109",
+   "notion": "5.4",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Recherche dans un tableau non trié",
+   "forme": "exo",
+   "enonce": "Le but : chercher une valeur dans un tableau non trié. (Tableaux_chainex, intermédiaire ex. 5)\n\n**Le tableau**, à recopier : `int t[19] = [[TAB]];`\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. la valeur cherchée `val`.\n\n**Ce qu'il affiche** : `trouve` si `val` est dans le tableau, `absent` sinon.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{24, 113, 55, 62, 109, 124, -7, 14, 120, 53, 56, 26, 99, 127, 43, 122, 107, 74, 105}",
+      "E0": "120",
+      "E1": "42",
+      "E2": "105",
+      "E3": "24",
+      "S2_0": "1",
+      "S2_1": "0",
+      "S2_2": "1",
+      "S3_0": "trouve",
+      "S3_1": "absent",
+      "S3_2": "trouve",
+      "S3_3": "trouve"
+     },
+     {
+      "TAB": "{74, -19, 11, 90, 52, -26, 37, 72, 32, 85, 27, 68, 114, 124, 117, 45, -3, 101, 53}",
+      "E0": "68",
+      "E1": "82",
+      "E2": "53",
+      "E3": "74",
+      "S2_0": "1",
+      "S2_1": "0",
+      "S2_2": "1",
+      "S3_0": "trouve",
+      "S3_1": "absent",
+      "S3_2": "trouve",
+      "S3_3": "trouve"
+     },
+     {
+      "TAB": "{116, 5, -27, 104, 12, 128, 109, 112, 87, 65, 94, 18, 84, 126, -21, 13, 79, 41, 92}",
+      "E0": "126",
+      "E1": "100",
+      "E2": "92",
+      "E3": "116",
+      "S2_0": "1",
+      "S2_1": "0",
+      "S2_2": "1",
+      "S3_0": "trouve",
+      "S3_1": "absent",
+      "S3_2": "trouve",
+      "S3_3": "trouve"
+     },
+     {
+      "TAB": "{92, -3, 75, -25, 36, 81, 73, -1, 130, 15, 12, 79, 64, 13, -18, 31, 118, -11, 26}",
+      "E0": "81",
+      "E1": "-20",
+      "E2": "26",
+      "E3": "92",
+      "S2_0": "1",
+      "S2_1": "0",
+      "S2_2": "1",
+      "S3_0": "trouve",
+      "S3_1": "absent",
+      "S3_2": "trouve",
+      "S3_3": "trouve"
+     },
+     {
+      "TAB": "{56, 37, -14, 102, 45, 42, -20, 12, 69, 21, 115, 35, 68, -18, -5, 51, -9, 80, -1}",
+      "E0": "21",
+      "E1": "4",
+      "E2": "-1",
+      "E3": "56",
+      "S2_0": "1",
+      "S2_1": "0",
+      "S2_2": "1",
+      "S3_0": "trouve",
+      "S3_1": "absent",
+      "S3_2": "trouve",
+      "S3_3": "trouve"
+     },
+     {
+      "TAB": "{22, 109, 45, -16, -19, 38, 5, 89, 62, 35, 79, 49, -8, 111, 58, 2, 44, 6, 88}",
+      "E0": "49",
+      "E1": "-17",
+      "E2": "88",
+      "E3": "22",
+      "S2_0": "1",
+      "S2_1": "0",
+      "S2_2": "1",
+      "S3_0": "trouve",
+      "S3_1": "absent",
+      "S3_2": "trouve",
+      "S3_3": "trouve"
+     },
+     {
+      "TAB": "{113, 5, 39, 6, 111, 108, 109, 81, 41, -2, 89, 8, 45, 70, 121, -26, 38, 49, 78}",
+      "E0": "89",
+      "E1": "53",
+      "E2": "78",
+      "E3": "113",
+      "S2_0": "1",
+      "S2_1": "0",
+      "S2_2": "1",
+      "S3_0": "trouve",
+      "S3_1": "absent",
+      "S3_2": "trouve",
+      "S3_3": "trouve"
+     },
+     {
+      "TAB": "{109, 62, 30, 113, 40, 63, 70, -29, 107, 4, 68, -5, -24, 71, 78, 46, 8, 83, -25}",
+      "E0": "62",
+      "E1": "31",
+      "E2": "-25",
+      "E3": "109",
+      "S2_0": "1",
+      "S2_1": "0",
+      "S2_2": "1",
+      "S3_0": "trouve",
+      "S3_1": "absent",
+      "S3_2": "trouve",
+      "S3_3": "trouve"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. un indicateur `trouve = 0` → 2. parcourir le tableau, et mettre `trouve = 1` si une case vaut `val` → 3. afficher selon l'indicateur.\n\n**Piège** : on ne peut dire « absent » qu'après avoir regardé **toutes** les cases.",
+   "etapes": [
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Le tableau n'est pas trié. Tu compares `val` à la première case : ce n'est pas elle. Peux-tu déjà conclure que `val` est absent ? (oui / non)",
+     "question": "Peut-on conclure ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "non"
+      ]
+     },
+     "indices": [
+      "Rien n'indique où se cache la valeur dans un tableau non trié."
+     ],
+     "corrige": "Non : la valeur peut se trouver dans n'importe quelle autre case. Il faut les parcourir toutes (on peut s'arrêter dès qu'on trouve).",
+     "guide": true,
+     "duree": 0.34
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Écris seulement la **condition** (ce qu'on mettrait dans un `if`) qui est vraie quand la case d'indice `i` contient la valeur cherchée `val`.",
+     "question": "Test de la case `i` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*t\\[i\\]\\s*==\\s*val\\s*\\)?|\\(?\\s*val\\s*==\\s*t\\[i\\]\\s*\\)?",
+      "exemple": "t[i] == val"
+     },
+     "indices": [
+      "Attention à l'opérateur d'égalité : `==`.",
+      "`t[i] == val`"
+     ],
+     "corrige": "On compare avec `==` (pas `=`) : `t[i] == val`.",
+     "guide": true,
+     "duree": 0.43
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Premier jalon :\n1. déclare le tableau, puis `int val, trouve = 0;` et lis `val` ;\n2. `for (int i = 0; i < 19; i++)` : si `t[i] == val`, `trouve = 1;` puis `break;` ;\n3. affiche `trouve` (1 ou 0).",
+     "question": "Affiche l'indicateur (1 ou 0).",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[19] = [[TAB]];\n    int val, trouve = 0;\n    scanf(\"%d\", &val);\n    for (int i = 0; i < 19; i++) {\n        if (t[i] == val) {\n            trouve = 1;\n            break;\n        }\n    }\n    printf(\"%d\\n\", trouve);\n    return 0;\n}"
+     },
+     "indices": [
+      "Déclare `int val, trouve = 0;`, lis `val`, puis une boucle avec un `if`.",
+      "Dans le `if` : `trouve = 1; break;`. Affiche `trouve` après la boucle."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[19] = [[TAB]];\n    int val, trouve = 0;\n    scanf(\"%d\", &val);\n    for (int i = 0; i < 19; i++) {\n        if (t[i] == val) {\n            trouve = 1;\n            break;\n        }\n    }\n    printf(\"%d\\n\", trouve);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.72
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Remplace l'affichage :\n1. au lieu de `printf(\"%d\\n\", trouve);`, écris `if (trouve) printf(\"trouve\\n\"); else printf(\"absent\\n\");`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S3_2]]"
+       },
+       {
+        "entree": "[[E3]]",
+        "sortie": "[[S3_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[19] = [[TAB]];\n    int val, trouve = 0;\n    scanf(\"%d\", &val);\n    for (int i = 0; i < 19; i++) {\n        if (t[i] == val) {\n            trouve = 1;\n            break;\n        }\n    }\n    if (trouve) printf(\"trouve\\n\");\n    else printf(\"absent\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Remplace le dernier `printf` par un `if (trouve) … else …`.",
+      "`if (trouve) printf(\"trouve\\n\"); else printf(\"absent\\n\");`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[19] = [[TAB]];\n    int val, trouve = 0;\n    scanf(\"%d\", &val);\n    for (int i = 0; i < 19; i++) {\n        if (t[i] == val) {\n            trouve = 1;\n            break;\n        }\n    }\n    if (trouve) printf(\"trouve\\n\");\n    else printf(\"absent\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[19] = [[TAB]];\n    int val, trouve = 0;\n    scanf(\"%d\", &val);\n    for (int i = 0; i < 19; i++) {\n        if (t[i] == val) {\n            trouve = 1;\n            break;\n        }\n    }\n    printf(\"%d\\n\", trouve);\n    return 0;\n}",
+     "duree": 2.51
+    }
+   ]
+  },
+  {
+   "id": "c5-110",
+   "notion": "5.4",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Minimum et moyenne de N valeurs",
+   "forme": "exo",
+   "enonce": "Le but : chercher le minimum et calculer la moyenne d'un tableau. (Tableaux_chainex, intermédiaire ex. 6 et 7)\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (100 au plus) ;\n2. les `n` valeurs (des entiers).\n\n**Ce qu'il affiche** : le **minimum** puis la **moyenne** (2 décimales), sur une ligne.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "7\n8 -7 38 26 12 15 1",
+      "E1": "1\n45",
+      "E2": "4\n78 7 36 87",
+      "S1_0": "-7",
+      "S1_1": "45",
+      "S1_2": "7",
+      "S3_0": "-7 13.29",
+      "S3_1": "45 45.00",
+      "S3_2": "7 52.00"
+     },
+     {
+      "E0": "7\n14 17 15 -1 7 10 5",
+      "E1": "1\n42",
+      "E2": "4\n9 79 85 60",
+      "S1_0": "-1",
+      "S1_1": "42",
+      "S1_2": "9",
+      "S3_0": "-1 9.57",
+      "S3_1": "42 42.00",
+      "S3_2": "9 58.25"
+     },
+     {
+      "E0": "4\n35 11 -20 -14",
+      "E1": "1\n-6",
+      "E2": "4\n49 82 6 15",
+      "S1_0": "-20",
+      "S1_1": "-6",
+      "S1_2": "6",
+      "S3_0": "-20 3.00",
+      "S3_1": "-6 -6.00",
+      "S3_2": "6 38.00"
+     },
+     {
+      "E0": "6\n-4 -3 2 38 1 33",
+      "E1": "1\n6",
+      "E2": "4\n74 21 17 55",
+      "S1_0": "-4",
+      "S1_1": "6",
+      "S1_2": "17",
+      "S3_0": "-4 11.17",
+      "S3_1": "6 6.00",
+      "S3_2": "17 41.75"
+     },
+     {
+      "E0": "4\n-2 -12 -7 19",
+      "E1": "1\n8",
+      "E2": "4\n70 86 42 16",
+      "S1_0": "-12",
+      "S1_1": "8",
+      "S1_2": "16",
+      "S3_0": "-12 -0.50",
+      "S3_1": "8 8.00",
+      "S3_2": "16 53.50"
+     },
+     {
+      "E0": "7\n7 23 -17 -2 13 10 21",
+      "E1": "1\n47",
+      "E2": "4\n71 47 81 9",
+      "S1_0": "-17",
+      "S1_1": "47",
+      "S1_2": "9",
+      "S3_0": "-17 7.86",
+      "S3_1": "47 47.00",
+      "S3_2": "9 52.00"
+     },
+     {
+      "E0": "5\n27 23 29 -7 -9",
+      "E1": "1\n25",
+      "E2": "4\n15 12 77 26",
+      "S1_0": "-9",
+      "S1_1": "25",
+      "S1_2": "12",
+      "S3_0": "-9 12.60",
+      "S3_1": "25 25.00",
+      "S3_2": "12 32.50"
+     },
+     {
+      "E0": "6\n26 13 -17 -7 23 19",
+      "E1": "1\n31",
+      "E2": "4\n59 68 85 88",
+      "S1_0": "-17",
+      "S1_1": "31",
+      "S1_2": "59",
+      "S3_0": "-17 9.50",
+      "S3_1": "31 31.00",
+      "S3_2": "59 75.00"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. lire `n` puis les `n` valeurs (tableau de taille physique 100) → 2. cumuler la somme pendant la saisie → 3. minimum : partir de `t[0]` puis comparer aux autres cases → 4. moyenne **réelle**.\n\n**Pièges** : démarrer `min` à 0 donne un faux résultat si toutes les valeurs sont positives ; `s / n` avec deux `int` est une division entière.",
+   "etapes": [
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Pour chercher le minimum, on part d'une valeur puis on la remplace dès qu'on trouve plus petit. Démarrer à 0 est un piège : avec `{5, 8, 12}`, on trouverait 0, qui n'est même pas dans le tableau ! Quelle valeur du tableau prendre comme point de départ ? (écris l'expression)",
+     "question": "Valeur de départ du minimum ?",
+     "rep": {
+      "type": "texte",
+      "motif": "t\\[0\\]",
+      "exemple": "t[0]"
+     },
+     "indices": [
+      "Le minimum doit être une valeur qui existe dans le tableau.",
+      "La première case."
+     ],
+     "corrige": "Avec `t[0]` : c'est une valeur réelle du tableau. Partir de 0 donnerait 0 pour `7 9 12`.",
+     "guide": true,
+     "duree": 0.48
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Premier jalon, le minimum :\n1. déclare `int t[100], n;` ; lis `n` puis les `n` valeurs ;\n2. `int min = t[0];` (on part de la première valeur, jamais de 0) ;\n3. `for (int i = 1; i < n; i++)` : si `t[i] < min`, `min = t[i];` ;\n4. affiche `min`.",
+     "question": "Lis les valeurs et affiche le minimum.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S1_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S1_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    int min = t[0];\n    for (int i = 1; i < n; i++) {\n        if (t[i] < min) min = t[i];\n    }\n    printf(\"%d\\n\", min);\n    return 0;\n}"
+     },
+     "indices": [
+      "Une boucle de saisie jusqu'à `n`, puis `min = t[0]` et une seconde boucle qui part de `i = 1`.",
+      "`if (t[i] < min) min = t[i];`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    int min = t[0];\n    for (int i = 1; i < n; i++) {\n        if (t[i] < min) min = t[i];\n    }\n    printf(\"%d\\n\", min);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.94
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "La somme `s` et le nombre de valeurs `n` sont deux `int`. Écris l'expression qui calcule la moyenne **avec ses décimales** (sans division entière).",
+     "question": "Expression de la moyenne ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(\\s*(double|float)\\s*\\)\\s*s\\s*/\\s*n|s\\s*/\\s*\\(\\s*(double|float)\\s*\\)\\s*n|1\\.0\\s*\\*\\s*s\\s*/\\s*n|s\\s*\\*\\s*1\\.0\\s*/\\s*n|s\\s*/\\s*\\(\\s*n\\s*\\*\\s*1\\.0\\s*\\)",
+      "exemple": "(double)s / n"
+     },
+     "indices": [
+      "Si les deux opérandes sont des `int`, le résultat est un `int`.",
+      "`(double)s / n`"
+     ],
+     "corrige": "Convertis au moins un des deux opérandes en réel : `(double)s / n`.",
+     "guide": true,
+     "duree": 0.58
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Ajoute la moyenne :\n1. `int s = 0;` et, dans la boucle de saisie, `s += t[i];` juste après le `scanf` ;\n2. affiche `min` puis `(double)s / n` avec `%.2f`, sur une ligne.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, s = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &t[i]);\n        s += t[i];\n    }\n    int min = t[0];\n    for (int i = 1; i < n; i++) {\n        if (t[i] < min) min = t[i];\n    }\n    printf(\"%d %.2f\\n\", min, (double)s / n);\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "`int s = 0;`, puis `s += t[i];` juste après chaque `scanf`.",
+      "`printf(\"%d %.2f\\n\", min, (double)s / n);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n, s = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &t[i]);\n        s += t[i];\n    }\n    int min = t[0];\n    for (int i = 1; i < n; i++) {\n        if (t[i] < min) min = t[i];\n    }\n    printf(\"%d %.2f\\n\", min, (double)s / n);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    int min = t[0];\n    for (int i = 1; i < n; i++) {\n        if (t[i] < min) min = t[i];\n    }\n    printf(\"%d\\n\", min);\n    return 0;\n}",
+     "duree": 3
+    }
+   ]
+  },
+  {
+   "id": "c5-111",
+   "notion": "5.4",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Nombre d'occurrences",
+   "forme": "exo",
+   "enonce": "Le but : compter les occurrences d'une valeur dans un tableau. (Tableaux_chainex, intermédiaire ex. 8)\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` ;\n2. les `n` valeurs du tableau ;\n3. la valeur à compter `val`.\n\n**Ce qu'il affiche** : le nombre de cases qui valent `val`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "8\n4 4 3 1 4 4 3 8\n3",
+      "E1": "4\n2 2 8 1\n2",
+      "E2": "5\n1 8 1 2 5\n4",
+      "S1_0": "2 6 ",
+      "S1_1": "0 1 ",
+      "S3_0": "2",
+      "S3_1": "0",
+      "S3_2": "2"
+     },
+     {
+      "E0": "7\n5 1 5 5 1 6 2\n5",
+      "E1": "4\n5 6 4 4\n4",
+      "E2": "4\n2 4 4 6\n3",
+      "S1_0": "0 2 3 ",
+      "S1_1": "2 3 ",
+      "S3_0": "3",
+      "S3_1": "0",
+      "S3_2": "2"
+     },
+     {
+      "E0": "6\n7 8 7 8 6 1\n7",
+      "E1": "5\n7 1 2 3 9\n3",
+      "E2": "5\n1 9 6 6 1\n3",
+      "S1_0": "0 2 ",
+      "S1_1": "3 ",
+      "S3_0": "2",
+      "S3_1": "0",
+      "S3_2": "1"
+     },
+     {
+      "E0": "6\n9 8 8 9 2 8\n8",
+      "E1": "6\n4 2 2 1 4 6\n2",
+      "E2": "5\n4 6 6 7 5\n1",
+      "S1_0": "1 2 5 ",
+      "S1_1": "1 2 ",
+      "S3_0": "3",
+      "S3_1": "0",
+      "S3_2": "2"
+     },
+     {
+      "E0": "8\n4 7 2 7 6 2 3 7\n7",
+      "E1": "5\n4 4 4 6 4\n6",
+      "E2": "4\n4 7 4 1\n3",
+      "S1_0": "1 3 7 ",
+      "S1_1": "3 ",
+      "S3_0": "3",
+      "S3_1": "0",
+      "S3_2": "1"
+     },
+     {
+      "E0": "5\n4 4 5 4 3\n4",
+      "E1": "6\n6 6 8 7 2 1\n6",
+      "E2": "3\n1 9 1\n3",
+      "S1_0": "0 1 3 ",
+      "S1_1": "0 1 ",
+      "S3_0": "3",
+      "S3_1": "0",
+      "S3_2": "2"
+     },
+     {
+      "E0": "7\n7 7 4 8 8 4 9\n7",
+      "E1": "6\n5 8 5 8 8 4\n5",
+      "E2": "4\n7 9 7 7\n4",
+      "S1_0": "0 1 ",
+      "S1_1": "0 2 ",
+      "S3_0": "2",
+      "S3_1": "0",
+      "S3_2": "2"
+     },
+     {
+      "E0": "8\n8 6 1 6 9 6 3 7\n6",
+      "E1": "6\n9 5 1 2 5 6\n5",
+      "E2": "3\n2 1 8\n6",
+      "S1_0": "1 3 5 ",
+      "S1_1": "1 4 ",
+      "S3_0": "3",
+      "S3_1": "0",
+      "S3_2": "2"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. un compteur `nb` à 0 → 2. parcourir **toutes** les cases → 3. `nb++` à chaque case égale à `val` → 4. afficher `nb`.\n\n**Différence avec la recherche** : ici on ne s'arrête jamais avant la fin.",
+   "etapes": [
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Imagine que `val` n'apparaît **nulle part** dans le tableau. Quel nombre le programme doit-il afficher ? (C'est aussi la valeur de départ du compteur.)",
+     "question": "Résultat si `val` est absente ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0
+     },
+     "indices": [
+      "Aucune occurrence = zéro occurrence.",
+      "0, donc `nb` démarre à 0."
+     ],
+     "corrige": "0 : le compteur n'a jamais bougé, donc il doit partir de 0.",
+     "guide": true,
+     "duree": 0.36
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Premier jalon, repérer les cases :\n1. lis `n`, les `n` valeurs dans `t`, puis `val` ;\n2. `for (int i = 0; i < n; i++)` : si `t[i] == val`, affiche `i` suivi d'une espace ;\n3. termine par `\\n`.",
+     "question": "Affiche les indices où se trouve `val`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S1_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) printf(\"%d \", i);\n    }\n    printf(\"\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Lecture de `n`, des valeurs, puis de `val` ; une boucle avec `if (t[i] == val)`.",
+      "Dans le `if` : `printf(\"%d \", i);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) printf(\"%d \", i);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.79
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Chaque fois qu'une case vaut `val`, le compteur `nb` doit augmenter de 1. Écris cette instruction.",
+     "question": "Incrément du compteur ?",
+     "rep": {
+      "type": "texte",
+      "motif": "nb\\s*\\+\\+\\s*;|\\+\\+\\s*nb\\s*;|nb\\s*\\+=\\s*1\\s*;|nb\\s*=\\s*nb\\s*\\+\\s*1\\s*;",
+      "exemple": "nb++;"
+     },
+     "indices": [
+      "Un compteur augmente de 1 à chaque fois.",
+      "`nb++;`"
+     ],
+     "corrige": "`nb++;` à l'intérieur du `if`.",
+     "guide": true,
+     "duree": 0.36
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Compte au lieu d'afficher :\n1. avant la boucle, `int nb = 0;` ;\n2. dans le `if`, remplace le `printf` par `nb++;` ;\n3. après la boucle, affiche `nb`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val, nb = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "`int nb = 0;` avant la boucle ; dans le `if`, `nb++;` remplace le `printf`.",
+      "Un seul `printf(\"%d\\n\", nb);` après la boucle."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val, nb = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) printf(\"%d \", i);\n    }\n    printf(\"\\n\");\n    return 0;\n}",
+     "duree": 2.49
+    }
+   ]
+  },
+  {
+   "id": "c5-112",
+   "notion": "5.4",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Décalage circulaire à gauche",
+   "forme": "exo",
+   "enonce": "Le but : décaler toutes les valeurs d'un tableau d'une case, sans en perdre. (Tableaux_chainex, intermédiaire ex. 9)\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` ;\n2. les `n` valeurs du tableau.\n\n**Ce qu'il fait** :\n1. décale chaque valeur d'une case **vers la gauche** ; la première fait le tour et se retrouve à la fin.\n\n**Ce qu'il affiche** : le tableau décalé, sur une ligne.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S4_0]]\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{7, 4, 5, 8}",
+      "RES": "{4, 5, 8, 7}",
+      "P": "7",
+      "UN": "73",
+      "E0": "5\n35 3 38 43 26",
+      "E1": "6\n7 -15 13 12 -14 4",
+      "S3_0": "3 38 43 26 ",
+      "S3_1": "-15 13 12 -14 4 ",
+      "S4_0": "3 38 43 26 35 ",
+      "S4_1": "73 ",
+      "S4_2": "-15 13 12 -14 4 7 "
+     },
+     {
+      "TAB": "{1, 4, 2, 5}",
+      "RES": "{4, 2, 5, 1}",
+      "P": "1",
+      "UN": "4",
+      "E0": "6\n40 21 42 45 19 47",
+      "E1": "5\n8 13 -17 6 -15",
+      "S3_0": "21 42 45 19 47 ",
+      "S3_1": "13 -17 6 -15 ",
+      "S4_0": "21 42 45 19 47 40 ",
+      "S4_1": "4 ",
+      "S4_2": "13 -17 6 -15 8 "
+     },
+     {
+      "TAB": "{6, 7, 8, 1}",
+      "RES": "{7, 8, 1, 6}",
+      "P": "6",
+      "UN": "83",
+      "E0": "6\n18 33 9 35 27 47",
+      "E1": "5\n20 -15 -16 3 19",
+      "S3_0": "33 9 35 27 47 ",
+      "S3_1": "-15 -16 3 19 ",
+      "S4_0": "33 9 35 27 47 18 ",
+      "S4_1": "83 ",
+      "S4_2": "-15 -16 3 19 20 "
+     },
+     {
+      "TAB": "{8, 3, 4, 6}",
+      "RES": "{3, 4, 6, 8}",
+      "P": "8",
+      "UN": "76",
+      "E0": "7\n2 45 29 31 30 35 41",
+      "E1": "3\n0 -2 -3",
+      "S3_0": "45 29 31 30 35 41 ",
+      "S3_1": "-2 -3 ",
+      "S4_0": "45 29 31 30 35 41 2 ",
+      "S4_1": "76 ",
+      "S4_2": "-2 -3 0 "
+     },
+     {
+      "TAB": "{6, 7, 8, 2}",
+      "RES": "{7, 8, 2, 6}",
+      "P": "6",
+      "UN": "48",
+      "E0": "4\n3 38 24 39",
+      "E1": "3\n-2 -18 14",
+      "S3_0": "38 24 39 ",
+      "S3_1": "-18 14 ",
+      "S4_0": "38 24 39 3 ",
+      "S4_1": "48 ",
+      "S4_2": "-18 14 -2 "
+     },
+     {
+      "TAB": "{5, 8, 6, 1}",
+      "RES": "{8, 6, 1, 5}",
+      "P": "5",
+      "UN": "56",
+      "E0": "6\n25 15 1 8 22 40",
+      "E1": "6\n20 11 0 -7 -6 -14",
+      "S3_0": "15 1 8 22 40 ",
+      "S3_1": "11 0 -7 -6 -14 ",
+      "S4_0": "15 1 8 22 40 25 ",
+      "S4_1": "56 ",
+      "S4_2": "11 0 -7 -6 -14 20 "
+     },
+     {
+      "TAB": "{9, 3, 5, 6}",
+      "RES": "{3, 5, 6, 9}",
+      "P": "9",
+      "UN": "43",
+      "E0": "4\n17 7 31 8",
+      "E1": "6\n-12 8 15 -2 -16 20",
+      "S3_0": "7 31 8 ",
+      "S3_1": "8 15 -2 -16 20 ",
+      "S4_0": "7 31 8 17 ",
+      "S4_1": "43 ",
+      "S4_2": "8 15 -2 -16 20 -12 "
+     },
+     {
+      "TAB": "{6, 3, 2, 4}",
+      "RES": "{3, 2, 4, 6}",
+      "P": "6",
+      "UN": "77",
+      "E0": "7\n6 16 12 42 3 22 45",
+      "E1": "4\n8 -9 -3 10",
+      "S3_0": "16 12 42 3 22 45 ",
+      "S3_1": "-9 -3 10 ",
+      "S4_0": "16 12 42 3 22 45 6 ",
+      "S4_1": "77 ",
+      "S4_2": "-9 -3 10 8 "
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. mettre `t[0]` de côté → 2. faire reculer chaque case d'un cran (`t[i] = t[i + 1]`, pour `i` de 0 à `n - 2`) → 3. replacer l'ancien premier dans la dernière case → 4. afficher.\n\n**Piège** : sans la sauvegarde, la première valeur est écrasée et perdue.",
+   "etapes": [
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Un décalage circulaire à gauche de `[[TAB]]` donne `[[RES]]`. Que vaut la **dernière** case du résultat ?",
+     "question": "Dernière valeur du résultat ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[P]]"
+     },
+     "indices": [
+      "Le premier élément « boucle » vers la fin.",
+      "[[P]]"
+     ],
+     "corrige": "Le premier élément ([[P]]) fait le tour et se retrouve à la fin : **[[P]]**.",
+     "guide": true,
+     "duree": 0.33
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Avant de décaler, on met la première valeur à l'abri dans une variable `premier` (sinon elle sera écrasée). Écris sa déclaration, avec son initialisation.",
+     "question": "Sauvegarde du premier ?",
+     "rep": {
+      "type": "texte",
+      "motif": "int\\s+premier\\s*=\\s*t\\[0\\]\\s*;",
+      "exemple": "int premier = t[0];"
+     },
+     "indices": [
+      "Une variable de type `int` initialisée avec la case d'indice 0.",
+      "`int premier = t[0];`"
+     ],
+     "corrige": "`int premier = t[0];` : sinon `t[0]` serait écrasée par le décalage.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Dans la boucle de décalage (indice `i`), chaque case prend la valeur de sa voisine de **droite**. Écris cette instruction.",
+     "question": "Une étape du décalage ?",
+     "rep": {
+      "type": "texte",
+      "motif": "t\\[i\\]\\s*=\\s*t\\[\\s*i\\s*\\+\\s*1\\s*\\]\\s*;",
+      "exemple": "t[i] = t[i + 1];"
+     },
+     "indices": [
+      "La valeur de droite va à gauche.",
+      "`t[i] = t[i + 1];`"
+     ],
+     "corrige": "`t[i] = t[i + 1];` : chaque case reprend la valeur de sa voisine de droite.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Premier jalon, décalage simple (la première valeur est perdue) :\n1. lis `n` puis les `n` valeurs dans `t` ;\n2. `for (int i = 0; i < n - 1; i++)` : `t[i] = t[i + 1];` ;\n3. affiche les `n - 1` premières cases.",
+     "question": "Décale sans remettre le premier.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    for (int i = 0; i < n - 1; i++) {\n        t[i] = t[i + 1];\n    }\n    for (int i = 0; i < n - 1; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "La boucle de décalage s'arrête à `n - 1` (exclu) : sinon `t[i + 1]` sort du tableau.",
+      "`for (int i = 0; i < n - 1; i++) t[i] = t[i + 1];`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    for (int i = 0; i < n - 1; i++) {\n        t[i] = t[i + 1];\n    }\n    for (int i = 0; i < n - 1; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.67
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Rends le décalage circulaire :\n1. **avant** la boucle de décalage, `int premier = t[0];` ;\n2. **après** la boucle, `t[n - 1] = premier;` ;\n3. affiche maintenant les `n` cases.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S4_0]]"
+       },
+       {
+        "entree": "1\n[[UN]]",
+        "sortie": "[[S4_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S4_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    int premier = t[0];\n    for (int i = 0; i < n - 1; i++) {\n        t[i] = t[i + 1];\n    }\n    t[n - 1] = premier;\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "`int premier = t[0];` avant la boucle de décalage, `t[n - 1] = premier;` juste après.",
+      "La boucle d'affichage va maintenant jusqu'à `n` (exclu)."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    int premier = t[0];\n    for (int i = 0; i < n - 1; i++) {\n        t[i] = t[i + 1];\n    }\n    t[n - 1] = premier;\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    for (int i = 0; i < n - 1; i++) {\n        t[i] = t[i + 1];\n    }\n    for (int i = 0; i < n - 1; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}",
+     "duree": 3
+    }
+   ]
+  },
+  {
+   "id": "c5-113",
+   "notion": "5.4",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Position de la première occurrence",
+   "forme": "exo",
+   "enonce": "Le but : trouver la position d'une valeur, et gérer le cas où elle est absente. (Tableaux_chainex, intermédiaire ex. 10)\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` ;\n2. les `n` valeurs du tableau ;\n3. la valeur cherchée `val`.\n\n**Ce qu'il affiche** : l'indice de la **première** case qui vaut `val`, ou `-1` si elle n'y est pas.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{9, 7, 3, 4, 3}",
+      "X": "3",
+      "IX": "2",
+      "E0": "7\n27 1 9 13 20 21 21\n21",
+      "E1": "3\n20 14 12\n17",
+      "E2": "2\n9 9\n9",
+      "S2_0": "5",
+      "S2_1": "0",
+      "S3_0": "5",
+      "S3_1": "-1",
+      "S3_2": "0"
+     },
+     {
+      "TAB": "{1, 7, 4, 3, 4}",
+      "X": "4",
+      "IX": "2",
+      "E0": "8\n27 26 14 24 9 12 7 12\n12",
+      "E1": "4\n19 29 20 18\n28",
+      "E2": "2\n4 4\n4",
+      "S2_0": "5",
+      "S2_1": "0",
+      "S3_0": "5",
+      "S3_1": "-1",
+      "S3_2": "0"
+     },
+     {
+      "TAB": "{5, 9, 7, 3, 3}",
+      "X": "3",
+      "IX": "3",
+      "E0": "6\n5 18 9 26 28 9\n9",
+      "E1": "4\n15 26 24 21\n28",
+      "E2": "2\n1 1\n1",
+      "S2_0": "2",
+      "S2_1": "0",
+      "S3_0": "2",
+      "S3_1": "-1",
+      "S3_2": "0"
+     },
+     {
+      "TAB": "{9, 8, 7, 6, 8}",
+      "X": "8",
+      "IX": "1",
+      "E0": "6\n17 19 20 23 22 22\n22",
+      "E1": "5\n25 24 12 8 14\n26",
+      "E2": "2\n7 7\n7",
+      "S2_0": "4",
+      "S2_1": "0",
+      "S3_0": "4",
+      "S3_1": "-1",
+      "S3_2": "0"
+     },
+     {
+      "TAB": "{9, 2, 5, 8, 2}",
+      "X": "2",
+      "IX": "1",
+      "E0": "6\n1 2 15 19 25 25\n25",
+      "E1": "5\n24 15 2 19 30\n7",
+      "E2": "2\n5 5\n5",
+      "S2_0": "4",
+      "S2_1": "0",
+      "S3_0": "4",
+      "S3_1": "-1",
+      "S3_2": "0"
+     },
+     {
+      "TAB": "{5, 1, 9, 3, 9}",
+      "X": "9",
+      "IX": "2",
+      "E0": "6\n26 17 7 25 23 7\n7",
+      "E1": "3\n10 26 8\n13",
+      "E2": "2\n4 4\n4",
+      "S2_0": "2",
+      "S2_1": "0",
+      "S3_0": "2",
+      "S3_1": "-1",
+      "S3_2": "0"
+     },
+     {
+      "TAB": "{8, 9, 3, 7, 3}",
+      "X": "3",
+      "IX": "2",
+      "E0": "5\n21 29 28 11 11\n11",
+      "E1": "4\n27 9 26 4\n1",
+      "E2": "2\n6 6\n6",
+      "S2_0": "3",
+      "S2_1": "0",
+      "S3_0": "3",
+      "S3_1": "-1",
+      "S3_2": "0"
+     },
+     {
+      "TAB": "{1, 8, 9, 7, 7}",
+      "X": "7",
+      "IX": "3",
+      "E0": "6\n23 25 3 5 24 24\n24",
+      "E1": "5\n13 21 26 14 11\n24",
+      "E2": "2\n4 4\n4",
+      "S2_0": "4",
+      "S2_1": "0",
+      "S3_0": "4",
+      "S3_1": "-1",
+      "S3_2": "0"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `pos = -1` (la valeur « pas trouvé ») → 2. parcourir, et à la première case égale à `val` : `pos = i` puis `break` → 3. afficher `pos`.\n\n**Piège** : l'indice 0 est un vrai indice, donc 0 ne peut pas vouloir dire « absent ».",
+   "etapes": [
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Dans `[[TAB]]`, à quel **indice** se trouve la première case qui vaut [[X]] ?",
+     "question": "Indice de la 1re occurrence de [[X]] ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[IX]]"
+     },
+     "indices": [
+      "Compte à partir de 0.",
+      "[[IX]]"
+     ],
+     "corrige": "En comptant à partir de 0, la première case qui vaut [[X]] est à l'indice **[[IX]]**.",
+     "guide": true,
+     "duree": 0.36
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Il faut une valeur de `pos` qui veut dire « pas trouvé ». Elle ne doit jamais pouvoir être confondue avec un vrai indice (et 0 en est un). Laquelle ?",
+     "question": "Valeur « absent » ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": -1
+     },
+     "indices": [
+      "Un indice est toujours positif ou nul.",
+      "-1"
+     ],
+     "corrige": "`-1` : jamais un indice de tableau valide. C'est la valeur de départ de `pos`.",
+     "guide": true,
+     "duree": 0.36
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Lis `n`, les `n` entiers, puis `val`. Affiche l'indice de la **première** case égale à `val` (un `break` évite d'afficher les suivantes). Si `val` est absente, ton programme n'affiche rien pour l'instant.",
+     "question": "Affiche l'indice de la 1re occurrence.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) {\n            printf(\"%d\\n\", i);\n            break;\n        }\n    }\n    return 0;\n}"
+     },
+     "indices": [
+      "Une boucle avec `if (t[i] == val)` ; le `break` empêche d'afficher les occurrences suivantes.",
+      "`printf(\"%d\\n\", i); break;` dans le `if`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) {\n            printf(\"%d\\n\", i);\n            break;\n        }\n    }\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.79
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Gère l'absence :\n1. avant la boucle, `int pos = -1;` ;\n2. dans le `if`, remplace le `printf` par `pos = i;` (garde le `break;`) ;\n3. après la boucle, affiche `pos` dans tous les cas.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val, pos = -1;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) {\n            pos = i;\n            break;\n        }\n    }\n    printf(\"%d\\n\", pos);\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "`int pos = -1;` avant la boucle ; dans le `if` : `pos = i; break;` au lieu du `printf`.",
+      "Un seul `printf(\"%d\\n\", pos);` après la boucle."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val, pos = -1;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) {\n            pos = i;\n            break;\n        }\n    }\n    printf(\"%d\\n\", pos);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) {\n            printf(\"%d\\n\", i);\n            break;\n        }\n    }\n    return 0;\n}",
+     "duree": 2.49
+    }
+   ]
+  },
+  {
+   "id": "c5-114",
+   "notion": "5.4",
+   "brique": "c-5-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Supprimer la première occurrence",
+   "forme": "exo",
+   "enonce": "Le but : supprimer une case au milieu d'un tableau, en faisant reculer les suivantes. (Tableaux_chainex, intermédiaire ex. 11)\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` ;\n2. les `n` valeurs du tableau ;\n3. la valeur à supprimer `val`.\n\n**Ce qu'il fait** :\n1. cherche la première case qui vaut `val` ;\n2. si elle existe, la supprime : chaque case suivante recule d'un cran, et le tableau a une valeur de moins ;\n3. sinon, ne change rien.\n\n**Ce qu'il affiche** : le tableau restant, sur une ligne.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S4_0]]\n```",
+   "duree": 7,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{9, 6, 8, 7, 6}",
+      "X": "6",
+      "IX": "1",
+      "V": "8",
+      "RES": "{9, 8, 7, 6}",
+      "E0": "7\n23 11 13 5 21 25 11\n11",
+      "E1": "5\n19 3 29 12 1\n7",
+      "E2": "3\n4 6 14\n4",
+      "S1_0": "1",
+      "S1_1": "-1",
+      "S1_2": "0",
+      "S4_0": "23 13 5 21 25 11 ",
+      "S4_1": "19 3 29 12 1 ",
+      "S4_2": "6 14 "
+     },
+     {
+      "TAB": "{5, 6, 9, 8, 6}",
+      "X": "6",
+      "IX": "1",
+      "V": "9",
+      "RES": "{5, 9, 8, 6}",
+      "E0": "6\n28 26 21 11 30 30\n30",
+      "E1": "4\n2 5 24 15\n17",
+      "E2": "5\n19 11 23 27 16\n19",
+      "S1_0": "4",
+      "S1_1": "-1",
+      "S1_2": "0",
+      "S4_0": "28 26 21 11 30 ",
+      "S4_1": "2 5 24 15 ",
+      "S4_2": "11 23 27 16 "
+     },
+     {
+      "TAB": "{9, 7, 6, 8, 6}",
+      "X": "6",
+      "IX": "2",
+      "V": "8",
+      "RES": "{9, 7, 8, 6}",
+      "E0": "7\n18 29 4 15 25 10 25\n25",
+      "E1": "3\n14 29 20\n2",
+      "E2": "4\n16 24 28 18\n16",
+      "S1_0": "4",
+      "S1_1": "-1",
+      "S1_2": "0",
+      "S4_0": "18 29 4 15 10 25 ",
+      "S4_1": "14 29 20 ",
+      "S4_2": "24 28 18 "
+     },
+     {
+      "TAB": "{4, 2, 7, 5, 5}",
+      "X": "5",
+      "IX": "3",
+      "V": "5",
+      "RES": "{4, 2, 7, 5}",
+      "E0": "6\n10 17 16 13 9 13\n13",
+      "E1": "4\n8 27 22 18\n10",
+      "E2": "5\n21 5 11 25 22\n21",
+      "S1_0": "3",
+      "S1_1": "-1",
+      "S1_2": "0",
+      "S4_0": "10 17 16 9 13 ",
+      "S4_1": "8 27 22 18 ",
+      "S4_2": "5 11 25 22 "
+     },
+     {
+      "TAB": "{7, 5, 2, 1, 5}",
+      "X": "5",
+      "IX": "1",
+      "V": "2",
+      "RES": "{7, 2, 1, 5}",
+      "E0": "5\n12 24 6 30 6\n6",
+      "E1": "5\n17 28 24 10 29\n3",
+      "E2": "4\n18 17 11 27\n18",
+      "S1_0": "2",
+      "S1_1": "-1",
+      "S1_2": "0",
+      "S4_0": "12 24 30 6 ",
+      "S4_1": "17 28 24 10 29 ",
+      "S4_2": "17 11 27 "
+     },
+     {
+      "TAB": "{4, 5, 6, 1, 6}",
+      "X": "6",
+      "IX": "2",
+      "V": "1",
+      "RES": "{4, 5, 1, 6}",
+      "E0": "5\n16 29 25 14 14\n14",
+      "E1": "3\n11 3 16\n28",
+      "E2": "5\n22 26 24 25 21\n22",
+      "S1_0": "3",
+      "S1_1": "-1",
+      "S1_2": "0",
+      "S4_0": "16 29 25 14 ",
+      "S4_1": "11 3 16 ",
+      "S4_2": "26 24 25 21 "
+     },
+     {
+      "TAB": "{1, 6, 4, 9, 9}",
+      "X": "9",
+      "IX": "3",
+      "V": "9",
+      "RES": "{1, 6, 4, 9}",
+      "E0": "6\n19 13 24 1 22 1\n1",
+      "E1": "3\n16 24 15\n6",
+      "E2": "4\n3 14 15 1\n3",
+      "S1_0": "3",
+      "S1_1": "-1",
+      "S1_2": "0",
+      "S4_0": "19 13 24 22 1 ",
+      "S4_1": "16 24 15 ",
+      "S4_2": "14 15 1 "
+     },
+     {
+      "TAB": "{5, 3, 1, 8, 8}",
+      "X": "8",
+      "IX": "3",
+      "V": "8",
+      "RES": "{5, 3, 1, 8}",
+      "E0": "6\n25 4 18 9 8 18\n18",
+      "E1": "3\n8 7 24\n14",
+      "E2": "3\n15 12 7\n15",
+      "S1_0": "2",
+      "S1_1": "-1",
+      "S1_2": "0",
+      "S4_0": "25 4 9 8 18 ",
+      "S4_1": "8 7 24 ",
+      "S4_2": "12 7 "
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. trouver `pos`, l'indice de la 1re occurrence (comme à l'exo précédent) → 2. si `pos != -1`, boucher le trou : `t[i] = t[i + 1]` pour `i` de `pos` à `n - 2` → 3. `n--` → 4. afficher les `n` cases restantes.\n\n**Piège** : ne décale que si la valeur a été trouvée.",
+   "etapes": [
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "On supprime la première occurrence de [[X]] dans `[[TAB]]` : on obtient `[[RES]]`. Que contient alors la case d'indice [[IX]] (celle où était [[X]]) ?",
+     "question": "Contenu de la case [[IX]] après suppression ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[V]]"
+     },
+     "indices": [
+      "Chaque case à droite recule d'une place.",
+      "[[V]]"
+     ],
+     "corrige": "La case suivante a reculé d'un cran pour boucher le trou : `t[[[IX]]]` vaut maintenant **[[V]]**.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Premier jalon, trouver la case (comme à l'exo précédent) :\n1. lis `n`, les `n` valeurs dans `t`, puis `val` ;\n2. `int pos = -1;` puis une boucle qui met l'indice de la première occurrence dans `pos` (avec `break`) ;\n3. affiche `pos`.",
+     "question": "Trouve `pos`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S1_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S1_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val, pos = -1;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) { pos = i; break; }\n    }\n    printf(\"%d\\n\", pos);\n    return 0;\n}"
+     },
+     "indices": [
+      "Reprends la recherche de première occurrence : `pos = -1` au départ.",
+      "`if (t[i] == val) { pos = i; break; }`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val, pos = -1;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) { pos = i; break; }\n    }\n    printf(\"%d\\n\", pos);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.5
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Pour boucher le trou, une boucle part de `pos` et recopie à chaque tour `t[i + 1]` dans `t[i]`. Elle doit s'arrêter avant que `i + 1` atteigne `n` (sinon on lirait en dehors du tableau). Écris l'en-tête complet de ce `for` (variable `i`).",
+     "question": "En-tête de la boucle de décalage ?",
+     "rep": {
+      "type": "texte",
+      "motif": "for\\s*\\(\\s*(int\\s+)?i\\s*=\\s*pos\\s*;\\s*i\\s*(<\\s*n\\s*-\\s*1|<=\\s*n\\s*-\\s*2)\\s*;\\s*(i\\+\\+|\\+\\+i|i\\s*\\+=\\s*1|i\\s*=\\s*i\\s*\\+\\s*1)\\s*\\)\\s*\\{?",
+      "exemple": "for (int i = pos; i < n - 1; i++)"
+     },
+     "indices": [
+      "`t[i + 1]` doit rester dans le tableau : `i + 1 < n`.",
+      "`for (int i = pos; i < n - 1; i++)`"
+     ],
+     "corrige": "`for (int i = pos; i < n - 1; i++)` : la dernière case lue est `t[n - 1]`.",
+     "guide": true,
+     "duree": 0.7
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Une fois le trou bouché, le tableau contient une valeur de moins. Écris l'instruction qui le prend en compte.",
+     "question": "Mise à jour de `n` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "n\\s*--\\s*;|--\\s*n\\s*;|n\\s*-=\\s*1\\s*;|n\\s*=\\s*n\\s*-\\s*1\\s*;",
+      "exemple": "n--;"
+     },
+     "indices": [
+      "Une valeur de moins.",
+      "`n--;`"
+     ],
+     "corrige": "`n--;` : la taille logique diminue de 1.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "5.4"
+     ],
+     "consigne": "Supprime la case :\n1. remplace l'affichage de `pos` par : si `pos != -1`, `for (int i = pos; i < n - 1; i++) t[i] = t[i + 1];` puis `n--;` ;\n2. affiche ensuite les `n` cases sur une ligne.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S4_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S4_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S4_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val, pos = -1;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) { pos = i; break; }\n    }\n    if (pos != -1) {\n        for (int i = pos; i < n - 1; i++) {\n            t[i] = t[i + 1];\n        }\n        n--;\n    }\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "`if (pos != -1) { for (…) t[i] = t[i + 1]; n--; }`",
+      "Termine par la boucle d'affichage jusqu'à `n` : `for (int i = 0; i < n; i++) printf(\"%d \", t[i]);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val, pos = -1;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) { pos = i; break; }\n    }\n    if (pos != -1) {\n        for (int i = pos; i < n - 1; i++) {\n            t[i] = t[i + 1];\n        }\n        n--;\n    }\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val, pos = -1;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) { pos = i; break; }\n    }\n    printf(\"%d\\n\", pos);\n    return 0;\n}",
+     "duree": 4
+    }
+   ]
+  }
+ ]
+}

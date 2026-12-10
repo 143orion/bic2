@@ -1,0 +1,3193 @@
+{
+ "id": "c-10-structures",
+ "module": "langage-c",
+ "titre": "Types et structures",
+ "ordre": 10,
+ "sources": [
+  "Types et Structures en langage C"
+ ],
+ "tldr": [
+  "`typedef type nom;` = alias · `typedef struct { … } Point;` puis `Point p;`.",
+  "`enum Color { RED, GREEN, BLUE };` → 0, 1, 2 · `ERROR = -1` choisit une valeur · `typedef enum { … } Jour;`.",
+  "Champ : `p.x` · chaîne : `strcpy(p.nom, …)` · init : `Point p = {10, 20};` (ordre des champs) · `b = a;` copie tout.",
+  "Composition : `employe.date_naissance.annee` · pointeur : `ptr->age` ⇔ `(*ptr).age`.",
+  "Tableau : `classe[i].note` · dynamique : `malloc(n * sizeof(Etudiant))` + `free`.",
+  "En paramètre : par valeur (copie) · `Type *p` (modifier) · `const Type *p` (lire sans copier, recommandé)."
+ ],
+ "notions": [
+  {
+   "id": "10.1",
+   "titre": "Créer un alias de type : typedef",
+   "pre": [
+    "2.3"
+   ],
+   "corps": "`typedef` donne un **nouveau nom** (un alias) à un type existant : `typedef type_existant nouveau_nom;`\n\n```c\ntypedef unsigned int uint;\ntypedef unsigned char byte;\ntypedef long long int64;\ntypedef char *string;\n\nuint compteur = 0;\nbyte data = 255;\nstring nom = \"Programmation C\";\n```\n\n| Avantage | Exemple |\n|---|---|\n| Lisibilité | `byte` dit mieux « un octet » que `unsigned char` |\n| Portabilité | changer `int64` à un seul endroit pour une autre machine |\n| Simplicité | `Point p;` au lieu de `struct Point p;` (voir {{10.3}}) |\n\n> **À retenir** : `typedef` ne crée **pas** de nouveau type : c'est le même, sous un autre nom.\n\n> **Astuce** : c'est avec les structures et les énumérations que `typedef` devient vraiment utile.",
+   "bloques": {
+    "rappel": "Après `typedef unsigned int uint;`, écrire `uint x;` revient exactement à écrire `unsigned int x;`.",
+    "autre": "`typedef`, c'est un surnom : « Bob » et « Robert » désignent la même personne."
+   },
+   "pasapas": [
+    {
+     "titre": "Donner un autre nom à un type",
+     "texte": "`typedef` crée un **alias** : un nouveau nom pour un type qui existe déjà.\n\n```c\ntypedef type_existant nouveau_nom;\n```\n\nRien n'est créé en mémoire : on ajoute seulement un nom que le compilateur remplace par le type d'origine."
+    },
+    {
+     "titre": "Des exemples",
+     "texte": "```c\ntypedef unsigned int uint;\ntypedef unsigned char byte;\ntypedef char *string;\n\nuint compteur = 0;       // = unsigned int\nbyte data = 255;         // = unsigned char\nstring nom = \"Programmation C\";\n```\n\nOn écrit `typedef` suivi de la déclaration habituelle du type, et le **dernier mot** devient le nouveau nom."
+    },
+    {
+     "titre": "À quoi ça sert",
+     "texte": "| Avantage | Exemple |\n|---|---|\n| Lisibilité | `byte` dit mieux « un octet » que `unsigned char` |\n| Portabilité | si le type change selon la machine, on ne modifie qu'une ligne |\n| Simplicité | `Point p;` au lieu de `struct Point p;` |\n\nLe dernier point est le plus important, on le retrouve avec `struct` et `enum`."
+    },
+    {
+     "titre": "Ce que typedef ne fait pas",
+     "texte": "`typedef` ne crée **pas** de nouveau type : `uint` et `unsigned int` sont exactement le même type, on peut les mélanger sans problème.\n\nIl devient vraiment utile avec les **structures** et les **énumérations**, où il évite de répéter `struct` ou `enum` partout."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-10-structures-ctl-0",
+      "question": "Que fait `typedef unsigned char byte;` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "donne le nom byte au type unsigned char",
+       "pieges": [
+        {
+         "t": "crée une variable byte"
+        },
+        {
+         "t": "crée un nouveau type différent"
+        },
+        {
+         "t": "déclare une constante"
+        }
+       ]
+      },
+      "corrige": "typedef crée un alias de type."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.2",
+   "titre": "Les énumérations : enum",
+   "pre": [
+    "10.1",
+    "2.2"
+   ],
+   "corps": "Une **énumération** est un ensemble de **constantes entières nommées**. Elle remplace les « nombres magiques » par des noms.\n\n```c\nenum Color { RED, GREEN, BLUE, YELLOW };      // 0, 1, 2, 3\n\nenum Status {\n    ERROR = -1,                                // valeurs choisies\n    SUCCESS = 0,\n    PENDING = 1,\n    COMPLETED = 100\n};\n\ntypedef enum { LUNDI, MARDI, MERCREDI, JEUDI, VENDREDI, SAMEDI, DIMANCHE } Jour;\n\nJour aujourd_hui = LUNDI;                      // avec typedef : pas besoin du mot enum\nenum Color couleur = RED;                      // sans typedef : enum obligatoire\n```\n\n| Sans `typedef` | Avec `typedef` |\n|---|---|\n| `enum Color couleur;` | `typedef enum {RED, GREEN, BLUE} Color;` puis `Color couleur;` |\n\n> **À retenir** : par défaut, la première valeur vaut **0** et chaque suivante **+1**. Une valeur choisie (`PENDING = 1`) fait repartir le comptage de là.\n\n> **Astuce** : une `enum` se prête bien à un `switch` : `case SAMEDI: case DIMANCHE: …`. Les valeurs s'écrivent en `UPPER_SNAKE_CASE`.",
+   "bloques": {
+    "rappel": "Une enum est un int : `MERCREDI` vaut 2 et peut se comparer, s'afficher avec `%d`, servir d'indice.",
+    "autre": "C'est un jeu d'étiquettes collées sur des numéros : on écrit `MERCREDI` au lieu de retenir que « mercredi, c'est 2 »."
+   },
+   "pasapas": [
+    {
+     "titre": "Remplacer les nombres magiques",
+     "texte": "Que veut dire `couleur = 2;` ? Il faut se souvenir que 2 est le bleu. Une **énumération** donne un nom à chaque valeur : `couleur = BLUE;` se lit tout seul.\n\nUne `enum` est un ensemble de **constantes entières nommées**."
+    },
+    {
+     "titre": "Déclarer une énumération",
+     "texte": "```c\nenum Color { RED, GREEN, BLUE, YELLOW };\n```\n\nPar défaut, la première valeur vaut **0** et chaque suivante **+1** : `RED` = 0, `GREEN` = 1, `BLUE` = 2, `YELLOW` = 3. Les noms s'écrivent en `UPPER_SNAKE_CASE`."
+    },
+    {
+     "titre": "Choisir ses valeurs",
+     "texte": "```c\nenum Status {\n    ERROR = -1,\n    SUCCESS = 0,\n    PENDING = 1,\n    COMPLETED = 100\n};\n```\n\nOn peut imposer une valeur ; ensuite, le comptage reprend à partir de là (`+1` à chaque nom suivant s'il n'est pas précisé)."
+    },
+    {
+     "titre": "Utiliser avec typedef",
+     "texte": "Sans `typedef`, il faut répéter le mot `enum` :\n\n```c\nenum Color couleur = RED;\n```\n\nAvec `typedef`, c'est plus court :\n\n```c\ntypedef enum { LUNDI, MARDI, MERCREDI, JEUDI, VENDREDI, SAMEDI, DIMANCHE } Jour;\nJour aujourd_hui = LUNDI;\n```\n\nLe nom du type (`Jour`) suit l'accolade fermante, en `PascalCase`."
+    },
+    {
+     "titre": "Enum et switch",
+     "texte": "Une énumération se marie très bien avec un `switch` :\n\n```c\nswitch (aujourd_hui) {\n    case SAMEDI:\n    case DIMANCHE:\n        printf(\"Week-end !\\n\");\n        break;\n    default:\n        printf(\"Au travail\\n\");\n        break;\n}\n```\n\nLes noms de constantes rendent le code lisible, là où des nombres 5 et 6 ne diraient rien."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-10-structures-ctl-1",
+      "question": "Dans `enum Color { RED, GREEN, BLUE, YELLOW };`, que vaut `BLUE` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "2",
+       "pieges": [
+        {
+         "t": "3"
+        },
+        {
+         "t": "1"
+        },
+        {
+         "t": "0"
+        }
+       ]
+      },
+      "corrige": "On commence à 0 : RED = 0, GREEN = 1, BLUE = 2."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.3",
+   "titre": "Les structures : struct",
+   "pre": [
+    "10.1",
+    "6.5"
+   ],
+   "corps": "Une **structure** regroupe **plusieurs variables de types différents** sous un même nom : c'est un « enregistrement ». Chaque élément est un **membre** (ou champ).\n\n| Déclaration classique | Avec `typedef` (recommandé) |\n|---|---|\n| `struct Point { int x; int y; };` | `typedef struct { int x; int y; } Point;` |\n| `struct Point p1;` | `Point p1;` |\n\n```c\ntypedef struct {\n    char nom[50];\n    char prenom[50];\n    int age;\n    float taille;\n} Personne;\n\nPersonne etudiant = {\"Dupont\", \"Marie\", 22, 1.68};   // dans l'ordre des champs\nprintf(\"%s %s, %d ans\\n\", etudiant.prenom, etudiant.nom, etudiant.age);\netudiant.age = 23;                                     // accès avec le point\n```\n\n> **À retenir** : on accède à un membre avec le **point** : `variable.membre`. Une structure s'affecte d'un bloc : `Personne b = a;` copie tous les champs.\n\n> **Piège** : un champ `char nom[50]` ne s'affecte pas avec `=` : `strcpy(etudiant.nom, \"Martin\");`.",
+   "bloques": {
+    "rappel": "Une structure est un nouveau type composé : une variable `Personne` contient un nom, un prénom, un âge et une taille, rangés ensemble.",
+    "autre": "Une structure, c'est une fiche d'inscription : plusieurs cases (nom, âge…) de natures différentes, réunies sur une seule feuille."
+   },
+   "pasapas": [
+    {
+     "titre": "Regrouper des données différentes",
+     "texte": "Un tableau regroupe des éléments du **même type**. Pour décrire une personne, il faut un nom (texte), un âge (entier), une taille (réel)… des types différents. Une **structure** les rassemble sous un seul nom, comme une fiche.\n\nChaque élément de la structure est un **membre** (ou champ)."
+    },
+    {
+     "titre": "Déclarer une structure",
+     "texte": "| Classique | Avec `typedef` (recommandé) |\n|---|---|\n| `struct Point { int x; int y; };` | `typedef struct { int x; int y; } Point;` |\n| `struct Point p1;` | `Point p1;` |\n\nAvec `typedef`, on n'a plus à écrire `struct` à chaque utilisation. Le nom du type est en `PascalCase`."
+    },
+    {
+     "titre": "Un exemple complet",
+     "texte": "```c\ntypedef struct {\n    char nom[50];\n    char prenom[50];\n    int age;\n    float taille;\n} Personne;\n```\n\nOn a défini un **type** : pour l'instant, aucune variable, aucune mémoire réservée. Ensuite, `Personne etudiant;` crée une vraie variable de ce type."
+    },
+    {
+     "titre": "Initialiser",
+     "texte": "```c\nPersonne etudiant = {\"Dupont\", \"Marie\", 22, 1.68};\n```\n\nLes valeurs sont données **dans l'ordre des champs** : nom, prénom, âge, taille. Les chaînes se rangent dans les tableaux `char`, le reste dans les autres champs."
+    },
+    {
+     "titre": "Accéder à un membre : le point",
+     "texte": "```c\nprintf(\"%s %s, %d ans\\n\", etudiant.prenom, etudiant.nom, etudiant.age);\netudiant.age = 23;\n```\n\nOn écrit `variable.membre`. Chaque membre se comporte comme une variable de son type : on peut le lire, le modifier, le passer à `printf`."
+    },
+    {
+     "titre": "Copier et le piège des chaînes",
+     "texte": "Une structure peut être copiée d'un bloc : `Personne b = a;` copie **tous** les champs.\n\nMais un champ tableau `char` ne s'affecte pas avec `=` :\n\n```c\netudiant.nom = \"Martin\";            // ✗ refusé\nstrcpy(etudiant.nom, \"Martin\");     // ✓ on copie les caractères\n```"
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-10-structures-ctl-2",
+      "question": "Comment accède-t-on au champ `age` de la variable `e` (de type Personne) ?",
+      "rep": {
+       "type": "choix",
+       "bon": "e.age",
+       "pieges": [
+        {
+         "t": "e->age"
+        },
+        {
+         "t": "age(e)"
+        },
+        {
+         "t": "e[age]"
+        }
+       ]
+      },
+      "corrige": "Pour une variable structure, on utilise le point."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.4",
+   "titre": "Composer des structures",
+   "pre": [
+    "10.3"
+   ],
+   "corps": "Une structure peut **contenir d'autres structures** : c'est la **composition**. Elle permet de modéliser des données hiérarchiques et de réutiliser des types existants.\n\n```c\ntypedef struct { int jour; int mois; int annee; } Date;\ntypedef struct { char rue[100]; char ville[50]; char code_postal[10]; } Adresse;\n\ntypedef struct {\n    char nom[50];\n    char prenom[50];\n    Date date_naissance;         // une structure dans une structure\n    Adresse domicile;\n} Personne;\n\nPersonne employe = {\n    \"Martin\", \"Jean\",\n    {12, 5, 1985},                                   // la Date, entre accolades\n    {\"123 Rue de la Paix\", \"Paris\", \"75001\"}         // l'Adresse\n};\n\nprintf(\"Né le %d/%d/%d\\n\", employe.date_naissance.jour,\n       employe.date_naissance.mois, employe.date_naissance.annee);\nprintf(\"Ville : %s\\n\", employe.domicile.ville);\n```\n\n> **À retenir** : on enchaîne les points pour descendre : `employe.date_naissance.annee`.\n\n> **Astuce** : définis d'abord les petites structures (`Date`, `Adresse`), puis celles qui les utilisent.",
+   "bloques": {
+    "rappel": "Un champ de type structure se manipule comme n'importe quelle structure : `employe.date_naissance` est une `Date`, donc `employe.date_naissance.jour` est un int.",
+    "autre": "Des poupées russes : la fiche Personne contient une fiche Date et une fiche Adresse."
+   },
+   "pasapas": [
+    {
+     "titre": "Une structure dans une structure",
+     "texte": "Un membre peut lui-même être une structure : c'est la **composition**. Elle permet de modéliser des données hiérarchiques (une personne a une date de naissance et une adresse) en réutilisant des types déjà définis."
+    },
+    {
+     "titre": "Définir les petites briques",
+     "texte": "```c\ntypedef struct { int jour; int mois; int annee; } Date;\ntypedef struct { char rue[100]; char ville[50]; char code_postal[10]; } Adresse;\n```\n\nOn commence par les structures **simples**. Elles doivent être définies **avant** celles qui les utilisent."
+    },
+    {
+     "titre": "Les assembler",
+     "texte": "```c\ntypedef struct {\n    char nom[50];\n    char prenom[50];\n    Date date_naissance;\n    Adresse domicile;\n} Personne;\n```\n\n`date_naissance` est un membre de type `Date`, et `domicile` de type `Adresse`. `Personne` se compose maintenant de deux sous-structures."
+    },
+    {
+     "titre": "Initialiser",
+     "texte": "```c\nPersonne employe = {\n    \"Martin\", \"Jean\",\n    {12, 5, 1985},\n    {\"123 Rue de la Paix\", \"Paris\", \"75001\"}\n};\n```\n\nChaque sous-structure reçoit ses propres accolades, avec ses valeurs dans l'ordre de ses champs."
+    },
+    {
+     "titre": "Descendre avec les points",
+     "texte": "```c\nprintf(\"Né le %d/%d/%d\\n\", employe.date_naissance.jour,\n       employe.date_naissance.mois, employe.date_naissance.annee);\nprintf(\"Ville : %s\\n\", employe.domicile.ville);\n```\n\nOn **enchaîne les points** pour descendre : `employe.date_naissance.annee` se lit « l'année de la date de naissance de l'employé »."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-10-structures-ctl-3",
+      "question": "Comment lit-on le mois de naissance de `employe` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "employe.date_naissance.mois",
+       "pieges": [
+        {
+         "t": "employe.mois"
+        },
+        {
+         "t": "employe->date_naissance->mois"
+        },
+        {
+         "t": "date_naissance.employe.mois"
+        }
+       ]
+      },
+      "corrige": "On descend de structure en structure avec des points."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.5",
+   "titre": "Pointeurs de structures : l'opérateur ->",
+   "pre": [
+    "10.3",
+    "8.2"
+   ],
+   "corps": "On peut prendre l'adresse d'une structure (`&p1`) et la ranger dans un pointeur. Pour accéder à un membre **à travers un pointeur**, deux écritures :\n\n| Écriture | Exemple |\n|---|---|\n| déréférencement puis point | `(*ptr).age = 25;` |\n| flèche (**recommandée**) | `ptr->age = 25;` |\n\n```c\ntypedef struct { char nom[50]; int age; float salaire; } Employe;\n\nvoid afficher_employe(Employe *e) {\n    printf(\"%s, %d ans, %.2f\\n\", e->nom, e->age, e->salaire);\n}\n\nvoid augmenter_salaire(Employe *e, float pourcentage) {\n    e->salaire += e->salaire * (pourcentage / 100.0);   // modifie l'original\n}\n\nint main(void) {\n    Employe emp = {\"Dubois\", 30, 35000.0};\n    afficher_employe(&emp);\n    augmenter_salaire(&emp, 10.0);\n    afficher_employe(&emp);                              // salaire : 38500.00\n    return 0;\n}\n```\n\n| Avantage | Pourquoi |\n|---|---|\n| Efficacité | on passe 8 octets (une adresse) au lieu de copier toute la structure |\n| Modification directe | la fonction modifie la structure d'origine |\n\n> **À retenir** : `p.champ` pour une **variable** structure, `ptr->champ` pour un **pointeur** de structure.\n\n> **Piège** : `*ptr.age` se lit `*(ptr.age)` : il faut les parenthèses `(*ptr).age`, d'où l'intérêt de `->`.",
+   "bloques": {
+    "rappel": "`ptr->age` est un raccourci pour `(*ptr).age` : « va à l'adresse contenue dans ptr, et prends le champ age ».",
+    "autre": "La flèche, c'est suivre l'adresse écrite sur le papier jusqu'à la fiche, puis lire une de ses cases."
+   },
+   "pasapas": [
+    {
+     "titre": "Un pointeur sur une structure",
+     "texte": "Comme pour un `int`, on peut prendre l'adresse d'une structure (`&p1`) et la ranger dans un pointeur. Très utile pour la passer à une fonction sans la copier.\n\nComment accéder à un membre à travers ce pointeur ?"
+    },
+    {
+     "titre": "Première écriture : (*ptr).champ",
+     "texte": "```c\nEmploye *ptr = &emp;\n(*ptr).age = 25;\n```\n\nOn déréférence d'abord (`*ptr` = la structure pointée), puis on prend le champ avec le point. Les **parenthèses sont indispensables** : `*ptr.age` se lirait `*(ptr.age)`, ce qui n'a pas de sens."
+    },
+    {
+     "titre": "La flèche ->",
+     "texte": "```c\nptr->age = 25;       // équivalent à (*ptr).age = 25;\n```\n\nL'opérateur `->` fait les deux en un : il suit le pointeur et accède au champ. C'est l'écriture **recommandée**.\n\nRègle : `p.champ` pour une **variable** structure, `ptr->champ` pour un **pointeur** de structure."
+    },
+    {
+     "titre": "Dans une fonction",
+     "texte": "```c\nvoid afficher_employe(Employe *e) {\n    printf(\"%s, %d ans, %.2f\\n\", e->nom, e->age, e->salaire);\n}\n\nvoid augmenter_salaire(Employe *e, float pourcentage) {\n    e->salaire += e->salaire * (pourcentage / 100.0);\n}\n```\n\nLa fonction reçoit l'adresse de la structure. Elle peut donc la **lire** et la **modifier** directement."
+    },
+    {
+     "titre": "Pourquoi passer un pointeur",
+     "texte": "```c\nEmploye emp = {\"Dubois\", 30, 35000.0};\nafficher_employe(&emp);\naugmenter_salaire(&emp, 10.0);\nafficher_employe(&emp);      // salaire : 38500.00\n```\n\n| Avantage | Pourquoi |\n|---|---|\n| Efficacité | on passe une adresse (8 octets) au lieu de copier toute la structure |\n| Modification directe | la fonction modifie la structure d'origine |"
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-10-structures-ctl-4",
+      "question": "Avec `Employe *ptr = &emp;`, quelle écriture modifie l'âge de emp ?",
+      "rep": {
+       "type": "choix",
+       "bon": "ptr->age = 25;",
+       "pieges": [
+        {
+         "t": "ptr.age = 25;"
+        },
+        {
+         "t": "*ptr.age = 25;"
+        },
+        {
+         "t": "emp->age = 25;"
+        }
+       ]
+      },
+      "corrige": "Pour un pointeur de structure, on utilise la flèche."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.6",
+   "titre": "Tableaux de structures",
+   "pre": [
+    "10.3",
+    "5.4",
+    "9.5"
+   ],
+   "corps": "Un tableau de structures gère une **collection** : une classe, un catalogue, un annuaire.\n\n```c\ntypedef struct { char nom[30]; int note; } Etudiant;\n\nEtudiant classe[3] = {\n    {\"Alice\", 18},\n    {\"Bob\", 15},\n    {\"Charlie\", 17}\n};\nprintf(\"%s a eu %d/20\\n\", classe[0].nom, classe[0].note);   // Alice a eu 18/20\n\nfloat calculer_moyenne(Etudiant etudiants[], int taille) {\n    float somme = 0;\n    for (int i = 0; i < taille; i++) {\n        somme += etudiants[i].note;                         // indice, puis point\n    }\n    return somme / taille;\n}\n```\n\n### Version dynamique\nQuand le nombre d'éléments n'est connu qu'à l'exécution :\n```c\nint n = 5;\nEtudiant *etudiants = malloc(n * sizeof(Etudiant));\nif (etudiants == NULL) return 1;\nfor (int i = 0; i < n; i++) {\n    sprintf(etudiants[i].nom, \"Etudiant %d\", i + 1);\n    etudiants[i].note = 10 + i;\n}\nfree(etudiants);\netudiants = NULL;\n```\n\n> **À retenir** : `classe[i].note` : d'abord l'indice (quel élève), puis le point (quel champ).",
+   "bloques": {
+    "rappel": "`classe[1]` est une structure `Etudiant` ; `classe[1].nom` est son champ nom. Avec `malloc(n * sizeof(Etudiant))`, on réserve n fiches d'un coup.",
+    "autre": "Un classeur de fiches toutes identiques : `classe[2].nom`, c'est le nom écrit sur la 3e fiche."
+   },
+   "pasapas": [
+    {
+     "titre": "Une collection de fiches",
+     "texte": "Pour gérer une classe, un annuaire ou un catalogue, il faut **plusieurs** structures du même type. On les range dans un **tableau de structures**, exactement comme un tableau d'entiers."
+    },
+    {
+     "titre": "Déclarer et initialiser",
+     "texte": "```c\ntypedef struct { char nom[30]; int note; } Etudiant;\n\nEtudiant classe[3] = {\n    {\"Alice\", 18},\n    {\"Bob\", 15},\n    {\"Charlie\", 17}\n};\n```\n\nChaque case est un `Etudiant`, initialisé avec ses propres accolades."
+    },
+    {
+     "titre": "Lire un champ : indice puis point",
+     "texte": "```c\nprintf(\"%s a eu %d/20\\n\", classe[0].nom, classe[0].note);   // Alice a eu 18/20\n```\n\n`classe[0]` est la **première fiche** ; `.note` est le champ de cette fiche. D'abord l'indice (quel élève), puis le point (quel champ)."
+    },
+    {
+     "titre": "Parcourir avec une fonction",
+     "texte": "```c\nfloat calculer_moyenne(Etudiant etudiants[], int taille) {\n    float somme = 0;\n    for (int i = 0; i < taille; i++) {\n        somme += etudiants[i].note;\n    }\n    return somme / taille;\n}\n```\n\nC'est la même boucle que pour un tableau d'entiers, avec `etudiants[i].note` à la place de `t[i]`."
+    },
+    {
+     "titre": "La version dynamique",
+     "texte": "Quand le nombre d'éléments n'est connu qu'à l'exécution, on alloue :\n\n```c\nint n = 5;\nEtudiant *etudiants = malloc(n * sizeof(Etudiant));\nif (etudiants == NULL) return 1;\nfor (int i = 0; i < n; i++) {\n    sprintf(etudiants[i].nom, \"Etudiant %d\", i + 1);\n    etudiants[i].note = 10 + i;\n}\nfree(etudiants);\netudiants = NULL;\n```\n\nOn réserve `n * sizeof(Etudiant)` octets, on utilise comme un tableau, puis on libère."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-10-structures-ctl-5",
+      "question": "Comment lit-on la note du deuxième étudiant de `classe` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "classe[1].note",
+       "pieges": [
+        {
+         "t": "classe.note[1]"
+        },
+        {
+         "t": "classe[2].note"
+        },
+        {
+         "t": "classe->note"
+        }
+       ]
+      },
+      "corrige": "Indice 1 pour le deuxième élément, puis le champ."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.7",
+   "titre": "Passer une structure à une fonction",
+   "pre": [
+    "10.5",
+    "7.4",
+    "8.6"
+   ],
+   "corps": "| Mode | Prototype | Modification de l'original | Coût |\n|---|---|---|---|\n| Par **valeur** | `void afficher(Personne p)` | non (copie) | copie de toute la structure |\n| Par **pointeur** | `void modifier(Personne *p)` | **oui** | une adresse |\n| Par **pointeur constant** | `void consulter(const Personne *p)` | non, et le compilateur le garantit | une adresse — **recommandé pour lire** |\n\n```c\nvoid afficher_valeur(Employe e) {        // copie complète\n    printf(\"%s %d\\n\", e.nom, e.age);\n    e.age = 100;                         // ne modifie PAS l'original\n}\n\nvoid vieillir(Employe *e) {              // modification possible\n    e->age++;\n}\n\nvoid afficher_const(const Employe *e) {  // lecture seule, sans copie\n    printf(\"%s %d\\n\", e->nom, e->age);\n}\n```\n\n> **À retenir** : pour **modifier** → pointeur ; pour **lire** une grosse structure → pointeur `const` ; par valeur seulement pour les petites structures qu'on ne modifie pas.",
+   "bloques": {
+    "rappel": "Par valeur, la fonction reçoit une copie de tous les champs ; par pointeur, elle reçoit l'adresse et agit sur la vraie structure.",
+    "autre": "Par valeur : tu prêtes une photocopie de ta fiche. Par pointeur : tu prêtes la fiche elle-même. Par pointeur const : tu la montres sous une vitre."
+   },
+   "pasapas": [
+    {
+     "titre": "Trois façons de passer une structure",
+     "texte": "Une structure peut être passée à une fonction de trois manières. Le choix dépend de deux questions : la fonction doit-elle la **modifier** ? La structure est-elle **grosse** ?"
+    },
+    {
+     "titre": "Par valeur",
+     "texte": "```c\nvoid afficher_valeur(Employe e) {\n    printf(\"%s %d\\n\", e.nom, e.age);\n    e.age = 100;          // ne modifie PAS l'original\n}\n```\n\nLa fonction reçoit une **copie complète**. Elle ne peut pas abîmer l'original, mais copier une grosse structure coûte cher. Réservé aux petites structures qu'on ne modifie pas."
+    },
+    {
+     "titre": "Par pointeur",
+     "texte": "```c\nvoid vieillir(Employe *e) {\n    e->age++;\n}\nvieillir(&emp);\n```\n\nOn passe l'adresse : une seule petite valeur à copier, et la fonction **modifie l'original**. C'est le choix quand on veut changer la structure."
+    },
+    {
+     "titre": "Par pointeur constant",
+     "texte": "```c\nvoid afficher_const(const Employe *e) {\n    printf(\"%s %d\\n\", e->nom, e->age);\n}\n```\n\nMême efficacité qu'un pointeur (pas de copie), mais le `const` **interdit la modification** : le compilateur le garantit. C'est le choix **recommandé pour lire** une grosse structure."
+    },
+    {
+     "titre": "Le tableau récapitulatif",
+     "texte": "| Mode | Prototype | Modifie l'original | Coût |\n|---|---|---|---|\n| Par valeur | `void f(Personne p)` | non (copie) | copie de la structure |\n| Par pointeur | `void f(Personne *p)` | **oui** | une adresse |\n| Pointeur constant | `void f(const Personne *p)` | non, garanti | une adresse |\n\n**À retenir** : pour **modifier** → pointeur ; pour **lire** → pointeur `const` ; par valeur seulement pour une petite structure qu'on ne modifie pas."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-10-structures-ctl-6",
+      "question": "Quelle signature permet à une fonction de modifier l'âge d'un Employe de main ?",
+      "rep": {
+       "type": "choix",
+       "bon": "void vieillir(Employe *e)",
+       "pieges": [
+        {
+         "t": "void vieillir(Employe e)"
+        },
+        {
+         "t": "void vieillir(const Employe *e)"
+        },
+        {
+         "t": "Employe vieillir(void)"
+        }
+       ]
+      },
+      "corrige": "Il faut l'adresse de la structure, sans const."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "c-10-structures-b-01",
+   "titre": "Types et structures",
+   "notions": [
+    "10.1",
+    "10.2",
+    "10.3",
+    "10.4",
+    "10.5",
+    "10.6",
+    "10.7"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "c10-001",
+   "notion": "10.1",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.1"
+     ],
+     "question": "Après `typedef unsigned int uint;`, quelle déclaration est équivalente à `uint x;` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "unsigned int x;",
+      "pieges": [
+       {
+        "t": "int x;"
+       },
+       {
+        "t": "typedef x;"
+       },
+       {
+        "t": "uint int x;"
+       }
+      ]
+     },
+     "corrige": "uint est un alias de unsigned int."
+    }
+   ]
+  },
+  {
+   "id": "c10-002",
+   "notion": "10.1",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.1"
+     ],
+     "question": "`typedef` crée-t-il un nouveau type ?",
+     "rep": {
+      "type": "choix",
+      "bon": "non, un nouveau nom pour un type existant",
+      "pieges": [
+       {
+        "t": "oui, incompatible avec l'ancien"
+       },
+       {
+        "t": "oui, uniquement pour les struct"
+       },
+       {
+        "t": "non, il crée une variable"
+       }
+      ]
+     },
+     "corrige": "C'est un alias."
+    }
+   ]
+  },
+  {
+   "id": "c10-003",
+   "notion": "10.2",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Dans `enum Status { ERROR = -1, SUCCESS = [[S]], PENDING, COMPLETED = 100 };`, que vaut `PENDING` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "S": "11",
+      "R": "12"
+     },
+     {
+      "S": "7",
+      "R": "8"
+     },
+     {
+      "S": "10",
+      "R": "11"
+     },
+     {
+      "S": "3",
+      "R": "4"
+     },
+     {
+      "S": "2",
+      "R": "3"
+     },
+     {
+      "S": "4",
+      "R": "5"
+     },
+     {
+      "S": "5",
+      "R": "6"
+     },
+     {
+      "S": "0",
+      "R": "1"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.2"
+     ],
+     "question": "Dans `enum Status { ERROR = -1, SUCCESS = [[S]], PENDING, COMPLETED = 100 };`, que vaut `PENDING` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "Une constante sans valeur prend celle d'avant **plus 1** : après `SUCCESS = [[S]]`, `PENDING` vaut **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c10-004",
+   "notion": "10.2",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Dans `typedef enum { LUNDI, MARDI, MERCREDI, JEUDI, VENDREDI, SAMEDI, DIMANCHE } Jour;`, que vaut `[[J]]` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "J": "SAMEDI",
+      "R": "5"
+     },
+     {
+      "J": "DIMANCHE",
+      "R": "6"
+     },
+     {
+      "J": "MARDI",
+      "R": "1"
+     },
+     {
+      "J": "MERCREDI",
+      "R": "2"
+     },
+     {
+      "J": "JEUDI",
+      "R": "3"
+     },
+     {
+      "J": "VENDREDI",
+      "R": "4"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.2"
+     ],
+     "question": "Dans `typedef enum { LUNDI, MARDI, MERCREDI, JEUDI, VENDREDI, SAMEDI, DIMANCHE } Jour;`, que vaut `[[J]]` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "Les constantes sont numérotées à partir de 0 : `LUNDI` = 0, `MARDI` = 1… donc `[[J]]` = **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c10-005",
+   "notion": "10.2",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.2"
+     ],
+     "question": "Quelle déclaration est correcte **sans** typedef ?",
+     "rep": {
+      "type": "choix",
+      "bon": "enum Color c = RED;",
+      "pieges": [
+       {
+        "t": "Color c = RED;"
+       },
+       {
+        "t": "c = enum RED;"
+       },
+       {
+        "t": "enum c = Color;"
+       }
+      ]
+     },
+     "corrige": "Sans typedef, le mot enum est obligatoire devant le nom."
+    }
+   ]
+  },
+  {
+   "id": "c10-006",
+   "notion": "10.3",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.3"
+     ],
+     "question": "Que manque-t-il ?\n```c\ntypedef struct {\n    int x;\n    int y;\n} Point\n```",
+     "rep": {
+      "type": "choix",
+      "bon": "un ; après Point",
+      "pieges": [
+       {
+        "t": "le mot struct avant Point"
+       },
+       {
+        "t": "des parenthèses"
+       },
+       {
+        "t": "rien"
+       }
+      ]
+     },
+     "corrige": "La déclaration se termine par `;`."
+    }
+   ]
+  },
+  {
+   "id": "c10-007",
+   "notion": "10.3",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "10.3"
+     ],
+     "question": "[_] struct {\n    char nom[30];\n    int note;\n} Etudiant;\n\nEtudiant e;\n[_](e.nom, \"Alice\");\ne[_]note = 18;",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "typedef",
+       "strcpy",
+       ".",
+       "->",
+       "="
+      ],
+      "attendu": [
+       "typedef",
+       "strcpy",
+       "."
+      ]
+     },
+     "corrige": "typedef pour l'alias, strcpy pour une chaîne, le point pour accéder au champ."
+    }
+   ]
+  },
+  {
+   "id": "c10-008",
+   "notion": "10.3",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.3"
+     ],
+     "question": "Pourquoi `e.nom = \"Alice\";` est-il refusé si `nom` est un `char nom[30]` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "on ne peut pas affecter un tableau avec = : il faut strcpy",
+      "pieges": [
+       {
+        "t": "nom est un entier"
+       },
+       {
+        "t": "il faut ->"
+       },
+       {
+        "t": "la structure est constante"
+       }
+      ]
+     },
+     "corrige": "Comme toute chaîne en tableau : strcpy."
+    }
+   ]
+  },
+  {
+   "id": "c10-009",
+   "notion": "10.3",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Que vaut `b.x` ?\n```c\nPoint a = {[[X]], [[Y]]};\nPoint b = a;\na.x = [[Z]];\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "X": "5",
+      "Y": "6",
+      "Z": "40"
+     },
+     {
+      "X": "8",
+      "Y": "5",
+      "Z": "36"
+     },
+     {
+      "X": "8",
+      "Y": "4",
+      "Z": "34"
+     },
+     {
+      "X": "2",
+      "Y": "9",
+      "Z": "13"
+     },
+     {
+      "X": "3",
+      "Y": "7",
+      "Z": "24"
+     },
+     {
+      "X": "9",
+      "Y": "2",
+      "Z": "15"
+     },
+     {
+      "X": "2",
+      "Y": "9",
+      "Z": "25"
+     },
+     {
+      "X": "1",
+      "Y": "3",
+      "Z": "24"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.3"
+     ],
+     "question": "Que vaut `b.x` ?\n```c\nPoint a = {[[X]], [[Y]]};\nPoint b = a;\na.x = [[Z]];\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[X]]"
+     },
+     "corrige": "`b = a` **copie** tous les champs au moment où la ligne s'exécute. Changer `a.x` ensuite ne touche pas `b` : `b.x` vaut toujours **[[X]]**."
+    }
+   ]
+  },
+  {
+   "id": "c10-010",
+   "notion": "10.4",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.4"
+     ],
+     "question": "Avec la structure `Personne` contenant `Adresse domicile;`, comment lit-on la ville ?",
+     "rep": {
+      "type": "choix",
+      "bon": "employe.domicile.ville",
+      "pieges": [
+       {
+        "t": "employe.ville"
+       },
+       {
+        "t": "employe->domicile.ville"
+       },
+       {
+        "t": "domicile.ville"
+       }
+      ]
+     },
+     "corrige": "On descend de structure en structure."
+    }
+   ]
+  },
+  {
+   "id": "c10-011",
+   "notion": "10.5",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "question": "Que signifie `ptr->age` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "(*ptr).age",
+      "pieges": [
+       {
+        "t": "*ptr.age"
+       },
+       {
+        "t": "&ptr.age"
+       },
+       {
+        "t": "ptr.age"
+       }
+      ]
+     },
+     "corrige": "La flèche déréférence puis accède au champ."
+    }
+   ]
+  },
+  {
+   "id": "c10-012",
+   "notion": "10.5",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "question": "void vieillir(Personne [_]p) {\n    p[_]age++;\n}\n\nvieillir([_]moi);",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "*",
+       "->",
+       "&",
+       "."
+      ],
+      "attendu": [
+       "*",
+       "->",
+       "&"
+      ]
+     },
+     "corrige": "Paramètre pointeur, accès par ->, appel avec l'adresse."
+    }
+   ]
+  },
+  {
+   "id": "c10-013",
+   "notion": "10.5",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Que vaut `emp.salaire` après `augmenter_salaire(&emp, [[P]]);` si le salaire valait [[S]] ? (`augmenter_salaire` ajoute le pourcentage donné)",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "S": "20000",
+      "P": "2.5",
+      "R": "20500"
+     },
+     {
+      "S": "40000",
+      "P": "5",
+      "R": "42000"
+     },
+     {
+      "S": "30000",
+      "P": "20",
+      "R": "36000"
+     },
+     {
+      "S": "40000",
+      "P": "2.5",
+      "R": "41000"
+     },
+     {
+      "S": "25000",
+      "P": "2.5",
+      "R": "25624.999999999996"
+     },
+     {
+      "S": "3000",
+      "P": "20",
+      "R": "3600"
+     },
+     {
+      "S": "35000",
+      "P": "5",
+      "R": "36750"
+     },
+     {
+      "S": "35000",
+      "P": "10",
+      "R": "38500"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "question": "Que vaut `emp.salaire` après `augmenter_salaire(&emp, [[P]]);` si le salaire valait [[S]] ? (`augmenter_salaire` ajoute le pourcentage donné)",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "La fonction reçoit l'**adresse** de `emp`, elle modifie donc l'original : [[S]] + [[P]] % = **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c10-014",
+   "notion": "10.6",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Que vaut `classe[[[K]]].note` dans `Etudiant classe[3] = {{\"[[N1]]\", [[A]]}, {\"[[N2]]\", [[B]]}, {\"[[N3]]\", [[C]]}};` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "N1": "Lea",
+      "N2": "Charlie",
+      "N3": "Nora",
+      "A": "8",
+      "B": "13",
+      "C": "15",
+      "K": "1",
+      "K1": "2",
+      "R": "13",
+      "QUI": "Charlie"
+     },
+     {
+      "N1": "Charlie",
+      "N2": "Lea",
+      "N3": "Maya",
+      "A": "11",
+      "B": "14",
+      "C": "17",
+      "K": "2",
+      "K1": "3",
+      "R": "17",
+      "QUI": "Maya"
+     },
+     {
+      "N1": "Maya",
+      "N2": "Yann",
+      "N3": "Hugo",
+      "A": "19",
+      "B": "10",
+      "C": "8",
+      "K": "2",
+      "K1": "3",
+      "R": "8",
+      "QUI": "Hugo"
+     },
+     {
+      "N1": "Zoe",
+      "N2": "Nora",
+      "N3": "Theo",
+      "A": "11",
+      "B": "17",
+      "C": "12",
+      "K": "0",
+      "K1": "1",
+      "R": "11",
+      "QUI": "Zoe"
+     },
+     {
+      "N1": "Theo",
+      "N2": "Nora",
+      "N3": "Hugo",
+      "A": "14",
+      "B": "18",
+      "C": "10",
+      "K": "0",
+      "K1": "1",
+      "R": "14",
+      "QUI": "Theo"
+     },
+     {
+      "N1": "Theo",
+      "N2": "Hugo",
+      "N3": "Ines",
+      "A": "15",
+      "B": "18",
+      "C": "9",
+      "K": "1",
+      "K1": "2",
+      "R": "18",
+      "QUI": "Hugo"
+     },
+     {
+      "N1": "Bob",
+      "N2": "Zoe",
+      "N3": "Maya",
+      "A": "16",
+      "B": "20",
+      "C": "11",
+      "K": "0",
+      "K1": "1",
+      "R": "16",
+      "QUI": "Bob"
+     },
+     {
+      "N1": "Zoe",
+      "N2": "Yann",
+      "N3": "Alice",
+      "A": "19",
+      "B": "10",
+      "C": "18",
+      "K": "2",
+      "K1": "3",
+      "R": "18",
+      "QUI": "Alice"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.6"
+     ],
+     "question": "Que vaut `classe[[[K]]].note` dans `Etudiant classe[3] = {{\"[[N1]]\", [[A]]}, {\"[[N2]]\", [[B]]}, {\"[[N3]]\", [[C]]}};` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "L'indice [[K]] désigne l'élément n° [[K1]] (on compte à partir de 0) : [[QUI]], qui a **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c10-015",
+   "notion": "10.6",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.6"
+     ],
+     "question": "Quelle allocation réserve un tableau de `n` Etudiant ?",
+     "rep": {
+      "type": "choix",
+      "bon": "malloc(n * sizeof(Etudiant))",
+      "pieges": [
+       {
+        "t": "malloc(n)"
+       },
+       {
+        "t": "malloc(sizeof(n))"
+       },
+       {
+        "t": "malloc(Etudiant * n)"
+       }
+      ]
+     },
+     "corrige": "n éléments de sizeof(Etudiant) octets."
+    }
+   ]
+  },
+  {
+   "id": "c10-016",
+   "notion": "10.7",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.7"
+     ],
+     "question": "Quelle signature recommande le cours pour **lire** une grosse structure sans la copier ?",
+     "rep": {
+      "type": "choix",
+      "bon": "void consulter(const Personne *p)",
+      "pieges": [
+       {
+        "t": "void consulter(Personne p)"
+       },
+       {
+        "t": "void consulter(Personne *p)"
+       },
+       {
+        "t": "Personne consulter(void)"
+       }
+      ]
+     },
+     "corrige": "Pointeur const : pas de copie, pas de modification possible."
+    }
+   ]
+  },
+  {
+   "id": "c10-017",
+   "notion": "10.7",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Qu'affiche ce code ?\n```c\nvoid f(Employe e) { e.age = [[Z]]; }\nint main(void) {\n    Employe emp = {\"Dubois\", [[A]], 35000.0};\n    f(emp);\n    printf(\"%d\", emp.age);\n    return 0;\n}\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "A": "57",
+      "Z": "99"
+     },
+     {
+      "A": "50",
+      "Z": "0"
+     },
+     {
+      "A": "59",
+      "Z": "99"
+     },
+     {
+      "A": "55",
+      "Z": "0"
+     },
+     {
+      "A": "54",
+      "Z": "100"
+     },
+     {
+      "A": "43",
+      "Z": "0"
+     },
+     {
+      "A": "22",
+      "Z": "18"
+     },
+     {
+      "A": "22",
+      "Z": "100"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.7"
+     ],
+     "question": "Qu'affiche ce code ?\n```c\nvoid f(Employe e) { e.age = [[Z]]; }\nint main(void) {\n    Employe emp = {\"Dubois\", [[A]], 35000.0};\n    f(emp);\n    printf(\"%d\", emp.age);\n    return 0;\n}\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[A]]"
+     },
+     "corrige": "`f` reçoit une **copie** de `emp` (passage par valeur) : elle met la copie à [[Z]], l'original garde **[[A]]**."
+    }
+   ]
+  },
+  {
+   "id": "c10-101",
+   "notion": "10.3",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Distance d'un point à l'origine",
+   "forme": "exo",
+   "enonce": "Le but : regrouper deux valeurs qui vont ensemble (les coordonnées d'un point) dans une **structure**.\n\n**Le type** : `typedef struct { double x; double y; } Point;` (à écrire avant `main`).\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. l'abscisse `x` du point (un réel) ;\n2. son ordonnée `y` (un réel).\n\n**Ce qu'il fait** :\n1. range les deux nombres dans une variable `Point p` ;\n2. affiche la distance du point à l'origine, $\\sqrt{x^2 + y^2}$, avec 2 décimales.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "1 1",
+      "E1": "-9 5",
+      "S2_0": "2.00",
+      "S2_1": "106.00",
+      "S3_0": "1.41",
+      "S3_1": "10.30",
+      "S3_2": "10.00"
+     },
+     {
+      "E0": "9 12",
+      "E1": "-6 4",
+      "S2_0": "225.00",
+      "S2_1": "52.00",
+      "S3_0": "15.00",
+      "S3_1": "7.21",
+      "S3_2": "10.00"
+     },
+     {
+      "E0": "3 4",
+      "E1": "-7 9",
+      "S2_0": "25.00",
+      "S2_1": "130.00",
+      "S3_0": "5.00",
+      "S3_1": "11.40",
+      "S3_2": "10.00"
+     },
+     {
+      "E0": "1 1",
+      "E1": "-7 7",
+      "S2_0": "2.00",
+      "S2_1": "98.00",
+      "S3_0": "1.41",
+      "S3_1": "9.90",
+      "S3_2": "10.00"
+     },
+     {
+      "E0": "6 8",
+      "E1": "-2 4",
+      "S2_0": "100.00",
+      "S2_1": "20.00",
+      "S3_0": "10.00",
+      "S3_1": "4.47",
+      "S3_2": "10.00"
+     },
+     {
+      "E0": "1 1",
+      "E1": "-4 6",
+      "S2_0": "2.00",
+      "S2_1": "52.00",
+      "S3_0": "1.41",
+      "S3_1": "7.21",
+      "S3_2": "10.00"
+     },
+     {
+      "E0": "9 12",
+      "E1": "-5 8",
+      "S2_0": "225.00",
+      "S2_1": "89.00",
+      "S3_0": "15.00",
+      "S3_1": "9.43",
+      "S3_2": "10.00"
+     },
+     {
+      "E0": "8 15",
+      "E1": "7 1",
+      "S2_0": "289.00",
+      "S2_1": "50.00",
+      "S3_0": "17.00",
+      "S3_1": "7.07",
+      "S3_2": "10.00"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `Point p;` → 2. `scanf(\"%lf %lf\", &p.x, &p.y);` (on donne l'adresse **de chaque champ**) → 3. `sqrt(p.x * p.x + p.y * p.y)`, avec `#include <math.h>`.",
+   "etapes": [
+    {
+     "notions": [
+      "10.3"
+     ],
+     "consigne": "On atteint un champ d'une structure avec un point, entre le nom de la variable et le nom du champ. Pour une variable `p` de type `Point`, écris l'expression qui désigne son champ `x`.",
+     "question": "Désigner le champ `x` de `p` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "p\\s*\\.\\s*x",
+      "exemple": "p.x"
+     },
+     "indices": [
+      "Variable, point, nom du champ.",
+      "`p.x`"
+     ],
+     "corrige": "On accède à un champ avec le point : `p.x`.",
+     "guide": true,
+     "duree": 0.3
+    },
+    {
+     "notions": [
+      "10.3"
+     ],
+     "consigne": "`scanf` a besoin d'une adresse pour écrire. Écris l'argument à donner à `scanf` pour qu'il range un nombre dans le champ `y` de `p`.",
+     "question": "Adresse du champ `y` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "&\\s*p\\s*\\.\\s*y",
+      "exemple": "&p.y"
+     },
+     "indices": [
+      "Un `&` devant le champ.",
+      "`&p.y`"
+     ],
+     "corrige": "`&p.y` : `.` est évalué avant `&`, donc c'est bien l'adresse du champ.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "10.3"
+     ],
+     "consigne": "Premier jalon, **sans** structure :\n1. déclare deux réels `double x, y;` ;\n2. lis-les avec `scanf(\"%lf %lf\", &x, &y);` ;\n3. affiche `x * x + y * y` (le carré de la distance) avec 2 décimales.",
+     "question": "Distance au carré.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    double x, y;\n    scanf(\"%lf %lf\", &x, &y);\n    printf(\"%.2f\\n\", x * x + y * y);\n    return 0;\n}\n"
+     },
+     "indices": [
+      "`%lf` pour lire un `double`, `%.2f` pour l'afficher.",
+      "`printf(\"%.2f\\n\", x * x + y * y);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    double x, y;\n    scanf(\"%lf %lf\", &x, &y);\n    printf(\"%.2f\\n\", x * x + y * y);\n    return 0;\n}\n\n```",
+     "guide": true,
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.3"
+     ],
+     "consigne": "Passe à la structure :\n1. avant `main`, déclare le type `Point` ;\n2. dans `main`, remplace `x` et `y` par une variable `Point p;` et lis dans `p.x` et `p.y` ;\n3. affiche la **distance** `sqrt(p.x * p.x + p.y * p.y)` avec 2 décimales (ajoute `#include <math.h>` en haut).",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "-6 8",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <math.h>\n\ntypedef struct {\n    double x;\n    double y;\n} Point;\n\nint main(void) {\n    Point p;\n    scanf(\"%lf %lf\", &p.x, &p.y);\n    printf(\"%.2f\\n\", sqrt(p.x * p.x + p.y * p.y));\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "typedef\\s+struct",
+        "msg": "Définis le type Point avec typedef struct."
+       },
+       {
+        "motif": "\\bp\\s*\\.\\s*x",
+        "msg": "Utilise les champs p.x et p.y."
+       }
+      ]
+     },
+     "indices": [
+      "Le `typedef struct` se place avant `main` ; ajoute `#include <math.h>`.",
+      "`scanf(\"%lf %lf\", &p.x, &p.y);` puis `printf(\"%.2f\\n\", sqrt(p.x * p.x + p.y * p.y));`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <math.h>\n\ntypedef struct {\n    double x;\n    double y;\n} Point;\n\nint main(void) {\n    Point p;\n    scanf(\"%lf %lf\", &p.x, &p.y);\n    printf(\"%.2f\\n\", sqrt(p.x * p.x + p.y * p.y));\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    double x, y;\n    scanf(\"%lf %lf\", &x, &y);\n    printf(\"%.2f\\n\", x * x + y * y);\n    return 0;\n}\n",
+     "duree": 3.3
+    }
+   ]
+  },
+  {
+   "id": "c10-102",
+   "notion": "10.2",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Week-end ou pas",
+   "forme": "exo",
+   "enonce": "Le but : donner des **noms** aux valeurs 0 à 6 avec une énumération, et s'en servir dans un `switch`.\n\n**Le type** : `typedef enum { LUNDI, MARDI, MERCREDI, JEUDI, VENDREDI, SAMEDI, DIMANCHE } Jour;` (avant `main`). `LUNDI` vaut 0, `MARDI` 1… `DIMANCHE` 6.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un numéro de jour entre 0 et 6.\n\n**Ce qu'il fait** :\n1. range ce numéro dans une variable `Jour j` ;\n2. avec un `switch (j)`, affiche `week-end` si c'est `SAMEDI` ou `DIMANCHE`, `semaine` sinon.\n\n**Exemple**\n```text\nEntrée :\n[[N0]]\nSortie :\n[[S3_0]]\n```\n\n([[N0]] correspond à `[[J0]]`.)",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "N0": "2",
+      "J0": "MERCREDI",
+      "N1": "6",
+      "S2_0": "semaine",
+      "S2_1": "week-end",
+      "S2_2": "week-end",
+      "S3_0": "semaine",
+      "S3_1": "week-end",
+      "S3_2": "week-end",
+      "S3_3": "semaine"
+     },
+     {
+      "N0": "6",
+      "J0": "DIMANCHE",
+      "N1": "2",
+      "S2_0": "week-end",
+      "S2_1": "semaine",
+      "S2_2": "week-end",
+      "S3_0": "week-end",
+      "S3_1": "semaine",
+      "S3_2": "week-end",
+      "S3_3": "semaine"
+     },
+     {
+      "N0": "4",
+      "J0": "VENDREDI",
+      "N1": "5",
+      "S2_0": "semaine",
+      "S2_1": "week-end",
+      "S2_2": "week-end",
+      "S3_0": "semaine",
+      "S3_1": "week-end",
+      "S3_2": "week-end",
+      "S3_3": "semaine"
+     },
+     {
+      "N0": "4",
+      "J0": "VENDREDI",
+      "N1": "6",
+      "S2_0": "semaine",
+      "S2_1": "week-end",
+      "S2_2": "week-end",
+      "S3_0": "semaine",
+      "S3_1": "week-end",
+      "S3_2": "week-end",
+      "S3_3": "semaine"
+     },
+     {
+      "N0": "0",
+      "J0": "LUNDI",
+      "N1": "5",
+      "S2_0": "semaine",
+      "S2_1": "week-end",
+      "S2_2": "week-end",
+      "S3_0": "semaine",
+      "S3_1": "week-end",
+      "S3_2": "week-end",
+      "S3_3": "semaine"
+     },
+     {
+      "N0": "0",
+      "J0": "LUNDI",
+      "N1": "6",
+      "S2_0": "semaine",
+      "S2_1": "week-end",
+      "S2_2": "week-end",
+      "S3_0": "semaine",
+      "S3_1": "week-end",
+      "S3_2": "week-end",
+      "S3_3": "semaine"
+     },
+     {
+      "N0": "5",
+      "J0": "SAMEDI",
+      "N1": "0",
+      "S2_0": "week-end",
+      "S2_1": "semaine",
+      "S2_2": "week-end",
+      "S3_0": "week-end",
+      "S3_1": "semaine",
+      "S3_2": "week-end",
+      "S3_3": "semaine"
+     },
+     {
+      "N0": "1",
+      "J0": "MARDI",
+      "N1": "5",
+      "S2_0": "semaine",
+      "S2_1": "week-end",
+      "S2_2": "week-end",
+      "S3_0": "semaine",
+      "S3_1": "week-end",
+      "S3_2": "week-end",
+      "S3_3": "semaine"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `typedef enum { LUNDI, …, DIMANCHE } Jour;` : les constantes valent 0, 1, …, 6 → 2. lire `n`, puis `Jour j = n;` → 3. `switch (j)` : `case SAMEDI:` et `case DIMANCHE:` partagent un même bloc, `default:` gère le reste.",
+   "etapes": [
+    {
+     "notions": [
+      "10.2"
+     ],
+     "consigne": "Dans une énumération, les constantes sont numérotées automatiquement à partir de 0, dans l'ordre où on les écrit. Quelle valeur entière a `SAMEDI` ?",
+     "question": "Valeur de `SAMEDI` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 5
+     },
+     "indices": [
+      "On compte à partir de 0.",
+      "5"
+     ],
+     "corrige": "Les constantes numérotent à partir de 0 : `LUNDI`=0 … `SAMEDI`=5.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "10.2"
+     ],
+     "consigne": "Dans un `switch`, deux étiquettes écrites l'une après l'autre (sans `break` entre elles) mènent au même bloc. Écris, sur une ligne, les deux étiquettes pour `SAMEDI` et `DIMANCHE`.",
+     "question": "Deux `case` partagés ?",
+     "rep": {
+      "type": "texte",
+      "motif": "case\\s+SAMEDI\\s*:\\s*case\\s+DIMANCHE\\s*:",
+      "exemple": "case SAMEDI: case DIMANCHE:"
+     },
+     "indices": [
+      "Pas de `break` entre les deux.",
+      "`case SAMEDI: case DIMANCHE:`"
+     ],
+     "corrige": "Sans `break` entre les deux `case`, l'exécution « tombe » dans le bloc commun.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "10.2"
+     ],
+     "consigne": "Premier jalon, **sans** `enum` :\n1. lis un entier `n` (de 0 à 6) ;\n2. si `n` vaut 5 ou 6, affiche `week-end`, sinon `semaine` (un simple `if`).",
+     "question": "Version avec `if`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[N0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[N1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "6",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    if (n == 5 || n == 6) {\n        printf(\"week-end\\n\");\n    } else {\n        printf(\"semaine\\n\");\n    }\n    return 0;\n}\n"
+     },
+     "indices": [
+      "Un test sur 5 et 6.",
+      "`if (n == 5 || n == 6)`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    if (n == 5 || n == 6) {\n        printf(\"week-end\\n\");\n    } else {\n        printf(\"semaine\\n\");\n    }\n    return 0;\n}\n\n```",
+     "guide": true,
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.2"
+     ],
+     "consigne": "Passe à l'énumération :\n1. avant `main`, déclare le type `Jour` ;\n2. après la lecture, écris `Jour j = n;` ;\n3. remplace le `if` par `switch (j)` : `case SAMEDI: case DIMANCHE:` → `week-end` (puis `break;`), `default:` → `semaine`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[N0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[N1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "6",
+        "sortie": "[[S3_2]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S3_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ntypedef enum { LUNDI, MARDI, MERCREDI, JEUDI, VENDREDI, SAMEDI, DIMANCHE } Jour;\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    Jour j = n;\n    switch (j) {\n        case SAMEDI:\n        case DIMANCHE:\n            printf(\"week-end\\n\");\n            break;\n        default:\n            printf(\"semaine\\n\");\n    }\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "typedef\\s+enum",
+        "msg": "Définis le type Jour avec typedef enum."
+       },
+       {
+        "motif": "case\\s+SAMEDI",
+        "msg": "Utilise les constantes de l'énumération dans le switch."
+       }
+      ]
+     },
+     "indices": [
+      "Déclare `typedef enum { LUNDI, MARDI, MERCREDI, JEUDI, VENDREDI, SAMEDI, DIMANCHE } Jour;` puis `Jour j = n;`.",
+      "`default:` gère les cinq autres jours ; pense aux `break`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ntypedef enum { LUNDI, MARDI, MERCREDI, JEUDI, VENDREDI, SAMEDI, DIMANCHE } Jour;\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    Jour j = n;\n    switch (j) {\n        case SAMEDI:\n        case DIMANCHE:\n            printf(\"week-end\\n\");\n            break;\n        default:\n            printf(\"semaine\\n\");\n    }\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    if (n == 5 || n == 6) {\n        printf(\"week-end\\n\");\n    } else {\n        printf(\"semaine\\n\");\n    }\n    return 0;\n}\n",
+     "duree": 3.1
+    }
+   ]
+  },
+  {
+   "id": "c10-103",
+   "notion": "10.4",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Fiche avec date de naissance",
+   "forme": "exo",
+   "enonce": "Le but : mettre une structure **dans** une autre (une personne a une date de naissance).\n\n**Les types** (avant `main`) :\n- `Date` : trois entiers `jour`, `mois`, `annee` ;\n- `Personne` : un nom `char nom[30]` et un champ `Date naissance`.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un nom (un mot) ;\n2. le jour, le mois et l'année de naissance.\n\n**Ce qu'il fait** :\n1. range tout dans une variable `Personne p` ;\n2. affiche sur une ligne : le nom, la date au format `j/m/aaaa`, puis l'âge atteint en 2026 (2026 − année).\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "Zoe 28 7 1998",
+      "E1": "Yann 19 10 2005",
+      "S2_0": "Zoe 28/7/1998",
+      "S2_1": "Yann 19/10/2005",
+      "S3_0": "Zoe 28/7/1998 28",
+      "S3_1": "Yann 19/10/2005 21"
+     },
+     {
+      "E0": "Zoe 6 3 1968",
+      "E1": "Yann 13 3 2007",
+      "S2_0": "Zoe 6/3/1968",
+      "S2_1": "Yann 13/3/2007",
+      "S3_0": "Zoe 6/3/1968 58",
+      "S3_1": "Yann 13/3/2007 19"
+     },
+     {
+      "E0": "Alice 25 5 1953",
+      "E1": "Yann 7 2 1959",
+      "S2_0": "Alice 25/5/1953",
+      "S2_1": "Yann 7/2/1959",
+      "S3_0": "Alice 25/5/1953 73",
+      "S3_1": "Yann 7/2/1959 67"
+     },
+     {
+      "E0": "Yann 19 1 1972",
+      "E1": "Bob 13 1 1968",
+      "S2_0": "Yann 19/1/1972",
+      "S2_1": "Bob 13/1/1968",
+      "S3_0": "Yann 19/1/1972 54",
+      "S3_1": "Bob 13/1/1968 58"
+     },
+     {
+      "E0": "Bob 6 10 1957",
+      "E1": "Yann 17 10 1969",
+      "S2_0": "Bob 6/10/1957",
+      "S2_1": "Yann 17/10/1969",
+      "S3_0": "Bob 6/10/1957 69",
+      "S3_1": "Yann 17/10/1969 57"
+     },
+     {
+      "E0": "Ines 18 5 1976",
+      "E1": "Lea 2 1 1982",
+      "S2_0": "Ines 18/5/1976",
+      "S2_1": "Lea 2/1/1982",
+      "S3_0": "Ines 18/5/1976 50",
+      "S3_1": "Lea 2/1/1982 44"
+     },
+     {
+      "E0": "Ines 27 6 2004",
+      "E1": "Alice 6 7 1989",
+      "S2_0": "Ines 27/6/2004",
+      "S2_1": "Alice 6/7/1989",
+      "S3_0": "Ines 27/6/2004 22",
+      "S3_1": "Alice 6/7/1989 37"
+     },
+     {
+      "E0": "Alice 4 6 1978",
+      "E1": "Sami 3 8 1982",
+      "S2_0": "Alice 4/6/1978",
+      "S2_1": "Sami 3/8/1982",
+      "S3_0": "Alice 4/6/1978 48",
+      "S3_1": "Sami 3/8/1982 44"
+     }
+    ]
+   },
+   "guidage": "**À retenir** : pour atteindre un champ d'une structure qui est elle-même dans une structure, on enchaîne les points : `p.naissance.jour`.",
+   "etapes": [
+    {
+     "notions": [
+      "10.4"
+     ],
+     "consigne": "Dans `Personne`, la date de naissance est un champ comme un autre : un type, puis un nom, puis `;`. Écris la déclaration de ce champ (type `Date`, nom `naissance`).",
+     "question": "Champ date de naissance ?",
+     "rep": {
+      "type": "texte",
+      "motif": "Date\\s+naissance\\s*;",
+      "exemple": "Date naissance;",
+      "flags": ""
+     },
+     "indices": [
+      "Type puis nom, comme n'importe quel champ.",
+      "`Date naissance;`"
+     ],
+     "corrige": "Une struct peut contenir une autre struct : `Date naissance;`.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "10.4"
+     ],
+     "consigne": "Pour atteindre le **mois** de naissance d'une `Personne p`, on passe d'abord par le champ `naissance`, puis par le champ `mois` de cette date. Écris l'expression.",
+     "question": "Mois de naissance de `p` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "p\\s*\\.\\s*naissance\\s*\\.\\s*mois",
+      "exemple": "p.naissance.mois"
+     },
+     "indices": [
+      "Deux points.",
+      "`p.naissance.mois`"
+     ],
+     "corrige": "On enchaîne les accès : d'abord `naissance`, puis `mois`.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "10.4"
+     ],
+     "consigne": "Premier jalon, avec `Date` seulement :\n1. avant `main`, déclare le type `Date` ;\n2. dans `main`, déclare `char nom[30];` et `Date d;` ;\n3. lis le nom, puis `d.jour`, `d.mois`, `d.annee` ;\n4. affiche `nom j/m/aaaa`.",
+     "question": "Date seule.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ntypedef struct {\n    int jour;\n    int mois;\n    int annee;\n} Date;\n\nint main(void) {\n    char nom[30];\n    Date d;\n    scanf(\"%29s %d %d %d\", nom, &d.jour, &d.mois, &d.annee);\n    printf(\"%s %d/%d/%d\\n\", nom, d.jour, d.mois, d.annee);\n    return 0;\n}\n"
+     },
+     "indices": [
+      "Les trois champs de `d` se lisent avec `&d.jour`, etc.",
+      "`printf(\"%s %d/%d/%d\\n\", …);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ntypedef struct {\n    int jour;\n    int mois;\n    int annee;\n} Date;\n\nint main(void) {\n    char nom[30];\n    Date d;\n    scanf(\"%29s %d %d %d\", nom, &d.jour, &d.mois, &d.annee);\n    printf(\"%s %d/%d/%d\\n\", nom, d.jour, d.mois, d.annee);\n    return 0;\n}\n\n```",
+     "guide": true,
+     "duree": 1.5
+    },
+    {
+     "notions": [
+      "10.4"
+     ],
+     "consigne": "Ajoute le type `Personne` :\n1. déclare `Personne` (un `nom` et une `Date naissance`) ;\n2. dans `main`, une seule variable `Personne p;` : lis dans `p.nom`, `p.naissance.jour`, etc. ;\n3. affiche comme avant, et ajoute en fin de ligne l'âge : `2026 - p.naissance.annee`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ntypedef struct {\n    int jour;\n    int mois;\n    int annee;\n} Date;\n\ntypedef struct {\n    char nom[30];\n    Date naissance;\n} Personne;\n\nint main(void) {\n    Personne p;\n    scanf(\"%29s %d %d %d\", p.nom, &p.naissance.jour, &p.naissance.mois, &p.naissance.annee);\n    printf(\"%s %d/%d/%d %d\\n\", p.nom, p.naissance.jour, p.naissance.mois,\n           p.naissance.annee, 2026 - p.naissance.annee);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "Date\\s+naissance\\s*;",
+        "msg": "Personne doit contenir un champ Date naissance."
+       }
+      ]
+     },
+     "indices": [
+      "`typedef struct { char nom[30]; Date naissance; } Personne;` après `Date`.",
+      "`2026 - p.naissance.annee` en dernier argument du `printf`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ntypedef struct {\n    int jour;\n    int mois;\n    int annee;\n} Date;\n\ntypedef struct {\n    char nom[30];\n    Date naissance;\n} Personne;\n\nint main(void) {\n    Personne p;\n    scanf(\"%29s %d %d %d\", p.nom, &p.naissance.jour, &p.naissance.mois, &p.naissance.annee);\n    printf(\"%s %d/%d/%d %d\\n\", p.nom, p.naissance.jour, p.naissance.mois,\n           p.naissance.annee, 2026 - p.naissance.annee);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\ntypedef struct {\n    int jour;\n    int mois;\n    int annee;\n} Date;\n\nint main(void) {\n    char nom[30];\n    Date d;\n    scanf(\"%29s %d %d %d\", nom, &d.jour, &d.mois, &d.annee);\n    printf(\"%s %d/%d/%d\\n\", nom, d.jour, d.mois, d.annee);\n    return 0;\n}\n",
+     "duree": 3.7
+    }
+   ]
+  },
+  {
+   "id": "c10-104",
+   "notion": "10.5",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Augmenter un salaire",
+   "forme": "exo",
+   "enonce": "Le but : modifier une structure **à travers un pointeur**, depuis une fonction.\n\n**Le type** : `typedef struct { char nom[50]; int age; double salaire; } Employe;`\n\n**La fonction** `void augmenter_salaire(Employe *e, double pourcentage)` augmente le salaire de l'employé pointé par `e` du pourcentage donné (salaire × (1 + pourcentage / 100)).\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nom de l'employé (un mot) ;\n2. son âge ;\n3. son salaire ;\n4. le pourcentage d'augmentation.\n\n**Ce qu'il fait** :\n1. appelle `augmenter_salaire(&emp, pct)` ;\n2. affiche le nouveau salaire avec 2 décimales.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "Lea 50 2500 2.5",
+      "E1": "Bob 35 1800 4",
+      "S2_0": "2562.50",
+      "S2_1": "1872.00",
+      "S3_0": "2562.50",
+      "S3_1": "1872.00"
+     },
+     {
+      "E0": "Lea 60 35000 20",
+      "E1": "Charlie 58 4400 12.5",
+      "S2_0": "42000.00",
+      "S2_1": "4950.00",
+      "S3_0": "42000.00",
+      "S3_1": "4950.00"
+     },
+     {
+      "E0": "Yann 53 35000 5",
+      "E1": "Hugo 50 5000 3",
+      "S2_0": "36750.00",
+      "S2_1": "5150.00",
+      "S3_0": "36750.00",
+      "S3_1": "5150.00"
+     },
+     {
+      "E0": "Alice 22 1800 20",
+      "E1": "Charlie 23 3800 12.5",
+      "S2_0": "2160.00",
+      "S2_1": "4275.00",
+      "S3_0": "2160.00",
+      "S3_1": "4275.00"
+     },
+     {
+      "E0": "Hugo 47 2000 2.5",
+      "E1": "Sami 23 2600 3",
+      "S2_0": "2050.00",
+      "S2_1": "2678.00",
+      "S3_0": "2050.00",
+      "S3_1": "2678.00"
+     },
+     {
+      "E0": "Sami 57 1800 10",
+      "E1": "Hugo 38 4300 12.5",
+      "S2_0": "1980.00",
+      "S2_1": "4837.50",
+      "S3_0": "1980.00",
+      "S3_1": "4837.50"
+     },
+     {
+      "E0": "Yann 27 1800 2.5",
+      "E1": "Charlie 59 4300 3",
+      "S2_0": "1845.00",
+      "S2_1": "4429.00",
+      "S3_0": "1845.00",
+      "S3_1": "4429.00"
+     },
+     {
+      "E0": "Lea 51 35000 5",
+      "E1": "Nora 28 4600 4",
+      "S2_0": "36750.00",
+      "S2_1": "4784.00",
+      "S3_0": "36750.00",
+      "S3_1": "4784.00"
+     }
+    ]
+   },
+   "guidage": "**À retenir** : avec un pointeur sur structure, on atteint les champs avec la flèche : `e->salaire` (c'est la même chose que `(*e).salaire`).",
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "consigne": "Quand on a un **pointeur** `e` sur une structure, on n'utilise pas le point mais la flèche `->` pour atteindre un champ. Écris l'accès au champ `salaire` à travers `e`.",
+     "question": "Champ `salaire` via `e` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "e\\s*->\\s*salaire",
+      "exemple": "e->salaire"
+     },
+     "indices": [
+      "La flèche remplace le point pour un pointeur.",
+      "`e->salaire`"
+     ],
+     "corrige": "`e->salaire` est la forme abrégée de `(*e).salaire`.",
+     "guide": true,
+     "duree": 0.3
+    },
+    {
+     "notions": [
+      "10.5"
+     ],
+     "consigne": "Pour que la fonction modifie le vrai `emp` de `main` (et pas une copie), on lui donne son **adresse**. Écris l'appel de `augmenter_salaire` pour `emp`, avec le pourcentage `pct`.",
+     "question": "Appel de la fonction ?",
+     "rep": {
+      "type": "texte",
+      "motif": "augmenter_salaire\\s*\\(\\s*&\\s*emp\\s*,\\s*pct\\s*\\)\\s*;",
+      "exemple": "augmenter_salaire(&emp, pct);"
+     },
+     "indices": [
+      "Un `&` devant `emp`.",
+      "`augmenter_salaire(&emp, pct);`"
+     ],
+     "corrige": "On passe l'**adresse** de `emp` pour que la fonction le modifie.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "10.5"
+     ],
+     "consigne": "Premier jalon, **sans** fonction :\n1. déclare le type `Employe`, puis dans `main` une variable `Employe emp;` et un `double pct;` ;\n2. lis le nom, l'âge, le salaire et le pourcentage (`%49s %d %lf %lf`) ;\n3. augmente directement `emp.salaire` : `emp.salaire = emp.salaire * (1 + pct / 100);` ;\n4. affiche `emp.salaire` avec 2 décimales.",
+     "question": "Augmentation dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ntypedef struct {\n    char nom[50];\n    int age;\n    double salaire;\n} Employe;\n\nint main(void) {\n    Employe emp;\n    double pct;\n    scanf(\"%49s %d %lf %lf\", emp.nom, &emp.age, &emp.salaire, &pct);\n    emp.salaire += emp.salaire * (pct / 100.0);\n    printf(\"%.2f\\n\", emp.salaire);\n    return 0;\n}\n"
+     },
+     "indices": [
+      "`emp.salaire` se modifie comme une variable ordinaire.",
+      "`emp.salaire += emp.salaire * (pct / 100.0);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ntypedef struct {\n    char nom[50];\n    int age;\n    double salaire;\n} Employe;\n\nint main(void) {\n    Employe emp;\n    double pct;\n    scanf(\"%49s %d %lf %lf\", emp.nom, &emp.age, &emp.salaire, &pct);\n    emp.salaire += emp.salaire * (pct / 100.0);\n    printf(\"%.2f\\n\", emp.salaire);\n    return 0;\n}\n\n```",
+     "guide": true,
+     "duree": 2
+    },
+    {
+     "notions": [
+      "10.5"
+     ],
+     "consigne": "Déplace l'augmentation dans la fonction :\n1. écris `void augmenter_salaire(Employe *e, double pourcentage)` avant `main` ; dans la fonction, `emp.salaire` devient `e->salaire` ;\n2. dans `main`, remplace le calcul par `augmenter_salaire(&emp, pct);` ;\n3. l'affichage ne change pas.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ntypedef struct {\n    char nom[50];\n    int age;\n    double salaire;\n} Employe;\n\nvoid augmenter_salaire(Employe *e, double pourcentage) {\n    e->salaire += e->salaire * (pourcentage / 100.0);\n}\n\nint main(void) {\n    Employe emp;\n    double pct;\n    scanf(\"%49s %d %lf %lf\", emp.nom, &emp.age, &emp.salaire, &pct);\n    augmenter_salaire(&emp, pct);\n    printf(\"%.2f\\n\", emp.salaire);\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "->\\s*salaire",
+        "msg": "Dans la fonction, accède au salaire avec e->salaire."
+       },
+       {
+        "motif": "augmenter_salaire\\s*\\(\\s*&",
+        "msg": "Appelle la fonction avec l'adresse : augmenter_salaire(&emp, …)."
+       }
+      ]
+     },
+     "indices": [
+      "Dans la fonction, `emp.salaire` devient `e->salaire`.",
+      "Appel : `augmenter_salaire(&emp, pct);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ntypedef struct {\n    char nom[50];\n    int age;\n    double salaire;\n} Employe;\n\nvoid augmenter_salaire(Employe *e, double pourcentage) {\n    e->salaire += e->salaire * (pourcentage / 100.0);\n}\n\nint main(void) {\n    Employe emp;\n    double pct;\n    scanf(\"%49s %d %lf %lf\", emp.nom, &emp.age, &emp.salaire, &pct);\n    augmenter_salaire(&emp, pct);\n    printf(\"%.2f\\n\", emp.salaire);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\ntypedef struct {\n    char nom[50];\n    int age;\n    double salaire;\n} Employe;\n\nint main(void) {\n    Employe emp;\n    double pct;\n    scanf(\"%49s %d %lf %lf\", emp.nom, &emp.age, &emp.salaire, &pct);\n    emp.salaire += emp.salaire * (pct / 100.0);\n    printf(\"%.2f\\n\", emp.salaire);\n    return 0;\n}\n",
+     "duree": 3.3
+    }
+   ]
+  },
+  {
+   "id": "c10-105",
+   "notion": "10.6",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "La classe",
+   "forme": "exo",
+   "enonce": "Le but : un **tableau de structures**, où chaque case regroupe le nom et la note d'un étudiant.\n\n**Le type** : `typedef struct { char nom[30]; int note; } Etudiant;`\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre d'étudiants `n` (50 au plus) ;\n2. puis, pour chacun, une ligne `nom note`.\n\n**Ce qu'il fait** :\n1. range tout dans un tableau `Etudiant classe[50]` ;\n2. affiche la moyenne des notes (2 décimales), une espace, puis le **nom** de l'étudiant qui a la meilleure note (le premier en cas d'égalité).\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 7,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "5\nInes 15\nBob 18\nSami 20\nTheo 16\nCharlie 16",
+      "E1": "2\nTheo 9\nAlice 18",
+      "F0": "5\n15\n18\n20\n16\n16",
+      "F1": "2\n9\n18",
+      "S2_0": "17.00 2",
+      "S2_1": "13.50 1",
+      "S3_0": "17.00 Sami",
+      "S3_1": "13.50 Alice"
+     },
+     {
+      "E0": "3\nNora 13\nTheo 10\nHugo 16",
+      "E1": "2\nCharlie 13\nAlice 12",
+      "F0": "3\n13\n10\n16",
+      "F1": "2\n13\n12",
+      "S2_0": "13.00 2",
+      "S2_1": "12.50 0",
+      "S3_0": "13.00 Hugo",
+      "S3_1": "12.50 Charlie"
+     },
+     {
+      "E0": "3\nSami 6\nYann 7\nBob 20",
+      "E1": "2\nZoe 17\nNora 5",
+      "F0": "3\n6\n7\n20",
+      "F1": "2\n17\n5",
+      "S2_0": "11.00 2",
+      "S2_1": "11.00 0",
+      "S3_0": "11.00 Bob",
+      "S3_1": "11.00 Zoe"
+     },
+     {
+      "E0": "3\nInes 11\nZoe 12\nCharlie 11",
+      "E1": "2\nCharlie 16\nZoe 5",
+      "F0": "3\n11\n12\n11",
+      "F1": "2\n16\n5",
+      "S2_0": "11.33 1",
+      "S2_1": "10.50 0",
+      "S3_0": "11.33 Zoe",
+      "S3_1": "10.50 Charlie"
+     },
+     {
+      "E0": "4\nMaya 17\nLea 8\nYann 19\nTheo 15",
+      "E1": "2\nMaya 20\nInes 7",
+      "F0": "4\n17\n8\n19\n15",
+      "F1": "2\n20\n7",
+      "S2_0": "14.75 2",
+      "S2_1": "13.50 0",
+      "S3_0": "14.75 Yann",
+      "S3_1": "13.50 Maya"
+     },
+     {
+      "E0": "4\nMaya 15\nHugo 7\nBob 14\nAlice 7",
+      "E1": "2\nLea 12\nMaya 5",
+      "F0": "4\n15\n7\n14\n7",
+      "F1": "2\n12\n5",
+      "S2_0": "10.75 0",
+      "S2_1": "8.50 0",
+      "S3_0": "10.75 Maya",
+      "S3_1": "8.50 Lea"
+     },
+     {
+      "E0": "3\nLea 11\nCharlie 5\nHugo 19",
+      "E1": "2\nZoe 12\nNora 9",
+      "F0": "3\n11\n5\n19",
+      "F1": "2\n12\n9",
+      "S2_0": "11.67 2",
+      "S2_1": "10.50 0",
+      "S3_0": "11.67 Hugo",
+      "S3_1": "10.50 Zoe"
+     },
+     {
+      "E0": "4\nZoe 8\nMaya 12\nSami 9\nLea 7",
+      "E1": "2\nCharlie 12\nNora 19",
+      "F0": "4\n8\n12\n9\n7",
+      "F1": "2\n12\n19",
+      "S2_0": "9.00 1",
+      "S2_1": "15.50 1",
+      "S3_0": "9.00 Maya",
+      "S3_1": "15.50 Nora"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. à chaque tour, lire `classe[i].nom` et `&classe[i].note` → 2. cumuler la somme → 3. retenir l'**indice** `best` du meilleur, pour retrouver son nom à la fin → 4. moyenne réelle.",
+   "etapes": [
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "Écris le `scanf` qui lit le nom puis la note de l'étudiant d'indice `i`, au format `nom note` (nom limité à 29 caractères : `%29s`). Rappel : le nom est un tableau (pas de `&`), la note un entier (avec `&`).",
+     "question": "Lecture de l'étudiant `i` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "scanf\\s*\\(\\s*\\\"%29s\\s+%d\\\"\\s*,\\s*classe\\[i\\]\\.nom\\s*,\\s*&\\s*classe\\[i\\]\\.note\\s*\\)\\s*;",
+      "exemple": "scanf(\"%29s %d\", classe[i].nom, &classe[i].note);"
+     },
+     "indices": [
+      "Un seul des deux champs prend `&`.",
+      "`scanf(\"%29s %d\", classe[i].nom, &classe[i].note);`"
+     ],
+     "corrige": "Le nom est un tableau (pas de `&`), la note est un entier (avec `&`).",
+     "guide": true,
+     "duree": 0.7
+    },
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "`best` est l'indice du meilleur étudiant trouvé jusqu'ici. Écris la condition (sans `if`) qui est vraie quand l'étudiant `i` a une note **strictement** meilleure que celle de `classe[best]` (strictement, pour garder le premier en cas d'égalité).",
+     "question": "Condition « meilleur » ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*classe\\[i\\]\\.note\\s*>\\s*classe\\[best\\]\\.note\\s*\\)?",
+      "exemple": "classe[i].note > classe[best].note"
+     },
+     "indices": [
+      "Compare deux champs `note`.",
+      "`classe[i].note > classe[best].note`"
+     ],
+     "corrige": "`>` strict : le premier gagne en cas d'égalité.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "Premier jalon, **sans** structure, avec des notes seules :\n1. lis `n`, puis `n` notes (des entiers) dans `int notes[50]` ;\n2. affiche la moyenne (2 décimales), une espace, puis l'**indice** de la meilleure note.",
+     "question": "Moyenne et indice du meilleur.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[F0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[F1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int notes[50], n, s = 0, best = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &notes[i]);\n        s += notes[i];\n        if (notes[i] > notes[best]) best = i;\n    }\n    printf(\"%.2f %d\\n\", (double)s / n, best);\n    return 0;\n}\n"
+     },
+     "indices": [
+      "`best` est un indice : il part de 0.",
+      "`if (notes[i] > notes[best]) best = i;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int notes[50], n, s = 0, best = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &notes[i]);\n        s += notes[i];\n        if (notes[i] > notes[best]) best = i;\n    }\n    printf(\"%.2f %d\\n\", (double)s / n, best);\n    return 0;\n}\n\n```",
+     "guide": true,
+     "duree": 2
+    },
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "Passe au tableau de structures :\n1. avant `main`, déclare le type `Etudiant` ;\n2. remplace `int notes[50]` par `Etudiant classe[50]` et lis `nom note` pour chacun ;\n3. à la fin, affiche la moyenne puis le **nom** du meilleur : `classe[best].nom`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    int note;\n} Etudiant;\n\nint main(void) {\n    Etudiant classe[50];\n    int n, s = 0, best = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%29s %d\", classe[i].nom, &classe[i].note);\n        s += classe[i].note;\n        if (classe[i].note > classe[best].note) best = i;\n    }\n    printf(\"%.2f %s\\n\", (double)s / n, classe[best].nom);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "Etudiant\\s+\\w+\\s*\\[",
+        "msg": "Range les étudiants dans un tableau d'Etudiant."
+       }
+      ]
+     },
+     "indices": [
+      "Définis `Etudiant` (nom + note) avant `main` et remplace `notes[i]` par `classe[i].note`.",
+      "`printf(\"%.2f %s\\n\", (double)s / n, classe[best].nom);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    int note;\n} Etudiant;\n\nint main(void) {\n    Etudiant classe[50];\n    int n, s = 0, best = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%29s %d\", classe[i].nom, &classe[i].note);\n        s += classe[i].note;\n        if (classe[i].note > classe[best].note) best = i;\n    }\n    printf(\"%.2f %s\\n\", (double)s / n, classe[best].nom);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int notes[50], n, s = 0, best = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &notes[i]);\n        s += notes[i];\n        if (notes[i] > notes[best]) best = i;\n    }\n    printf(\"%.2f %d\\n\", (double)s / n, best);\n    return 0;\n}\n",
+     "duree": 3.8
+    }
+   ]
+  },
+  {
+   "id": "c10-106",
+   "notion": "10.6",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Annuaire dynamique",
+   "forme": "exo",
+   "enonce": "Le but : un **annuaire** dont la taille est choisie à l'exécution (tableau de structures alloué avec `calloc`).\n\n**Le type** : `typedef struct { char nom[30]; char tel[15]; } Contact;`\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de contacts `n` ;\n2. puis, pour chacun, une ligne `nom telephone` ;\n3. enfin, le nom à chercher.\n\n**Ce qu'il fait** :\n1. réserve avec `calloc` un tableau de `n` contacts et y range les contacts ;\n2. cherche le premier contact qui porte le nom cherché ;\n3. affiche son téléphone, ou `inconnu` si personne ne porte ce nom ;\n4. libère l'annuaire.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 8,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "5\nZoe 0637350895\nTheo 0606081247\nNora 0669272138\nHugo 0638467457\nAlice 0604539125\nHugo",
+      "E1": "2\nInes 0674693625\nYann 0651802785\nCharlie",
+      "E2": "5\nZoe 0650405866\nCharlie 0612526469\nNora 0680500433\nYann 0678557005\nInes 0660686035\nInes",
+      "S2_0": "0638467457",
+      "S2_1": "inconnu",
+      "S3_0": "0638467457",
+      "S3_1": "inconnu",
+      "S3_2": "0660686035"
+     },
+     {
+      "E0": "3\nZoe 0627049046\nAlice 0673227216\nSami 0666667850\nSami",
+      "E1": "3\nSami 0632998907\nNora 0639215469\nZoe 0617227746\nHugo",
+      "E2": "6\nMaya 0694449800\nSami 0672455697\nLea 0611501868\nZoe 0674495350\nNora 0617768543\nHugo 0622630519\nMaya",
+      "S2_0": "0666667850",
+      "S2_1": "inconnu",
+      "S3_0": "0666667850",
+      "S3_1": "inconnu",
+      "S3_2": "0694449800"
+     },
+     {
+      "E0": "3\nHugo 0604123149\nLea 0651856069\nBob 0614603666\nLea",
+      "E1": "3\nTheo 0641008456\nNora 0608531059\nHugo 0689042773\nAlice",
+      "E2": "3\nLea 0628215870\nHugo 0601564161\nZoe 0650524287\nLea",
+      "S2_0": "0651856069",
+      "S2_1": "inconnu",
+      "S3_0": "0651856069",
+      "S3_1": "inconnu",
+      "S3_2": "0628215870"
+     },
+     {
+      "E0": "4\nTheo 0651752504\nLea 0627107541\nInes 0677364632\nYann 0627368166\nInes",
+      "E1": "2\nAlice 0691335997\nSami 0698815792\nCharlie",
+      "E2": "3\nTheo 0608485408\nNora 0601711516\nMaya 0689036329\nMaya",
+      "S2_0": "0677364632",
+      "S2_1": "inconnu",
+      "S3_0": "0677364632",
+      "S3_1": "inconnu",
+      "S3_2": "0689036329"
+     },
+     {
+      "E0": "3\nHugo 0692696759\nSami 0612382968\nTheo 0669182820\nTheo",
+      "E1": "2\nZoe 0687261256\nCharlie 0679525133\nTheo",
+      "E2": "5\nZoe 0648670216\nSami 0645359927\nBob 0662738036\nMaya 0686849377\nHugo 0688781009\nZoe",
+      "S2_0": "0669182820",
+      "S2_1": "inconnu",
+      "S3_0": "0669182820",
+      "S3_1": "inconnu",
+      "S3_2": "0648670216"
+     },
+     {
+      "E0": "5\nAlice 0664427985\nHugo 0606239333\nNora 0641278351\nMaya 0642450678\nLea 0691505171\nLea",
+      "E1": "1\nMaya 0683680270\nCharlie",
+      "E2": "5\nInes 0604932994\nCharlie 0609258369\nNora 0617884789\nMaya 0616080658\nHugo 0689525978\nMaya",
+      "S2_0": "0691505171",
+      "S2_1": "inconnu",
+      "S3_0": "0691505171",
+      "S3_1": "inconnu",
+      "S3_2": "0616080658"
+     },
+     {
+      "E0": "5\nMaya 0606782063\nBob 0611524442\nHugo 0649892239\nInes 0648354691\nSami 0609648000\nSami",
+      "E1": "1\nYann 0641489766\nMaya",
+      "E2": "3\nHugo 0601136431\nYann 0652040472\nCharlie 0647301375\nCharlie",
+      "S2_0": "0609648000",
+      "S2_1": "inconnu",
+      "S3_0": "0609648000",
+      "S3_1": "inconnu",
+      "S3_2": "0647301375"
+     },
+     {
+      "E0": "3\nInes 0637965496\nMaya 0640331952\nNora 0641535579\nMaya",
+      "E1": "1\nInes 0687844623\nNora",
+      "E2": "6\nMaya 0676487861\nCharlie 0675634972\nSami 0653147193\nBob 0671429273\nYann 0645441965\nZoe 0680775845\nSami",
+      "S2_0": "0640331952",
+      "S2_1": "inconnu",
+      "S3_0": "0640331952",
+      "S3_1": "inconnu",
+      "S3_2": "0653147193"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `calloc(n, sizeof(Contact))` : `sizeof` marche aussi sur un type structure → 2. test `NULL`, lecture des contacts → 3. lire le nom cherché → 4. comparer les noms avec `strcmp(…) == 0` (jamais `==` sur des chaînes) → 5. afficher → 6. `free`.",
+   "etapes": [
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "Écris la ligne qui déclare `Contact *annuaire` et lui donne, avec `calloc`, la place de `n` contacts (la taille d'un élément est celle d'un `Contact`).",
+     "question": "Allocation de l'annuaire ?",
+     "rep": {
+      "type": "texte",
+      "motif": "Contact\\s*\\*\\s*annuaire\\s*=\\s*(\\(\\s*Contact\\s*\\*\\s*\\)\\s*)?calloc\\s*\\(\\s*n\\s*,\\s*sizeof\\s*\\(\\s*Contact\\s*\\)\\s*\\)\\s*;",
+      "exemple": "Contact *annuaire = calloc(n, sizeof(Contact));"
+     },
+     "indices": [
+      "`sizeof` fonctionne aussi sur un type struct.",
+      "`Contact *annuaire = calloc(n, sizeof(Contact));`"
+     ],
+     "corrige": "On alloue `n` éléments de la taille d'un `Contact`.",
+     "guide": true,
+     "duree": 0.53
+    },
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "On ne compare pas deux chaînes avec `==` (ça comparerait des adresses) : on utilise `strcmp`, qui renvoie 0 quand elles sont égales. Écris la condition (sans `if`) vraie quand le nom du contact `i` est égal à `cherche`.",
+     "question": "Comparer deux noms ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*strcmp\\s*\\(\\s*annuaire\\[i\\]\\.nom\\s*,\\s*cherche\\s*\\)\\s*==\\s*0\\s*\\)?",
+      "exemple": "strcmp(annuaire[i].nom, cherche) == 0"
+     },
+     "indices": [
+      "`strcmp` renvoie 0 si égales.",
+      "`strcmp(annuaire[i].nom, cherche) == 0`"
+     ],
+     "corrige": "`strcmp` renvoie 0 quand les chaînes sont égales (on ne compare pas des chaînes avec `==`).",
+     "guide": true,
+     "duree": 0.45
+    },
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "Premier jalon, avec un tableau ordinaire :\n1. déclare `Contact annuaire[50]` et `char cherche[30]` ;\n2. lis `n`, puis les `n` contacts (`%29s %14s`), puis `cherche` ;\n3. parcours l'annuaire : au premier nom égal à `cherche`, affiche son `tel` et arrête-toi ;\n4. si personne n'a été trouvé, affiche `inconnu`.",
+     "question": "Annuaire statique.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\ntypedef struct {\n    char nom[30];\n    char tel[15];\n} Contact;\n\nint main(void) {\n    Contact annuaire[50];\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%29s %14s\", annuaire[i].nom, annuaire[i].tel);\n    }\n    char cherche[30];\n    scanf(\"%29s\", cherche);\n    int trouve = 0;\n    for (int i = 0; i < n; i++) {\n        if (strcmp(annuaire[i].nom, cherche) == 0) {\n            printf(\"%s\\n\", annuaire[i].tel);\n            trouve = 1;\n            break;\n        }\n    }\n    if (!trouve) printf(\"inconnu\\n\");\n    return 0;\n}\n"
+     },
+     "indices": [
+      "Un drapeau `trouve` et un `break` à la première correspondance.",
+      "`if (!trouve) printf(\"inconnu\\n\");`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\ntypedef struct {\n    char nom[30];\n    char tel[15];\n} Contact;\n\nint main(void) {\n    Contact annuaire[50];\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%29s %14s\", annuaire[i].nom, annuaire[i].tel);\n    }\n    char cherche[30];\n    scanf(\"%29s\", cherche);\n    int trouve = 0;\n    for (int i = 0; i < n; i++) {\n        if (strcmp(annuaire[i].nom, cherche) == 0) {\n            printf(\"%s\\n\", annuaire[i].tel);\n            trouve = 1;\n            break;\n        }\n    }\n    if (!trouve) printf(\"inconnu\\n\");\n    return 0;\n}\n\n```",
+     "guide": true,
+     "duree": 3.02
+    },
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "Passe en mémoire dynamique :\n1. supprime `Contact annuaire[50]` ;\n2. après la lecture de `n` : `Contact *annuaire = calloc(n, sizeof(Contact));`, puis le test `NULL` ;\n3. garde la lecture et la recherche ;\n4. `free(annuaire);` à la fin.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\ntypedef struct {\n    char nom[30];\n    char tel[15];\n} Contact;\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    Contact *annuaire = calloc(n, sizeof(Contact));\n    if (annuaire == NULL) return 1;\n    for (int i = 0; i < n; i++) {\n        scanf(\"%29s %14s\", annuaire[i].nom, annuaire[i].tel);\n    }\n    char cherche[30];\n    scanf(\"%29s\", cherche);\n    int trouve = 0;\n    for (int i = 0; i < n; i++) {\n        if (strcmp(annuaire[i].nom, cherche) == 0) {\n            printf(\"%s\\n\", annuaire[i].tel);\n            trouve = 1;\n            break;\n        }\n    }\n    if (!trouve) printf(\"inconnu\\n\");\n    free(annuaire);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "\\bcalloc\\s*\\(",
+        "msg": "Alloue l'annuaire avec calloc."
+       },
+       {
+        "motif": "\\bfree\\s*\\(",
+        "msg": "Libère l'annuaire avec free."
+       },
+       {
+        "motif": "strcmp",
+        "msg": "Compare les noms avec strcmp."
+       }
+      ]
+     },
+     "indices": [
+      "Remplace `Contact annuaire[50];` par un pointeur ; il faut `<stdlib.h>`.",
+      "`Contact *annuaire = calloc(n, sizeof(Contact));` après la lecture de `n`, `free(annuaire);` avant `return 0;`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\ntypedef struct {\n    char nom[30];\n    char tel[15];\n} Contact;\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    Contact *annuaire = calloc(n, sizeof(Contact));\n    if (annuaire == NULL) return 1;\n    for (int i = 0; i < n; i++) {\n        scanf(\"%29s %14s\", annuaire[i].nom, annuaire[i].tel);\n    }\n    char cherche[30];\n    scanf(\"%29s\", cherche);\n    int trouve = 0;\n    for (int i = 0; i < n; i++) {\n        if (strcmp(annuaire[i].nom, cherche) == 0) {\n            printf(\"%s\\n\", annuaire[i].tel);\n            trouve = 1;\n            break;\n        }\n    }\n    if (!trouve) printf(\"inconnu\\n\");\n    free(annuaire);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n#include <string.h>\n\ntypedef struct {\n    char nom[30];\n    char tel[15];\n} Contact;\n\nint main(void) {\n    Contact annuaire[50];\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%29s %14s\", annuaire[i].nom, annuaire[i].tel);\n    }\n    char cherche[30];\n    scanf(\"%29s\", cherche);\n    int trouve = 0;\n    for (int i = 0; i < n; i++) {\n        if (strcmp(annuaire[i].nom, cherche) == 0) {\n            printf(\"%s\\n\", annuaire[i].tel);\n            trouve = 1;\n            break;\n        }\n    }\n    if (!trouve) printf(\"inconnu\\n\");\n    return 0;\n}\n",
+     "duree": 4
+    }
+   ]
+  },
+  {
+   "id": "c10-107",
+   "notion": "10.7",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "L'anniversaire qui ne compte pas",
+   "forme": "exo",
+   "enonce": "La fonction `vieillir` doit ajouter un an à la personne. Le programme lit un nom et un âge, appelle `vieillir`, puis affiche l'âge. Avec `[[E0]]`, il devrait afficher `[[A1]]`, mais il affiche `[[A0]]`.\n\n```c\n#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    int age;\n} Personne;\n\nvoid vieillir(Personne p) {\n    p.age++;\n}\n\nint main(void) {\n    Personne moi;\n    scanf(\"%29s %d\", moi.nom, &moi.age);\n    vieillir(moi);\n    printf(\"%d\\n\", moi.age);\n    return 0;\n}\n```\n\n**À corriger** : la fonction `vieillir` et son appel, pour que la personne de `main` soit vraiment modifiée.",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "A0": "39",
+      "A1": "40",
+      "E0": "Nora 39",
+      "E1": "Hugo 33",
+      "S2_0": "40",
+      "S2_1": "34"
+     },
+     {
+      "A0": "56",
+      "A1": "57",
+      "E0": "Hugo 56",
+      "E1": "Zoe 27",
+      "S2_0": "57",
+      "S2_1": "28"
+     },
+     {
+      "A0": "18",
+      "A1": "19",
+      "E0": "Bob 18",
+      "E1": "Theo 65",
+      "S2_0": "19",
+      "S2_1": "66"
+     },
+     {
+      "A0": "63",
+      "A1": "64",
+      "E0": "Theo 63",
+      "E1": "Nora 30",
+      "S2_0": "64",
+      "S2_1": "31"
+     },
+     {
+      "A0": "61",
+      "A1": "62",
+      "E0": "Bob 61",
+      "E1": "Alice 30",
+      "S2_0": "62",
+      "S2_1": "31"
+     },
+     {
+      "A0": "70",
+      "A1": "71",
+      "E0": "Bob 70",
+      "E1": "Lea 35",
+      "S2_0": "71",
+      "S2_1": "36"
+     },
+     {
+      "A0": "33",
+      "A1": "34",
+      "E0": "Charlie 33",
+      "E1": "Zoe 69",
+      "S2_0": "34",
+      "S2_1": "70"
+     },
+     {
+      "A0": "51",
+      "A1": "52",
+      "E0": "Hugo 51",
+      "E1": "Maya 44",
+      "S2_0": "52",
+      "S2_1": "45"
+     }
+    ]
+   },
+   "guidage": "**Diagnostic** : 1. `vieillir(Personne p)` reçoit une **copie** → 2. il faut l'adresse : `Personne *p` → 3. `p->age++` → 4. appel `vieillir(&moi)`.",
+   "etapes": [
+    {
+     "notions": [
+      "10.7"
+     ],
+     "consigne": "`vieillir(Personne p)` reçoit la personne **par valeur**. Quand elle fait `p.age++`, que modifie-t-elle : la variable `moi` de `main`, ou une copie ? (un mot)",
+     "question": "Variable ou copie ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*copie.*",
+      "exemple": "une copie"
+     },
+     "indices": [
+      "Pas de `*` dans le paramètre.",
+      "Une copie."
+     ],
+     "corrige": "Passage par valeur : la fonction travaille sur une **copie** de la struct entière.",
+     "guide": true,
+     "duree": 0.3
+    },
+    {
+     "notions": [
+      "10.7"
+     ],
+     "consigne": "Une fois le paramètre devenu un pointeur `Personne *p`, on atteint le champ `age` avec la flèche `->`. Écris l'instruction qui ajoute un an.",
+     "question": "Ajouter un an via le pointeur ?",
+     "rep": {
+      "type": "texte",
+      "motif": "p\\s*->\\s*age\\s*(\\+\\+|\\+=\\s*1|=\\s*p\\s*->\\s*age\\s*\\+\\s*1)\\s*;|\\+\\+\\s*p\\s*->\\s*age\\s*;",
+      "exemple": "p->age++;"
+     },
+     "indices": [
+      "Flèche, car `p` est un pointeur.",
+      "`p->age++;`"
+     ],
+     "corrige": "`p->age++;`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "10.7"
+     ],
+     "consigne": "**À faire** :\n1. le paramètre de `vieillir` devient un pointeur : `void vieillir(Personne *p)` ;\n2. dans la fonction, `p.age++` devient `p->age++` ;\n3. dans `main`, l'appel passe l'adresse : `vieillir(&moi);`.",
+     "question": "Corrige le programme.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    int age;\n} Personne;\n\nvoid vieillir(Personne *p) {\n    p->age++;\n}\n\nint main(void) {\n    Personne moi;\n    scanf(\"%29s %d\", moi.nom, &moi.age);\n    vieillir(&moi);\n    printf(\"%d\\n\", moi.age);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "void\\s+vieillir\\s*\\(\\s*Personne\\s*\\*",
+        "msg": "Passe la personne par adresse : void vieillir(Personne *p)."
+       }
+      ]
+     },
+     "indices": [
+      "Deux endroits à changer : l'en-tête de la fonction et l'appel dans `main`.",
+      "`void vieillir(Personne *p) { p->age++; }` et `vieillir(&moi);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    int age;\n} Personne;\n\nvoid vieillir(Personne *p) {\n    p->age++;\n}\n\nint main(void) {\n    Personne moi;\n    scanf(\"%29s %d\", moi.nom, &moi.age);\n    vieillir(&moi);\n    printf(\"%d\\n\", moi.age);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    int age;\n} Personne;\n\nvoid vieillir(Personne p) {\n    p.age++;\n}\n\nint main(void) {\n    Personne moi;\n    scanf(\"%29s %d\", moi.nom, &moi.age);\n    vieillir(moi);\n    printf(\"%d\\n\", moi.age);\n    return 0;\n}",
+     "duree": 3.2
+    }
+   ]
+  },
+  {
+   "id": "c10-108",
+   "notion": "10.7",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Vendre un produit",
+   "forme": "exo",
+   "enonce": "Le but : deux fonctions sur une même structure, l'une qui la **modifie**, l'autre qui la **lit** seulement.\n\n**Le type** : `typedef struct { char nom[30]; double prix; int stock; } Produit;`\n\n**Les fonctions** :\n- `int vendre(Produit *p, int quantite)` : si le stock suffit, elle retire `quantite` du stock et renvoie 1 ; sinon elle ne change rien et renvoie 0 ;\n- `void afficher(const Produit *p)` : affiche `nom stock`.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nom du produit (un mot) ;\n2. son prix ;\n3. son stock ;\n4. la quantité à vendre.\n\n**Ce qu'il fait** :\n1. appelle `vendre(&prod, q)` et affiche `vendu` si elle renvoie 1, `stock insuffisant` sinon ;\n2. puis appelle `afficher(&prod)`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 7,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "Gomme 7.0 15 14",
+      "E1": "Gomme 9.9 1 2",
+      "E2": "Gomme 6.4 3 3",
+      "S2_0": "vendu\nGomme 1",
+      "S2_1": "stock insuffisant\nGomme 1",
+      "S3_0": "vendu\nGomme 1",
+      "S3_1": "stock insuffisant\nGomme 1",
+      "S3_2": "vendu\nGomme 0"
+     },
+     {
+      "E0": "Regle 2.1 14 13",
+      "E1": "Cahier 6.1 1 3",
+      "E2": "Agenda 1.5 6 6",
+      "S2_0": "vendu\nRegle 1",
+      "S2_1": "stock insuffisant\nCahier 1",
+      "S3_0": "vendu\nRegle 1",
+      "S3_1": "stock insuffisant\nCahier 1",
+      "S3_2": "vendu\nAgenda 0"
+     },
+     {
+      "E0": "Stylo 3.1 9 9",
+      "E1": "Feutre 4.2 4 8",
+      "E2": "Feutre 9.5 8 8",
+      "S2_0": "vendu\nStylo 0",
+      "S2_1": "stock insuffisant\nFeutre 4",
+      "S3_0": "vendu\nStylo 0",
+      "S3_1": "stock insuffisant\nFeutre 4",
+      "S3_2": "vendu\nFeutre 0"
+     },
+     {
+      "E0": "Agenda 8.5 13 13",
+      "E1": "Cahier 1.5 4 7",
+      "E2": "Cahier 6.4 4 4",
+      "S2_0": "vendu\nAgenda 0",
+      "S2_1": "stock insuffisant\nCahier 4",
+      "S3_0": "vendu\nAgenda 0",
+      "S3_1": "stock insuffisant\nCahier 4",
+      "S3_2": "vendu\nCahier 0"
+     },
+     {
+      "E0": "Agenda 4.1 19 1",
+      "E1": "Regle 9.3 1 5",
+      "E2": "Gomme 6.9 5 5",
+      "S2_0": "vendu\nAgenda 18",
+      "S2_1": "stock insuffisant\nRegle 1",
+      "S3_0": "vendu\nAgenda 18",
+      "S3_1": "stock insuffisant\nRegle 1",
+      "S3_2": "vendu\nGomme 0"
+     },
+     {
+      "E0": "Feutre 5.9 12 7",
+      "E1": "Stylo 4.9 3 7",
+      "E2": "Cahier 1.4 8 8",
+      "S2_0": "vendu\nFeutre 5",
+      "S2_1": "stock insuffisant\nStylo 3",
+      "S3_0": "vendu\nFeutre 5",
+      "S3_1": "stock insuffisant\nStylo 3",
+      "S3_2": "vendu\nCahier 0"
+     },
+     {
+      "E0": "Agenda 3.6 6 3",
+      "E1": "Regle 3.4 3 8",
+      "E2": "Stylo 8.7 9 9",
+      "S2_0": "vendu\nAgenda 3",
+      "S2_1": "stock insuffisant\nRegle 3",
+      "S3_0": "vendu\nAgenda 3",
+      "S3_1": "stock insuffisant\nRegle 3",
+      "S3_2": "vendu\nStylo 0"
+     },
+     {
+      "E0": "Feutre 8.7 13 7",
+      "E1": "Feutre 2.9 2 5",
+      "E2": "Gomme 2.3 8 8",
+      "S2_0": "vendu\nFeutre 6",
+      "S2_1": "stock insuffisant\nFeutre 2",
+      "S3_0": "vendu\nFeutre 6",
+      "S3_1": "stock insuffisant\nFeutre 2",
+      "S3_2": "vendu\nGomme 0"
+     }
+    ]
+   },
+   "guidage": "**Plan** : `vendre` modifie le produit, elle reçoit donc son adresse ; `afficher` ne fait que lire, son paramètre est un pointeur `const` (promesse de ne rien modifier).",
+   "etapes": [
+    {
+     "notions": [
+      "10.7"
+     ],
+     "consigne": "Dans `vendre`, quand le stock suffit, il faut retirer `quantite` du stock du produit pointé par `p`. Écris cette instruction (avec la flèche).",
+     "question": "Diminuer le stock ?",
+     "rep": {
+      "type": "texte",
+      "motif": "p\\s*->\\s*stock\\s*-=\\s*quantite\\s*;|p\\s*->\\s*stock\\s*=\\s*p\\s*->\\s*stock\\s*-\\s*quantite\\s*;",
+      "exemple": "p->stock -= quantite;"
+     },
+     "indices": [
+      "Modifie le champ pointé.",
+      "`p->stock -= quantite;`"
+     ],
+     "corrige": "`p->stock -= quantite;`",
+     "guide": true,
+     "duree": 0.43
+    },
+    {
+     "notions": [
+      "10.7"
+     ],
+     "consigne": "`afficher` ne fait que lire le produit : on le promet au compilateur avec `const` devant le type pointé. Écris l'en-tête complet de `afficher`.",
+     "question": "En-tête de `afficher` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "void\\s+afficher\\s*\\(\\s*const\\s+Produit\\s*\\*\\s*p\\s*\\)\\s*\\{?",
+      "exemple": "void afficher(const Produit *p)"
+     },
+     "indices": [
+      "`const` avant le type pointé.",
+      "`void afficher(const Produit *p)`"
+     ],
+     "corrige": "`const Produit *p` : le compilateur interdit toute modification à travers `p`.",
+     "guide": true,
+     "duree": 0.51
+    },
+    {
+     "notions": [
+      "10.7"
+     ],
+     "consigne": "Premier jalon, **sans** fonction :\n1. déclare le type `Produit`, puis `Produit prod;` et `int q;` dans `main` ;\n2. lis le nom, le prix, le stock et la quantité (`%29s %lf %d %d`) ;\n3. si `prod.stock >= q` : retire `q` du stock et affiche `vendu` ; sinon affiche `stock insuffisant` ;\n4. affiche ensuite `nom stock`.",
+     "question": "Vente dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    double prix;\n    int stock;\n} Produit;\n\nint main(void) {\n    Produit prod;\n    int q;\n    scanf(\"%29s %lf %d %d\", prod.nom, &prod.prix, &prod.stock, &q);\n    if (prod.stock >= q) {\n        prod.stock -= q;\n        printf(\"vendu\\n\");\n    } else {\n        printf(\"stock insuffisant\\n\");\n    }\n    printf(\"%s %d\\n\", prod.nom, prod.stock);\n    return 0;\n}\n"
+     },
+     "indices": [
+      "Un `if` / `else` sur `prod.stock >= q`.",
+      "L'affichage final est commun aux deux cas."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    double prix;\n    int stock;\n} Produit;\n\nint main(void) {\n    Produit prod;\n    int q;\n    scanf(\"%29s %lf %d %d\", prod.nom, &prod.prix, &prod.stock, &q);\n    if (prod.stock >= q) {\n        prod.stock -= q;\n        printf(\"vendu\\n\");\n    } else {\n        printf(\"stock insuffisant\\n\");\n    }\n    printf(\"%s %d\\n\", prod.nom, prod.stock);\n    return 0;\n}\n\n```",
+     "guide": true,
+     "duree": 2.56
+    },
+    {
+     "notions": [
+      "10.7"
+     ],
+     "consigne": "Passe aux fonctions :\n1. écris `int vendre(Produit *p, int quantite)` (renvoie 1 ou 0) et `void afficher(const Produit *p)` avant `main` ;\n2. dans `main` : `if (vendre(&prod, q)) printf(\"vendu\\n\"); else printf(\"stock insuffisant\\n\");` ;\n3. puis `afficher(&prod);`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    double prix;\n    int stock;\n} Produit;\n\nint vendre(Produit *p, int quantite) {\n    if (p->stock < quantite) return 0;\n    p->stock -= quantite;\n    return 1;\n}\n\nvoid afficher(const Produit *p) {\n    printf(\"%s %d\\n\", p->nom, p->stock);\n}\n\nint main(void) {\n    Produit prod;\n    int q;\n    scanf(\"%29s %lf %d %d\", prod.nom, &prod.prix, &prod.stock, &q);\n    if (vendre(&prod, q)) printf(\"vendu\\n\");\n    else printf(\"stock insuffisant\\n\");\n    afficher(&prod);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "int\\s+vendre\\s*\\(\\s*Produit\\s*\\*",
+        "msg": "Écris int vendre(Produit *p, int quantite)."
+       },
+       {
+        "motif": "void\\s+afficher\\s*\\(\\s*const\\s+Produit\\s*\\*",
+        "brut": true,
+        "msg": "afficher ne fait que lire : void afficher(const Produit *p)."
+       }
+      ]
+     },
+     "indices": [
+      "`vendre` : `if (p->stock < quantite) return 0;` puis la diminution et `return 1;`.",
+      "`if (vendre(&prod, q)) … else …` puis `afficher(&prod);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    double prix;\n    int stock;\n} Produit;\n\nint vendre(Produit *p, int quantite) {\n    if (p->stock < quantite) return 0;\n    p->stock -= quantite;\n    return 1;\n}\n\nvoid afficher(const Produit *p) {\n    printf(\"%s %d\\n\", p->nom, p->stock);\n}\n\nint main(void) {\n    Produit prod;\n    int q;\n    scanf(\"%29s %lf %d %d\", prod.nom, &prod.prix, &prod.stock, &q);\n    if (vendre(&prod, q)) printf(\"vendu\\n\");\n    else printf(\"stock insuffisant\\n\");\n    afficher(&prod);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    double prix;\n    int stock;\n} Produit;\n\nint main(void) {\n    Produit prod;\n    int q;\n    scanf(\"%29s %lf %d %d\", prod.nom, &prod.prix, &prod.stock, &q);\n    if (prod.stock >= q) {\n        prod.stock -= q;\n        printf(\"vendu\\n\");\n    } else {\n        printf(\"stock insuffisant\\n\");\n    }\n    printf(\"%s %d\\n\", prod.nom, prod.stock);\n    return 0;\n}\n",
+     "duree": 3.5
+    }
+   ]
+  },
+  {
+   "id": "c10-109",
+   "notion": "10.6",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Classe initialisée",
+   "forme": "exo",
+   "enonce": "Le but : initialiser un tableau de structures dès sa déclaration, et l'afficher avec une fonction.\n\n**Le type** : `typedef struct { char nom[30]; int note; } Etudiant;`\n\n**La classe**, à recopier telle quelle dans `main` :\n```c\nEtudiant classe[3] = {\n    {\"[[N1]]\", [[A]]},\n    {\"[[N2]]\", [[B]]},\n    {\"[[N3]]\", [[C]]}\n};\n```\n\n**Ce qu'il fait** :\n1. écris `void afficher_classe(Etudiant etudiants[], int taille)`, qui affiche une ligne par étudiant au format `numéro. nom - Note : note/20`, numérotée à partir de 1 ;\n2. dans `main`, appelle `afficher_classe(classe, 3)` ;\n3. puis affiche la moyenne de la classe avec 2 décimales, sur une dernière ligne.\n\n**Sortie attendue**\n```text\n[[SORTIE]]\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "N1": "Bob",
+      "N2": "Maya",
+      "N3": "Ines",
+      "A": "11",
+      "B": "8",
+      "C": "20",
+      "SOM": "39",
+      "MOY": "13.00",
+      "SORTIE": "1. Bob - Note : 11/20\n2. Maya - Note : 8/20\n3. Ines - Note : 20/20\n13.00",
+      "S2_0": "1. Bob - Note : 11/20\n2. Maya - Note : 8/20\n3. Ines - Note : 20/20",
+      "S3_0": "1. Bob - Note : 11/20\n2. Maya - Note : 8/20\n3. Ines - Note : 20/20\n13.00"
+     },
+     {
+      "N1": "Alice",
+      "N2": "Theo",
+      "N3": "Zoe",
+      "A": "18",
+      "B": "15",
+      "C": "10",
+      "SOM": "43",
+      "MOY": "14.33",
+      "SORTIE": "1. Alice - Note : 18/20\n2. Theo - Note : 15/20\n3. Zoe - Note : 10/20\n14.33",
+      "S2_0": "1. Alice - Note : 18/20\n2. Theo - Note : 15/20\n3. Zoe - Note : 10/20",
+      "S3_0": "1. Alice - Note : 18/20\n2. Theo - Note : 15/20\n3. Zoe - Note : 10/20\n14.33"
+     },
+     {
+      "N1": "Charlie",
+      "N2": "Nora",
+      "N3": "Bob",
+      "A": "11",
+      "B": "17",
+      "C": "14",
+      "SOM": "42",
+      "MOY": "14.00",
+      "SORTIE": "1. Charlie - Note : 11/20\n2. Nora - Note : 17/20\n3. Bob - Note : 14/20\n14.00",
+      "S2_0": "1. Charlie - Note : 11/20\n2. Nora - Note : 17/20\n3. Bob - Note : 14/20",
+      "S3_0": "1. Charlie - Note : 11/20\n2. Nora - Note : 17/20\n3. Bob - Note : 14/20\n14.00"
+     },
+     {
+      "N1": "Theo",
+      "N2": "Maya",
+      "N3": "Zoe",
+      "A": "11",
+      "B": "13",
+      "C": "11",
+      "SOM": "35",
+      "MOY": "11.67",
+      "SORTIE": "1. Theo - Note : 11/20\n2. Maya - Note : 13/20\n3. Zoe - Note : 11/20\n11.67",
+      "S2_0": "1. Theo - Note : 11/20\n2. Maya - Note : 13/20\n3. Zoe - Note : 11/20",
+      "S3_0": "1. Theo - Note : 11/20\n2. Maya - Note : 13/20\n3. Zoe - Note : 11/20\n11.67"
+     },
+     {
+      "N1": "Sami",
+      "N2": "Yann",
+      "N3": "Theo",
+      "A": "10",
+      "B": "10",
+      "C": "7",
+      "SOM": "27",
+      "MOY": "9.00",
+      "SORTIE": "1. Sami - Note : 10/20\n2. Yann - Note : 10/20\n3. Theo - Note : 7/20\n9.00",
+      "S2_0": "1. Sami - Note : 10/20\n2. Yann - Note : 10/20\n3. Theo - Note : 7/20",
+      "S3_0": "1. Sami - Note : 10/20\n2. Yann - Note : 10/20\n3. Theo - Note : 7/20\n9.00"
+     },
+     {
+      "N1": "Ines",
+      "N2": "Yann",
+      "N3": "Sami",
+      "A": "7",
+      "B": "8",
+      "C": "15",
+      "SOM": "30",
+      "MOY": "10.00",
+      "SORTIE": "1. Ines - Note : 7/20\n2. Yann - Note : 8/20\n3. Sami - Note : 15/20\n10.00",
+      "S2_0": "1. Ines - Note : 7/20\n2. Yann - Note : 8/20\n3. Sami - Note : 15/20",
+      "S3_0": "1. Ines - Note : 7/20\n2. Yann - Note : 8/20\n3. Sami - Note : 15/20\n10.00"
+     },
+     {
+      "N1": "Zoe",
+      "N2": "Maya",
+      "N3": "Bob",
+      "A": "7",
+      "B": "8",
+      "C": "6",
+      "SOM": "21",
+      "MOY": "7.00",
+      "SORTIE": "1. Zoe - Note : 7/20\n2. Maya - Note : 8/20\n3. Bob - Note : 6/20\n7.00",
+      "S2_0": "1. Zoe - Note : 7/20\n2. Maya - Note : 8/20\n3. Bob - Note : 6/20",
+      "S3_0": "1. Zoe - Note : 7/20\n2. Maya - Note : 8/20\n3. Bob - Note : 6/20\n7.00"
+     },
+     {
+      "N1": "Bob",
+      "N2": "Zoe",
+      "N3": "Alice",
+      "A": "18",
+      "B": "9",
+      "C": "15",
+      "SOM": "42",
+      "MOY": "14.00",
+      "SORTIE": "1. Bob - Note : 18/20\n2. Zoe - Note : 9/20\n3. Alice - Note : 15/20\n14.00",
+      "S2_0": "1. Bob - Note : 18/20\n2. Zoe - Note : 9/20\n3. Alice - Note : 15/20",
+      "S3_0": "1. Bob - Note : 18/20\n2. Zoe - Note : 9/20\n3. Alice - Note : 15/20\n14.00"
+     }
+    ]
+   },
+   "guidage": "**Plan** : chaque `{\"nom\", note}` initialise une case du tableau. La fonction boucle sur les étudiants et affiche `i + 1` comme numéro (on compte à partir de 1 pour l'humain, à partir de 0 pour le C).",
+   "etapes": [
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "Dans la boucle de `afficher_classe` (indice `i`), écris le `printf` complet qui affiche la ligne de l'étudiant `i`. Le texte exact est `%d. %s - Note : %d/20` suivi de `\\n`, avec dans l'ordre : `i + 1`, `etudiants[i].nom`, `etudiants[i].note`. Pour le premier, on obtient `1. [[N1]] - Note : [[A]]/20`.",
+     "question": "Ligne d'affichage ?",
+     "rep": {
+      "type": "texte",
+      "motif": "printf\\s*\\(\\s*\\\"%d\\.\\s*%s\\s*-\\s*Note\\s*:\\s*%d/20\\\\n\\\"\\s*,\\s*i\\s*\\+\\s*1\\s*,\\s*etudiants\\[i\\]\\.nom\\s*,\\s*etudiants\\[i\\]\\.note\\s*\\)\\s*;",
+      "exemple": "printf(\"%d. %s - Note : %d/20\\n\", i + 1, etudiants[i].nom, etudiants[i].note);"
+     },
+     "indices": [
+      "Trois valeurs : `i + 1`, `.nom`, `.note`.",
+      "`printf(\"%d. %s - Note : %d/20\\n\", i + 1, etudiants[i].nom, etudiants[i].note);`"
+     ],
+     "corrige": "Numéro `i + 1`, puis le nom, puis la note : `printf(\"%d. %s - Note : %d/20\\n\", i + 1, etudiants[i].nom, etudiants[i].note);`",
+     "guide": true,
+     "duree": 0.77
+    },
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "Quelle est la moyenne de [[A]], [[B]] et [[C]], arrondie à 2 décimales ?",
+     "question": "Moyenne attendue ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[MOY]]"
+     },
+     "indices": [
+      "Somme [[SOM]], divisée par 3.",
+      "[[MOY]]"
+     ],
+     "corrige": "([[A]] + [[B]] + [[C]]) / 3 = [[SOM]] / 3 ≈ **[[MOY]]**.",
+     "guide": true,
+     "duree": 0.29
+    },
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "Premier jalon, **sans** fonction :\n1. déclare le type `Etudiant` avant `main` ;\n2. dans `main`, recopie l'initialisation de `classe` ;\n3. affiche la ligne de chaque étudiant avec une boucle, directement dans `main` (format `1. [[N1]] - Note : [[A]]/20`).",
+     "question": "Affichage dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    int note;\n} Etudiant;\n\nint main(void) {\n    Etudiant classe[3] = {\n        {\"[[N1]]\", [[A]]},\n        {\"[[N2]]\", [[B]]},\n        {\"[[N3]]\", [[C]]}\n    };\n    for (int i = 0; i < 3; i++) {\n        printf(\"%d. %s - Note : %d/20\\n\", i + 1, classe[i].nom, classe[i].note);\n    }\n    return 0;\n}"
+     },
+     "indices": [
+      "Les accolades intérieures initialisent chaque structure : `{\"[[N1]]\", [[A]]}`.",
+      "`i + 1` pour la numérotation."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    int note;\n} Etudiant;\n\nint main(void) {\n    Etudiant classe[3] = {\n        {\"[[N1]]\", [[A]]},\n        {\"[[N2]]\", [[B]]},\n        {\"[[N3]]\", [[C]]}\n    };\n    for (int i = 0; i < 3; i++) {\n        printf(\"%d. %s - Note : %d/20\\n\", i + 1, classe[i].nom, classe[i].note);\n    }\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.94
+    },
+    {
+     "notions": [
+      "10.6"
+     ],
+     "consigne": "Passe à la fonction :\n1. déplace la boucle d'affichage dans `void afficher_classe(Etudiant etudiants[], int taille)` (dans la fonction, `classe[i]` devient `etudiants[i]`, et `3` devient `taille`) ;\n2. dans `main`, appelle `afficher_classe(classe, 3);` ;\n3. ajoute la moyenne des trois notes, avec 2 décimales, sur une dernière ligne.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S3_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    int note;\n} Etudiant;\n\nvoid afficher_classe(Etudiant etudiants[], int taille) {\n    for (int i = 0; i < taille; i++) {\n        printf(\"%d. %s - Note : %d/20\\n\", i + 1, etudiants[i].nom, etudiants[i].note);\n    }\n}\n\nint main(void) {\n    Etudiant classe[3] = {\n        {\"[[N1]]\", [[A]]},\n        {\"[[N2]]\", [[B]]},\n        {\"[[N3]]\", [[C]]}\n    };\n    afficher_classe(classe, 3);\n    int s = 0;\n    for (int i = 0; i < 3; i++) s += classe[i].note;\n    printf(\"%.2f\\n\", s / 3.0);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "void\\s+afficher_classe\\s*\\(",
+        "msg": "Écris la fonction afficher_classe."
+       }
+      ]
+     },
+     "indices": [
+      "La boucle d'affichage passe dans la fonction.",
+      "Moyenne : `s / 3.0`, avec `s` la somme des trois notes."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    int note;\n} Etudiant;\n\nvoid afficher_classe(Etudiant etudiants[], int taille) {\n    for (int i = 0; i < taille; i++) {\n        printf(\"%d. %s - Note : %d/20\\n\", i + 1, etudiants[i].nom, etudiants[i].note);\n    }\n}\n\nint main(void) {\n    Etudiant classe[3] = {\n        {\"[[N1]]\", [[A]]},\n        {\"[[N2]]\", [[B]]},\n        {\"[[N3]]\", [[C]]}\n    };\n    afficher_classe(classe, 3);\n    int s = 0;\n    for (int i = 0; i < 3; i++) s += classe[i].note;\n    printf(\"%.2f\\n\", s / 3.0);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\ntypedef struct {\n    char nom[30];\n    int note;\n} Etudiant;\n\nint main(void) {\n    Etudiant classe[3] = {\n        {\"[[N1]]\", [[A]]},\n        {\"[[N2]]\", [[B]]},\n        {\"[[N3]]\", [[C]]}\n    };\n    for (int i = 0; i < 3; i++) {\n        printf(\"%d. %s - Note : %d/20\\n\", i + 1, classe[i].nom, classe[i].note);\n    }\n    return 0;\n}",
+     "duree": 3
+    }
+   ]
+  },
+  {
+   "id": "c10-110",
+   "notion": "10.1",
+   "brique": "c-10-structures-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Des types qui parlent",
+   "forme": "exo",
+   "enonce": "[[CONTEXTE]] Le but : donner des noms parlants aux types avec `typedef`.\n\n**Avant `main`**, crée deux alias : `[[TA]]` pour `double` et `[[TB]]` pour `int`.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. [[QUOI_A]] (un réel), rangé dans une variable de type `[[TA]]` ;\n2. [[QUOI_B]] (un entier), rangé dans une variable de type `[[TB]]`.\n\n**Ce qu'il affiche** : `Total : ` suivi du produit des deux, avec 2 décimales.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "CONTEXTE": "Au supermarché, on calcule le prix de plusieurs articles identiques.",
+      "TA": "euros",
+      "TB": "quantite",
+      "VB": "nb",
+      "QUOI_A": "le prix d'un article",
+      "QUOI_B": "le nombre d'articles",
+      "E0": "0.65 12",
+      "E1": "3.83 8",
+      "S2_0": "Total : 7.80",
+      "S2_1": "Total : 30.64"
+     },
+     {
+      "CONTEXTE": "Au supermarché, on calcule le prix de plusieurs articles identiques.",
+      "TA": "euros",
+      "TB": "quantite",
+      "VB": "nb",
+      "QUOI_A": "le prix d'un article",
+      "QUOI_B": "le nombre d'articles",
+      "E0": "6.44 3",
+      "E1": "2.46 5",
+      "S2_0": "Total : 19.32",
+      "S2_1": "Total : 12.30"
+     },
+     {
+      "CONTEXTE": "Au cinéma, on calcule le prix d'un groupe.",
+      "TA": "euros",
+      "TB": "nb_places",
+      "VB": "places",
+      "QUOI_A": "le prix d'une place",
+      "QUOI_B": "le nombre de places",
+      "E0": "9.95 1",
+      "E1": "10.41 6",
+      "S2_0": "Total : 9.95",
+      "S2_1": "Total : 62.46"
+     },
+     {
+      "CONTEXTE": "Au supermarché, on calcule le prix de plusieurs articles identiques.",
+      "TA": "euros",
+      "TB": "quantite",
+      "VB": "nb",
+      "QUOI_A": "le prix d'un article",
+      "QUOI_B": "le nombre d'articles",
+      "E0": "8.46 3",
+      "E1": "5.02 12",
+      "S2_0": "Total : 25.38",
+      "S2_1": "Total : 60.24"
+     },
+     {
+      "CONTEXTE": "Au supermarché, on calcule le prix de plusieurs articles identiques.",
+      "TA": "euros",
+      "TB": "quantite",
+      "VB": "nb",
+      "QUOI_A": "le prix d'un article",
+      "QUOI_B": "le nombre d'articles",
+      "E0": "3.23 4",
+      "E1": "2.69 7",
+      "S2_0": "Total : 12.92",
+      "S2_1": "Total : 18.83"
+     },
+     {
+      "CONTEXTE": "Pour un abonnement, on calcule ce qu'on paie sur plusieurs mois.",
+      "TA": "montant",
+      "TB": "mois",
+      "VB": "nb_mois",
+      "QUOI_A": "le prix mensuel",
+      "QUOI_B": "le nombre de mois",
+      "E0": "12.98 9",
+      "E1": "17.66 23",
+      "S2_0": "Total : 116.82",
+      "S2_1": "Total : 406.18"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. écrire les deux `typedef` (en haut du fichier, avant `main`) → 2. déclarer les variables avec ces nouveaux noms → 3. lire, multiplier, afficher.\n\n**À retenir** : `[[TA]]` reste un `double` : on le lit avec `%lf` et on l'affiche avec `%.2f`.",
+   "etapes": [
+    {
+     "notions": [
+      "10.1"
+     ],
+     "consigne": "Écris la ligne qui fait de `[[TA]]` un autre nom pour `double`.",
+     "question": "Alias `[[TA]]` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "typedef\\s+double\\s+[[TA]]\\s*;",
+      "exemple": "typedef double [[TA]];",
+      "flags": ""
+     },
+     "indices": [
+      "`typedef type_existant nouveau_nom;`",
+      "`typedef double [[TA]];`"
+     ],
+     "corrige": "`typedef double [[TA]];` : le type existant d'abord, le nouveau nom ensuite.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "10.1"
+     ],
+     "consigne": "Après `typedef double [[TA]];`, `[[TA]]` est-il un **nouveau type**, différent de `double` ? (oui / non)",
+     "question": "Nouveau type ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "non"
+      ]
+     },
+     "indices": [
+      "On parle d'un *alias*.",
+      "Non."
+     ],
+     "corrige": "**Non** : c'est exactement `double`, sous un autre nom. Il se lit avec `%lf` et s'affiche avec `%f`.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "10.1"
+     ],
+     "consigne": "**À faire** :\n1. avant `main` : `typedef double [[TA]];` et `typedef int [[TB]];` ;\n2. dans `main` : déclare `[[TA]] prix;` et `[[TB]] [[VB]];` ;\n3. lis-les avec `scanf(\"%lf %d\", &prix, &[[VB]]);` ;\n4. affiche `Total : ` puis `prix * [[VB]]` avec 2 décimales.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ntypedef double [[TA]];\ntypedef int [[TB]];\n\nint main(void) {\n    [[TA]] prix;\n    [[TB]] [[VB]];\n    scanf(\"%lf %d\", &prix, &[[VB]]);\n    [[TA]] total = prix * [[VB]];\n    printf(\"Total : %.2f\\n\", total);\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "typedef\\s+double\\s+[[TA]]",
+        "msg": "Crée l'alias : typedef double [[TA]];"
+       },
+       {
+        "motif": "typedef\\s+int\\s+[[TB]]",
+        "msg": "Crée l'alias : typedef int [[TB]];"
+       },
+       {
+        "motif": "\\b[[TA]]\\s+\\w+",
+        "msg": "Déclare au moins une variable avec le type [[TA]]."
+       },
+       {
+        "motif": "\\b[[TB]]\\s+\\w+\\s*[;,=]",
+        "msg": "Déclare au moins une variable avec le type [[TB]]."
+       }
+      ]
+     },
+     "indices": [
+      "En haut : `typedef double [[TA]];` et `typedef int [[TB]];`. Dans `main` : `[[TA]] prix; [[TB]] [[VB]];`.",
+      "`scanf(\"%lf %d\", &prix, &[[VB]]);` puis `printf(\"Total : %.2f\\n\", prix * [[VB]]);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ntypedef double [[TA]];\ntypedef int [[TB]];\n\nint main(void) {\n    [[TA]] prix;\n    [[TB]] [[VB]];\n    scanf(\"%lf %d\", &prix, &[[VB]]);\n    [[TA]] total = prix * [[VB]];\n    printf(\"Total : %.2f\\n\", total);\n    return 0;\n}\n```",
+     "duree": 3.1
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1362 @@
+{
+ "id": "c-1-prise-en-main",
+ "module": "langage-c",
+ "titre": "Prise en main",
+ "ordre": 1,
+ "sources": [
+  "CM1 (Langage C)",
+  "TD Premiers pas ex. 1"
+ ],
+ "tldr": [
+  "Le C est un langage **compilé** : le cours donne les règles du jeu (casse, `;`, `main`) qui évitent les erreurs de compilation.",
+  "Squelette : `#include <stdio.h>` · `int main(void) { … return 0; }` · instructions terminées par `;`.",
+  "Commentaires : `//` ligne, `/* */` bloc. Conventions : `snake_case` (variables, fonctions, fichiers), `UPPER_SNAKE_CASE` (macros, valeurs d'enum), `PascalCase` (types)."
+ ],
+ "notions": [
+  {
+   "id": "1.1",
+   "titre": "Le langage C et son jargon",
+   "pre": [],
+   "corps": "Le C a été conçu par **Dennis Ritchie** chez **Bell Labs** en 1972-1973 pour écrire le système **Unix**. Cinquante ans plus tard, il fait toujours tourner les noyaux de systèmes d'exploitation, l'embarqué (microcontrôleurs, voitures, objets connectés) et l'interpréteur de nombreux autres langages.\n\n### Pourquoi le C ?\n| Qualité | Concrètement |\n|---|---|\n| Concis | une trentaine de mots-clés seulement |\n| Efficace | le compilateur produit du code machine très rapide |\n| Portable | le même code source se compile sur des machines différentes |\n| Stable | un programme C de 1990 compile encore aujourd'hui |\n| Proche de la machine | on manipule directement la mémoire (octets, adresses) |\n\n### Du code source à l'exécutable\n1. Tu écris le **code source** dans un fichier `.c`.\n2. Le **compilateur** le traduit en langage machine : c'est la **compilation** (en anglais, build).\n3. Tu obtiens un **exécutable**, que la machine lance.\n\n```bash\ngcc hello.c -o hello    # compiler : hello.c → exécutable hello\n./hello                 # exécuter\n```\n\n### Le vocabulaire du programmeur C\n| Terme | Définition |\n|---|---|\n| Code source | ce que tu tapes, le programme que tu écris (`.c`) |\n| Compiler | construire, à partir du code source, un programme compréhensible par la machine |\n| Exécutable | le programme compilé, que la machine peut exécuter |\n| Bibliothèque | des fonctions déjà écrites (`printf`, `sqrt`…) |\n| Fichier d'en-tête | fichier `.h` inclus au début du code pour déclarer des fonctions et des constantes |\n\n> **À retenir** : une erreur de syntaxe est détectée **à la compilation**, avant toute exécution. Dans ce module, le bouton **Exécuter** de l'éditeur fait les deux étapes pour toi.",
+   "bloques": {
+    "rappel": "Un langage **compilé** se traduit entièrement **avant** de s'exécuter (C, C++). Un langage **interprété** est lu ligne à ligne pendant l'exécution (Python). C'est pour ça qu'un programme C qui contient une seule faute de syntaxe ne démarre pas du tout.",
+    "autre": "Imagine une recette écrite en français (le code source) que tu fais traduire, une fois pour toutes, en gestes précis pour un robot (la compilation). Le robot suit ensuite ces gestes très vite, sans jamais relire la recette (l'exécutable)."
+   },
+   "pasapas": [
+    {
+     "titre": "Pourquoi apprendre le C ?",
+     "texte": "Le C a été créé en 1972-1973 par **Dennis Ritchie** chez **Bell Labs** pour écrire le système **Unix**. Plus de cinquante ans après, il est toujours partout : noyaux de systèmes (Linux, Windows), microcontrôleurs, voitures, objets connectés, et même les interpréteurs d'autres langages (Python est écrit en C).\n\nPourquoi ce succès ? Parce qu'il est **proche de la machine** : tu y manipules directement la mémoire. C'est aussi pour ça que l'apprendre te fait comprendre ce que font réellement les autres langages en coulisses."
+    },
+    {
+     "titre": "Ses qualités, en clair",
+     "texte": "Cinq qualités à connaître :\n\n- **Concis** : une trentaine de mots-clés seulement, peu de choses à retenir.\n- **Efficace** : le compilateur produit du code machine très rapide.\n- **Portable** : le même code source se compile sur des machines différentes.\n- **Stable** : un programme C de 1990 compile encore aujourd'hui.\n- **Proche de la machine** : octets, adresses, tu vois tout.\n\nLa contrepartie : le C ne te protège pas. Si tu fais une bêtise (sortir d'un tableau, oublier d'initialiser), il ne t'arrête pas toujours."
+    },
+    {
+     "titre": "Du texte à un programme",
+     "texte": "Un ordinateur ne comprend pas le C : il ne comprend que le **langage machine** (des suites de 0 et de 1). Il faut donc une traduction en trois temps :\n\n1. Tu écris le **code source** dans un fichier `.c` (c'est du texte).\n2. Le **compilateur** traduit ce texte en langage machine : c'est la **compilation**.\n3. Tu obtiens un **exécutable**, que la machine peut lancer.\n\n```\nhello.c  ──compilation──►  hello  ──exécution──►  affichage\n(source)    (compilateur)  (exécutable)\n```"
+    },
+    {
+     "titre": "Les deux commandes",
+     "texte": "Dans un terminal, on fait les deux étapes séparément :\n\n```bash\ngcc hello.c -o hello    # compiler : hello.c → exécutable « hello »\n./hello                 # exécuter l'exécutable\n```\n\n`gcc` est le compilateur, `-o hello` donne le nom de l'exécutable. Le `./` signifie « dans le dossier courant ».\n\nIci, sur BIC2.exe, le bouton **Exécuter** de l'éditeur enchaîne les deux étapes pour toi."
+    },
+    {
+     "titre": "Bibliothèques et fichiers d'en-tête",
+     "texte": "Tu ne vas pas réécrire à la main la fonction qui affiche du texte à l'écran. Elle existe déjà, dans une **bibliothèque** : un lot de fonctions déjà écrites (`printf`, `sqrt`…).\n\nPour que ton programme sache que ces fonctions existent, on inclut un **fichier d'en-tête** (extension `.h`) qui les **déclare** :\n\n```c\n#include <stdio.h>   // déclare printf, scanf…\n#include <math.h>    // déclare sqrt, pow…\n```"
+    },
+    {
+     "titre": "Quand l'erreur est-elle détectée ?",
+     "texte": "Une **erreur de syntaxe** (un `;` oublié, un mot mal écrit) est détectée **à la compilation**, donc avant que le programme ne s'exécute. Le compilateur refuse de produire l'exécutable et t'indique la ligne.\n\nUne erreur de **logique** (le programme calcule faux) n'est pas détectée par le compilateur : le programme tourne, mais donne un mauvais résultat. C'est à toi de tester.\n\n**À retenir** : source = ce que tu tapes · compiler = traduire · exécutable = ce qui tourne · bibliothèque = fonctions déjà écrites · en-tête `.h` = leur déclaration."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-1-prise-en-main-ctl-0",
+      "question": "Quel élément transforme le code source en exécutable ?",
+      "rep": {
+       "type": "choix",
+       "bon": "la compilation",
+       "pieges": [
+        {
+         "t": "l'exécution"
+        },
+        {
+         "t": "l'inclusion"
+        },
+        {
+         "t": "le commentaire"
+        }
+       ]
+      },
+      "corrige": "Compiler = construire l'exécutable à partir du code source."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1.2",
+   "titre": "Structure d'un programme C",
+   "pre": [
+    "1.1"
+   ],
+   "corps": "Tout programme C a **un point d'entrée unique** : la fonction `main`. Le système l'appelle au lancement ; ses instructions sont dans un **bloc** délimité par des accolades `{ }`.\n\n```c\n#include <stdio.h>          // 1. bibliothèque d'entrées/sorties (printf)\n\nint main(void) {            // 2. point d'entrée du programme\n    printf(\"Hello World\\n\"); // 3. une instruction, terminée par ;\n    return 0;               // 4. « tout s'est bien passé »\n}\n```\n\n| Ligne | Rôle |\n|---|---|\n| `#include <stdio.h>` | inclut la bibliothèque d'entrées/sorties standard, qui déclare `printf` |\n| `int main(void)` | la fonction principale ; `int` = elle renvoie un entier |\n| `{ … }` | le bloc d'instructions de `main` |\n| `printf(\"…\\n\");` | affiche un texte ; `\\n` passe à la ligne |\n| `return 0;` | termine `main` : 0 signifie « tout s'est bien passé » |\n\n### Les règles fondamentales\n- **Chaque instruction se termine par `;`** (mais pas les lignes `#include`, ni les `{` `}`).\n- Le C est **sensible à la casse** : `main`, `Main` et `MAIN` sont trois noms différents.\n- Les espaces, retours à la ligne et l'indentation sont **ignorés par le compilateur**… mais indispensables pour **toi** : indente de 4 espaces à chaque `{`.\n\n> **Piège** : un `;` oublié est signalé **sur la ligne suivante**, car c'est là que le compilateur s'aperçoit que l'instruction ne s'est pas arrêtée.\n\n```c\nprintf(\"Bonjour\")     // ← il manque le ;\nreturn 0;             // ← l'erreur est signalée ici\n```",
+   "bloques": {
+    "rappel": "Une fonction est un bloc de code nommé. `main` est la seule que le système appelle tout seul au lancement : tout ce qui n'est pas atteint depuis `main` ne s'exécute jamais.",
+    "autre": "Le programme est un immeuble : `main` est l'unique porte d'entrée, les accolades sont les murs d'une pièce, et chaque `;` est un point final à la fin d'une phrase."
+   },
+   "pasapas": [
+    {
+     "titre": "Le point d'entrée : main",
+     "texte": "Un programme C peut contenir des dizaines de fonctions, mais il n'a qu'**un seul point d'entrée** : la fonction `main`. Quand tu lances l'exécutable, le système appelle `main`, et le programme s'arrête quand `main` se termine.\n\nSes instructions sont rassemblées dans un **bloc**, délimité par des accolades `{ }`."
+    },
+    {
+     "titre": "Le plus petit programme complet",
+     "texte": "```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"Hello World\\n\");\n    return 0;\n}\n```\n\nQuatre éléments : l'**inclusion** de la bibliothèque, la fonction `main`, une **instruction** (`printf`) et le `return 0`. On les décortique un par un."
+    },
+    {
+     "titre": "Ligne 1 : #include",
+     "texte": "```c\n#include <stdio.h>\n```\n\n`stdio` signifie *standard input/output* : les entrées/sorties standard. Cette ligne dit au compilateur de charger la déclaration de `printf` (et `scanf`…).\n\nSans elle, il ne connaît pas `printf` et proteste. Cette ligne **ne se termine pas par `;`** : ce n'est pas une instruction C, c'est une directive pour le préprocesseur."
+    },
+    {
+     "titre": "Ligne 2 : int main(void)",
+     "texte": "```c\nint main(void) {\n```\n\n- `int` : la fonction **renvoie un entier** au système.\n- `main` : son nom, imposé.\n- `(void)` : elle ne reçoit **aucun paramètre**.\n- `{` : début du bloc.\n\nTout ce qui est entre cette accolade ouvrante et l'accolade fermante `}` est le corps du programme. Pas de `;` après `)` ni après `{`."
+    },
+    {
+     "titre": "Lignes 3 et 4 : l'instruction et le return",
+     "texte": "```c\n    printf(\"Hello World\\n\");\n    return 0;\n```\n\n`printf` affiche le texte entre guillemets ; `\\n` est un retour à la ligne. **Chaque instruction se termine par `;`.**\n\n`return 0;` termine `main` et renvoie `0` au système, par convention « tout s'est bien passé ». Une valeur différente de 0 signalerait une erreur."
+    },
+    {
+     "titre": "Trois règles à ne jamais oublier",
+     "texte": "- **`;` à la fin de chaque instruction** (mais pas après `#include`, ni après `{` `}`).\n- Le C est **sensible à la casse** : `main`, `Main` et `MAIN` sont trois noms différents. `Printf` n'existe pas.\n- Les espaces, retours à la ligne et l'indentation sont **ignorés par le compilateur**, mais indispensables pour **toi** : indente de 4 espaces à chaque `{`."
+    },
+    {
+     "titre": "Le piège du point-virgule oublié",
+     "texte": "```c\nprintf(\"Bonjour\")     // il manque le ;\nreturn 0;             // l'erreur est signalée ICI\n```\n\nLe compilateur lit `printf(\"Bonjour\") return 0;` comme une seule instruction qui ne s'arrête pas : il ne s'en aperçoit qu'en arrivant à `return`, **sur la ligne suivante**.\n\nRéflexe : quand une erreur est signalée à la ligne N, regarde aussi la fin de la ligne **N-1**."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-1-prise-en-main-ctl-1",
+      "question": "Quelle est la fonction par laquelle commence tout programme C ?",
+      "rep": {
+       "type": "choix",
+       "bon": "main",
+       "pieges": [
+        {
+         "t": "start"
+        },
+        {
+         "t": "begin"
+        },
+        {
+         "t": "printf"
+        }
+       ]
+      },
+      "corrige": "Le point d'entrée unique est `main`."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1.3",
+   "titre": "Commentaires et conventions de nommage",
+   "pre": [
+    "1.2"
+   ],
+   "corps": "### Les commentaires\nIls sont **ignorés par le compilateur** et servent aux humains (toi dans trois semaines, ton binôme, ton prof).\n\n```c\n// commentaire sur une seule ligne (jusqu'à la fin de la ligne)\n\n/* commentaire de bloc,\n   sur plusieurs lignes */\n\nint total = 0;   // on peut aussi commenter en bout de ligne\n```\n\n> **Astuce** : un bon commentaire explique **pourquoi**, pas ce que le code dit déjà. `i++; // ajoute 1 à i` n'apprend rien ; `i++; // on passe à l'étudiant suivant` aide.\n\n### Les conventions de nommage du cours\n| Catégorie | Convention | Exemple |\n|---|---|---|\n| Fichiers | `lower_snake_case.c` / `.h` | `mon_module.c` |\n| Fonctions | `lower_snake_case()` | `calc_area()` |\n| Variables | `lower_snake_case` | `line_count` |\n| Macros, `#define` | `UPPER_SNAKE_CASE` | `MAX_SIZE` |\n| Types (`struct`, `enum`) | `PascalCase` | `Point`, `Color` |\n| Valeurs d'`enum` | `UPPER_SNAKE_CASE` | `COLOR_RED` |\n| Gardiens d'en-tête | `UPPER_SNAKE_CASE` | `DEMO_MODULE_H` |\n\nLes mots sont séparés par `_`. Choisis des noms **significatifs** :\n\n```c\nint n2 = 0;          // ✗ que contient n2 ?\nint nb_notes = 0;    // ✓ on comprend tout de suite\n#define MAX_POINTS 1024\n```",
+   "bloques": {
+    "rappel": "Un commentaire commence par `//` (jusqu'à la fin de la ligne) ou est encadré par `/*` et `*/`. Tout ce qui est dedans disparaît à la compilation.",
+    "autre": "Les conventions sont la grammaire commune d'une équipe : on reconnaît d'un coup d'œil une constante (TOUT_EN_MAJUSCULES), un type (Majuscule initiale) et une variable (minuscules)."
+   },
+   "pasapas": [
+    {
+     "titre": "À quoi servent les commentaires",
+     "texte": "Un commentaire est du texte **ignoré par le compilateur**. Il est écrit pour les humains : toi dans trois semaines (tu auras oublié pourquoi tu as fait ça), ton binôme, ton correcteur.\n\nUn programme sans commentaire est plus dur à relire ; un programme avec trop de commentaires inutiles aussi. Le but : éclairer, pas répéter."
+    },
+    {
+     "titre": "Les deux syntaxes",
+     "texte": "```c\n// commentaire sur une seule ligne (jusqu'à la fin de la ligne)\n\n/* commentaire de bloc,\n   sur plusieurs lignes */\n\nint total = 0;   // on peut aussi commenter en bout de ligne\n```\n\n`//` commente tout ce qui suit **jusqu'à la fin de la ligne**. `/* … */` commente tout ce qu'il y a entre les deux marques, sur autant de lignes que tu veux."
+    },
+    {
+     "titre": "Un bon commentaire dit pourquoi",
+     "texte": "Compare :\n\n```c\ni++;   // ajoute 1 à i                  ✗ le code le dit déjà\ni++;   // on passe à l'étudiant suivant ✓ on comprend l'intention\n```\n\nRègle simple : le **code** dit *ce que* l'on fait, le **commentaire** dit *pourquoi*. Si tu as besoin de commenter chaque ligne pour comprendre, c'est que les noms de variables sont mal choisis."
+    },
+    {
+     "titre": "Choisir des noms qui parlent",
+     "texte": "```c\nint n2 = 0;          // ✗ que contient n2 ?\nint nb_notes = 0;    // ✓ on comprend tout de suite\n```\n\nUn nom doit être **significatif**. Les mots sont séparés par `_` (on ne met pas d'espace dans un nom, et on évite les accents). C'est ce qu'on appelle le **snake_case**."
+    },
+    {
+     "titre": "Le tableau des conventions du cours",
+     "texte": "| Catégorie | Convention | Exemple |\n|---|---|---|\n| Fichiers, fonctions, variables | `lower_snake_case` | `calc_area()`, `line_count` |\n| Macros, `#define`, valeurs d'`enum`, gardiens d'en-tête | `UPPER_SNAKE_CASE` | `MAX_SIZE`, `COLOR_RED` |\n| Types (`struct`, `enum`) | `PascalCase` | `Point`, `Color` |\n\nMoyen mnémotechnique : **tout en majuscules = constante** (valeur qui ne bouge pas), **majuscule au début de chaque mot = nouveau type**, tout le reste en minuscules."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-1-prise-en-main-ctl-2",
+      "question": "Quel nom respecte la convention du cours pour une macro ?",
+      "rep": {
+       "type": "choix",
+       "bon": "MAX_SIZE",
+       "pieges": [
+        {
+         "t": "maxSize"
+        },
+        {
+         "t": "Max_size"
+        },
+        {
+         "t": "max_size"
+        }
+       ]
+      },
+      "corrige": "Les macros s'écrivent en UPPER_SNAKE_CASE : `MAX_SIZE`."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "c-1-prise-en-main-b-01",
+   "titre": "Prise en main",
+   "notions": [
+    "1.1",
+    "1.2",
+    "1.3"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "c1-001",
+   "notion": "1.1",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.1"
+     ],
+     "question": "Qui a développé le langage C, et où ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Dennis Ritchie, chez Bell Labs",
+      "pieges": [
+       {
+        "t": "Linus Torvalds, chez Intel"
+       },
+       {
+        "t": "Bjarne Stroustrup, chez Microsoft"
+       },
+       {
+        "t": "Ken Thompson, chez IBM"
+       }
+      ]
+     },
+     "corrige": "C est né chez Bell Labs (1972-1973) sous la plume de Dennis Ritchie, pour Unix."
+    }
+   ]
+  },
+  {
+   "id": "c1-002",
+   "notion": "1.1",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.1"
+     ],
+     "question": "« Compiler » signifie…",
+     "rep": {
+      "type": "choix",
+      "bon": "construire un programme exécutable à partir du code source",
+      "pieges": [
+       {
+        "t": "lancer le programme"
+       },
+       {
+        "t": "écrire des commentaires"
+       },
+       {
+        "t": "télécharger une bibliothèque"
+       }
+      ]
+     },
+     "corrige": "On compile le code source pour obtenir l'exécutable."
+    }
+   ]
+  },
+  {
+   "id": "c1-003",
+   "notion": "1.1",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.1"
+     ],
+     "question": "Quelle extension portent les fichiers d'en-tête ? (avec le point)",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       ".h",
+       "h"
+      ]
+     },
+     "corrige": "Les fichiers d'en-tête ont l'extension `.h`."
+    }
+   ]
+  },
+  {
+   "id": "c1-004",
+   "notion": "1.1",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.1"
+     ],
+     "question": "Laquelle de ces propositions est une bibliothèque au sens du cours ?",
+     "rep": {
+      "type": "choix",
+      "bon": "un ensemble de fonctions prédéfinies",
+      "pieges": [
+       {
+        "t": "un fichier exécutable"
+       },
+       {
+        "t": "un commentaire de bloc"
+       },
+       {
+        "t": "une variable globale"
+       }
+      ]
+     },
+     "corrige": "Une bibliothèque regroupe des fonctions prédéfinies (stdio, math…)."
+    }
+   ]
+  },
+  {
+   "id": "c1-005",
+   "notion": "1.2",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.2"
+     ],
+     "question": "Quelle ligne est le point d'entrée d'un programme C ?",
+     "rep": {
+      "type": "choix",
+      "bon": "int main(void)",
+      "pieges": [
+       {
+        "t": "#include <stdio.h>"
+       },
+       {
+        "t": "return 0;"
+       },
+       {
+        "t": "printf(\"Hello\");"
+       }
+      ]
+     },
+     "corrige": "L'exécution démarre dans `main`."
+    }
+   ]
+  },
+  {
+   "id": "c1-006",
+   "notion": "1.2",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.2"
+     ],
+     "question": "Quel caractère termine une instruction en C ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       ";",
+       "point-virgule",
+       "le point-virgule"
+      ]
+     },
+     "corrige": "Chaque instruction se termine par un point-virgule."
+    }
+   ]
+  },
+  {
+   "id": "c1-007",
+   "notion": "1.2",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Quelle valeur `main` renvoie-t-elle à la fin d'un programme qui s'est bien passé ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.2"
+     ],
+     "question": "Quelle valeur `main` renvoie-t-elle à la fin d'un programme qui s'est bien passé ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0
+     },
+     "corrige": "`return 0;` signale que tout s'est bien passé."
+    }
+   ]
+  },
+  {
+   "id": "c1-008",
+   "notion": "1.2",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "1.2"
+     ],
+     "question": "#include <[_]>\n\nint main(void) {\n    printf(\"Hello World\\n\");\n    [_] 0;\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "stdio.h",
+       "string.h",
+       "return",
+       "break"
+      ],
+      "attendu": [
+       "stdio.h",
+       "return"
+      ]
+     },
+     "corrige": "`stdio.h` fournit `printf` ; `return 0;` termine `main`."
+    }
+   ]
+  },
+  {
+   "id": "c1-009",
+   "notion": "1.2",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.2"
+     ],
+     "question": "Le compilateur refuse `Main()` à la place de `main()`. Pourquoi ?",
+     "rep": {
+      "type": "choix",
+      "bon": "le C est sensible à la casse",
+      "pieges": [
+       {
+        "t": "le nom doit avoir 4 lettres"
+       },
+       {
+        "t": "Main est un mot réservé"
+       },
+       {
+        "t": "les majuscules sont interdites dans le code"
+       }
+      ]
+     },
+     "corrige": "`Main` et `main` sont deux identifiants distincts."
+    }
+   ]
+  },
+  {
+   "id": "c1-010",
+   "notion": "1.3",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.3"
+     ],
+     "question": "Quelle syntaxe est un commentaire sur plusieurs lignes ?",
+     "rep": {
+      "type": "choix",
+      "bon": "/* … */",
+      "pieges": [
+       {
+        "t": "// … //"
+       },
+       {
+        "t": "<!-- … -->"
+       },
+       {
+        "t": "# …"
+       }
+      ]
+     },
+     "corrige": "Les commentaires de bloc s'écrivent `/* … */`."
+    }
+   ]
+  },
+  {
+   "id": "c1-011",
+   "notion": "1.3",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.3"
+     ],
+     "question": "Quelle convention s'applique à un type `struct` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "PascalCase (ex. `Point`)",
+      "pieges": [
+       {
+        "t": "UPPER_SNAKE_CASE"
+       },
+       {
+        "t": "lower_snake_case"
+       },
+       {
+        "t": "aucune"
+       }
+      ]
+     },
+     "corrige": "Les types (`struct`, `enum`) s'écrivent en PascalCase."
+    }
+   ]
+  },
+  {
+   "id": "c1-012",
+   "notion": "1.3",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.3"
+     ],
+     "question": "Quel nom de fonction suit la convention du cours ?",
+     "rep": {
+      "type": "choix",
+      "bon": "calc_area()",
+      "pieges": [
+       {
+        "t": "CalcArea()"
+       },
+       {
+        "t": "CALC_AREA()"
+       },
+       {
+        "t": "calcArea()"
+       }
+      ]
+     },
+     "corrige": "Les fonctions s'écrivent en lower_snake_case."
+    }
+   ]
+  },
+  {
+   "id": "c1-013",
+   "notion": "1.3",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "1.3"
+     ],
+     "question": "[_] commentaire sur une ligne\nint age = 20; [_] commentaire de bloc [_]",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "//",
+       "/*",
+       "*/",
+       "#"
+      ],
+      "attendu": [
+       "//",
+       "/*",
+       "*/"
+      ]
+     },
+     "corrige": "`//` pour une ligne, `/* … */` pour un bloc."
+    }
+   ]
+  },
+  {
+   "id": "c1-101",
+   "notion": "1.2",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Hello World",
+   "forme": "exo",
+   "enonce": "Le but : écrire ton tout premier programme C. (TD Premiers pas, exercice 1)\n\n**Au clavier** : rien, le programme ne lit aucune donnée.\n\n**Ce qu'il affiche** : `Hello World`, puis un retour à la ligne.\n\n**Sortie attendue**\n```text\nHello World\n```",
+   "duree": 4.6,
+   "guidage": "**Plan** : 1. inclure la bibliothèque qui contient `printf` → 2. écrire la fonction `main` → 3. afficher le texte → 4. terminer `main` proprement.\n\n**Piège** : chaque instruction se termine par `;`.",
+   "etapes": [
+    {
+     "notions": [
+      "1.2"
+     ],
+     "consigne": "`printf` n'est pas connue du compilateur tant qu'on n'a pas inclus la bibliothèque d'entrées/sorties standard. C'est toujours la première ligne du fichier. Écris-la.",
+     "question": "Écris la ligne d'inclusion.",
+     "rep": {
+      "type": "texte",
+      "motif": "#include\\s*<stdio\\.h>",
+      "exemple": "#include <stdio.h>"
+     },
+     "indices": [
+      "`printf` fait partie de la bibliothèque des entrées/sorties standard (standard input/output).",
+      "Le nom du fichier d'en-tête est `stdio.h`, entre chevrons."
+     ],
+     "corrige": "`#include <stdio.h>` déclare `printf`.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "1.2"
+     ],
+     "consigne": "Dans `main`, l'instruction d'affichage est `printf`, avec le texte entre guillemets. Ajoute `\\n` à la fin du texte pour passer à la ligne. Écris l'instruction complète, avec son `;`.",
+     "question": "Écris l'instruction d'affichage (avec le `;`).",
+     "rep": {
+      "type": "texte",
+      "motif": "printf\\(\\s*\"Hello World\\\\n\"\\s*\\)\\s*;",
+      "exemple": "printf(\"Hello World\\n\");"
+     },
+     "indices": [
+      "La fonction d'affichage est `printf`, le texte va entre guillemets.",
+      "`\\n` produit le retour à la ligne ; n'oublie pas le `;`."
+     ],
+     "corrige": "`printf(\"Hello World\\n\");` affiche le texte puis passe à la ligne.",
+     "guide": true,
+     "duree": 0.7
+    },
+    {
+     "notions": [
+      "1.2"
+     ],
+     "consigne": "`main` se termine en renvoyant 0 au système, pour dire « tout s'est bien passé ». Écris cette dernière instruction.",
+     "question": "Écris la dernière instruction de `main`.",
+     "rep": {
+      "type": "texte",
+      "motif": "return\\s+0\\s*;",
+      "exemple": "return 0;"
+     },
+     "indices": [
+      "On renvoie la valeur 0.",
+      "`return` suivi de la valeur, puis `;`."
+     ],
+     "corrige": "`return 0;` termine `main` avec le code 0.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "1.2"
+     ],
+     "consigne": "Assemble tes trois réponses :\n1. première ligne : l'inclusion de la bibliothèque ;\n2. puis `int main(void) {` ;\n3. dedans : l'instruction d'affichage, puis l'instruction de retour ;\n4. ferme `main` avec `}`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "Hello World"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Hello World\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Reprends les étapes précédentes : chaque instruction que tu as trouvée est une ligne du programme.",
+      "N'oublie ni `#include <stdio.h>`, ni `return 0;`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"Hello World\\n\");\n    return 0;\n}\n```",
+     "duree": 3
+    }
+   ]
+  },
+  {
+   "id": "c1-014",
+   "notion": "1.2",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.2"
+     ],
+     "question": "Ce programme compile-t-il ?\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"Salut\\n\")\n    return 0;\n}\n```",
+     "rep": {
+      "type": "choix",
+      "bon": "non : il manque un ; après printf(…)",
+      "pieges": [
+       {
+        "t": "oui, il affiche Salut"
+       },
+       {
+        "t": "non : il manque des guillemets"
+       },
+       {
+        "t": "non : main doit s'écrire Main"
+       }
+      ]
+     },
+     "corrige": "L'instruction `printf(\"Salut\\n\")` n'est pas terminée par `;` : le compilateur le signale sur la ligne `return 0;`."
+    }
+   ]
+  },
+  {
+   "id": "c1-015",
+   "notion": "1.2",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "1.2"
+     ],
+     "question": "#include <stdio.h>\n\nint [_](void) [_]\n    printf(\"Bonjour\\n\")[_]\n    return 0;\n[_]",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "main",
+       "{",
+       "}",
+       ";",
+       "Main",
+       "("
+      ],
+      "attendu": [
+       "main",
+       "{",
+       ";",
+       "}"
+      ]
+     },
+     "corrige": "Squelette : `int main(void) {`, instructions terminées par `;`, accolade fermante."
+    }
+   ]
+  },
+  {
+   "id": "c1-016",
+   "notion": "1.1",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.1"
+     ],
+     "question": "Quelle commande compile `hello.c` en un exécutable nommé `hello` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "gcc hello.c -o hello",
+      "pieges": [
+       {
+        "t": "./hello.c"
+       },
+       {
+        "t": "run hello.c"
+       },
+       {
+        "t": "printf hello.c"
+       }
+      ]
+     },
+     "corrige": "`gcc fichier.c -o nom` compile ; `./nom` exécute ensuite."
+    }
+   ]
+  },
+  {
+   "id": "c1-017",
+   "notion": "1.3",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "CODE": "printf(\"A\\n\");\nprintf(\"B\\n\");\nprintf(\"C\\n\");\nprintf(\"D\\n\");\n/* printf(\"E\\n\"); */",
+      "R": "4",
+      "QUI": "A, B, C, D"
+     },
+     {
+      "CODE": "printf(\"A\\n\");\n// printf(\"B\\n\");\n// printf(\"C\\n\");\n// printf(\"D\\n\");",
+      "R": "1",
+      "QUI": "A"
+     },
+     {
+      "CODE": "printf(\"A\\n\");\n/* printf(\"B\\n\"); */\n/* printf(\"C\\n\"); */\n// printf(\"D\\n\");\n// printf(\"E\\n\");",
+      "R": "1",
+      "QUI": "A"
+     },
+     {
+      "CODE": "/* printf(\"A\\n\"); */\n// printf(\"B\\n\");\nprintf(\"C\\n\");\nprintf(\"D\\n\");\n// printf(\"E\\n\");",
+      "R": "2",
+      "QUI": "C, D"
+     },
+     {
+      "CODE": "// printf(\"A\\n\");\n// printf(\"B\\n\");\n// printf(\"C\\n\");\n// printf(\"D\\n\");\nprintf(\"E\\n\");",
+      "R": "1",
+      "QUI": "E"
+     },
+     {
+      "CODE": "// printf(\"A\\n\");\n/* printf(\"B\\n\"); */\n/* printf(\"C\\n\"); */\n/* printf(\"D\\n\"); */\nprintf(\"E\\n\");",
+      "R": "1",
+      "QUI": "E"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "1.3"
+     ],
+     "question": "Combien de lignes s'affichent ?\n```c\n[[CODE]]\n```\n(réponds par un nombre)",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[R]]"
+      ]
+     },
+     "corrige": "Tout ce qui suit `//` sur la ligne, et tout ce qui est entre `/*` et `*/`, est ignoré par le compilateur. Les lignes affichées sont : [[QUI]], soit **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c1-102",
+   "notion": "1.2",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Programme cassé",
+   "forme": "exo",
+   "enonce": "Ce programme devrait afficher `[[MSG]]`, mais il ne compile pas : il contient **deux** erreurs de débutant.\n```c\n#include <stdio.h>\n\nint Main(void) {\n    printf(\"[[MSG]]\\n\")\n    return 0;\n}\n```\n\n**À corriger** : les deux erreurs, sans rien changer d'autre.\n\n**Sortie attendue**\n```text\n[[MSG]]\n```",
+   "duree": 3,
+   "variantes": {
+    "liste": [
+     {
+      "MSG": "Hello BIC2"
+     },
+     {
+      "MSG": "Premier essai"
+     },
+     {
+      "MSG": "Bonjour ESILV"
+     },
+     {
+      "MSG": "Salut tout le monde"
+     },
+     {
+      "MSG": "Bienvenue en C"
+     },
+     {
+      "MSG": "C est parti"
+     }
+    ]
+   },
+   "guidage": "**Diagnostic** : 1. lire le message du compilateur → 2. regarder la ligne indiquée **et celle d'avant** → 3. corriger une erreur à la fois.\n\n**À retenir** : le C fait la différence entre majuscules et minuscules, et chaque instruction se termine par `;`.",
+   "etapes": [
+    {
+     "notions": [
+      "1.2"
+     ],
+     "consigne": "Le compilateur se plaint : « expected ';' ». Regarde la fin de la ligne du `printf`. Quel caractère manque ?",
+     "question": "Caractère manquant ?",
+     "rep": {
+      "type": "texte",
+      "motif": "(le\\s+)?;|point[- ]virgule|le\\s+point[- ]virgule",
+      "exemple": ";"
+     },
+     "indices": [
+      "Le message dit exactement ce qui manque.",
+      "Le point-virgule."
+     ],
+     "corrige": "Une instruction C se termine toujours par `;`.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "1.2"
+     ],
+     "consigne": "Tout programme C démarre par une fonction au nom bien précis, que le compilateur cherche **lettre pour lettre**. Ici elle s'appelle `Main`. Quel est son nom exact ?",
+     "question": "Nom de la fonction principale ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "main"
+      ]
+     },
+     "indices": [
+      "Tout en minuscules.",
+      "`main`"
+     ],
+     "corrige": "C'est `main` en minuscules : `Main` est une autre fonction, que le programme ne trouve pas.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "1.2"
+     ],
+     "consigne": "**À faire** :\n1. renomme la fonction `Main` en `main` (tout en minuscules) ;\n2. ajoute le `;` qui manque à la fin de la ligne du `printf` ;\n3. exécute : le programme doit afficher `[[MSG]]`.",
+     "question": "Corrige le programme.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[MSG]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    printf(\"[[MSG]]\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Une erreur est dans le nom `Main`, l'autre au bout de la ligne du `printf`.",
+      "`int main(void)` et `printf(\"[[MSG]]\\n\");`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"[[MSG]]\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint Main(void) {\n    printf(\"[[MSG]]\\n\")\n    return 0;\n}",
+     "duree": 2.2
+    }
+   ]
+  },
+  {
+   "id": "c1-103",
+   "notion": "1.2",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Bannière sur trois lignes",
+   "forme": "exo",
+   "enonce": "Le but : afficher plusieurs lignes, chacune à sa place.\n\n**Au clavier** : rien, le programme ne lit aucune donnée.\n\n**Ce qu'il affiche** : exactement ces trois lignes, recopiées à l'identique (majuscules, espaces, ponctuation) :\n\n**Sortie attendue**\n```text\n[[L1]]\n[[L2]]\n[[L3]]\n```",
+   "duree": 3,
+   "variantes": {
+    "liste": [
+     {
+      "L1": "Ticket n 42",
+      "L2": "Total : 12 euros",
+      "L3": "Merci et a bientot"
+     },
+     {
+      "L1": "Liste de courses",
+      "L2": "- pain",
+      "L3": "- fromage"
+     },
+     {
+      "L1": "+-------+",
+      "L2": "| ESILV |",
+      "L3": "+-------+"
+     },
+     {
+      "L1": "Nom : Ada Lovelace",
+      "L2": "Annee : 1843",
+      "L3": "Premier programme !"
+     },
+     {
+      "L1": "=== MENU ===",
+      "L2": "1. Jouer",
+      "L3": "2. Quitter"
+     },
+     {
+      "L1": "BIC2.exe",
+      "L2": "Programmation C",
+      "L3": "Chapitre 1 : prise en main"
+     }
+    ]
+   },
+   "guidage": "**Plan** : un `printf` par ligne, chacun terminé par `\\n`. Le texte doit être recopié à l'identique (majuscules, espaces, ponctuation).",
+   "etapes": [
+    {
+     "notions": [
+      "1.2"
+     ],
+     "consigne": "Sans rien de spécial, deux `printf` à la suite écrivent sur la **même** ligne. Quelle séquence de deux caractères, placée à la fin du texte, fait passer à la ligne suivante ?",
+     "question": "Séquence de saut de ligne ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\\\n|\\\\n\\s*",
+      "exemple": "\\n"
+     },
+     "indices": [
+      "Un antislash suivi d'une lettre.",
+      "`\\n`"
+     ],
+     "corrige": "`\\n` : retour à la ligne.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "1.2"
+     ],
+     "consigne": "Premier jalon, les **deux premières** lignes :\n1. dans `main`, écris `printf(\"[[L1]]\\n\");` ;\n2. en dessous, `printf(\"[[L2]]\\n\");` ;\n3. termine par `return 0;`.",
+     "question": "Affiche les deux premières lignes.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[L1]]\n[[L2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    printf(\"[[L1]]\\n\");\n    printf(\"[[L2]]\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Un `printf` par ligne, chacun terminé par `\\n`.",
+      "`printf(\"[[L1]]\\n\");` puis `printf(\"[[L2]]\\n\");`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"[[L1]]\\n\");\n    printf(\"[[L2]]\\n\");\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1
+    },
+    {
+     "notions": [
+      "1.2"
+     ],
+     "consigne": "Ajoute la dernière ligne :\n1. sous les deux `printf`, ajoute celui de `[[L3]]`, avec son `\\n` ;\n2. ne change rien d'autre.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[L1]]\n[[L2]]\n[[L3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    printf(\"[[L1]]\\n\");\n    printf(\"[[L2]]\\n\");\n    printf(\"[[L3]]\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Encore un `printf`, avec son `\\n`.",
+      "`printf(\"[[L3]]\\n\");`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"[[L1]]\\n\");\n    printf(\"[[L2]]\\n\");\n    printf(\"[[L3]]\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    printf(\"[[L1]]\\n\");\n    printf(\"[[L2]]\\n\");\n    return 0;\n}",
+     "duree": 1.6
+    }
+   ]
+  },
+  {
+   "id": "c1-104",
+   "notion": "1.3",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Programme commenté",
+   "forme": "exo",
+   "enonce": "Le but : commenter son code. Les commentaires ne changent rien à ce que fait le programme : ils servent à l'expliquer.\n\n**Au clavier** : rien, le programme ne lit aucune donnée.\n\n**Ce qu'il fait** :\n1. contient au moins un commentaire sur une ligne (`// …`) ;\n2. et au moins un commentaire de bloc (`/* … */`).\n\n**Ce qu'il affiche** : `[[N]]`.\n\n**Sortie attendue**\n```text\n[[N]]\n```",
+   "duree": 3,
+   "variantes": {
+    "liste": [
+     {
+      "N": "685"
+     },
+     {
+      "N": "976"
+     },
+     {
+      "N": "564"
+     },
+     {
+      "N": "649"
+     },
+     {
+      "N": "220"
+     },
+     {
+      "N": "712"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. un commentaire `//` (il va jusqu'à la fin de la ligne) → 2. un commentaire `/* … */` (il peut couvrir plusieurs lignes) → 3. le `printf` de `[[N]]`.\n\n**À retenir** : le compilateur ignore les commentaires.",
+   "etapes": [
+    {
+     "notions": [
+      "1.3"
+     ],
+     "consigne": "Un commentaire « de fin de ligne » s'ouvre avec deux caractères, et tout ce qui suit sur la ligne est ignoré. Lesquels ?",
+     "question": "Commentaire d'une ligne ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "//"
+      ]
+     },
+     "indices": [
+      "Deux barres obliques.",
+      "//"
+     ],
+     "corrige": "`//` commente jusqu'à la fin de la ligne.",
+     "guide": true,
+     "duree": 0.32
+    },
+    {
+     "notions": [
+      "1.3"
+     ],
+     "consigne": "Un commentaire de **bloc** s'ouvre avec `/*` et se referme avec les deux mêmes caractères dans l'autre sens. Écris un commentaire de bloc qui contient le mot `test`.",
+     "question": "Commentaire de bloc ?",
+     "rep": {
+      "type": "texte",
+      "motif": "/\\*\\s*test\\s*\\*/",
+      "exemple": "/* test */"
+     },
+     "indices": [
+      "Il se ferme comme il s'ouvre, avec les caractères dans l'autre sens.",
+      "`/* test */`"
+     ],
+     "corrige": "Un bloc s'ouvre par `/*` et se ferme par `*/`.",
+     "guide": true,
+     "duree": 0.39
+    },
+    {
+     "notions": [
+      "1.3"
+     ],
+     "consigne": "Premier jalon :\n1. écris un programme qui affiche `[[N]]` (un `printf` dans `main`) ;\n2. à la fin de la ligne du `printf`, ajoute un commentaire `// …`.",
+     "question": "Affiche [[N]] avec un `//`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[N]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    printf(\"[[N]]\\n\"); // affiche [[N]]\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "//",
+        "brut": true,
+        "msg": "Il manque un commentaire sur une ligne (//)."
+       }
+      ]
+     },
+     "indices": [
+      "Un `printf(\"[[N]]\\n\");` dans `main`.",
+      "Ajoute `// ...` à la fin de la ligne."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"[[N]]\\n\"); // affiche [[N]]\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 0.79
+    },
+    {
+     "notions": [
+      "1.3"
+     ],
+     "consigne": "Ajoute le commentaire de bloc :\n1. juste au-dessus de `int main(void)`, écris `/* … */` avec, à l'intérieur, une phrase qui dit ce que fait le programme ;\n2. garde le `//` et le `printf`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[N]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\n/* Programme qui affiche [[N]] */\nint main(void) {\n    printf(\"[[N]]\\n\"); // affiche [[N]]\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "//",
+        "brut": true,
+        "msg": "Il manque un commentaire sur une ligne (//)."
+       },
+       {
+        "motif": "/\\*[\\s\\S]*?\\*/",
+        "brut": true,
+        "msg": "Il manque un commentaire de bloc (/* … */)."
+       }
+      ]
+     },
+     "indices": [
+      "Un commentaire de bloc se place n'importe où entre deux instructions.",
+      "`/* Affiche la réponse à la grande question */`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\n/* Programme qui affiche [[N]] */\nint main(void) {\n    printf(\"[[N]]\\n\"); // affiche [[N]]\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    printf(\"[[N]]\\n\"); // affiche [[N]]\n    return 0;\n}",
+     "duree": 1.5
+    }
+   ]
+  },
+  {
+   "id": "c1-105",
+   "notion": "1.1",
+   "brique": "c-1-prise-en-main-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Ça ne compile pas !",
+   "forme": "exo",
+   "enonce": "Tu as tapé ce programme dans le fichier `[[F]].c`. Il doit afficher `[[MSG]]`, mais la **compilation** échoue à cause d'une faute de frappe.\n```c\n[[BUG]]\n```\n\n**À corriger** : la faute de frappe.\n\n**Sortie attendue**\n```text\n[[MSG]]\n```",
+   "duree": 3,
+   "variantes": {
+    "liste": [
+     {
+      "MSG": "Premier programme",
+      "F": "premier",
+      "X": "premier",
+      "BUG": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Premier programme\\n\";\n    return 0;\n}",
+      "QUOI": "il manquait la parenthèse `)` qui ferme le `printf`",
+      "QUOI_MAJ": "Compte les parenthèses de la ligne du `printf`.",
+      "S2_0": "Premier programme"
+     },
+     {
+      "MSG": "C'est parti !",
+      "F": "bonjour",
+      "X": "bonjour",
+      "BUG": "#include <stdio.h>\n\nint main(void) {\n    printf(\"C'est parti !\\n\");\n    return 0;\n",
+      "QUOI": "il manquait l'accolade `}` qui ferme `main`",
+      "QUOI_MAJ": "Compte les accolades : chaque `{` a besoin de son `}`.",
+      "S2_0": "C'est parti !"
+     },
+     {
+      "MSG": "Bienvenue en C",
+      "F": "premier",
+      "X": "premier",
+      "BUG": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Bienvenue en C\\n\");\n    return 0;\n",
+      "QUOI": "il manquait l'accolade `}` qui ferme `main`",
+      "QUOI_MAJ": "Compte les accolades : chaque `{` a besoin de son `}`.",
+      "S2_0": "Bienvenue en C"
+     },
+     {
+      "MSG": "Bonjour ESILV !",
+      "F": "hello",
+      "X": "hello",
+      "BUG": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Bonjour ESILV !\\n\")\n    return 0;\n}",
+      "QUOI": "il manquait le `;` à la fin de la ligne du `printf`",
+      "QUOI_MAJ": "Il manque un caractère à la fin de la ligne du `printf`.",
+      "S2_0": "Bonjour ESILV !"
+     },
+     {
+      "MSG": "Ca compile !",
+      "F": "bonjour",
+      "X": "bonjour",
+      "BUG": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Ca compile !\\n\");\n    return 0\n}",
+      "QUOI": "il manquait le `;` après `return 0`",
+      "QUOI_MAJ": "Il manque un caractère à la fin de la ligne du `return`.",
+      "S2_0": "Ca compile !"
+     },
+     {
+      "MSG": "Premier programme",
+      "F": "tp1",
+      "X": "tp1",
+      "BUG": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Premier programme\\n\";\n    return 0;\n}",
+      "QUOI": "il manquait la parenthèse `)` qui ferme le `printf`",
+      "QUOI_MAJ": "Compte les parenthèses de la ligne du `printf`.",
+      "S2_0": "Premier programme"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. retrouver ce que produit la commande de compilation → 2. comprendre à quel moment une faute de frappe est repérée → 3. corriger la faute et lancer le programme.\n\n**À retenir** : tant que le code ne compile pas, il n'y a pas d'exécutable, donc rien ne s'exécute.",
+   "etapes": [
+    {
+     "notions": [
+      "1.1"
+     ],
+     "consigne": "Pour compiler, on tape `gcc [[F]].c -o [[X]]`. L'option `-o` donne le nom du fichier produit. Comment s'appelle le programme exécutable obtenu ?",
+     "question": "Nom de l'exécutable ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[X]]",
+       "./[[X]]"
+      ]
+     },
+     "indices": [
+      "Regarde ce qui suit `-o`."
+     ],
+     "corrige": "`-o [[X]]` : l'exécutable s'appelle **[[X]]**, et on le lance avec `./[[X]]`.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "1.1"
+     ],
+     "consigne": "La faute de frappe dans ce programme sera-t-elle signalée **à la compilation** ou **à l'exécution** ? (réponds « compilation » ou « exécution »)",
+     "question": "Quand la faute est-elle repérée ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "compilation",
+       "a la compilation",
+       "à la compilation"
+      ]
+     },
+     "indices": [
+      "Le compilateur lit tout le code avant de produire quoi que ce soit.",
+      "Compilation."
+     ],
+     "corrige": "Une faute de syntaxe est repérée **à la compilation** : le compilateur refuse de produire l'exécutable, donc le programme ne démarre même pas.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "1.1"
+     ],
+     "consigne": "**À faire** :\n1. clique sur **Exécuter** une première fois et lis le message d'erreur : il donne le numéro de la ligne fautive ;\n2. corrige la faute sur cette ligne (ou juste avant) ;\n3. exécute de nouveau : le programme doit afficher `[[MSG]]`.",
+     "question": "Corrige le programme.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    printf(\"[[MSG]]\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Lance-le une première fois pour lire le message d'erreur : il indique la ligne fautive.",
+      "[[QUOI_MAJ]]"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"[[MSG]]\\n\");\n    return 0;\n}\n```\n\nLa faute : [[QUOI]].",
+     "depart": "[[BUG]]",
+     "duree": 2
+    }
+   ]
+  }
+ ]
+}

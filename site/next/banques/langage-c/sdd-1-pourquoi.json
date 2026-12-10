@@ -1,0 +1,1082 @@
+{
+ "id": "sdd-1-pourquoi",
+ "module": "langage-c",
+ "titre": "Tableaux ou listes ?",
+ "ordre": 12,
+ "sources": [
+  "Introduction aux listes chaînées en langage C (S. Chendeb)",
+  "TD applicatif, Q1.2"
+ ],
+ "tldr": [
+  "Tableau : cases **contiguës** → `tab[i]` en $O(1)$, mais insérer / supprimer = **décaler** ($O(n)$), taille rigide.",
+  "Liste : **maillons** = donnée + `next` ; dernier `next = NULL` ; on part toujours de la tête.",
+  "$O(1)$ constant · $O(n)$ proportionnel · $0 + 1 + \\dots + (n-1) = \\frac{n(n-1)}{2}$ (150 → 11 175).",
+  "| | Tableau | Liste |\n|---|---|---|\n| accès i-ème | $O(1)$ | $O(n)$ |\n| insérer en tête | $O(n)$ | $O(1)$ |\n| mémoire | données | données + 1 pointeur |"
+ ],
+ "notions": [
+  {
+   "id": "12.1",
+   "titre": "Forces et limites des tableaux",
+   "pre": [
+    "11.3"
+   ],
+   "corps": "Un tableau range ses cases **côte à côte** en mémoire (stockage **contigu**). C'est sa force : `tab[i]` se calcule directement, quel que soit `i`.\n\nMais trois choses coûtent cher :\n\n| Problème | Exemple |\n|---|---|\n| **Décalages** | insérer au début d'un tableau de $n$ cases oblige à décaler les $n$ cases d'un cran vers la droite |\n| **Taille rigide** | la taille doit être connue à l'avance, ou changée avec `realloc` (recopie possible de tout le tableau) |\n| **Suppression au milieu** | il faut décaler toute la fin vers la gauche pour boucher le trou |\n\n```c\n/* insérer v au début : décalage de toutes les cases */\nfor (int i = n; i > 0; i--) {\n    t[i] = t[i - 1];\n}\nt[0] = v;\nn++;\n```\n\n> **À retenir** : un tableau est idéal pour **lire** par indice, mauvais pour **insérer / supprimer** ailleurs qu'à la fin.",
+   "bloques": {
+    "rappel": "Un tableau statique a une taille fixe ; un tableau dynamique s'agrandit avec `realloc`, qui peut recopier tout le bloc ailleurs ({{11.3}}).",
+    "autre": "Un tableau, c'est une rangée de sièges de cinéma numérotés : on trouve le siège 12 tout de suite. Mais pour faire entrer quelqu'un au siège 1 dans une rangée pleine, tout le monde doit se décaler d'une place."
+   },
+   "pasapas": [
+    {
+     "titre": "Contigu",
+     "texte": "Les cases d'un tableau se suivent en mémoire. `tab[i]` est à une distance connue du début : accès **direct**."
+    },
+    {
+     "titre": "Insérer au début",
+     "texte": "```c\nfor (int i = n; i > 0; i--) t[i] = t[i - 1];\nt[0] = v;\n```\nPour faire de la place en tête, on décale les $n$ cases. Plus le tableau est grand, plus c'est long."
+    },
+    {
+     "titre": "Taille fixe",
+     "texte": "Il faut connaître la taille à l'avance, ou appeler `realloc`, qui peut **recopier** tout le tableau dans un bloc plus grand."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-1-pourquoi-ctl-0",
+      "question": "Combien de cases faut-il décaler pour insérer une valeur **au début** d'un tableau qui en contient 8 ?",
+      "rep": {
+       "type": "choix",
+       "bon": "8",
+       "pieges": [
+        {
+         "t": "1"
+        },
+        {
+         "t": "0"
+        },
+        {
+         "t": "7"
+        }
+       ]
+      },
+      "corrige": "Toutes les cases existantes avancent d'un cran : 8 décalages."
+     }
+    }
+   ]
+  },
+  {
+   "id": "12.2",
+   "titre": "Le maillon",
+   "pre": [
+    "11.2",
+    "12.1"
+   ],
+   "corps": "Une **liste chaînée** n'a pas de cases côte à côte : chaque élément, appelé **maillon** (ou nœud, *node*), contient :\n\n- une **donnée** (ici un entier) ;\n- un **pointeur** vers le maillon **suivant**.\n\nLe dernier maillon a un pointeur suivant qui vaut **`NULL`** : c'est le marqueur de fin.\n\n```text\n head\n  │\n  ▼\n[ 1 | ●]──▶[ 3 | ●]──▶[ 5 | NULL]\n```\n\nLes maillons peuvent être **n'importe où** en mémoire : ce sont les pointeurs, pas les positions, qui donnent l'ordre. Chaque maillon est créé à la demande avec `malloc` ({{11.3}}).\n\n```c\ntypedef struct Node {\n    int value;\n    struct Node* next;   // adresse du maillon suivant\n} Node;\n```\n\n> **À retenir** : on n'accède à un maillon qu'**en partant du premier** et en suivant les `next`. Si on perd l'adresse du premier maillon, toute la liste est perdue.",
+   "figure": {
+    "type": "labo",
+    "id": "maillons-vue"
+   },
+   "bloques": {
+    "rappel": "Une structure peut contenir un pointeur vers une structure du même type ({{11.2}}) ; `NULL` signifie « pas de suivant » ({{11.1}}).",
+    "autre": "Une chasse au trésor : chaque indice (maillon) donne une information et dit où trouver l'indice suivant. Le dernier dit « fin ». Pour lire le 4e indice, il faut passer par les trois premiers."
+   },
+   "pasapas": [
+    {
+     "titre": "Donnée + suivant",
+     "texte": "Un maillon contient une **valeur** et l'**adresse du maillon suivant**."
+    },
+    {
+     "titre": "La fin",
+     "texte": "Le dernier maillon a `next == NULL`. C'est comme ça qu'un parcours sait qu'il est arrivé au bout."
+    },
+    {
+     "titre": "Dispersés",
+     "texte": "Les maillons sont réservés un par un avec `malloc` : ils peuvent être n'importe où en mémoire. L'ordre vient des pointeurs."
+    },
+    {
+     "titre": "En C",
+     "texte": "```c\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n```"
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-1-pourquoi-ctl-1",
+      "question": "Que vaut le champ `next` du **dernier** maillon d'une liste ?",
+      "rep": {
+       "type": "choix",
+       "bon": "NULL",
+       "pieges": [
+        {
+         "t": "l'adresse du premier maillon"
+        },
+        {
+         "t": "0 octet"
+        },
+        {
+         "t": "sa propre adresse"
+        }
+       ]
+      },
+      "corrige": "`NULL` marque la fin : il n'y a pas de maillon suivant."
+     }
+    }
+   ]
+  },
+  {
+   "id": "12.3",
+   "titre": "Complexité : O(1) et O(n)",
+   "pre": [
+    "12.2"
+   ],
+   "corps": "Pour comparer des opérations, on compte combien d'étapes elles demandent quand la structure contient $n$ éléments.\n\n| Notation | Sens | Exemple |\n|---|---|---|\n| $O(1)$ | temps **constant**, ne dépend pas de $n$ | `tab[i]`, insérer en tête d'une liste |\n| $O(n)$ | proportionnel à $n$ | parcourir une liste, insérer au début d'un tableau |\n\n### Un calcul qui revient souvent\nSi le $k$-ième ajout coûte $k - 1$ étapes (par exemple : chercher la fin d'une liste qui a déjà $k - 1$ maillons), le total pour $n$ ajouts est :\n\n$$0 + 1 + \\dots + (n-1) = \\frac{n(n-1)}{2}$$\n\nPour $n = 150$ : $11\\,175$ étapes. Pour $n = 10^7$ (une taille courante en Big Data) : environ $5 \\times 10^{13}$, ce qui devient inutilisable. On verra en {{16.1}} comment un pointeur `tail` ramène chaque ajout à $O(1)$.\n\n> **Astuce** : $O$ ne garde que l'ordre de grandeur. $3n + 2$ étapes, c'est $O(n)$.",
+   "bloques": {
+    "rappel": "Une boucle qui visite chaque élément une fois fait $n$ tours ; deux boucles imbriquées en font environ $n^2$.",
+    "autre": "$O(1)$ : prendre le livre posé sur le dessus de la pile, quelle que soit sa hauteur. $O(n)$ : chercher un livre en regardant chaque titre un par un."
+   },
+   "pasapas": [
+    {
+     "titre": "Compter des étapes",
+     "texte": "On mesure le coût d'une opération par le nombre d'étapes, en fonction du nombre $n$ d'éléments."
+    },
+    {
+     "titre": "O(1)",
+     "texte": "Le coût ne dépend pas de $n$ : accéder à `tab[i]`, ajouter un maillon en tête."
+    },
+    {
+     "titre": "O(n)",
+     "texte": "Le coût grandit comme $n$ : parcourir toute la liste pour trouver le dernier maillon."
+    },
+    {
+     "titre": "La somme",
+     "texte": "$$0 + 1 + \\dots + (n-1) = \\frac{n(n-1)}{2}$$\nRépéter $n$ fois une opération en $O(n)$ donne environ $n^2/2$ étapes."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-1-pourquoi-ctl-2",
+      "question": "Combien vaut $0 + 1 + 2 + \\dots + 9$ ?",
+      "rep": {
+       "type": "choix",
+       "bon": "45",
+       "pieges": [
+        {
+         "t": "55"
+        },
+        {
+         "t": "90"
+        },
+        {
+         "t": "36"
+        }
+       ]
+      },
+      "corrige": "$\\frac{n(n-1)}{2}$ avec $n = 10$ : $\\frac{10 \\times 9}{2} = 45$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "12.4",
+   "titre": "Bilan : tableau ou liste ?",
+   "pre": [
+    "12.3"
+   ],
+   "corps": "| | Tableau | Liste chaînée |\n|---|---|---|\n| Accès au $i$-ème élément | $O(1)$ direct | $O(n)$ : parcours depuis la tête |\n| Insérer / supprimer en tête | $O(n)$ (décalages) | $O(1)$ (on change 1 ou 2 pointeurs) |\n| Taille | fixe ou `realloc` | grandit maillon par maillon |\n| Mémoire | juste les données | données **+ un pointeur par maillon** |\n| Gestion | simple | `malloc` / `free` à la main |\n\n**On choisit une liste** quand la taille est inconnue ou change souvent, et qu'on insère ou supprime beaucoup. **On garde un tableau** quand on lit surtout par indice.\n\n> **Exemple** : charger un fichier CSV dont on ne connaît pas le nombre de lignes, puis retirer les lignes invalides : c'est exactement le TD ({{ch16}}).",
+   "bloques": {
+    "rappel": "Revois les coûts de {{12.1}} (tableau) et de {{12.3}} (notation $O$).",
+    "autre": "Tableau : un parking numéroté, on va direct à la place 42 mais on ne peut pas en rajouter une au milieu. Liste : un train, on accroche ou décroche des wagons facilement, mais pour atteindre le 42e wagon il faut traverser les 41 premiers."
+   },
+   "pasapas": [
+    {
+     "titre": "Liste : forces",
+     "texte": "Taille variable, insertion et suppression locales (on ne change que des pointeurs), pas de recopie massive."
+    },
+    {
+     "titre": "Liste : faiblesses",
+     "texte": "Pas d'accès direct par indice, un pointeur en plus par maillon, `malloc` / `free` à gérer soi-même."
+    },
+    {
+     "titre": "Choisir",
+     "texte": "Beaucoup d'insertions / suppressions, taille inconnue → **liste**. Surtout des lectures par indice → **tableau**."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-1-pourquoi-ctl-3",
+      "question": "Quelle opération est **plus rapide** sur une liste chaînée que sur un tableau ?",
+      "rep": {
+       "type": "choix",
+       "bon": "insérer au début",
+       "pieges": [
+        {
+         "t": "lire le 50e élément"
+        },
+        {
+         "t": "connaître la valeur à l'indice i"
+        },
+        {
+         "t": "trier par indice"
+        }
+       ]
+      },
+      "corrige": "En tête de liste, on change seulement deux pointeurs : $O(1)$, contre $O(n)$ décalages pour un tableau."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "sdd-1-pourquoi-b-01",
+   "titre": "Tableaux ou listes ?",
+   "notions": [
+    "12.1",
+    "12.2",
+    "12.3",
+    "12.4"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "s1-001",
+   "notion": "12.1",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Un tableau contient **[[N]]** valeurs. Combien de cases faut-il décaler pour insérer une nouvelle valeur **au début** ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "N": "25"
+     },
+     {
+      "N": "39"
+     },
+     {
+      "N": "18"
+     },
+     {
+      "N": "35"
+     },
+     {
+      "N": "17"
+     },
+     {
+      "N": "7"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "12.1"
+     ],
+     "question": "Un tableau contient **[[N]]** valeurs. Combien de cases faut-il décaler pour insérer une nouvelle valeur **au début** ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[N]]"
+     },
+     "corrige": "Toutes les cases existantes avancent d'un cran : **[[N]]** décalages."
+    }
+   ]
+  },
+  {
+   "id": "s1-002",
+   "notion": "12.1",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Un tableau contient **[[N]]** valeurs. On supprime celle d'indice **[[I]]** en bouchant le trou. Combien de cases faut-il décaler vers la gauche ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "N": "10",
+      "I": "0",
+      "R": "9",
+      "I1": "1",
+      "N1": "9"
+     },
+     {
+      "N": "9",
+      "I": "7",
+      "R": "1",
+      "I1": "8",
+      "N1": "8"
+     },
+     {
+      "N": "14",
+      "I": "8",
+      "R": "5",
+      "I1": "9",
+      "N1": "13"
+     },
+     {
+      "N": "18",
+      "I": "8",
+      "R": "9",
+      "I1": "9",
+      "N1": "17"
+     },
+     {
+      "N": "19",
+      "I": "14",
+      "R": "4",
+      "I1": "15",
+      "N1": "18"
+     },
+     {
+      "N": "30",
+      "I": "1",
+      "R": "28",
+      "I1": "2",
+      "N1": "29"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "12.1"
+     ],
+     "question": "Un tableau contient **[[N]]** valeurs. On supprime celle d'indice **[[I]]** en bouchant le trou. Combien de cases faut-il décaler vers la gauche ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "indices": [
+      "Seules les cases **après** l'indice [[I]] bougent.",
+      "$n - i - 1$"
+     ],
+     "corrige": "Il faut décaler les cases d'indice [[I1]] à [[N1]] : $[[N]] - [[I]] - 1 = $ **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "s1-003",
+   "notion": "12.1",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.1"
+     ],
+     "question": "Pourquoi `tab[i]` est-il en $O(1)$ ?",
+     "rep": {
+      "type": "choix",
+      "bon": "les cases sont contiguës : l'adresse de la case i se calcule directement",
+      "pieges": [
+       {
+        "t": "le processeur mémorise toutes les cases"
+       },
+       {
+        "t": "on parcourt le tableau depuis le début"
+       },
+       {
+        "t": "parce que i est un int"
+       }
+      ]
+     },
+     "corrige": "Adresse de `tab[i]` = début + `i` × taille d'une case : un seul calcul, quel que soit `i`."
+    }
+   ]
+  },
+  {
+   "id": "s1-004",
+   "notion": "12.2",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.2"
+     ],
+     "question": "Que contient un maillon d'une liste simplement chaînée ?",
+     "rep": {
+      "type": "choix",
+      "bon": "une donnée et l'adresse du maillon suivant",
+      "pieges": [
+       {
+        "t": "une donnée et son indice"
+       },
+       {
+        "t": "l'adresse du maillon précédent seulement"
+       },
+       {
+        "t": "toutes les données de la liste"
+       }
+      ]
+     },
+     "corrige": "Donnée + pointeur `next` vers le suivant."
+    }
+   ]
+  },
+  {
+   "id": "s1-005",
+   "notion": "12.2",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.2"
+     ],
+     "question": "Les maillons d'une liste sont-ils rangés côte à côte en mémoire ?",
+     "rep": {
+      "type": "choix",
+      "bon": "pas forcément : ce sont les pointeurs qui donnent l'ordre",
+      "pieges": [
+       {
+        "t": "oui, toujours"
+       },
+       {
+        "t": "oui, sinon next ne marche pas"
+       },
+       {
+        "t": "seulement si on utilise calloc"
+       }
+      ]
+     },
+     "corrige": "Chaque maillon a son propre `malloc` : ils peuvent être dispersés, reliés par leurs `next`."
+    }
+   ]
+  },
+  {
+   "id": "s1-006",
+   "notion": "12.2",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.2"
+     ],
+     "question": "On perd l'adresse du **premier** maillon (rien d'autre ne pointe dessus). Que devient la liste ?",
+     "rep": {
+      "type": "choix",
+      "bon": "inaccessible : on ne peut plus atteindre aucun maillon",
+      "pieges": [
+       {
+        "t": "on la retrouve en partant du dernier"
+       },
+       {
+        "t": "elle est libérée automatiquement"
+       },
+       {
+        "t": "seul le premier maillon est perdu"
+       }
+      ]
+     },
+     "corrige": "On n'atteint les maillons qu'en partant du premier : sans son adresse, toute la liste est perdue (et c'est une fuite mémoire)."
+    }
+   ]
+  },
+  {
+   "id": "s1-007",
+   "notion": "12.2",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Dans une liste de **[[N]]** maillons, combien de fois faut-il suivre un pointeur `next` pour aller du premier maillon au **[[K]]**-ième ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "N": "11",
+      "K": "10",
+      "R": "9"
+     },
+     {
+      "N": "13",
+      "K": "4",
+      "R": "3"
+     },
+     {
+      "N": "9",
+      "K": "8",
+      "R": "7"
+     },
+     {
+      "N": "14",
+      "K": "9",
+      "R": "8"
+     },
+     {
+      "N": "13",
+      "K": "11",
+      "R": "10"
+     },
+     {
+      "N": "8",
+      "K": "4",
+      "R": "3"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "12.2"
+     ],
+     "question": "Dans une liste de **[[N]]** maillons, combien de fois faut-il suivre un pointeur `next` pour aller du premier maillon au **[[K]]**-ième ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "indices": [
+      "Pour atteindre le 2e maillon : 1 saut.",
+      "$k - 1$"
+     ],
+     "corrige": "Du 1er au 2e : 1 saut, … du 1er au [[K]]-ième : **[[R]]** sauts."
+    }
+   ]
+  },
+  {
+   "id": "s1-008",
+   "notion": "12.3",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.3"
+     ],
+     "question": "Insérer un maillon **en tête** d'une liste de $n$ maillons coûte…",
+     "rep": {
+      "type": "choix",
+      "bon": "O(1)",
+      "pieges": [
+       {
+        "t": "O(n)"
+       },
+       {
+        "t": "O(n²)"
+       },
+       {
+        "t": "O(log n)"
+       }
+      ]
+     },
+     "corrige": "On crée le maillon et on change deux pointeurs, quelle que soit la longueur."
+    }
+   ]
+  },
+  {
+   "id": "s1-009",
+   "notion": "12.3",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.3"
+     ],
+     "question": "Trouver le **dernier** maillon d'une liste (sans pointeur de fin) coûte…",
+     "rep": {
+      "type": "choix",
+      "bon": "O(n)",
+      "pieges": [
+       {
+        "t": "O(1)"
+       },
+       {
+        "t": "O(n²)"
+       },
+       {
+        "t": "rien, c'est head->next"
+       }
+      ]
+     },
+     "corrige": "Il faut suivre les `next` depuis la tête jusqu'au maillon dont `next == NULL` : $n - 1$ sauts."
+    }
+   ]
+  },
+  {
+   "id": "s1-010",
+   "notion": "12.3",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Sans pointeur de fin, le $k$-ième ajout en fin de liste parcourt $k - 1$ maillons. Combien d'étapes de parcours au total pour charger **[[N]]** lignes ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "N": "50",
+      "N1": "49",
+      "R": "1225"
+     },
+     {
+      "N": "300",
+      "N1": "299",
+      "R": "44850"
+     },
+     {
+      "N": "1000",
+      "N1": "999",
+      "R": "499500"
+     },
+     {
+      "N": "200",
+      "N1": "199",
+      "R": "19900"
+     },
+     {
+      "N": "150",
+      "N1": "149",
+      "R": "11175"
+     },
+     {
+      "N": "20",
+      "N1": "19",
+      "R": "190"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "12.3"
+     ],
+     "question": "Sans pointeur de fin, le $k$-ième ajout en fin de liste parcourt $k - 1$ maillons. Combien d'étapes de parcours au total pour charger **[[N]]** lignes ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "indices": [
+      "$0 + 1 + \\dots + (n-1)$",
+      "$\\frac{n(n-1)}{2}$"
+     ],
+     "corrige": "$\\frac{n(n-1)}{2} = \\frac{[[N]] \\times [[N1]]}{2} = $ **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "s1-011",
+   "notion": "12.3",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.3"
+     ],
+     "question": "Même calcul pour un fichier de $10^7$ lignes (taille courante en Big Data). Ordre de grandeur ?",
+     "rep": {
+      "type": "choix",
+      "bon": "$5 \\times 10^{13}$ étapes",
+      "pieges": [
+       {
+        "t": "$10^7$ étapes"
+       },
+       {
+        "t": "$2 \\times 10^7$ étapes"
+       },
+       {
+        "t": "$10^{14}$ étapes exactement"
+       }
+      ]
+     },
+     "corrige": "$\\frac{10^7 \\times (10^7 - 1)}{2} \\approx 5 \\times 10^{13}$ : des heures de calcul juste pour charger. D'où le pointeur `tail` ({{16.1}})."
+    }
+   ]
+  },
+  {
+   "id": "s1-012",
+   "notion": "12.4",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "12.4"
+     ],
+     "question": "Coche les **avantages** d'une liste chaînée sur un tableau.",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "taille qui grandit à la demande",
+       "insertion en tête sans décalage",
+       "pas de recopie lors d'un ajout"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "accès direct au i-ème élément"
+       },
+       {
+        "t": "moins de mémoire par élément"
+       }
+      ]
+     },
+     "corrige": "Accès par indice et économie de mémoire sont des avantages du **tableau** (la liste stocke un pointeur en plus par maillon)."
+    }
+   ]
+  },
+  {
+   "id": "s1-013",
+   "notion": "12.4",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.4"
+     ],
+     "question": "Un programme lit des milliers de fois `notes[i]` pour des `i` au hasard, et n'ajoute jamais rien. Quelle structure ?",
+     "rep": {
+      "type": "choix",
+      "bon": "un tableau",
+      "pieges": [
+       {
+        "t": "une liste chaînée"
+       },
+       {
+        "t": "les deux se valent"
+       },
+       {
+        "t": "une liste, car elle est dynamique"
+       }
+      ]
+     },
+     "corrige": "Accès par indice fréquent, taille stable : le tableau gagne ($O(1)$ contre $O(n)$)."
+    }
+   ]
+  },
+  {
+   "id": "s1-014",
+   "notion": "12.4",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.4"
+     ],
+     "question": "Pourquoi une liste de `int` prend-elle **plus** de mémoire qu'un tableau de `int` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "chaque maillon stocke aussi un pointeur next",
+      "pieges": [
+       {
+        "t": "les int y sont stockés sur 8 octets"
+       },
+       {
+        "t": "la liste garde une copie de chaque valeur"
+       },
+       {
+        "t": "malloc réserve toujours 1 Ko"
+       }
+      ]
+     },
+     "corrige": "Chaque maillon = la valeur **+** l'adresse du suivant."
+    }
+   ]
+  },
+  {
+   "id": "s1-101",
+   "notion": "12.1",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Insérer au début d'un tableau",
+   "forme": "exo",
+   "enonce": "Le but : voir concrètement le coût d'une insertion en tête dans un **tableau** : toutes les cases doivent se décaler.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (au plus 50) ;\n2. les `n` valeurs ;\n3. la valeur `v` à insérer.\n\n**Ce qu'il fait** :\n1. range les `n` valeurs dans `int t[51]` ;\n2. décale toutes les cases d'un cran vers la droite, en comptant les décalages ;\n3. met `v` dans `t[0]`.\n\n**Ce qu'il affiche** : le tableau sur une ligne, puis `decalages : d` sur la ligne suivante.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "6\n22 26 37 69 8 31\n41",
+      "E1": "1\n6\n-2",
+      "V": "14",
+      "S2_0": "41 22 26 37 69 8 31 \ndecalages : 6",
+      "S2_1": "-2 6 \ndecalages : 1",
+      "S2_2": "14 \ndecalages : 0"
+     },
+     {
+      "E0": "4\n25 31 16 1\n91",
+      "E1": "1\n84\n-1",
+      "V": "56",
+      "S2_0": "91 25 31 16 1 \ndecalages : 4",
+      "S2_1": "-1 84 \ndecalages : 1",
+      "S2_2": "56 \ndecalages : 0"
+     },
+     {
+      "E0": "7\n93 89 53 23 27 46 69\n90",
+      "E1": "2\n40 31\n-2",
+      "V": "81",
+      "S2_0": "90 93 89 53 23 27 46 69 \ndecalages : 7",
+      "S2_1": "-2 40 31 \ndecalages : 2",
+      "S2_2": "81 \ndecalages : 0"
+     },
+     {
+      "E0": "4\n51 66 21 29\n57",
+      "E1": "3\n82 51 13\n-1",
+      "V": "68",
+      "S2_0": "57 51 66 21 29 \ndecalages : 4",
+      "S2_1": "-1 82 51 13 \ndecalages : 3",
+      "S2_2": "68 \ndecalages : 0"
+     },
+     {
+      "E0": "7\n56 69 82 37 48 63 60\n36",
+      "E1": "1\n82\n5",
+      "V": "68",
+      "S2_0": "36 56 69 82 37 48 63 60 \ndecalages : 7",
+      "S2_1": "5 82 \ndecalages : 1",
+      "S2_2": "68 \ndecalages : 0"
+     },
+     {
+      "E0": "6\n60 83 42 57 29 16\n7",
+      "E1": "3\n54 87 64\n4",
+      "V": "62",
+      "S2_0": "7 60 83 42 57 29 16 \ndecalages : 6",
+      "S2_1": "4 54 87 64 \ndecalages : 3",
+      "S2_2": "62 \ndecalages : 0"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. lire → 2. boucle de `i = n` jusqu'à `i = 1` : `t[i] = t[i - 1]` et `d++` → 3. `t[0] = v; n++;` → 4. afficher.",
+   "etapes": [
+    {
+     "notions": [
+      "12.1"
+     ],
+     "consigne": "Pour ne rien écraser, on décale en partant de la **fin**. Dans `t[i] = t[i - 1]`, quelle est la **première** valeur de `i` ? Réponds en fonction de `n`.",
+     "question": "Premier `i` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "n",
+      "exemple": "n"
+     },
+     "indices": [
+      "La première case remplie par le décalage est la case libre, juste après la dernière valeur.",
+      "`i = n`"
+     ],
+     "corrige": "On commence à `i = n` (la case libre juste après la dernière) et on descend jusqu'à 1.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "12.1"
+     ],
+     "consigne": "Écris l'instruction qui décale une case : la case `i` reçoit le contenu de la case juste avant.",
+     "question": "Décalage d'une case ?",
+     "rep": {
+      "type": "texte",
+      "motif": "t\\s*\\[\\s*i\\s*\\]\\s*=\\s*t\\s*\\[\\s*i\\s*-\\s*1\\s*\\]\\s*;",
+      "exemple": "t[i] = t[i - 1];"
+     },
+     "indices": [
+      "La case i reçoit la case i − 1.",
+      "`t[i] = t[i - 1];`"
+     ],
+     "corrige": "`t[i] = t[i - 1];`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "12.1"
+     ],
+     "consigne": "Écris le programme :\n1. lis `n`, les `n` valeurs dans `t`, puis `v` ;\n2. `for (int i = n; i > 0; i--)` : `t[i] = t[i - 1];` et `d++;` ;\n3. `t[0] = v; n++;` ;\n4. affiche les `n` cases séparées par un espace, puis `decalages : d`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "0\n\n[[V]]",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[51], n, v, d = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &v);\n    for (int i = n; i > 0; i--) {\n        t[i] = t[i - 1];\n        d++;\n    }\n    t[0] = v;\n    n++;\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\ndecalages : %d\\n\", d);\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "Boucle qui **descend** de `n` à 1.",
+      "`for (int i = n; i > 0; i--) { t[i] = t[i - 1]; d++; }`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[51], n, v, d = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &v);\n    for (int i = n; i > 0; i--) {\n        t[i] = t[i - 1];\n        d++;\n    }\n    t[0] = v;\n    n++;\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\ndecalages : %d\\n\", d);\n    return 0;\n}\n```",
+     "duree": 3.5
+    }
+   ]
+  },
+  {
+   "id": "s1-102",
+   "notion": "12.3",
+   "brique": "sdd-1-pourquoi-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Coût de l'ingestion sans tail",
+   "forme": "exo",
+   "enonce": "Le but : calculer le nombre total d'étapes de parcours pour charger $n$ lignes dans une liste **sans** pointeur de fin, et le comparer à $n$.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de lignes `n`.\n\n**Ce qu'il fait** :\n1. calcule $\\frac{n(n-1)}{2}$ dans un `long` (la valeur peut dépasser la capacité d'un `int`) ;\n2. calcule le rapport entre ce total et $n$ (combien de fois plus d'étapes qu'avec un ajout en $O(1)$), en réel.\n\n**Ce qu'il affiche** : `total = T` puis `rapport = r` avec une décimale.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "500",
+      "E1": "28",
+      "S2_0": "total = 124750\nrapport = 249.5",
+      "S2_1": "total = 378\nrapport = 13.5",
+      "S2_2": "total = 11175\nrapport = 74.5"
+     },
+     {
+      "E0": "80",
+      "E1": "2",
+      "S2_0": "total = 3160\nrapport = 39.5",
+      "S2_1": "total = 1\nrapport = 0.5",
+      "S2_2": "total = 11175\nrapport = 74.5"
+     },
+     {
+      "E0": "40",
+      "E1": "6",
+      "S2_0": "total = 780\nrapport = 19.5",
+      "S2_1": "total = 15\nrapport = 2.5",
+      "S2_2": "total = 11175\nrapport = 74.5"
+     },
+     {
+      "E0": "500",
+      "E1": "11",
+      "S2_0": "total = 124750\nrapport = 249.5",
+      "S2_1": "total = 55\nrapport = 5.0",
+      "S2_2": "total = 11175\nrapport = 74.5"
+     },
+     {
+      "E0": "80",
+      "E1": "13",
+      "S2_0": "total = 3160\nrapport = 39.5",
+      "S2_1": "total = 78\nrapport = 6.0",
+      "S2_2": "total = 11175\nrapport = 74.5"
+     },
+     {
+      "E0": "250",
+      "E1": "15",
+      "S2_0": "total = 31125\nrapport = 124.5",
+      "S2_1": "total = 105\nrapport = 7.0",
+      "S2_2": "total = 11175\nrapport = 74.5"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `long total = (long)n * (n - 1) / 2;` → 2. `double r = (double)total / n;` → 3. afficher avec `%ld` et `%.1f`.",
+   "etapes": [
+    {
+     "notions": [
+      "12.3"
+     ],
+     "consigne": "Le $k$-ième ajout parcourt $k-1$ maillons. Écris la formule du total pour `n` ajouts, en C, sans `;` (une division entière marche : le produit est toujours pair).",
+     "question": "Formule du total ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*(\\(\\s*long\\s*\\)\\s*)?n\\s*\\*\\s*\\(\\s*n\\s*-\\s*1\\s*\\)\\s*\\)?\\s*/\\s*2",
+      "exemple": "n * (n - 1) / 2"
+     },
+     "indices": [
+      "$0 + 1 + \\dots + (n-1)$.",
+      "`n * (n - 1) / 2`"
+     ],
+     "corrige": "`n * (n - 1) / 2`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "12.3"
+     ],
+     "consigne": "Fais le calcul pour le fichier du TD, `flowers.csv` : $n = 150$.",
+     "question": "Total pour 150 lignes ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 11175
+     },
+     "indices": [
+      "$150 \\times 149 / 2$",
+      "11175"
+     ],
+     "corrige": "$\\frac{150 \\times 149}{2} = 11\\,175$ étapes.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "12.3"
+     ],
+     "consigne": "Écris le programme : lis `n`, calcule `long total = (long)n * (n - 1) / 2;`, puis `double r = (double)total / n;` et affiche `total = %ld` puis `rapport = %.1f` sur deux lignes.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "150",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    long total = (long)n * (n - 1) / 2;\n    double r = (double)total / n;\n    printf(\"total = %ld\\n\", total);\n    printf(\"rapport = %.1f\\n\", r);\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "Attention à la division entière pour le rapport : convertis en `double`.",
+      "`double r = (double)total / n;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    long total = (long)n * (n - 1) / 2;\n    double r = (double)total / n;\n    printf(\"total = %ld\\n\", total);\n    printf(\"rapport = %.1f\\n\", r);\n    return 0;\n}\n```",
+     "duree": 2.5
+    }
+   ]
+  }
+ ]
+}

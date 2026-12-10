@@ -1,0 +1,1220 @@
+{
+ "id": "ca-3-can",
+ "module": "capteurs-analogiques",
+ "titre": "Convertisseurs CAN et CNA",
+ "ordre": 3,
+ "sources": [
+  "Cours 1 · §3 (+ annotations : CAN de l'Arduino)",
+  "TD1 · ex. 2, 6",
+  "Corrigé du devoir maison · ex. 6"
+ ],
+ "tldr": [
+  "**CAN** (ADC) : tension analogique → nombre · **CNA** (DAC) : nombre → tension (pour piloter un actionneur).",
+  "**Quantum** (pas de quantification) : $q = \\dfrac{V_{max} - V_{min}}{2^N}$ = la tension qui vaut « 1 » en binaire.",
+  "Plus $N$ (nombre de bits) est grand, plus $q$ est petit : meilleure **résolution**.",
+  "**Pleine échelle** : $[V_{min} ; V_{max}]$, la plage d'entrée (0 – 5 V pour l'Arduino).",
+  "**Tension → code** : $\\dfrac{U_e - V_{min}}{q}$, puis partie entière (ou arrondi) ; le code va de $0$ à $2^N - 1$.",
+  "**Code → tension** : $U = V_{min} + \\text{code} \\times q$ (ne pas oublier le décalage $V_{min}$).",
+  "**Arduino UNO** : CAN 10 bits intégré, 0 – 5 V, entrées A0 à A5 : $q = \\dfrac{5}{1024} \\approx 4{,}9\\ \\text{mV}$."
+ ],
+ "notions": [
+  {
+   "id": "3.1",
+   "titre": "La chaîne d'acquisition : CAN et CNA",
+   "pre": [
+    "2.2"
+   ],
+   "corps": "Un capteur analogique ({{2.2}}) donne une tension ; un calculateur (microcontrôleur) ne comprend que des nombres. Entre les deux, le **convertisseur analogique-numérique** (CAN, *ADC* en anglais : *Analog to Digital Converter*) transforme une tension analogique en un nombre numérique.\n\nDans l'autre sens, le **convertisseur numérique-analogique** (CNA, *DAC*) transforme un nombre en tension : il permet, à partir des signaux d'un microcontrôleur, d'activer des **actionneurs** (moteur, haut-parleur…).\n\n> **Exemple** : un capteur de température sort 0 à 5 V, le CAN 10 bits de l'Arduino le transforme en un nombre de 0 à 1023, que le programme traite.",
+   "bloques": {
+    "rappel": "Analogique / numérique : {{1.1}}.",
+    "autre": "Le CAN est un traducteur : il écoute une tension et la répète sous forme de nombre."
+   },
+   "pasapas": [
+    {
+     "titre": "Acquisition",
+     "texte": "Grandeur → capteur → **CAN** → calculateur.",
+     "figure": {
+      "type": "modele",
+      "modele": "chaine",
+      "surligne": [
+       "can"
+      ]
+     }
+    },
+    {
+     "titre": "Restitution",
+     "texte": "Calculateur → **CNA** → actionneur.",
+     "figure": {
+      "type": "modele",
+      "modele": "chaine-cna",
+      "surligne": [
+       "cna"
+      ]
+     }
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-3-can-ctl-0",
+      "question": "Quel composant transforme une tension en nombre ?",
+      "rep": {
+       "type": "choix",
+       "bon": "le CAN",
+       "pieges": [
+        {
+         "t": "le CNA"
+        },
+        {
+         "t": "le capteur"
+        },
+        {
+         "t": "l'actionneur"
+        }
+       ]
+      },
+      "corrige": "CAN = analogique → numérique."
+     }
+    }
+   ]
+  },
+  {
+   "id": "3.2",
+   "titre": "Quantum et résolution",
+   "pre": [
+    "3.1",
+    "1.6"
+   ],
+   "corps": "Le **pas de quantification** $q$ (ou **quantum**) est la tension qui correspond à « 1 » en binaire, c'est-à-dire la hauteur d'une marche de l'escalier de conversion :\n$$q = \\frac{V_{max} - V_{min}}{2^N}$$\noù $N$ est le **nombre de bits** du convertisseur et $V_{min}$, $V_{max}$ les extrêmes de la tension d'entrée.\n\n$N$ caractérise la **résolution** : plus $N$ est grand, plus $q$ est petit et plus la valeur numérique est une image fidèle du signal analogique.\n\n> **Exemple** (Arduino, 10 bits, 0 – 5 V) : $q = \\dfrac{5 - 0}{2^{10}} = \\dfrac{5}{1024} \\approx 4{,}9\\ \\text{mV}$. Le « 1 » binaire vaut 4,9 mV.\n\nChange $N$ dans le labo et regarde les marches rétrécir.",
+   "figure": {
+    "type": "labo",
+    "id": "can"
+   },
+   "bloques": {
+    "rappel": "Puissances de 2 : $2^8 = 256$, $2^{10} = 1024$, $2^{12} = 4096$ ({{1.6}}).",
+    "autre": "L'escalier monte de $V_{min}$ à $V_{max}$ en $2^N$ marches : chaque marche fait $q$ de haut."
+   },
+   "pasapas": [
+    {
+     "titre": "L'escalier",
+     "texte": "Un CAN 3 bits découpe la plage en $2^3 = 8$ marches.",
+     "figure": {
+      "type": "modele",
+      "modele": "escalier",
+      "vals": {
+       "N": "3",
+       "Vmax": "8"
+      }
+     }
+    },
+    {
+     "titre": "Le quantum",
+     "texte": "De 0 à 8 V en 8 marches : $q = \\frac{8}{8} = 1\\ \\text{V}$."
+    },
+    {
+     "titre": "Plus de bits",
+     "texte": "En 10 bits : 1024 marches, $q = \\frac{8}{1024} \\approx 7{,}8\\ \\text{mV}$ : beaucoup plus fin."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-3-can-ctl-1",
+      "question": "CAN 8 bits, 0 – 5 V. Combien de valeurs différentes ?",
+      "rep": {
+       "type": "choix",
+       "bon": "256",
+       "pieges": [
+        {
+         "t": "255"
+        },
+        {
+         "t": "8"
+        },
+        {
+         "t": "1024"
+        }
+       ]
+      },
+      "corrige": "$2^8 = 256$ codes, de 0 à 255."
+     }
+    }
+   ]
+  },
+  {
+   "id": "3.3",
+   "titre": "Tension pleine échelle",
+   "pre": [
+    "3.2"
+   ],
+   "corps": "La **pleine échelle** est la plage de variation possible en entrée. Elle correspond généralement à la **tension de référence** du convertisseur et s'indique par ses deux extrêmes $V_{min}$ et $V_{max}$ : par exemple **0 et 5 V** pour la carte Arduino.\n\nQuand on ne donne qu'une valeur (« pleine échelle $U_{ref} = 10\\ \\text{V}$ »), c'est que $V_{min} = 0$.\n\nUne tension hors de la pleine échelle ne peut pas être convertie correctement : en dessous de $V_{min}$ on lit 0, au-dessus de $V_{max}$ on lit le code maximal $2^N - 1$.",
+   "bloques": {
+    "rappel": "Quantum : {{3.2}}.",
+    "autre": "La pleine échelle est la hauteur totale de l'escalier ; le quantum est la hauteur d'une marche."
+   },
+   "pasapas": [
+    {
+     "titre": "Les bornes",
+     "texte": "$V_{min}$ = bas de l'escalier, $V_{max}$ = haut."
+    },
+    {
+     "titre": "Hors limites",
+     "texte": "Au-dessus de $V_{max}$, le code reste bloqué à $2^N - 1$."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-3-can-ctl-2",
+      "question": "Pleine échelle $U_{ref} = 10\\ \\text{V}$, sans autre précision : $V_{min}$ vaut…",
+      "rep": {
+       "type": "choix",
+       "bon": "0 V",
+       "pieges": [
+        {
+         "t": "−10 V"
+        },
+        {
+         "t": "5 V"
+        },
+        {
+         "t": "on ne peut pas savoir"
+        }
+       ]
+      },
+      "corrige": "Une seule valeur donnée : la plage part de 0."
+     }
+    }
+   ]
+  },
+  {
+   "id": "3.4",
+   "titre": "D'une tension à un code",
+   "pre": [
+    "3.3"
+   ],
+   "corps": "On compte combien de quanta tiennent dans $U_e - V_{min}$ :\n$$\\text{code} = \\frac{U_e - V_{min}}{q}$$\nLe code est un **entier** : on prend la **partie entière** (un CAN ne monte d'une marche qu'une fois la marche atteinte). Certains énoncés arrondissent : les deux réponses sont acceptées dans les exos.\n\n> **Exemple** (TD1 ex. 2) : CAN 8 bits, $U_{ref} = 10\\ \\text{V}$, $U_e = 2{,}3\\ \\text{V}$.\n> $q = \\frac{10}{256} \\approx 39{,}06\\ \\text{mV}$, puis $\\frac{2{,}3}{0{,}03906} \\approx 58{,}9$ → code **58** (59 en arrondissant), soit `00111010` en binaire.\n\nLe code va de $0$ à $2^N - 1$.",
+   "figure": {
+    "type": "modele",
+    "modele": "escalier",
+    "vals": {
+     "N": "3",
+     "Vmax": "8"
+    }
+   },
+   "bloques": {
+    "rappel": "Quantum : {{3.2}} ; binaire : {{1.6}}.",
+    "autre": "Combien de marches de hauteur $q$ faut-il monter pour atteindre $U_e$ ? Une marche entamée ne compte pas."
+   },
+   "pasapas": [
+    {
+     "titre": "Le quantum",
+     "texte": "$q = \\frac{10}{2^8} = 0{,}039\\ \\text{V}$."
+    },
+    {
+     "titre": "Le nombre de marches",
+     "texte": "$\\frac{2{,}3}{0{,}039} = 58{,}9$."
+    },
+    {
+     "titre": "Le code",
+     "texte": "Partie entière : **58**. En binaire sur 8 bits : `00111010`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-3-can-ctl-3",
+      "question": "$q = 1\\ \\text{V}$, $V_{min} = 0$, $U_e = 3{,}4\\ \\text{V}$. Code (partie entière) ?",
+      "rep": {
+       "type": "choix",
+       "bon": "3",
+       "pieges": [
+        {
+         "t": "4"
+        },
+        {
+         "t": "34"
+        },
+        {
+         "t": "0"
+        }
+       ]
+      },
+      "corrige": "$3{,}4/1 = 3{,}4$ → 3."
+     }
+    }
+   ]
+  },
+  {
+   "id": "3.5",
+   "titre": "D'un code à une tension (et le décalage Vmin)",
+   "pre": [
+    "3.4"
+   ],
+   "corps": "Dans l'autre sens (comme un CNA), un code correspond à la tension :\n$$U = V_{min} + \\text{code} \\times q$$\n\n> **Piège** : quand $V_{min} \\neq 0$, il faut **ajouter** $V_{min}$. Le code compte les marches **au-dessus** de $V_{min}$.\n\n> **Exemple** (TD1 ex. 6) : CAN 10 bits, $V_{min} = 1\\ \\text{V}$, $V_{max} = 4\\ \\text{V}$, code 900.\n> $q = \\frac{4 - 1}{2^{10}} = 2{,}93\\ \\text{mV}$ ; $900 \\times 2{,}93\\ \\text{mV} = 2{,}637\\ \\text{V}$ ; on ajoute $V_{min}$ : $U = 3{,}637\\ \\text{V}$.",
+   "bloques": {
+    "rappel": "Code d'une tension : {{3.4}}.",
+    "autre": "L'escalier ne part pas du sol mais d'une marche de hauteur $V_{min}$ : on ajoute cette hauteur."
+   },
+   "pasapas": [
+    {
+     "titre": "Le quantum",
+     "texte": "$q = \\frac{4 - 1}{1024} \\approx 2{,}93\\ \\text{mV}$."
+    },
+    {
+     "titre": "Les marches",
+     "texte": "$900 \\times q \\approx 2{,}637\\ \\text{V}$ au-dessus de $V_{min}$."
+    },
+    {
+     "titre": "Le décalage",
+     "texte": "$U = 1 + 2{,}637 = 3{,}637\\ \\text{V}$."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-3-can-ctl-4",
+      "question": "$V_{min} = 2\\ \\text{V}$, $q = 0{,}01\\ \\text{V}$, code 100. $U$ = ?",
+      "rep": {
+       "type": "choix",
+       "bon": "3 V",
+       "pieges": [
+        {
+         "t": "1 V"
+        },
+        {
+         "t": "2 V"
+        },
+        {
+         "t": "102 V"
+        }
+       ]
+      },
+      "corrige": "$2 + 100 \\times 0{,}01 = 3\\ \\text{V}$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "3.6",
+   "titre": "Le CAN de la carte Arduino",
+   "pre": [
+    "3.5"
+   ],
+   "corps": "La carte **Arduino UNO** a un **CAN intégré** :\n- **10 bits** : codes de 0 à 1023 ;\n- pleine échelle **0 – 5 V** ;\n- 6 entrées analogiques **A0 à A5** (*Analog In*, en bas à droite de la carte).\n\n$$q = \\frac{5 - 0}{2^{10}} = \\frac{5}{1024} \\approx 4{,}88\\ \\text{mV}$$\n\nUn capteur branché sur A0 donne donc un code ; pour retrouver la tension, on multiplie par $q$ : $U = \\text{code} \\times \\frac{5}{1024}$. On s'en servira en programmation au {{ch7}}.",
+   "bloques": {
+    "rappel": "Quantum : {{3.2}} ; code → tension : {{3.5}}.",
+    "autre": "L'Arduino découpe 5 V en 1024 marches d'environ 5 mV."
+   },
+   "pasapas": [
+    {
+     "titre": "Les entrées",
+     "texte": "A0 à A5 : *input* = entrée."
+    },
+    {
+     "titre": "Le quantum",
+     "texte": "$q = 5/1024 \\approx 4{,}9\\ \\text{mV}$."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-3-can-ctl-5",
+      "question": "Combien de bits a le CAN de l'Arduino UNO ?",
+      "rep": {
+       "type": "choix",
+       "bon": "10",
+       "pieges": [
+        {
+         "t": "8"
+        },
+        {
+         "t": "12"
+        },
+        {
+         "t": "16"
+        }
+       ]
+      },
+      "corrige": "10 bits : 0 à 1023."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "ca-3-can-b-01",
+   "titre": "Convertisseurs CAN et CNA",
+   "notions": [
+    "3.1",
+    "3.2",
+    "3.3",
+    "3.4",
+    "3.5",
+    "3.6"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "ca3-001",
+   "notion": "3.1",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "3.1"
+     ],
+     "question": "Le CNA sert à…",
+     "rep": {
+      "type": "choix",
+      "bon": "transformer un nombre en tension pour piloter un actionneur",
+      "pieges": [
+       {
+        "t": "mesurer une température"
+       },
+       {
+        "t": "transformer une tension en nombre"
+       },
+       {
+        "t": "amplifier un signal"
+       }
+      ]
+     },
+     "corrige": "Numérique → analogique : commande d'actionneurs."
+    }
+   ]
+  },
+  {
+   "id": "ca3-002",
+   "notion": "3.1",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "3.1"
+     ],
+     "question": "Grandeur → capteur → [_] → calculateur → [_] → actionneur.",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "CAN",
+       "CNA",
+       "AOP"
+      ],
+      "attendu": [
+       "CAN",
+       "CNA"
+      ]
+     },
+     "corrige": "Acquisition par le CAN, restitution par le CNA."
+    }
+   ]
+  },
+  {
+   "id": "ca3-003",
+   "notion": "3.1",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "3.1"
+     ],
+     "question": "Que veut dire ADC ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Analog to Digital Converter",
+      "pieges": [
+       {
+        "t": "Automatic Data Controller"
+       },
+       {
+        "t": "Analog Direct Current"
+       },
+       {
+        "t": "Amplified Digital Circuit"
+       }
+      ]
+     },
+     "corrige": "ADC = CAN en anglais."
+    }
+   ]
+  },
+  {
+   "id": "ca3-004",
+   "notion": "3.2",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "source": "Quiz 1 · partie B",
+   "forme": "exo",
+   "enonce": "CAN $[[N]]$ bits, $V_{min} = 0$, $V_{max} = [[VM]]\\ \\text{V}$. Quantum $q$ ?",
+   "duree": 0.67,
+   "variantes": {
+    "gen": "can-q",
+    "liste": [
+     {
+      "N": "4",
+      "VM": "8",
+      "Q": "0.5",
+      "TOL": "0.01",
+      "QT": "500\\ \\text{m}\\text{V}",
+      "NC": "16"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "question": "CAN $[[N]]$ bits, $V_{min} = 0$, $V_{max} = [[VM]]\\ \\text{V}$. Quantum $q$ ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[Q]]",
+      "unite": "V",
+      "tol": "[[TOL]]"
+     },
+     "corrige": "$q = \\dfrac{[[VM]]}{2^{[[N]]}} = \\dfrac{[[VM]]}{[[NC]]} = [[QT]]$. Une valeur arrondie à 2 chiffres significatifs est acceptée."
+    }
+   ]
+  },
+  {
+   "id": "ca3-005",
+   "notion": "3.2",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "source": "Quiz 1 · partie B",
+   "forme": "exo",
+   "enonce": "Combien de codes différents donne un CAN 12 bits ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "question": "Combien de codes différents donne un CAN 12 bits ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 4096,
+      "tol": 0
+     },
+     "corrige": "$2^{12} = 4096$ (de 0 à 4095)."
+    }
+   ]
+  },
+  {
+   "id": "ca3-006",
+   "notion": "3.2",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "question": "Si on passe d'un CAN 8 bits à un CAN 10 bits (même pleine échelle), le quantum est…",
+     "rep": {
+      "type": "choix",
+      "bon": "divisé par 4",
+      "pieges": [
+       {
+        "t": "multiplié par 4"
+       },
+       {
+        "t": "divisé par 2"
+       },
+       {
+        "t": "inchangé"
+       }
+      ]
+     },
+     "corrige": "$2^{10}/2^8 = 4$ fois plus de marches : $q$ est divisé par 4."
+    }
+   ]
+  },
+  {
+   "id": "ca3-007",
+   "notion": "3.2",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "question": "$q = \\dfrac{[_] - [_]}{[_]}$",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "$V_{max}$",
+       "$V_{min}$",
+       "$2^N$",
+       "$N$",
+       "$2N$"
+      ],
+      "attendu": [
+       "$V_{max}$",
+       "$V_{min}$",
+       "$2^N$"
+      ]
+     },
+     "corrige": "Pleine échelle divisée par le nombre de marches."
+    }
+   ]
+  },
+  {
+   "id": "ca3-008",
+   "notion": "3.3",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "3.3"
+     ],
+     "question": "Avec un CAN 0 – 5 V, une entrée de 6 V donne…",
+     "rep": {
+      "type": "choix",
+      "bon": "le code maximal (saturation)",
+      "pieges": [
+       {
+        "t": "le code 0"
+       },
+       {
+        "t": "un code négatif"
+       },
+       {
+        "t": "un code proportionnel à 6 V"
+       }
+      ]
+     },
+     "corrige": "Hors pleine échelle : le code reste bloqué au maximum."
+    }
+   ]
+  },
+  {
+   "id": "ca3-009",
+   "notion": "3.4",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "source": "Quiz 1 · partie B",
+   "forme": "question",
+   "duree": 1,
+   "variantes": {
+    "gen": "can-code",
+    "liste": [
+     {
+      "N": "10",
+      "VM": "10",
+      "U": "6,94",
+      "UT": "6{,}94",
+      "Q": "9{,}77\\ \\text{m}\\text{V}",
+      "QT": "9{,}766",
+      "R": "710,66",
+      "RT": "710{,}66",
+      "CF": "710",
+      "CR": "711",
+      "NC": "1024"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.4"
+     ],
+     "question": "CAN $[[N]]$ bits, pleine échelle $[[VM]]\\ \\text{V}$ ($V_{min} = 0$). Quel code obtient-on pour $U_e = [[U]]\\ \\text{V}$ ? (un nombre **entier**, écrit en base 10)",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[CF]]",
+       "[[CR]]"
+      ]
+     },
+     "corrige": "$q = [[Q]]$ ; $\\dfrac{[[UT]]}{q} = [[RT]]$ → code **[[CF]]** (partie entière ; [[CR]] en arrondissant, accepté aussi). Un code est toujours un **entier** : $[[RT]]$ n'est qu'une étape du calcul."
+    }
+   ]
+  },
+  {
+   "id": "ca3-010",
+   "notion": "3.4",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "source": "Quiz 1 · partie B",
+   "forme": "question",
+   "duree": 1,
+   "variantes": {
+    "gen": "td1-ex2",
+    "liste": [
+     {
+      "SRC": "TD1 ex. 2",
+      "VM": "10",
+      "QT": "39{,}06\\ \\text{m}\\text{V}",
+      "UT": "2{,}3",
+      "RT": "58{,}9",
+      "CF": "58",
+      "CR": "59",
+      "ARR": " ou 59 (arrondi)"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.4"
+     ],
+     "question": "[[SRC]] · CAN 8 bits, pleine échelle $U_{ref} = [[VM]]\\ \\text{V}$. Code obtenu pour $U_e = [[UT]]\\ \\text{V}$ ? (un nombre **entier**, écrit en base 10)",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[CF]]",
+       "[[CR]]"
+      ]
+     },
+     "corrige": "$q = \\dfrac{[[VM]]}{256} = [[QT]]$ ; $\\dfrac{[[UT]]}{q} = [[RT]]$ → **[[CF]]** (partie entière)[[ARR]]. Un code est toujours un **entier** : $[[RT]]$ n'est qu'une étape du calcul."
+    }
+   ]
+  },
+  {
+   "id": "ca3-011",
+   "notion": "3.5",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "source": "Quiz 1 · partie B",
+   "forme": "exo",
+   "enonce": "[[SRC]] · CAN $[[N]]$ bits, $V_{max} = [[VMAX]]\\ \\text{V}$, $V_{min} = [[VMIN]]\\ \\text{V}$. Tension d'entrée qui donne le code [[C]] ?",
+   "duree": 1,
+   "variantes": {
+    "gen": "td1-ex6",
+    "liste": [
+     {
+      "SRC": "TD1 ex. 6",
+      "N": "10",
+      "NC": "1024",
+      "VMAX": "4",
+      "VMIN": "1",
+      "C": "900",
+      "QT": "2{,}93\\ \\text{m}\\text{V}",
+      "CQT": "2{,}637\\ \\text{V}",
+      "UT": "3{,}637\\ \\text{V}",
+      "UN": "3.637"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.5"
+     ],
+     "question": "[[SRC]] · CAN $[[N]]$ bits, $V_{max} = [[VMAX]]\\ \\text{V}$, $V_{min} = [[VMIN]]\\ \\text{V}$. Tension d'entrée qui donne le code [[C]] ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[UN]]",
+      "unite": "V",
+      "tol": 0.01
+     },
+     "corrige": "$q = \\dfrac{[[VMAX]] - [[VMIN]]}{2^{[[N]]}} = \\dfrac{[[VMAX]] - [[VMIN]]}{[[NC]]} = [[QT]]$ ; $[[C]]\\,q = [[CQT]]$ ; $U = [[VMIN]] + [[CQT]] = [[UT]]$."
+    }
+   ]
+  },
+  {
+   "id": "ca3-012",
+   "notion": "3.5",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "3.5"
+     ],
+     "question": "Code → tension quand $V_{min} \\neq 0$ : on…",
+     "rep": {
+      "type": "choix",
+      "bon": "ajoute $V_{min}$ à $\\text{code} \\times q$",
+      "pieges": [
+       {
+        "t": "retranche $V_{min}$"
+       },
+       {
+        "t": "ignore $V_{min}$"
+       },
+       {
+        "t": "multiplie par $V_{min}$"
+       }
+      ]
+     },
+     "corrige": "$U = V_{min} + \\text{code} \\times q$."
+    }
+   ]
+  },
+  {
+   "id": "ca3-013",
+   "notion": "3.6",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Quantum du CAN de l'Arduino UNO (10 bits, 0 – 5 V) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "3.6"
+     ],
+     "question": "Quantum du CAN de l'Arduino UNO (10 bits, 0 – 5 V) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.00488,
+      "unite": "V",
+      "tol": 0.00005
+     },
+     "corrige": "$q = 5/1024 \\approx 4{,}88\\ \\text{mV}$."
+    }
+   ]
+  },
+  {
+   "id": "ca3-014",
+   "notion": "3.6",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "3.6"
+     ],
+     "question": "Sur la carte Arduino UNO…",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "les entrées analogiques sont A0 à A5",
+       "le CAN donne un code de 0 à 1023",
+       "la pleine échelle est 0 – 5 V"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "le CAN donne un code de 0 à 255"
+       }
+      ]
+     },
+     "corrige": "CAN 10 bits (0 à 1023), 0 – 5 V, entrées A0 à A5."
+    }
+   ]
+  },
+  {
+   "id": "ca3-015",
+   "notion": "3.2",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "annale",
+   "source": "Quiz 1 · partie B",
+   "forme": "question",
+   "duree": 0.5,
+   "variantes": {
+    "gen": "can-q-qcm",
+    "liste": [
+     {
+      "C0": "62,5 mV",
+      "C1": "125 mV",
+      "C2": "16 V",
+      "C3": "32 V",
+      "N": "5",
+      "VM": "2",
+      "NC": "32",
+      "QT": "62{,}5\\ \\text{m}\\text{V}"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "question": "Quiz 1 · Un CAN $[[N]]$ bits auquel on applique une tension qui varie entre 0 et $[[VM]]\\ \\text{V}$ a pour quantum :",
+     "rep": {
+      "type": "choix",
+      "bon": "[[C0]]",
+      "pieges": [
+       {
+        "t": "[[C1]]"
+       },
+       {
+        "t": "[[C2]]"
+       },
+       {
+        "t": "[[C3]]"
+       }
+      ]
+     },
+     "corrige": "$q = \\dfrac{V_{max} - V_{min}}{2^N} = \\dfrac{[[VM]]}{2^{[[N]]}} = \\dfrac{[[VM]]}{[[NC]]} = \\mathbf{[[QT]]}$. Pièges : diviser par $2^{N-1}$, ou inverser la fraction."
+    }
+   ]
+  },
+  {
+   "id": "ca3-016",
+   "notion": "3.5",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "annale",
+   "source": "Quiz 1 · partie B",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "gen": "can-tension-qcm",
+    "liste": [
+     {
+      "C0": "1,88 V",
+      "C1": "2,5 V",
+      "C2": "2,14 V",
+      "C3": "3,75 V",
+      "N": "3",
+      "VM": "5",
+      "VMIN": "0",
+      "BC": "011",
+      "C": "3",
+      "NC": "8",
+      "QT": "625\\ \\text{m}\\text{V}",
+      "UT": "1{,}88\\ \\text{V}",
+      "UN": "1.875",
+      "VMINT": "0",
+      "ECH": "0 – 5 V"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.5"
+     ],
+     "question": "Quiz 1 · Un CAN $[[N]]$ bits de pleine échelle [[ECH]] donne en sortie le nombre binaire `[[BC]]`. Quelle était sa tension d'entrée ?",
+     "rep": {
+      "type": "choix",
+      "bon": "[[C0]]",
+      "pieges": [
+       {
+        "t": "[[C1]]"
+       },
+       {
+        "t": "[[C2]]"
+       },
+       {
+        "t": "[[C3]]"
+       }
+      ]
+     },
+     "corrige": "1. Quantum : $q = \\dfrac{V_{max} - V_{min}}{2^{[[N]]}} = \\mathbf{[[QT]]}$. 2. Code en décimal : `[[BC]]` $= [[C]]$. 3. $U_e = V_{min} + [[C]] \\times q = [[VMINT]] + [[C]] \\times q = \\mathbf{[[UT]]}$."
+    }
+   ]
+  },
+  {
+   "id": "ca3-017",
+   "notion": "3.4",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "source": "Quiz 1 · partie B",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "gen": "can-code-qcm",
+    "liste": [
+     {
+      "C0": "0110",
+      "C1": "0111",
+      "C2": "0101",
+      "C3": "1000",
+      "N": "4",
+      "VM": "4",
+      "U": "1,59",
+      "UT": "1{,}59",
+      "QT": "250\\ \\text{m}\\text{V}",
+      "RT": "6{,}36",
+      "C": "6"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.4"
+     ],
+     "question": "Un CAN $[[N]]$ bits, pleine échelle 0 – $[[VM]]\\ \\text{V}$, reçoit $U_e = [[U]]\\ \\text{V}$. Quel code binaire donne-t-il ?",
+     "rep": {
+      "type": "choix",
+      "bon": "[[C0]]",
+      "pieges": [
+       {
+        "t": "[[C1]]"
+       },
+       {
+        "t": "[[C2]]"
+       },
+       {
+        "t": "[[C3]]"
+       }
+      ]
+     },
+     "corrige": "$q = \\dfrac{[[VM]]}{2^{[[N]]}} = [[QT]]$, puis $\\dfrac{U_e}{q} = \\dfrac{[[UT]]}{q} = [[RT]]$ → code **[[C]]** (partie entière), soit `[[C0]]` sur $[[N]]$ bits."
+    }
+   ]
+  },
+  {
+   "id": "ca3-018",
+   "notion": "3.5",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "annale",
+   "source": "Quiz 1 · partie B",
+   "forme": "exo",
+   "enonce": "Quiz 1 · Un CAN $[[N]]$ bits de pleine échelle [[ECH]] donne en sortie le nombre binaire `[[BC]]`. Quelle était sa tension d'entrée ? (la tension associée à ce code, en V, au centième près)",
+   "duree": 1,
+   "variantes": {
+    "gen": "can-tension-qcm",
+    "liste": [
+     {
+      "C0": "1,88 V",
+      "C1": "2,5 V",
+      "C2": "2,14 V",
+      "C3": "3,75 V",
+      "N": "3",
+      "VM": "5",
+      "VMIN": "0",
+      "BC": "011",
+      "C": "3",
+      "NC": "8",
+      "QT": "625\\ \\text{m}\\text{V}",
+      "UT": "1{,}88\\ \\text{V}",
+      "UN": "1.875",
+      "VMINT": "0",
+      "ECH": "0 – 5 V"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.5"
+     ],
+     "question": "Quiz 1 · Un CAN $[[N]]$ bits de pleine échelle [[ECH]] donne en sortie le nombre binaire `[[BC]]`. Quelle était sa tension d'entrée ? (la tension associée à ce code, en V, au centième près)",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[UN]]",
+      "unite": "V",
+      "tol": 0.01
+     },
+     "indices": [
+      "Commence par le quantum $q = (V_{max} - V_{min}) / 2^N$.",
+      "Convertis `[[BC]]` en décimal, multiplie par $q$, ajoute $V_{min}$."
+     ],
+     "corrige": "1. $q = \\dfrac{V_{max} - V_{min}}{2^{[[N]]}} = [[QT]]$. 2. `[[BC]]` $= [[C]]$. 3. $U_e = [[VMINT]] + [[C]] \\times q = \\mathbf{[[UT]]}$."
+    }
+   ]
+  },
+  {
+   "id": "ca3-101",
+   "notion": "3.4",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Convertir une tension en code binaire",
+   "forme": "exo",
+   "enonce": "Le but : trouver le code de sortie d'un CAN $[[N]]$ bits, de pleine échelle $0$ – $[[VM]]\\ \\text{V}$, pour une tension d'entrée $U_e = [[U]]\\ \\text{V}$, en décimal puis en binaire.",
+   "duree": 6,
+   "variantes": {
+    "gen": "can-exo",
+    "liste": [
+     {
+      "N": "8",
+      "VM": "5",
+      "U": "2,2",
+      "NC": "256",
+      "CF": "112"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. quantum $q = \\frac{V_{max} - V_{min}}{2^N}$ · 2. nombre de quanta dans $U_e$ · 3. partie entière (ou arrondi) · 4. écriture binaire sur $N$ bits (avec les 0 de tête).",
+   "etapes": [
+    {
+     "notions": [
+      "3.4"
+     ],
+     "consigne": "Calcule le quantum : la pleine échelle divisée par le nombre de codes $2^N$.",
+     "question": "$q = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.01953125,
+      "unite": "V"
+     },
+     "indices": [
+      "$2^{[[N]]} = [[NC]]$",
+      "$q = \\dfrac{[[VM]]}{[[NC]]}$"
+     ],
+     "corrige": "$q = \\dfrac{V_{max} - V_{min}}{2^N} = \\dfrac{5}{2^{8}} = \\dfrac{5}{256} = \\mathbf{19{,}5\\ \\text{m}\\text{V}}$"
+    },
+    {
+     "notions": [
+      "3.4"
+     ],
+     "consigne": "Combien de quanta tiennent dans $U_e$ ? Garde deux décimales.",
+     "question": "$U_e / q = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 112.64000000000001,
+      "tol": 0.05
+     },
+     "indices": [
+      "$\\dfrac{U_e - V_{min}}{q}$ avec $V_{min} = 0$.",
+      "$\\dfrac{[[U]]}{q}$"
+     ],
+     "corrige": "$\\dfrac{U_e - V_{min}}{q} = \\dfrac{2{,}2}{0{,}01953} = \\mathbf{112{,}64}$"
+    },
+    {
+     "notions": [
+      "3.4"
+     ],
+     "consigne": "Le code est un entier : prends la partie entière (l'arrondi est accepté).",
+     "question": "Code en décimal ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "112",
+       "113"
+      ]
+     },
+     "indices": [
+      "Un CAN ne monte d'une marche qu'une fois la marche atteinte.",
+      "Partie entière du résultat précédent."
+     ],
+     "corrige": "Le code est un entier : partie entière **112** (ou **113** en arrondissant : les deux sont acceptés)."
+    },
+    {
+     "notions": [
+      "3.4"
+     ],
+     "consigne": "Écris ce code en binaire sur $[[N]]$ bits (complète à gauche avec des 0).",
+     "question": "Code en binaire ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "01110000",
+       "01110001"
+      ]
+     },
+     "indices": [
+      "Décompose en puissances de 2.",
+      "Le MSB vaut $2^{[[N]] - 1}$ ; ajoute des 0 à gauche pour avoir [[N]] chiffres."
+     ],
+     "corrige": "$112 = 2^{6} + 2^{5} + 2^{4}$ → sur 8 bits : `01110000`"
+    }
+   ]
+  },
+  {
+   "id": "ca3-102",
+   "notion": "3.5",
+   "brique": "ca-3-can-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "TD1 ex. 6 · Retrouver la tension d'entrée",
+   "forme": "exo",
+   "enonce": "Le but : un CAN 10 bits a une pleine échelle de $V_{min} = [[VMIN]]\\ \\text{V}$ à $V_{max} = [[VMAX]]\\ \\text{V}$. Quelle tension d'entrée donne le code décimal $[[C]]$ ?",
+   "duree": 5,
+   "variantes": {
+    "gen": "can-tension",
+    "liste": [
+     {
+      "VMIN": "0",
+      "VMAX": "5",
+      "C": "878"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. quantum · 2. hauteur des $[[C]]$ marches · 3. **ajouter** $V_{min}$ (le piège de l'exercice).",
+   "etapes": [
+    {
+     "notions": [
+      "3.5"
+     ],
+     "consigne": "Calcule le quantum.",
+     "question": "$q = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.0048828125,
+      "unite": "V"
+     },
+     "indices": [
+      "$q = \\dfrac{V_{max} - V_{min}}{2^{10}}$",
+      "$q = \\dfrac{[[VMAX]] - [[VMIN]]}{1024}$"
+     ],
+     "corrige": "$q = \\dfrac{5 - 0}{2^{10}} = \\dfrac{5}{1024} = \\mathbf{4{,}88\\ \\text{m}\\text{V}}$"
+    },
+    {
+     "notions": [
+      "3.5"
+     ],
+     "consigne": "Le code compte les marches au-dessus de $V_{min}$. Quelle hauteur font $[[C]]$ marches ?",
+     "question": "$[[C]] \\times q = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 4.287109375,
+      "unite": "V"
+     },
+     "indices": [
+      "Multiplie le code par le quantum.",
+      "$[[C]] \\times q$"
+     ],
+     "corrige": "$878 \\times q = 878 \\times 4{,}883\\ \\text{mV} = \\mathbf{4{,}29\\ \\text{V}}$ : c'est l'écart au-dessus de $V_{min}$"
+    },
+    {
+     "notions": [
+      "3.5"
+     ],
+     "consigne": "Ajoute le décalage $V_{min}$.",
+     "question": "$U_e = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 4.287109375,
+      "unite": "V"
+     },
+     "indices": [
+      "$U_e = V_{min} + \\text{code} \\times q$",
+      "$U_e = [[VMIN]] + [[C]] \\times q$"
+     ],
+     "corrige": "$U_e = V_{min} + 878\\,q = 0 + 4{,}287 = \\mathbf{4{,}29\\ \\text{V}}$"
+    }
+   ]
+  }
+ ]
+}

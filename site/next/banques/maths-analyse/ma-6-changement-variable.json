@@ -1,0 +1,1408 @@
+{
+ "id": "ma-6-changement-variable",
+ "module": "maths-analyse",
+ "titre": "Changement de variable",
+ "ordre": 6,
+ "sources": [
+  "Poly Intégration § 4.2, 7",
+  "DST 2 variante B ex. 4",
+  "Rattrapage (mars 2026) ex. 5",
+  "Exos prép CC3 (changement de variable)",
+  "Notes du prof (groupes 3.5, 2.4, 2.5)"
+ ],
+ "tldr": [
+  "$\\int f(u(x))\\,u'(x)\\,dx = \\int f(u)\\,du$ · $du = u'(x)\\,dx$",
+  "5 étapes : choisir $u$, $du$, réécrire, intégrer, **revenir à $x$**",
+  "Intégrale définie : changer les bornes ($u(a)$, $u(b)$) et ne pas revenir à $x$",
+  "$t = \\cos x$ : $\\sin x\\,dx = -dt$ · $u = \\arctan x$ : $\\frac{dx}{1+x^2} = du$ · $t = \\sqrt y$ : $\\frac{dy}{\\sqrt y} = 2\\,dt$",
+  "$\\sin^3 x = \\sin x(1 - \\cos^2 x)$, puis $t = \\cos x$ · puissances paires : linéariser"
+ ],
+ "notions": [
+  {
+   "id": "6.1",
+   "titre": "Repérer $u$ et $u'$",
+   "pre": [
+    "4.2",
+    "0.5"
+   ],
+   "corps": "Le **changement de variable** est la dérivée d'une composée ({{0.5}}) lue à l'envers :\n$$\\int f\\big(u(x)\\big)\\,u'(x)\\,dx = \\int f(u)\\,du$$\n\nOn le repère quand l'intégrande contient une fonction **composée** $f(u(x))$ **multipliée par la dérivée** $u'(x)$ de ce qu'il y a dedans (à une constante près).\n\n| intégrande | $u$ | car on voit |\n|---|---|---|\n| $x\\cos(x^2)$ | $x^2$ | $x$ ≈ $(x^2)'$ |\n| $\\frac{x}{1+x^2}$ | $1 + x^2$ | $x$ ≈ $(1+x^2)'$ |\n| $\\frac{1}{x\\ln x}$ | $\\ln x$ | $\\frac1x = (\\ln x)'$ |\n| $\\frac{\\sin x}{\\cos x + 2}$ | $\\cos x$ | $\\sin x$ ≈ $(\\cos x)'$ |\n| $\\frac{\\arctan x}{1+x^2}$ | $\\arctan x$ | $\\frac{1}{1+x^2} = (\\arctan x)'$ |\n\n> **À retenir** : $du = u'(x)\\,dx$ (« $du$ sur $dx$ égale $u'$ »).",
+   "bloques": {
+    "rappel": "Dérivée d'une composée : $(f(u))' = f'(u)\\,u'$ ({{0.5}}).",
+    "autre": "Cherche « une fonction et un morceau de sa dérivée ». Si tu vois $\\cos(x^2)$ et un $x$ qui traîne, c'est que $x^2$ est la variable cachée : $x\\,dx$ est (à $\\frac12$ près) sa différentielle."
+   },
+   "pasapas": [
+    {
+     "titre": "La formule",
+     "texte": "$\\int f(u(x))u'(x)dx = \\int f(u)du$."
+    },
+    {
+     "titre": "Le signe qui trahit",
+     "texte": "Une composée $f(u(x))$ et la dérivée $u'(x)$ à côté."
+    },
+    {
+     "titre": "du",
+     "texte": "$du = u'(x)\\,dx$ : on remplace tout le bloc."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ma-6-changement-variable-ctl-0",
+      "question": "Pour $\\int x\\,e^{x^2}\\,dx$, on pose…",
+      "rep": {
+       "type": "choix",
+       "bon": "$u = x^2$",
+       "pieges": [
+        {
+         "t": "$u = x$"
+        },
+        {
+         "t": "$u = e^x$"
+        },
+        {
+         "t": "$u = e^{x^2}$ puis IPP"
+        }
+       ]
+      },
+      "corrige": "$x$ est (à un facteur 2 près) la dérivée de $x^2$, qui est dans l'exponentielle."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.2",
+   "titre": "Méthode pas à pas",
+   "pre": [
+    "6.1"
+   ],
+   "corps": "Pour une primitive :\n1. **choisir** $u = u(x)$ ;\n2. **calculer** $du = u'(x)\\,dx$, et isoler ce qui apparaît dans l'intégrale (ex. $x\\,dx = \\frac12 du$) ;\n3. **réécrire** toute l'intégrale en fonction de $u$ (plus aucun $x$) ;\n4. **intégrer** en $u$ ;\n5. **revenir** à $x$ en remplaçant $u$ par $u(x)$.\n\n> **Exemple** : $\\int x\\cos(x^2)\\,dx$. $u = x^2$, $du = 2x\\,dx$, donc $x\\,dx = \\frac12 du$ :\n> $\\int\\cos(u)\\cdot\\frac12 du = \\frac12\\sin u + C = \\frac12\\sin(x^2) + C$.\n\n> **Exemple** (DST 2, ex. 4) : $\\int\\frac{\\sin x}{\\cos x + 2}dx$, $t = \\cos x$, $dt = -\\sin x\\,dx$ :\n> $\\int\\frac{-dt}{t + 2} = -\\ln|t + 2| + C = -\\ln(\\cos x + 2) + C$.\n\n> **Piège** : oublier l'étape 5. Une primitive en $u$ n'est pas une réponse.",
+   "bloques": {
+    "rappel": "Repérer $u$ ({{6.1}}).",
+    "autre": "Tu « renommes » un morceau de l'intégrale pour qu'elle devienne une primitive usuelle. Puis tu remets l'ancien nom à la fin."
+   },
+   "pasapas": [
+    {
+     "titre": "Choisir et dériver",
+     "texte": "$u = x^2$, $du = 2x\\,dx$."
+    },
+    {
+     "titre": "Tout réécrire",
+     "texte": "$x\\,dx = \\frac12 du$ : plus aucun $x$."
+    },
+    {
+     "titre": "Intégrer, revenir",
+     "texte": "$\\frac12\\sin u + C$, puis $u = x^2$."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ma-6-changement-variable-ctl-1",
+      "question": "Avec $t = \\cos x$, $\\sin x\\,dx$ devient…",
+      "rep": {
+       "type": "choix",
+       "bon": "$-dt$",
+       "pieges": [
+        {
+         "t": "$dt$"
+        },
+        {
+         "t": "$\\cos x\\,dt$"
+        },
+        {
+         "t": "$\\frac{dt}{\\sin x}$"
+        }
+       ]
+      },
+      "corrige": "$dt = -\\sin x\\,dx$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.3",
+   "titre": "Changer les bornes",
+   "pre": [
+    "6.2",
+    "4.4"
+   ],
+   "corps": "Pour une intégrale **définie**, deux stratégies :\n- **directe** : on change aussi les **bornes** ($x = a \\to u = u(a)$, $x = b \\to u = u(b)$) et on ne revient jamais à $x$ ;\n- **en deux temps** : on calcule une primitive en $x$ ({{6.2}}), puis on évalue entre $a$ et $b$.\n\n> **Exemple** : $\\int_0^1 x^2\\cos(x^3)\\,dx$, $u = x^3$, $du = 3x^2dx$. $x = 0 \\to u = 0$, $x = 1 \\to u = 1$ :\n> $\\frac13\\int_0^1\\cos u\\,du = \\frac13\\sin 1$.\n\n> **Exemple** (prép CC3, $J_B$) : $\\int_0^{\\pi/3}\\frac{\\sin x}{\\cos x + 2}dx$, $t = \\cos x$ : $x = 0 \\to t = 1$, $x = \\frac{\\pi}{3} \\to t = \\frac12$.\n> $\\int_1^{1/2}\\frac{-dt}{t + 2} = \\int_{1/2}^{1}\\frac{dt}{t + 2} = \\ln 3 - \\ln\\frac52 = \\ln\\frac65$.\n\n> **Piège** : changer de variable **sans** changer les bornes, ou revenir à $x$ **après** avoir changé les bornes (on compte deux fois).",
+   "bloques": {
+    "rappel": "Bornes inversées : $\\int_b^a = -\\int_a^b$ ({{4.4}}).",
+    "autre": "Les bornes sont des valeurs de la variable. Si la variable s'appelle maintenant $t$, les bornes doivent être des valeurs de $t$."
+   },
+   "pasapas": [
+    {
+     "titre": "Nouvelles bornes",
+     "texte": "$x = a \\to u(a)$, $x = b \\to u(b)$."
+    },
+    {
+     "titre": "Ne pas revenir",
+     "texte": "Avec les nouvelles bornes, on termine en $u$."
+    },
+    {
+     "titre": "Bornes inversées",
+     "texte": "$t = \\cos x$ décroît : $1 \\to \\frac12$. Le signe moins de $dt$ les remet dans l'ordre."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ma-6-changement-variable-ctl-2",
+      "question": "$t = \\cos x$, $x$ va de $0$ à $\\frac{\\pi}{2}$. $t$ va de…",
+      "rep": {
+       "type": "choix",
+       "bon": "$1$ à $0$",
+       "pieges": [
+        {
+         "t": "$0$ à $1$"
+        },
+        {
+         "t": "$0$ à $\\frac{\\pi}{2}$"
+        },
+        {
+         "t": "$-1$ à $1$"
+        }
+       ]
+      },
+      "corrige": "$\\cos 0 = 1$ et $\\cos\\frac{\\pi}{2} = 0$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.4",
+   "titre": "Changements suggérés",
+   "pre": [
+    "6.3"
+   ],
+   "corps": "Aux CC, le changement de variable est souvent **donné**. Les classiques :\n\n- $t = \\cos x$ pour $\\frac{\\sin x}{\\cos x + a}$ (DST 2 ex. 4, prép CC3 $J_B$) : $\\int\\frac{\\sin x}{\\cos x + a}dx = -\\ln(\\cos x + a) + C$ pour $a > 1$.\n- $u = \\arctan x$ pour $\\frac{\\arctan x}{1 + x^2}$ (prép CC3 $J_C$) : $du = \\frac{dx}{1+x^2}$, donc $\\int\\frac{\\arctan x}{1+x^2}dx = \\frac{(\\arctan x)^2}{2} + C$ ; sur $[0, 1]$ : $\\frac{1}{2}\\left(\\frac{\\pi}{4}\\right)^2 = \\frac{\\pi^2}{32}$.\n- $t = \\sqrt{y}$ pour $\\frac{1}{\\sqrt y(\\sqrt y + a)}$ (rattrapage ex. 5) : $dt = \\frac{dy}{2\\sqrt y}$, donc $\\frac{dy}{\\sqrt y} = 2\\,dt$ et $\\int\\frac{2\\,dt}{t + a} = 2\\ln(\\sqrt y + a) + C$.\n- $u = e^x$ pour $\\frac{e^x}{1 + e^{2x}}$ : $\\int\\frac{du}{1 + u^2} = \\arctan(e^x) + C$.\n\n> **Astuce** : quand la consigne donne $t$, commence par écrire $dt$ en fonction de $dx$ (ou $dy$) : c'est lui qui dit quel morceau de l'intégrale « disparaît ».",
+   "bloques": {
+    "rappel": "$(\\arctan x)' = \\frac{1}{1+x^2}$, $(\\sqrt y)' = \\frac{1}{2\\sqrt y}$ ({{0.5}}).",
+    "autre": "Ce sont toujours les mêmes cinq étapes ({{6.2}}). La consigne fait juste l'étape 1 à ta place."
+   },
+   "pasapas": [
+    {
+     "titre": "t = cos x",
+     "texte": "$\\sin x\\,dx = -dt$."
+    },
+    {
+     "titre": "u = arctan x",
+     "texte": "$\\frac{dx}{1+x^2} = du$ : il reste $\\int u\\,du$."
+    },
+    {
+     "titre": "t = √y",
+     "texte": "$\\frac{dy}{\\sqrt y} = 2\\,dt$."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ma-6-changement-variable-ctl-3",
+      "question": "Avec $u = \\arctan x$, $\\int\\frac{\\arctan x}{1+x^2}dx$ devient…",
+      "rep": {
+       "type": "choix",
+       "bon": "$\\int u\\,du$",
+       "pieges": [
+        {
+         "t": "$\\int\\frac{u}{1+u^2}du$"
+        },
+        {
+         "t": "$\\int\\arctan u\\,du$"
+        },
+        {
+         "t": "$\\int u^2\\,du$"
+        }
+       ]
+      },
+      "corrige": "$du = \\frac{dx}{1+x^2}$ et $\\arctan x = u$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.5",
+   "titre": "Puissances de $\\sin$ et $\\cos$",
+   "pre": [
+    "6.3",
+    "0.3"
+   ],
+   "corps": "Pour une puissance **impaire** de $\\sin$ (ou de $\\cos$), on garde **un** facteur pour faire $du$ et on transforme le reste avec $\\sin^2 = 1 - \\cos^2$ :\n$$\\sin^3 x = \\sin x\\,(1 - \\cos^2 x)$$\npuis $t = \\cos x$, $dt = -\\sin x\\,dx$.\n\n> **Exemple** (prép CC3, $J_A$) : $\\int_0^{\\pi/4}\\sin^3 x\\,dx$. Avec $t = \\cos x$ ($1 \\to \\frac{\\sqrt2}{2}$) :\n> $\\int_{\\sqrt2/2}^{1}(1 - t^2)\\,dt = \\left[t - \\frac{t^3}{3}\\right]_{\\sqrt2/2}^{1} = \\frac23 - \\left(\\frac{\\sqrt2}{2} - \\frac{\\sqrt2}{12}\\right) = \\frac23 - \\frac{5\\sqrt2}{12}$.\n\nPour une puissance **paire** ($\\sin^2$, $\\cos^2$), on linéarise plutôt ({{4.7}}).\n\n> **Exemple** (notes du prof) : $\\int\\sin x\\cos x\\,dx$ avec $u = \\sin x$ : $\\int u\\,du = \\frac{\\sin^2 x}{2} + C$.",
+   "bloques": {
+    "rappel": "$\\cos^2 + \\sin^2 = 1$ ({{0.3}}).",
+    "autre": "Il faut un $\\sin x\\,dx$ « libre » pour fabriquer $dt$. Avec $\\sin^3$, on en garde un, et les deux autres deviennent $1 - \\cos^2$, qui s'écrit en $t$."
+   },
+   "pasapas": [
+    {
+     "titre": "Séparer un facteur",
+     "texte": "$\\sin^3 x = \\sin x \\cdot \\sin^2 x$."
+    },
+    {
+     "titre": "Tout en cos",
+     "texte": "$\\sin^2 x = 1 - \\cos^2 x$."
+    },
+    {
+     "titre": "Changer de variable",
+     "texte": "$t = \\cos x$ : $\\int(1 - t^2)(-dt)$."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ma-6-changement-variable-ctl-4",
+      "question": "Pour $\\int\\sin^3 x\\,dx$, on pose…",
+      "rep": {
+       "type": "choix",
+       "bon": "$t = \\cos x$ après $\\sin^3 = \\sin(1 - \\cos^2)$",
+       "pieges": [
+        {
+         "t": "$t = \\sin x$ directement"
+        },
+        {
+         "t": "une IPP avec $u = \\sin^2 x$"
+        },
+        {
+         "t": "la linéarisation de $\\sin^2$ seulement"
+        }
+       ]
+      },
+      "corrige": "On garde $\\sin x\\,dx = -dt$ et le reste s'écrit en $\\cos x$."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "ma-6-changement-variable-b-01",
+   "titre": "Changement de variable",
+   "notions": [
+    "6.1",
+    "6.2",
+    "6.3",
+    "6.4",
+    "6.5"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "ma6-001",
+   "notion": "6.1",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Quel changement de variable $u = \\dots$ pour $\\displaystyle\\int [[F]]\\,dx$ ? (écris $u$ en fonction de $x$)",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "F": "\\frac{1}{x\\ln x}",
+      "U": "ln(x)",
+      "COR": "$(\\ln x)' = \\frac1x$ : $u = \\ln x$, et l'intégrale devient $\\int\\frac{du}{u}$."
+     },
+     {
+      "F": "\\frac{\\sin x}{\\cos x + 3}",
+      "U": "cos(x) ; cos(x) + 3",
+      "COR": "$(\\cos x)' = -\\sin x$ : $u = \\cos x$ (ou $u = \\cos x + 3$)."
+     },
+     {
+      "F": "x\\cos(x^2)",
+      "U": "x^2",
+      "COR": "$\\cos(x^2)$ contient $x^2$, et $x$ est (à $\\frac12$ près) sa dérivée : $u = x^2$."
+     },
+     {
+      "F": "\\frac{\\arctan x}{1 + x^2}",
+      "U": "arctan(x)",
+      "COR": "$(\\arctan x)' = \\frac{1}{1 + x^2}$ : $u = \\arctan x$."
+     },
+     {
+      "F": "\\frac{x}{1 + x^2}",
+      "U": "1 + x^2 ; x^2",
+      "COR": "$(1 + x^2)' = 2x$ et il y a un $x$ en haut : $u = 1 + x^2$."
+     },
+     {
+      "F": "\\frac{e^x}{1 + e^{2x}}",
+      "U": "e^x",
+      "COR": "$e^{2x} = (e^x)^2$ et $(e^x)' = e^x$ : $u = e^x$."
+     },
+     {
+      "F": "x^2e^{x^3}",
+      "U": "x^3",
+      "COR": "$(x^3)' = 3x^2$ : $u = x^3$."
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "Quel changement de variable $u = \\dots$ pour $\\displaystyle\\int [[F]]\\,dx$ ? (écris $u$ en fonction de $x$)",
+     "rep": {
+      "type": "expr",
+      "attendu": "[[U]]",
+      "var": "x",
+      "domaine": [
+       1.2,
+       2.6
+      ],
+      "parmi": true
+     },
+     "corrige": "[[COR]]"
+    }
+   ]
+  },
+  {
+   "id": "ma6-002",
+   "notion": "6.1",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "$\\int f\\big(u(x)\\big)\\,[_]\\,dx = \\int f(u)\\,[_]$",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "$u'(x)$",
+       "$du$",
+       "$u(x)$",
+       "$dx$"
+      ],
+      "attendu": [
+       "$u'(x)$",
+       "$du$"
+      ]
+     },
+     "corrige": "$du = u'(x)\\,dx$."
+    }
+   ]
+  },
+  {
+   "id": "ma6-003",
+   "notion": "6.2",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Donne une primitive de $x\\cos(x^2)$ (avec la constante).",
+   "duree": 1.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "Donne une primitive de $x\\cos(x^2)$ (avec la constante).",
+     "rep": {
+      "type": "expr",
+      "attendu": "sin(x^2)/2",
+      "var": "x",
+      "primitive": true,
+      "constante": true
+     },
+     "indices": [
+      "$u = x^2$.",
+      "$x\\,dx = \\frac12 du$."
+     ],
+     "corrige": "$u = x^2$, $x\\,dx = \\frac12du$ : $\\frac12\\sin(x^2) + C$."
+    }
+   ]
+  },
+  {
+   "id": "ma6-004",
+   "notion": "6.2",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Donne une primitive de $\\dfrac{x}{1 + x^2}$ (avec la constante).",
+   "duree": 1.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "Donne une primitive de $\\dfrac{x}{1 + x^2}$ (avec la constante).",
+     "rep": {
+      "type": "expr",
+      "attendu": "ln(1 + x^2)/2",
+      "var": "x",
+      "primitive": true,
+      "constante": true
+     },
+     "corrige": "$u = 1 + x^2$, $du = 2x\\,dx$ : $\\frac12\\ln(1 + x^2) + C$."
+    }
+   ]
+  },
+  {
+   "id": "ma6-005",
+   "notion": "6.2",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Donne une primitive de $x\\,e^{[[A]]x^2}$ (avec la constante).",
+   "duree": 1.5,
+   "variantes": {
+    "liste": [
+     {
+      "A": "-2",
+      "A2": "-4"
+     },
+     {
+      "A": "3",
+      "A2": "6"
+     },
+     {
+      "A": "2",
+      "A2": "4"
+     },
+     {
+      "A": "4",
+      "A2": "8"
+     },
+     {
+      "A": "-3",
+      "A2": "-6"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "Donne une primitive de $x\\,e^{[[A]]x^2}$ (avec la constante).",
+     "rep": {
+      "type": "expr",
+      "attendu": "e^([[A]] x^2)/[[A2]]",
+      "var": "x",
+      "primitive": true,
+      "constante": true
+     },
+     "indices": [
+      "$u = [[A]]x^2$.",
+      "$du = [[A2]]x\\,dx$."
+     ],
+     "corrige": "$u = [[A]]x^2$, $du = [[A2]]x\\,dx$ : $\\frac{1}{[[A2]]}e^{[[A]]x^2} + C$."
+    }
+   ]
+  },
+  {
+   "id": "ma6-006",
+   "notion": "6.2",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Donne une primitive de $\\dfrac{1}{x\\ln x}$ (avec la constante, pour $x > 1$).",
+   "duree": 1.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "Donne une primitive de $\\dfrac{1}{x\\ln x}$ (avec la constante, pour $x > 1$).",
+     "rep": {
+      "type": "expr",
+      "attendu": "ln(ln(x))",
+      "var": "x",
+      "primitive": true,
+      "constante": true,
+      "domaine": [
+       1.5,
+       4
+      ]
+     },
+     "corrige": "$u = \\ln x$, $du = \\frac{dx}{x}$ : $\\int\\frac{du}{u} = \\ln|\\ln x| + C$."
+    }
+   ]
+  },
+  {
+   "id": "ma6-007",
+   "notion": "6.3",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "Pour $\\int_0^2 x\\,e^{x^2}dx$ avec $u = x^2$, les nouvelles bornes sont…",
+     "rep": {
+      "type": "choix",
+      "bon": "$0$ et $4$",
+      "pieges": [
+       {
+        "t": "$0$ et $2$"
+       },
+       {
+        "t": "$1$ et $e^4$"
+       },
+       {
+        "t": "$0$ et $\\sqrt2$"
+       }
+      ]
+     },
+     "corrige": "$u(0) = 0$ et $u(2) = 4$."
+    }
+   ]
+  },
+  {
+   "id": "ma6-008",
+   "notion": "6.3",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Calcule $\\displaystyle\\int_0^1 x\\,(x^2 + 1)^{[[K]]}\\,dx$.",
+   "duree": 2,
+   "variantes": {
+    "liste": [
+     {
+      "K": "3",
+      "K1": "4",
+      "D": "8",
+      "I": "15/8",
+      "I_T": "\\frac{15}{8}"
+     },
+     {
+      "K": "4",
+      "K1": "5",
+      "D": "10",
+      "I": "31/10",
+      "I_T": "\\frac{31}{10}"
+     },
+     {
+      "K": "5",
+      "K1": "6",
+      "D": "12",
+      "I": "21/4",
+      "I_T": "\\frac{21}{4}"
+     },
+     {
+      "K": "2",
+      "K1": "3",
+      "D": "6",
+      "I": "7/6",
+      "I_T": "\\frac{7}{6}"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "Calcule $\\displaystyle\\int_0^1 x\\,(x^2 + 1)^{[[K]]}\\,dx$.",
+     "rep": {
+      "type": "expr",
+      "attendu": "[[I]]"
+     },
+     "indices": [
+      "$u = x^2 + 1$ : bornes $1$ et $2$.",
+      "$\\frac12\\int_1^2 u^{[[K]]}du$."
+     ],
+     "corrige": "$u = x^2 + 1$ ($1 \\to 2$), $x\\,dx = \\frac12du$ : $\\frac12\\left[\\frac{u^{[[K1]]}}{[[K1]]}\\right]_1^2 = \\frac{2^{[[K1]]} - 1}{[[D]]} = [[I_T]]$."
+    }
+   ]
+  },
+  {
+   "id": "ma6-009",
+   "notion": "6.3",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Calcule $\\displaystyle\\int_0^1 x^2\\cos(x^3)\\,dx$.",
+   "duree": 1.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "Calcule $\\displaystyle\\int_0^1 x^2\\cos(x^3)\\,dx$.",
+     "rep": {
+      "type": "expr",
+      "attendu": "sin(1)/3"
+     },
+     "corrige": "$u = x^3$, $x^2dx = \\frac13du$, bornes $0$ et $1$ : $\\frac13\\sin 1$."
+    }
+   ]
+  },
+  {
+   "id": "ma6-010",
+   "notion": "6.4",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Donne une primitive de $\\dfrac{\\sin x}{\\cos x + [[A]]}$ (avec la constante). Changement suggéré : $t = \\cos x$.",
+   "duree": 1.5,
+   "variantes": {
+    "liste": [
+     {
+      "A": "5"
+     },
+     {
+      "A": "2"
+     },
+     {
+      "A": "3"
+     },
+     {
+      "A": "4"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "question": "Donne une primitive de $\\dfrac{\\sin x}{\\cos x + [[A]]}$ (avec la constante). Changement suggéré : $t = \\cos x$.",
+     "rep": {
+      "type": "expr",
+      "attendu": "-ln(cos(x) + [[A]])",
+      "var": "x",
+      "primitive": true,
+      "constante": true
+     },
+     "indices": [
+      "$dt = -\\sin x\\,dx$.",
+      "$\\int\\frac{dt}{t + a} = \\ln|t + a|$."
+     ],
+     "corrige": "$dt = -\\sin x\\,dx$ : $\\int\\frac{-dt}{t + [[A]]} = -\\ln(\\cos x + [[A]]) + C$ ($\\cos x + [[A]] > 0$)."
+    }
+   ]
+  },
+  {
+   "id": "ma6-011",
+   "notion": "6.4",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Donne une primitive de $\\dfrac{e^x}{1 + e^{2x}}$ (avec la constante).",
+   "duree": 1.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "question": "Donne une primitive de $\\dfrac{e^x}{1 + e^{2x}}$ (avec la constante).",
+     "rep": {
+      "type": "expr",
+      "attendu": "arctan(e^x)",
+      "var": "x",
+      "primitive": true,
+      "constante": true
+     },
+     "corrige": "$u = e^x$, $du = e^x dx$ : $\\int\\frac{du}{1 + u^2} = \\arctan(e^x) + C$."
+    }
+   ]
+  },
+  {
+   "id": "ma6-012",
+   "notion": "6.4",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "question": "Avec $t = \\sqrt y$, $\\dfrac{dy}{\\sqrt y}$ devient…",
+     "rep": {
+      "type": "choix",
+      "bon": "$2\\,dt$",
+      "pieges": [
+       {
+        "t": "$dt$"
+       },
+       {
+        "t": "$\\frac{dt}{2}$"
+       },
+       {
+        "t": "$2t\\,dt$"
+       }
+      ]
+     },
+     "corrige": "$dt = \\frac{dy}{2\\sqrt y}$, donc $\\frac{dy}{\\sqrt y} = 2\\,dt$."
+    }
+   ]
+  },
+  {
+   "id": "ma6-013",
+   "notion": "6.5",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Donne une primitive de $\\sin^3 x$ (avec la constante).",
+   "duree": 2,
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "question": "Donne une primitive de $\\sin^3 x$ (avec la constante).",
+     "rep": {
+      "type": "expr",
+      "attendu": "-cos(x) + cos(x)^3/3",
+      "var": "x",
+      "primitive": true,
+      "constante": true
+     },
+     "indices": [
+      "$\\sin^3 x = \\sin x\\,(1 - \\cos^2 x)$.",
+      "$t = \\cos x$, $\\sin x\\,dx = -dt$."
+     ],
+     "corrige": "$\\sin^3 x = \\sin x(1 - \\cos^2 x)$, $t = \\cos x$ : $\\int -(1 - t^2)dt = -t + \\frac{t^3}{3}$ : $-\\cos x + \\frac{\\cos^3 x}{3} + C$."
+    }
+   ]
+  },
+  {
+   "id": "ma6-014",
+   "notion": "6.5",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "question": "$\\int\\sin x\\cos x\\,dx$ avec $u = \\sin x$ donne…",
+     "rep": {
+      "type": "choix",
+      "bon": "$\\frac{\\sin^2 x}{2} + C$",
+      "pieges": [
+       {
+        "t": "$\\sin x\\cos x + C$"
+       },
+       {
+        "t": "$-\\frac{\\cos^2 x}{2}$ et c'est faux"
+       },
+       {
+        "t": "$\\cos^2 x + C$"
+       }
+      ]
+     },
+     "corrige": "$du = \\cos x\\,dx$ : $\\int u\\,du = \\frac{u^2}{2}$. ($-\\frac{\\cos^2 x}{2} + C$ est aussi juste : même fonction à une constante près.)"
+    }
+   ]
+  },
+  {
+   "id": "ma6-101",
+   "notion": "6.4",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Changement de variable $t = \\cos x$ avec bornes (prép CC3, $J_B$)",
+   "forme": "exo",
+   "enonce": "Le but : calculer une intégrale définie avec le changement de variable donné, comme $J_B$ dans les exos de prépa du CC3 ($a = 2$, borne $\\frac{\\pi}{3}$).\n\nCalculer $$J = \\int_0^{[[B]]}\\frac{\\sin x}{\\cos x + [[A]]}\\,dx$$ Changement de variable suggéré : $t = \\cos x$.",
+   "duree": 7,
+   "variantes": {
+    "liste": [
+     {
+      "A": "5",
+      "A1": "6",
+      "B": "\\frac{\\pi}{2}",
+      "C": "0",
+      "C_T": "0",
+      "CA_T": "5",
+      "J": "ln(6/5)",
+      "J_T": "\\ln \\frac{6}{5}"
+     },
+     {
+      "A": "3",
+      "A1": "4",
+      "B": "\\frac{\\pi}{2}",
+      "C": "0",
+      "C_T": "0",
+      "CA_T": "3",
+      "J": "ln(4/3)",
+      "J_T": "\\ln \\frac{4}{3}"
+     },
+     {
+      "A": "5",
+      "A1": "6",
+      "B": "\\frac{\\pi}{3}",
+      "C": "1/2",
+      "C_T": "\\frac{1}{2}",
+      "CA_T": "\\frac{11}{2}",
+      "J": "ln(12/11)",
+      "J_T": "\\ln \\frac{12}{11}"
+     },
+     {
+      "A": "4",
+      "A1": "5",
+      "B": "\\frac{\\pi}{3}",
+      "C": "1/2",
+      "C_T": "\\frac{1}{2}",
+      "CA_T": "\\frac{9}{2}",
+      "J": "ln(10/9)",
+      "J_T": "\\ln \\frac{10}{9}"
+     },
+     {
+      "A": "4",
+      "A1": "5",
+      "B": "\\frac{\\pi}{2}",
+      "C": "0",
+      "C_T": "0",
+      "CA_T": "4",
+      "J": "ln(5/4)",
+      "J_T": "\\ln \\frac{5}{4}"
+     },
+     {
+      "A": "2",
+      "A1": "3",
+      "B": "\\frac{\\pi}{3}",
+      "C": "1/2",
+      "C_T": "\\frac{1}{2}",
+      "CA_T": "\\frac{5}{2}",
+      "J": "ln(6/5)",
+      "J_T": "\\ln \\frac{6}{5}"
+     },
+     {
+      "A": "3",
+      "A1": "4",
+      "B": "\\frac{\\pi}{3}",
+      "C": "1/2",
+      "C_T": "\\frac{1}{2}",
+      "CA_T": "\\frac{7}{2}",
+      "J": "ln(8/7)",
+      "J_T": "\\ln \\frac{8}{7}"
+     },
+     {
+      "A": "2",
+      "A1": "3",
+      "B": "\\frac{\\pi}{2}",
+      "C": "0",
+      "C_T": "0",
+      "CA_T": "2",
+      "J": "ln(3/2)",
+      "J_T": "\\ln \\frac{3}{2}"
+     }
+    ]
+   },
+   "guidage": "1. $dt = -\\sin x\\,dx$.\n2. Nouvelles bornes : $t(0)$ et $t([[B]])$.\n3. Intégrer $\\frac{1}{t + [[A]]}$.\n4. Simplifier avec les propriétés de $\\ln$.",
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Avec $t = \\cos x$, exprime $\\sin x\\,dx$ en fonction de $dt$.",
+     "question": "$\\sin x\\,dx$ = ? (écris « -dt » ou « dt »)",
+     "rep": {
+      "type": "texte",
+      "motif": [
+       "-\\s*dt",
+       "−\\s*dt"
+      ],
+      "exemple": "-dt"
+     },
+     "corrige": "$dt = -\\sin x\\,dx$, donc $\\sin x\\,dx = -dt$.",
+     "guide": true
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Nouvelles bornes : $t$ en $x = 0$, puis en $x = [[B]]$. Donne la borne du haut (celle qui correspond à $x = [[B]]$).",
+     "question": "$t([[B]])$ = ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "[[C]]"
+     },
+     "corrige": "$\\cos 0 = 1$ et $\\cos [[B]] = [[C_T]]$ : $t$ va de $1$ à $[[C_T]]$.",
+     "guide": true
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "$J = \\int_1^{[[C_T]]}\\frac{-dt}{t + [[A]]} = \\int_{[[C_T]]}^{1}\\frac{dt}{t + [[A]]}$. Une primitive de $\\frac{1}{t + [[A]]}$ ?",
+     "question": "Primitive en $t$ ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "ln(t + [[A]])",
+      "var": "t",
+      "primitive": true
+     },
+     "corrige": "$\\ln(t + [[A]])$ (ici $t + [[A]] > 0$).",
+     "guide": true
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Évalue entre $[[C_T]]$ et $1$, et simplifie en un seul $\\ln$.",
+     "question": "$J$ = ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "[[J]]"
+     },
+     "indices": [
+      "$t$ va de $1$ à $[[C_T]]$ ; le $-$ de $dt$ remet les bornes dans l'ordre.",
+      "$J = \\ln(1 + [[A]]) - \\ln([[C_T]] + [[A]])$."
+     ],
+     "corrige": "$J = \\ln([[A1]]) - \\ln\\left([[CA_T]]\\right) = \\boxed{[[J_T]]}$",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "ma6-102",
+   "notion": "6.4",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Changement de variable $u = \\arctan x$ (prép CC3, $J_C$)",
+   "forme": "exo",
+   "enonce": "Le but : reconnaître $u' = \\frac{1}{1+x^2}$ et faire le changement $u = \\arctan x$, comme $J_C$ dans les exos de prépa du CC3.\n\nCalculer $$J = \\int_0^{[[B]]}\\frac{\\arctan x}{1 + x^2}\\,dx$$ Changement de variable suggéré : $u = \\arctan x$.",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "B": "\\sqrt3",
+      "UB": "pi/3",
+      "UB_T": "\\frac{\\pi}{3}",
+      "J": "pi^2/18",
+      "J_T": "\\frac{\\pi^2}{18}"
+     },
+     {
+      "B": "\\frac{1}{\\sqrt3}",
+      "UB": "pi/6",
+      "UB_T": "\\frac{\\pi}{6}",
+      "J": "pi^2/72",
+      "J_T": "\\frac{\\pi^2}{72}"
+     },
+     {
+      "B": "1",
+      "UB": "pi/4",
+      "UB_T": "\\frac{\\pi}{4}",
+      "J": "pi^2/32",
+      "J_T": "\\frac{\\pi^2}{32}"
+     }
+    ]
+   },
+   "guidage": "1. $du = \\frac{dx}{1+x^2}$.\n2. Bornes : $\\arctan 0 = 0$, $\\arctan [[B]] = [[UB_T]]$.\n3. $\\int u\\,du = \\frac{u^2}{2}$.",
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Nouvelle borne du haut : $\\arctan [[B]]$.",
+     "question": "$u([[B]])$ = ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "[[UB]]"
+     },
+     "corrige": "$\\arctan [[B]] = [[UB_T]]$.",
+     "guide": true
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "L'intégrale devient $\\int_0^{[[UB_T]]} u\\,du$. Une primitive de $u$ ?",
+     "question": "Primitive en $u$ ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "u^2/2",
+      "var": "u",
+      "primitive": true
+     },
+     "corrige": "$\\frac{u^2}{2}$.",
+     "guide": true
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Évalue entre $0$ et $[[UB_T]]$.",
+     "question": "$J$ = ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "[[J]]"
+     },
+     "indices": [
+      "$du = \\frac{dx}{1 + x^2}$.",
+      "$\\left[\\frac{u^2}{2}\\right]_0^{[[UB_T]]}$."
+     ],
+     "corrige": "$J = \\frac12\\left([[UB_T]]\\right)^2 = \\boxed{[[J_T]]}$",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "ma6-103",
+   "notion": "6.5",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Puissance impaire de $\\sin$ (prép CC3, $J_A$)",
+   "forme": "exo",
+   "enonce": "Le but : intégrer $\\sin^3$ en gardant un facteur pour le changement de variable, comme $J_A$ dans les exos de prépa du CC3 (borne $\\frac{\\pi}{4}$).\n\nCalculer $$J = \\int_0^{[[B]]}\\sin^3 x\\,dx$$ Indication : $\\sin^3 x = \\sin x\\,(1 - \\cos^2 x)$, puis $t = \\cos x$.",
+   "duree": 8,
+   "variantes": {
+    "liste": [
+     {
+      "B": "\\frac{\\pi}{2}",
+      "C": "0",
+      "C_T": "0",
+      "J": "2/3",
+      "J_T": "\\frac23"
+     },
+     {
+      "B": "\\frac{\\pi}{4}",
+      "C": "sqrt(2)/2",
+      "C_T": "\\frac{\\sqrt2}{2}",
+      "J": "2/3 - 5 sqrt(2)/12",
+      "J_T": "\\frac23 - \\frac{5\\sqrt2}{12}"
+     },
+     {
+      "B": "\\frac{\\pi}{3}",
+      "C": "1/2",
+      "C_T": "\\frac12",
+      "J": "5/24",
+      "J_T": "\\frac{5}{24}"
+     }
+    ]
+   },
+   "guidage": "1. $t = \\cos x$, $\\sin x\\,dx = -dt$.\n2. Bornes : $1$ et $\\cos [[B]]$.\n3. $\\int(1 - t^2)\\,dt = t - \\frac{t^3}{3}$.",
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Nouvelle borne : $\\cos [[B]]$.",
+     "question": "$t([[B]])$ = ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "[[C]]"
+     },
+     "corrige": "$\\cos [[B]] = [[C_T]]$.",
+     "guide": true
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "$J = \\int_{[[C_T]]}^{1}(1 - t^2)\\,dt$. Donne une primitive en $t$.",
+     "question": "Primitive en $t$ ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "t - t^3/3",
+      "var": "t",
+      "primitive": true
+     },
+     "corrige": "$t - \\frac{t^3}{3}$.",
+     "guide": true
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Évalue entre $[[C_T]]$ et $1$.",
+     "question": "$J$ = ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "[[J]]",
+      "interdit": [
+       {
+        "motif": "cos|sin",
+        "msg": "Remplace $\\cos$ de la borne par sa valeur."
+       }
+      ]
+     },
+     "indices": [
+      "$t = \\cos x$ va de $1$ à $[[C_T]]$.",
+      "$\\left[t - \\frac{t^3}{3}\\right]_{[[C_T]]}^{1}$."
+     ],
+     "corrige": "$J = \\frac23 - \\left([[C_T]] - \\frac{([[C_T]])^3}{3}\\right) = \\boxed{[[J_T]]}$",
+     "duree": 3
+    }
+   ]
+  },
+  {
+   "id": "ma6-104",
+   "notion": "6.4",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Changement de variable $t = \\sqrt y$ (rattrapage, ex. 5)",
+   "forme": "exo",
+   "enonce": "Le but : faire le changement de variable donné, puis revenir à la variable de départ, comme à l'ex. 5 du rattrapage ($a = 5$).\n\nCalculer par changement de variable ($t = \\sqrt y$) : $$J = \\int\\frac{1}{\\sqrt y}\\,\\frac{1}{\\sqrt y + [[A]]}\\,dy$$",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "A": "4"
+     },
+     {
+      "A": "6"
+     },
+     {
+      "A": "5"
+     },
+     {
+      "A": "3"
+     },
+     {
+      "A": "7"
+     }
+    ]
+   },
+   "guidage": "1. $dt = \\frac{dy}{2\\sqrt y}$, donc $\\frac{dy}{\\sqrt y} = 2\\,dt$.\n2. $J = \\int\\frac{2\\,dt}{t + [[A]]}$.\n3. Intégrer, puis revenir à $y$.",
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "$t = \\sqrt y$ : exprime $\\frac{dy}{\\sqrt y}$ en fonction de $dt$.",
+     "question": "$\\frac{dy}{\\sqrt y}$ = ? (en $dt$)",
+     "rep": {
+      "type": "texte",
+      "motif": [
+       "2\\s*\\*?\\s*dt",
+       "dt\\s*\\*?\\s*2"
+      ],
+      "exemple": "2 dt"
+     },
+     "corrige": "$dt = \\frac{dy}{2\\sqrt y}$, donc $\\frac{dy}{\\sqrt y} = 2\\,dt$.",
+     "guide": true
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "$J = \\int\\frac{2}{t + [[A]]}dt$. Primitive en $t$ ?",
+     "question": "Primitive en $t$ ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "2 ln(t + [[A]])",
+      "var": "t",
+      "primitive": true
+     },
+     "corrige": "$2\\ln(t + [[A]])$ (car $t + [[A]] > 0$).",
+     "guide": true
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Reviens à $y$ et ajoute la constante.",
+     "question": "$J$ = ? (en $y$)",
+     "rep": {
+      "type": "expr",
+      "attendu": "2 ln(sqrt(y) + [[A]])",
+      "var": "y",
+      "primitive": true,
+      "constante": true
+     },
+     "indices": [
+      "$\\frac{dy}{\\sqrt y} = 2\\,dt$.",
+      "$2\\ln(t + [[A]])$, puis $t = \\sqrt y$."
+     ],
+     "corrige": "$\\boxed{J = 2\\ln\\left(\\sqrt y + [[A]]\\right) + C}$",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "ma6-105",
+   "notion": "6.2",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Changement de variable pas à pas : $\\int\\frac{\\sin x}{\\cos x + a}dx$ (DST 2, ex. 4)",
+   "forme": "exo",
+   "enonce": "Le but : trouver une primitive avec le changement $t = \\cos x$, en suivant les 5 étapes, comme à l'ex. 4 du DST 2 ($a = 2$).\n\nCalculer $$\\int\\frac{\\sin x}{\\cos x + [[A]]}\\,dx$$ Changement de variable suggéré : $t = \\cos x$.",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "A": "2"
+     },
+     {
+      "A": "4"
+     },
+     {
+      "A": "5"
+     },
+     {
+      "A": "3"
+     }
+    ]
+   },
+   "guidage": "1. $t = \\cos x$, $dt = -\\sin x\\,dx$.\n2. Réécrire en $t$.\n3. Intégrer.\n4. Revenir à $x$.",
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "consigne": "Dérive $t = \\cos x$ : $\\frac{dt}{dx} = ?$",
+     "question": "$\\frac{dt}{dx}$ = ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "-sin(x)",
+      "var": "x"
+     },
+     "corrige": "$dt = -\\sin x\\,dx$.",
+     "guide": true
+    },
+    {
+     "notions": [
+      "6.2"
+     ],
+     "consigne": "L'intégrale devient $\\int\\frac{-dt}{t + [[A]]}$. Primitive en $t$ ?",
+     "question": "Primitive en $t$ ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "-ln(t + [[A]])",
+      "var": "t",
+      "primitive": true
+     },
+     "corrige": "$-\\ln(t + [[A]])$.",
+     "guide": true
+    },
+    {
+     "notions": [
+      "6.2"
+     ],
+     "consigne": "Reviens à $x$, avec la constante.",
+     "question": "Primitive en $x$ ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "-ln(cos(x) + [[A]])",
+      "var": "x",
+      "primitive": true,
+      "constante": true
+     },
+     "indices": [
+      "$\\sin x\\,dx = -dt$.",
+      "$-\\ln|t + [[A]]|$, puis $t = \\cos x$."
+     ],
+     "corrige": "$\\boxed{\\int\\frac{\\sin x}{\\cos x + [[A]]}dx = -\\ln(\\cos x + [[A]]) + C}$ ($\\cos x + [[A]] > 0$).",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "ma6-201",
+   "notion": "6.4",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "annale",
+   "titre": "Annale · DST 2 (2025-26, variante B), ex. 4",
+   "forme": "exo",
+   "enonce": "Calculer : $$I_2 = \\int\\frac{\\sin(x)}{\\cos(x) + a}\\,dx \\quad\\text{avec}\\quad a = 2$$ Changement de variable suggéré : $t = \\cos(x)$.",
+   "duree": 6,
+   "guidage": "$dt = -\\sin x\\,dx$.",
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Avec $dt = -\\sin x\\,dx$, donne une primitive en $t$ de $\\frac{-1}{t + 2}$.",
+     "question": "Primitive en $t$ ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "-ln(t + 2)",
+      "var": "t",
+      "primitive": true
+     },
+     "corrige": "$-\\ln(t + 2)$.",
+     "guide": true
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Reviens à $x$.",
+     "question": "$I_2$ = ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "-ln(cos(x) + 2)",
+      "var": "x",
+      "primitive": true,
+      "constante": true
+     },
+     "indices": [
+      "$\\sin x\\,dx = -dt$.",
+      "$t = \\cos x$."
+     ],
+     "corrige": "$\\boxed{I_2 = -\\ln(\\cos x + 2) + C}$",
+     "duree": 4
+    }
+   ]
+  },
+  {
+   "id": "ma6-202",
+   "notion": "6.4",
+   "brique": "ma-6-changement-variable-b-01",
+   "niveau": 2,
+   "origine": "annale",
+   "titre": "Annale · Rattrapage (mars 2026), ex. 5",
+   "forme": "exo",
+   "enonce": "Calculer par changement de variable (changement de variable suggéré : $t = \\sqrt y$) : $$J = \\int\\frac{1}{\\sqrt y}\\,\\frac{1}{\\sqrt y + 5}\\,dy$$",
+   "duree": 6,
+   "guidage": "$\\frac{dy}{\\sqrt y} = 2\\,dt$.",
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Écris $J$ en $t$ et donne une primitive en $t$.",
+     "question": "Primitive en $t$ ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "2 ln(t + 5)",
+      "var": "t",
+      "primitive": true
+     },
+     "corrige": "$J = \\int\\frac{2\\,dt}{t + 5} = 2\\ln(t + 5)$.",
+     "guide": true
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Reviens à $y$.",
+     "question": "$J$ = ?",
+     "rep": {
+      "type": "expr",
+      "attendu": "2 ln(sqrt(y) + 5)",
+      "var": "y",
+      "primitive": true,
+      "constante": true
+     },
+     "indices": [
+      "$dt = \\frac{dy}{2\\sqrt y}$.",
+      "$t = \\sqrt y$."
+     ],
+     "corrige": "$\\boxed{J = 2\\ln(\\sqrt y + 5) + C}$",
+     "duree": 4
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,935 @@
+{
+ "id": "ca-6-filtres",
+ "module": "capteurs-analogiques",
+ "titre": "Filtres actifs d'ordre 1",
+ "ordre": 6,
+ "sources": [
+  "Cours 2 · II (filtres actifs)",
+  "TP3 · B.5 (passe-bas du cours, 100 Hz à 1 MHz)"
+ ],
+ "tldr": [
+  "**Fonction de transfert** $\\underline H = \\dfrac{\\underline V_s}{\\underline V_e}$ (complexe) · **gain** $|\\underline H|$ · **gain en dB** : $G = 20\\log_{10}|\\underline H|$.",
+  "Repères : $|H| = 1$ → 0 dB · ×10 → +20 dB · ×2 → +6 dB · ÷2 → −6 dB · ÷$\\sqrt 2$ → **−3 dB** · ÷10 → −20 dB.",
+  "**Fréquence de coupure** $f_c$ : le gain a perdu **3 dB** par rapport au maximum ($|H| = \\frac{|H|_{max}}{\\sqrt 2}$). Elle sépare bande passante et bande atténuée.",
+  "**Passe-bas** (inverseur, $R$ à l'entrée, $R' \\parallel C$ en contre-réaction) : $\\underline H = -\\dfrac{R'/R}{1 + jR'C\\omega}$ · gain en basses fréquences $\\dfrac{R'}{R}$ · → 0 en hautes fréquences.",
+  "**Passe-haut** (inverseur, $R'$ + $C$ en série à l'entrée, $R$ en contre-réaction) : $\\underline H = -\\dfrac{R}{R'}\\cdot\\dfrac{jR'C\\omega}{1 + jR'C\\omega}$ · 0 en basses fréquences (bloque le continu) · gain $\\dfrac{R}{R'}$ en hautes fréquences.",
+  "Dans les deux : $f_c = \\dfrac{1}{2\\pi R'C}$ (le condensateur est associé à $R'$) · de tête : $\\frac{1}{2\\pi} \\approx 0{,}16$.",
+  "**Méthode** : $C$ = circuit **ouvert** en basses fréquences, **fil** en hautes fréquences → on retombe sur un inverseur ou sur un gain nul.",
+  "**Pièges** : $f_c$ avec $R$ au lieu de $R'$ · oublier les puissances de 10 (kΩ, nF) · confondre $10\\log$ et $20\\log$."
+ ],
+ "notions": [
+  {
+   "id": "6.1",
+   "titre": "Filtre, gain en décibels, fréquence de coupure",
+   "pre": [
+    "2.5",
+    "5.3"
+   ],
+   "corps": "Un **filtre** laisse passer certaines fréquences et en atténue d'autres. On le décrit par sa **fonction de transfert** complexe\n$$\\underline H(j\\omega) = \\frac{\\underline V_s}{\\underline V_e}$$\nSon module $|\\underline H|$ est le **gain** (rapport des amplitudes de sortie et d'entrée) à la pulsation $\\omega = 2\\pi f$.\n\n**Gain en décibels**\n$$G = 20\\log_{10}|\\underline H|$$\n\n| $\\lvert H\\rvert$ | 100 | 10 | 2 | 1 | $\\frac{1}{\\sqrt 2} \\approx 0{,}707$ | 0,5 | 0,1 |\n|---|---|---|---|---|---|---|---|\n| $G$ (dB) | +40 | +20 | +6 | 0 | **−3** | −6 | −20 |\n\nLes dB transforment les multiplications en additions : chaque ×10 ajoute 20 dB, chaque ×2 environ 6 dB. Un gain négatif en dB veut dire que le filtre **atténue** ($|H| < 1$).\n\n**Fréquence de coupure** $f_c$ : la fréquence où le gain a perdu **3 dB** par rapport à son maximum, c'est-à-dire où $|H| = \\frac{|H|_{max}}{\\sqrt 2}$. Elle sépare la **bande passante** (fréquences transmises) de la bande atténuée, comme pour la bande passante d'un capteur ({{2.5}}).\n\nUn filtre **actif** utilise un AOP : en plus de filtrer, il peut **amplifier** dans sa bande passante, et sa sortie ne dépend pas de la charge ($Z_{out} = 0$). Ceux du cours sont des **inverseurs** ({{5.3}}) dans lesquels on a ajouté un condensateur.\n\n> **Exemple** : un filtre de gain maximal 10 (20 dB) a, à $f_c$, un gain de $\\frac{10}{\\sqrt 2} \\approx 7{,}07$, soit $20 - 3 = 17\\ \\text{dB}$.\n\nTeste les deux filtres dans le labo : fais varier $R$, $R'$, $C$ et regarde la courbe de gain.",
+   "figure": {
+    "type": "labo",
+    "id": "filtre"
+   },
+   "bloques": {
+    "rappel": "**Logarithme décimal** : $\\log_{10}(10) = 1$, $\\log_{10}(1) = 0$, $\\log_{10}(ab) = \\log_{10}a + \\log_{10}b$, $\\log_{10}(2) \\approx 0{,}3$. **Impédance du condensateur** $\\frac{1}{jC\\omega}$ ({{0.2}}) : énorme en basses fréquences, quasi nulle en hautes fréquences. Inverseur : {{5.3}}.",
+    "autre": "Un filtre est un videur à l'entrée d'une boîte : il laisse entrer certaines fréquences et refoule les autres. La fréquence de coupure est la limite floue où il commence à refouler : à $f_c$, il ne laisse déjà passer que 71 % de l'amplitude."
+   },
+   "pasapas": [
+    {
+     "titre": "Ce que fait un filtre",
+     "texte": "Il transmet certaines fréquences et en atténue d'autres. Son **gain** $|H| = \\frac{\\text{amplitude de } V_s}{\\text{amplitude de } V_e}$ dépend donc de la fréquence $f$. On le trace en fonction de $f$ pour voir son comportement."
+    },
+    {
+     "titre": "Le gain en dB",
+     "texte": "$G = 20\\log_{10}|H|$. Repères : ×1 → 0 dB, ×10 → +20 dB, ×2 → +6 dB, ×0,1 → −20 dB. Un gain en dB **négatif** signifie que le filtre atténue. Exemple : $|H| = 0{,}5$ donne $20\\log(0{,}5) \\approx -6\\ \\text{dB}$."
+    },
+    {
+     "titre": "Le fameux −3 dB",
+     "texte": "Diviser $|H|$ par $\\sqrt 2$ (≈ 1,41) retire 3 dB : $20\\log\\frac{1}{\\sqrt 2} \\approx -3\\ \\text{dB}$. L'amplitude de sortie n'est plus que 71 % de ce qu'elle était au maximum."
+    },
+    {
+     "titre": "La fréquence de coupure",
+     "texte": "$f_c$ est la fréquence où $G = G_{max} - 3\\ \\text{dB}$. Exemple : gain max 10 (20 dB) ; à $f_c$, $|H| = \\frac{10}{\\sqrt 2} \\approx 7{,}07$, soit 17 dB. Elle sépare la bande passante de la bande atténuée.",
+     "figure": {
+      "type": "modele",
+      "modele": "gain",
+      "vals": {
+       "type": "pb"
+      }
+     }
+    },
+    {
+     "titre": "Pourquoi « actif »",
+     "texte": "Les filtres du cours contiennent un AOP monté en **inverseur** avec un condensateur. Ils peuvent donc **amplifier** les fréquences qu'ils laissent passer (gain > 1, soit > 0 dB), ce qu'un simple filtre RC ne sait pas faire."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-6-filtres-ctl-0",
+      "question": "Un gain $|H| = 10$ vaut, en dB…",
+      "rep": {
+       "type": "choix",
+       "bon": "20 dB",
+       "pieges": [
+        {
+         "t": "10 dB"
+        },
+        {
+         "t": "1 dB"
+        },
+        {
+         "t": "100 dB"
+        }
+       ]
+      },
+      "corrige": "$G = 20\\log_{10}(10) = 20 \\times 1 = 20\\ \\text{dB}$.\n- « 10 dB » : formule $10\\log$ (puissances), pas $20\\log$ (tensions).\n- « 1 dB » : on s'est arrêté à $\\log_{10}(10) = 1$, sans le facteur 20.\n- « 100 dB » : on a fait $10 \\times 10$ au lieu de $20\\log$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.2",
+   "titre": "Passe-bas actif d'ordre 1",
+   "pre": [
+    "6.1"
+   ],
+   "corps": "**Le montage** : un inverseur dont la contre-réaction est $R'$ **en parallèle** avec $C$ ; $R$ à l'entrée ; entrée + à la masse.\n\n**Fonction de transfert** : on applique la formule de l'inverseur ({{5.3}}) en remplaçant $R_2$ par l'impédance $\\underline Z'$ de $R' \\parallel C$.\n$$\\underline Z' = \\frac{R' \\times \\frac{1}{jC\\omega}}{R' + \\frac{1}{jC\\omega}} = \\frac{R'}{1 + jR'C\\omega} \\qquad \\underline H = -\\frac{\\underline Z'}{R} = -\\frac{R'/R}{1 + jR'C\\omega}$$\n\n**Comportement**\n- **basses fréquences** ($\\omega \\to 0$) : $\\frac{1}{jC\\omega}$ est énorme, $C$ est un **circuit ouvert**. Il reste un inverseur de gain $-\\frac{R'}{R}$ : $|H|_0 = \\frac{R'}{R}$, $G_0 = 20\\log\\frac{R'}{R}$.\n- **hautes fréquences** ($\\omega \\to \\infty$) : $C$ devient un **fil** qui court-circuite $R'$ ; la contre-réaction n'a plus de résistance et le gain tend vers **0**.\n\n**Fréquence de coupure** : quand $R'C\\omega = 1$, $|H| = \\frac{R'/R}{\\sqrt{1 + 1}} = \\frac{|H|_0}{\\sqrt 2}$, c'est la perte de 3 dB :\n$$\\omega_c = \\frac{1}{R'C} \\qquad f_c = \\frac{1}{2\\pi R'C}$$\nIl laisse passer les fréquences **inférieures** à $f_c$. Au-delà, le gain baisse d'environ 20 dB chaque fois que la fréquence est multipliée par 10 (filtre d'**ordre 1**).\n\n> **Exemple** : $R = 2\\ \\text{k}\\Omega$, $R' = 10\\ \\text{k}\\Omega$, $C = 100\\ \\text{nF}$. $|H|_0 = 5$ (≈ 14 dB) ; $R'C = 10^4 \\times 10^{-7} = 10^{-3}\\ \\text{s}$ ; $f_c = \\frac{1}{2\\pi \\times 10^{-3}} \\approx 159\\ \\text{Hz}$.\n\n> **Piège** : $f_c$ se calcule avec $R'$ (la résistance **associée au condensateur**), pas avec $R$. Et attention aux unités : kΩ → ×10³, nF → ×10⁻⁹.\n\n> **Au TP3** : on câble ce filtre et on fait varier la fréquence de 100 Hz à 1 MHz ; l'amplitude de $V_s$ reste à peu près constante puis s'effondre. Le condensateur polarisé se branche avec son **pôle −** du côté des entrées de l'AOP.",
+   "figure": {
+    "type": "modele",
+    "modele": "passe-bas",
+    "vals": {
+     "R": "R",
+     "Rp": "R'",
+     "C": "C"
+    }
+   },
+   "bloques": {
+    "rappel": "Impédance du condensateur $\\frac{1}{jC\\omega}$ et association en parallèle ({{0.1}}, {{0.2}}). Inverseur $A_v = -\\frac{R_2}{R_1}$ ({{5.3}}). Gain en dB et définition de $f_c$ : {{6.1}}. Module d'un complexe : $|a + jb| = \\sqrt{a^2 + b^2}$.",
+    "autre": "Le condensateur est un robinet qui s'ouvre avec la fréquence. En basses fréquences il est fermé : le courant passe par $R'$ et le montage amplifie. En hautes fréquences il est grand ouvert : il court-circuite $R'$, la sortie est collée à la masse virtuelle, le gain s'effondre."
+   },
+   "pasapas": [
+    {
+     "titre": "Le montage",
+     "texte": "Un inverseur dont la contre-réaction est $R'$ **en parallèle** avec $C$. Fil rouge : $R = 2\\ \\text{k}\\Omega$, $R' = 10\\ \\text{k}\\Omega$, $C = 100\\ \\text{nF}$.",
+     "figure": {
+      "type": "modele",
+      "modele": "passe-bas",
+      "vals": {
+       "R": "2 kΩ",
+       "Rp": "10 kΩ",
+       "C": "100 nF"
+      }
+     }
+    },
+    {
+     "titre": "Basses fréquences",
+     "texte": "$\\frac{1}{jC\\omega}$ est énorme : $C$ est un **circuit ouvert**, on peut l'effacer. Il reste un inverseur de gain $-\\frac{R'}{R} = -5$. En dB : $20\\log 5 \\approx 14\\ \\text{dB}$.",
+     "figure": {
+      "type": "modele",
+      "modele": "passe-bas",
+      "vals": {
+       "R": "2 kΩ",
+       "Rp": "10 kΩ",
+       "C": "100 nF"
+      },
+      "surligne": [
+       "R",
+       "R'"
+      ]
+     }
+    },
+    {
+     "titre": "Hautes fréquences",
+     "texte": "$\\frac{1}{jC\\omega} \\to 0$ : $C$ devient un **fil** en parallèle sur $R'$. La sortie est reliée directement à l'entrée − (à 0 V) : le gain tend vers 0. Les hautes fréquences sont coupées.",
+     "figure": {
+      "type": "modele",
+      "modele": "passe-bas",
+      "vals": {
+       "R": "2 kΩ",
+       "Rp": "10 kΩ",
+       "C": "100 nF"
+      },
+      "surligne": [
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "La fonction de transfert",
+     "texte": "Inverseur avec $\\underline Z' = R' \\parallel C = \\frac{R'}{1 + jR'C\\omega}$ à la place de $R_2$ : $$\\underline H = -\\frac{R'/R}{1 + jR'C\\omega}$$ On y retrouve $-\\frac{R'}{R}$ quand $\\omega \\to 0$ et 0 quand $\\omega \\to \\infty$."
+    },
+    {
+     "titre": "La coupure",
+     "texte": "Pour $R'C\\omega = 1$, le dénominateur vaut $|1 + j| = \\sqrt 2$ : −3 dB. Donc $f_c = \\frac{1}{2\\pi R'C}$. Fil rouge : $R'C = 10^4 \\times 10^{-7} = 10^{-3}\\ \\text{s}$, $f_c \\approx \\frac{0{,}16}{10^{-3}} = 159\\ \\text{Hz}$.",
+     "figure": {
+      "type": "modele",
+      "modele": "gain",
+      "vals": {
+       "type": "pb"
+      }
+     }
+    },
+    {
+     "titre": "Les pièges",
+     "texte": "$f_c$ se calcule avec $R'$, la résistance en parallèle sur $C$, jamais avec $R$. Convertis tout : kΩ → $10^3$, nF → $10^{-9}$. Et à $f_c$, le gain vaut $G_0 - 3\\ \\text{dB}$, pas $-3\\ \\text{dB}$ (sauf si $G_0 = 0$)."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-6-filtres-ctl-1",
+      "question": "Un filtre passe-bas laisse passer…",
+      "rep": {
+       "type": "choix",
+       "bon": "les fréquences inférieures à fc",
+       "pieges": [
+        {
+         "t": "les fréquences supérieures à fc"
+        },
+        {
+         "t": "toutes les fréquences"
+        },
+        {
+         "t": "seulement la fréquence fc"
+        }
+       ]
+      },
+      "corrige": "Passe-**bas** : il transmet les **basses** fréquences ($f < f_c$) et atténue les hautes.\n- « les fréquences supérieures à fc » : c'est le passe-haut.\n- « toutes les fréquences » : ce serait un simple amplificateur, sans condensateur.\n- « seulement la fréquence fc » : ce serait un filtre passe-bande très étroit, pas au programme."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.3",
+   "titre": "Passe-haut actif d'ordre 1",
+   "pre": [
+    "6.2"
+   ],
+   "corps": "**Le montage** : un inverseur dont l'entrée passe par $R'$ **en série** avec $C$ ; $R$ en contre-réaction ; entrée + à la masse.\n\n**Fonction de transfert** : formule de l'inverseur avec, cette fois, l'impédance d'entrée $\\underline Z = R' + \\frac{1}{jC\\omega}$ à la place de $R_1$ :\n$$\\underline H = -\\frac{R}{\\underline Z} = -\\frac{R}{R' + \\frac{1}{jC\\omega}} = -\\frac{R}{R'}\\cdot\\frac{jR'C\\omega}{1 + jR'C\\omega}$$\n\n**Comportement**\n- **basses fréquences** : $C$ est un circuit ouvert, **aucun courant** n'entre : le gain tend vers **0**. En particulier, la composante **continue** (un offset) est complètement bloquée.\n- **hautes fréquences** : $C$ est un fil, il reste un inverseur de gain $-\\frac{R}{R'}$ : $|H|_\\infty = \\frac{R}{R'}$.\n\nMême fréquence de coupure que le passe-bas (le condensateur est encore associé à $R'$) :\n$$f_c = \\frac{1}{2\\pi R'C}$$\nIl laisse passer les fréquences **supérieures** à $f_c$.\n\n| | passe-bas | passe-haut |\n|---|---|---|\n| où est $C$ ? | en parallèle sur $R'$, dans la contre-réaction | en série avec $R'$, à l'entrée |\n| basses fréquences | gain $\\frac{R'}{R}$ | gain 0 |\n| hautes fréquences | gain 0 | gain $\\frac{R}{R'}$ |\n| $f_c$ | $\\frac{1}{2\\pi R'C}$ | $\\frac{1}{2\\pi R'C}$ |\n\n> **Exemple** : $R' = 1\\ \\text{k}\\Omega$, $R = 10\\ \\text{k}\\Omega$, $C = 100\\ \\text{nF}$. Gain en hautes fréquences $\\frac{10}{1} = 10$ (20 dB) ; $f_c = \\frac{1}{2\\pi \\times 10^3 \\times 10^{-7}} \\approx 1{,}6\\ \\text{kHz}$.\n\n> **Piège** : le gain du passe-haut est $\\frac{R}{R'}$ (contre-réaction / entrée), l'inverse de l'écriture du passe-bas. Dans les deux cas : **contre-réaction en haut, entrée en bas**.",
+   "figure": {
+    "type": "modele",
+    "modele": "passe-haut",
+    "vals": {
+     "R": "R",
+     "Rp": "R'",
+     "C": "C"
+    }
+   },
+   "bloques": {
+    "rappel": "Le passe-bas ({{6.2}}) se traite de la même façon ; seule la place du condensateur change. Association en série : les impédances s'ajoutent ({{0.1}}).",
+    "autre": "Ici le condensateur est un portier à l'entrée : il refuse le continu et les variations lentes (un offset de capteur, par exemple), mais laisse passer les variations rapides. C'est pour ça qu'on dit qu'un condensateur en série « bloque le continu »."
+   },
+   "pasapas": [
+    {
+     "titre": "Le montage",
+     "texte": "$R'$ et $C$ **en série** sur l'entrée, $R$ en contre-réaction, + à la masse. Fil rouge : $R' = 1\\ \\text{k}\\Omega$, $R = 10\\ \\text{k}\\Omega$, $C = 100\\ \\text{nF}$.",
+     "figure": {
+      "type": "modele",
+      "modele": "passe-haut",
+      "vals": {
+       "R": "10 kΩ",
+       "Rp": "1 kΩ",
+       "C": "100 nF"
+      }
+     }
+    },
+    {
+     "titre": "Basses fréquences",
+     "texte": "$C$ est un circuit **ouvert** : aucun courant ne passe par l'entrée, donc rien n'arrive en sortie. Gain → 0. Une tension continue (un offset) est complètement bloquée.",
+     "figure": {
+      "type": "modele",
+      "modele": "passe-haut",
+      "vals": {
+       "R": "10 kΩ",
+       "Rp": "1 kΩ",
+       "C": "100 nF"
+      },
+      "surligne": [
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "Hautes fréquences",
+     "texte": "$C$ devient un **fil** : il reste un inverseur avec $R'$ à l'entrée et $R$ en contre-réaction. Gain $\\frac{R}{R'} = \\frac{10}{1} = 10$, soit 20 dB.",
+     "figure": {
+      "type": "modele",
+      "modele": "passe-haut",
+      "vals": {
+       "R": "10 kΩ",
+       "Rp": "1 kΩ",
+       "C": "100 nF"
+      },
+      "surligne": [
+       "R",
+       "R'"
+      ]
+     }
+    },
+    {
+     "titre": "La coupure",
+     "texte": "Même formule que le passe-bas, $f_c = \\frac{1}{2\\pi R'C}$. Fil rouge : $R'C = 10^3 \\times 10^{-7} = 10^{-4}\\ \\text{s}$, donc $f_c \\approx \\frac{0{,}16}{10^{-4}} = 1{,}6\\ \\text{kHz}$. Au-dessus, le signal passe (amplifié ×10).",
+     "figure": {
+      "type": "modele",
+      "modele": "gain",
+      "vals": {
+       "type": "ph"
+      }
+     }
+    },
+    {
+     "titre": "Passe-bas ou passe-haut ?",
+     "texte": "Regarde où est $C$. **Dans la contre-réaction** (parallèle sur $R'$) : passe-bas. **À l'entrée** (série avec $R'$) : passe-haut. Dans les deux cas, le gain « plein » vaut contre-réaction / entrée."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-6-filtres-ctl-2",
+      "question": "Un filtre passe-haut bloque…",
+      "rep": {
+       "type": "choix",
+       "bon": "la composante continue et les basses fréquences",
+       "pieges": [
+        {
+         "t": "les hautes fréquences"
+        },
+        {
+         "t": "rien du tout"
+        },
+        {
+         "t": "seulement la fréquence fc"
+        }
+       ]
+      },
+      "corrige": "Le condensateur d'entrée est un circuit ouvert en basses fréquences : le continu et les basses fréquences ne passent pas.\n- « les hautes fréquences » : c'est le passe-bas qui fait ça.\n- « rien du tout » : sans condensateur ce serait un inverseur, mais ici $C$ bloque le continu.\n- « seulement la fréquence fc » : à $f_c$ le gain n'a perdu que 3 dB, le signal passe encore."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "ca-6-filtres-b-01",
+   "titre": "Filtres actifs d'ordre 1",
+   "notions": [
+    "6.1",
+    "6.2",
+    "6.3"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "ca6-001",
+   "notion": "6.1",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Gain $|H| = [[G]]$. Gain en dB ?",
+   "duree": 0.67,
+   "variantes": {
+    "gen": "db",
+    "liste": [
+     {
+      "G": "2",
+      "DB": "6",
+      "GT": "2",
+      "LG": "0{,}301",
+      "DBT": "6"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "Gain $|H| = [[G]]$. Gain en dB ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[DB]]",
+      "tol": 0.15
+     },
+     "corrige": "**Démarche**\n1. $G = 20\\log_{10}|H| = 20 \\times \\log_{10}([[GT]])$.\n2. $\\log_{10}([[GT]]) \\approx [[LG]]$, donc $G \\approx \\mathbf{[[DBT]]\\ dB}$.\n\n**Repères pour vérifier** : ×10 → +20 dB, ×2 → +6 dB, ×1 → 0 dB, ÷$\\sqrt 2$ → −3 dB, ÷2 → −6 dB.\n\n**Piège** : utiliser $10\\log$ (réservé aux puissances)."
+    }
+   ]
+  },
+  {
+   "id": "ca6-002",
+   "notion": "6.1",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "À la fréquence de coupure, le gain a perdu…",
+     "rep": {
+      "type": "choix",
+      "bon": "3 dB",
+      "pieges": [
+       {
+        "t": "20 dB"
+       },
+       {
+        "t": "50 %"
+       },
+       {
+        "t": "1 dB"
+       }
+      ]
+     },
+     "corrige": "Par définition, à $f_c$ le gain vaut $\\frac{|H|_{max}}{\\sqrt 2}$, soit une perte de **3 dB** ($20\\log\\frac{1}{\\sqrt 2} \\approx -3$).\n- « 20 dB » : c'est une division par 10, bien au-delà de la coupure.\n- « 50 % » : −3 dB correspond à ×0,707 en amplitude (et ÷2 en puissance), pas à la moitié de l'amplitude.\n- « 1 dB » : valeur sans rapport avec la définition."
+    }
+   ]
+  },
+  {
+   "id": "ca6-003",
+   "notion": "6.1",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "$G = [_]\\,\\log_{10}|H|$ ; à $f_c$ le gain vaut $G_{max} - [_]$ dB.",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "20",
+       "10",
+       "3",
+       "6"
+      ],
+      "attendu": [
+       "20",
+       "3"
+      ]
+     },
+     "corrige": "$G = \\mathbf{20}\\log_{10}|H|$ (pour un rapport de **tensions**) et à $f_c$ : $G = G_{max} - \\mathbf{3}$ dB.\n- « 10 » est le coefficient pour les puissances, pas pour les tensions.\n- « 6 » dB correspond à une division par 2 de l'amplitude, pas à la coupure."
+    }
+   ]
+  },
+  {
+   "id": "ca6-004",
+   "notion": "6.2",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Passe-bas actif : $R' = [[R]]\\ \\text{k}\\Omega$, $C = [[C]]\\ \\text{nF}$. $f_c$ (en Hz) ?",
+   "duree": 1,
+   "variantes": {
+    "gen": "fc",
+    "liste": [
+     {
+      "R": "2,2",
+      "C": "220",
+      "FC": "329",
+      "FCT": "329\\ \\text{Hz}",
+      "RT": "2{,}2",
+      "RC": "484\\ \\mu \\text{s}"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "Passe-bas actif : $R' = [[R]]\\ \\text{k}\\Omega$, $C = [[C]]\\ \\text{nF}$. $f_c$ (en Hz) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[FC]]",
+      "unite": "Hz"
+     },
+     "corrige": "**Démarche**\n1. $f_c = \\dfrac{1}{2\\pi R'C}$.\n2. $R'C = [[RT]] \\times 10^{3} \\times [[C]] \\times 10^{-9} = [[RC]]$.\n3. $f_c = \\dfrac{1}{2\\pi \\times R'C} \\approx \\dfrac{0{,}16}{R'C} = \\mathbf{[[FCT]]}$ (avec $\\frac{1}{2\\pi} \\approx 0{,}16$).\n\n**Piège** : oublier les puissances de 10 (kΩ → $10^3$, nF → $10^{-9}$), ou oublier le $2\\pi$ (on trouverait $\\frac{1}{R'C}$, la pulsation $\\omega_c$ en rad/s)."
+    }
+   ]
+  },
+  {
+   "id": "ca6-005",
+   "notion": "6.2",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Passe-bas actif, $R = 2\\ \\text{k}\\Omega$, $R' = 10\\ \\text{k}\\Omega$. Gain (en valeur absolue) en basses fréquences ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "Passe-bas actif, $R = 2\\ \\text{k}\\Omega$, $R' = 10\\ \\text{k}\\Omega$. Gain (en valeur absolue) en basses fréquences ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 5,
+      "tol": 0.05
+     },
+     "corrige": "**Démarche**\n1. En basses fréquences, $C$ est un circuit ouvert : on peut l'effacer.\n2. Il reste un inverseur de gain $-\\dfrac{R'}{R}$.\n3. En valeur absolue : $\\dfrac{10}{2} = \\mathbf{5}$ (soit $20\\log 5 \\approx 14$ dB).\n\n**Piège** : faire $\\frac{R}{R'} = 0{,}2$ (rapport du passe-haut) ou garder le signe − alors qu'on demande la valeur absolue."
+    }
+   ]
+  },
+  {
+   "id": "ca6-006",
+   "notion": "6.2",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "Dans le passe-bas actif, le condensateur est placé…",
+     "rep": {
+      "type": "choix",
+      "bon": "en parallèle avec $R'$, dans la contre-réaction",
+      "pieges": [
+       {
+        "t": "en série à l'entrée"
+       },
+       {
+        "t": "entre l'entrée + et la masse"
+       },
+       {
+        "t": "en sortie"
+       }
+      ]
+     },
+     "corrige": "Dans le passe-bas, $C$ est **en parallèle sur $R'$**, dans la contre-réaction : en hautes fréquences il court-circuite $R'$ et le gain chute.\n- « en série à l'entrée » : c'est la place du condensateur dans le passe-haut.\n- « entre l'entrée + et la masse » : l'entrée + des filtres du cours est reliée directement à la masse.\n- « en sortie » : un condensateur en sortie ne change rien : la sortie d'un AOP idéal impose sa tension."
+    }
+   ]
+  },
+  {
+   "id": "ca6-007",
+   "notion": "6.3",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "Pour un passe-haut actif d'ordre 1, en très hautes fréquences, le gain tend vers…",
+     "rep": {
+      "type": "choix",
+      "bon": "$R/R'$",
+      "pieges": [
+       {
+        "t": "0"
+       },
+       {
+        "t": "l'infini"
+       },
+       {
+        "t": "$R'/R$"
+       }
+      ]
+     },
+     "corrige": "En très hautes fréquences, le condensateur d'entrée devient un fil : il reste un inverseur de gain $-\\frac{R}{R'}$, donc $|H| \\to \\frac{R}{R'}$.\n- « 0 » : c'est la limite en **basses** fréquences pour le passe-haut.\n- « l'infini » : un inverseur à résistances a un gain fini.\n- « $R'/R$ » : rapport du passe-bas : ici $R$ est la contre-réaction, donc en haut."
+    }
+   ]
+  },
+  {
+   "id": "ca6-008",
+   "notion": "6.3",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "Coche les affirmations vraies.",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "Le passe-haut bloque la composante continue.",
+       "Les deux filtres ont fc = 1/(2πR'C).",
+       "Ces filtres actifs peuvent amplifier."
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "Le passe-bas laisse passer les hautes fréquences."
+       }
+      ]
+     },
+     "corrige": "Vraies : « Le passe-haut bloque la composante continue », « Les deux filtres ont fc = 1/(2πR'C) », « Ces filtres actifs peuvent amplifier ».\n- « Le passe-bas laisse passer les hautes fréquences » : faux, il les **atténue** (son condensateur court-circuite $R'$ en hautes fréquences)."
+    }
+   ]
+  },
+  {
+   "id": "ca6-101",
+   "notion": "6.2",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Passe-bas actif d'ordre 1",
+   "forme": "exo",
+   "enonce": "Le but : caractériser complètement un filtre passe-bas actif d'ordre 1.\n\nLe montage (AOP idéal) : $R = [[RN]]\\ \\text{k}\\Omega$ entre $V_e$ et l'entrée − ; dans la contre-réaction, $R' = [[RPN]]\\ \\text{k}\\Omega$ en parallèle avec $C = [[CN]]\\ \\text{nF}$ ; entrée + à la masse. Sa fonction de transfert est $$\\underline H = -\\frac{R'/R}{1 + jR'C\\omega}$$",
+   "figure": {
+    "type": "modele",
+    "modele": "passe-bas",
+    "vals": {
+     "R": "[[R]]",
+     "Rp": "[[Rp]]",
+     "C": "[[C]]"
+    }
+   },
+   "duree": 6,
+   "variantes": {
+    "gen": "passe-bas",
+    "liste": [
+     {
+      "R": "2 kΩ",
+      "Rp": "4 kΩ",
+      "C": "47 nF",
+      "RN": "2",
+      "RPN": "4",
+      "CN": "47",
+      "K": "2",
+      "G0T": "6",
+      "FCT": "847\\ \\text{Hz}",
+      "GCT": "3"
+     }
+    ]
+   },
+   "guidage": "1. Basses fréquences : $C$ ouvert → inverseur, $|H|_0 = \\frac{R'}{R}$.\n2. En dB : $G_0 = 20\\log_{10}|H|_0$.\n3. $f_c = \\frac{1}{2\\pi R'C}$ (avec $R'$ en Ω et $C$ en F).\n4. À $f_c$ : par définition, $G = G_0 - 3\\ \\text{dB}$.",
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "consigne": "En basses fréquences, l'impédance $\\frac{1}{jC\\omega}$ du condensateur est énorme : $C$ se comporte comme un circuit ouvert, tu peux l'effacer du schéma. Quel montage reste-t-il, et quel est son gain (valeur absolue) ?",
+     "question": "Gain $|H|_0$ en basses fréquences (valeur absolue) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 2,
+      "tol": 0.01
+     },
+     "indices": [
+      "Sans $C$, il reste un inverseur ($R$ à l'entrée, $R'$ en contre-réaction).",
+      "$|H|_0 = \\dfrac{R'}{R} = \\dfrac{[[RPN]]}{[[RN]]}$"
+     ],
+     "corrige": "En basses fréquences, $C$ est un circuit ouvert : il reste un **inverseur**, de gain $-\\dfrac{R'}{R}$.\n$|H|_0 = \\dfrac{R'}{R} = \\dfrac{[[RPN]]}{[[RN]]} = \\mathbf{[[K]]}$ (on retrouve aussi $\\underline H(0) = -\\frac{R'}{R}$ dans la formule).",
+     "figure": {
+      "surligne": [
+       "R",
+       "R'"
+      ]
+     }
+    },
+    {
+     "notions": [
+      "6.2"
+     ],
+     "consigne": "Convertis ce gain en décibels avec $G = 20\\log_{10}|H|$.",
+     "question": "Gain $G_0$ en basses fréquences, en dB ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 6.020599913279624,
+      "tol": 0.15
+     },
+     "indices": [
+      "$G_0 = 20\\log_{10}([[K]])$.",
+      "Repères : $\\log_{10}(2) \\approx 0{,}3$, $\\log_{10}(5) \\approx 0{,}7$, $\\log_{10}(10) = 1$."
+     ],
+     "corrige": "$G_0 = 20\\log_{10}([[K]]) \\approx \\mathbf{[[G0T]]\\ dB}$.\n**Vérification** : un gain > 1 donne des dB positifs (le filtre amplifie dans sa bande passante) ; un gain de 1 donnerait 0 dB."
+    },
+    {
+     "notions": [
+      "6.2"
+     ],
+     "consigne": "Calcule la fréquence de coupure avec $f_c = \\frac{1}{2\\pi R'C}$. Convertis d'abord : kΩ → $\\times 10^3$, nF → $\\times 10^{-9}$.",
+     "question": "Fréquence de coupure $f_c$ ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 846.5688462334857,
+      "unite": "Hz"
+     },
+     "indices": [
+      "$f_c = \\dfrac{1}{2\\pi R'C}$, avec $R'$ en Ω et $C$ en F.",
+      "$f_c = \\dfrac{1}{2\\pi \\times [[RPN]]\\times 10^3 \\times [[CN]]\\times 10^{-9}}$"
+     ],
+     "corrige": "$f_c = \\dfrac{1}{2\\pi R'C} = \\dfrac{1}{2\\pi \\times [[RPN]]\\times 10^{3} \\times [[CN]]\\times 10^{-9}} \\approx \\mathbf{[[FCT]]}$.\n**Piège** : utiliser $R$ au lieu de $R'$ ; seule $R'$ est associée au condensateur.",
+     "figure": {
+      "surligne": [
+       "R'",
+       "C"
+      ]
+     }
+    },
+    {
+     "notions": [
+      "6.2"
+     ],
+     "consigne": "Par définition, à la fréquence de coupure le gain a perdu 3 dB par rapport à son maximum (ici le gain en basses fréquences).",
+     "question": "Gain $G(f_c)$, en dB ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 3.020599913279624,
+      "tol": 0.15
+     },
+     "indices": [
+      "Le maximum est $G_0$ (basses fréquences).",
+      "$G(f_c) = G_0 - 3 = [[G0T]] - 3$"
+     ],
+     "corrige": "$G(f_c) = G_0 - 3 = [[G0T]] - 3 = \\mathbf{[[GCT]]\\ dB}$.\n**Vérification avec la formule** : à $f_c$, $R'C\\omega = 1$, donc $|H| = \\frac{[[K]]}{|1 + j|} = \\frac{[[K]]}{\\sqrt 2}$, et $20\\log\\frac{1}{\\sqrt 2} \\approx -3\\ \\text{dB}$ ✓."
+    }
+   ]
+  },
+  {
+   "id": "ca6-009",
+   "notion": "6.1",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Un filtre a un gain de $-6\\ \\text{dB}$ à une certaine fréquence. Que vaut $|H|$ à cette fréquence ? (arrondi à 0,01)",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "Un filtre a un gain de $-6\\ \\text{dB}$ à une certaine fréquence. Que vaut $|H|$ à cette fréquence ? (arrondi à 0,01)",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.5012,
+      "tol": 0.02
+     },
+     "corrige": "**Démarche**\n1. $G = 20\\log_{10}|H|$, donc $|H| = 10^{G/20}$.\n2. $|H| = 10^{-6/20} = 10^{-0{,}3} \\approx \\mathbf{0{,}5}$.\n\n**Repère** : −6 dB ≈ division de l'amplitude par 2 (car $20\\log 2 \\approx 6$).\n\n**Piège** : répondre −0,5 ou −6. Un gain en dB négatif correspond à $|H| < 1$, mais $|H|$ reste positif."
+    }
+   ]
+  },
+  {
+   "id": "ca6-010",
+   "notion": "6.3",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Passe-haut actif : $R' = 2{,}2\\ \\text{k}\\Omega$ en série avec $C$ à l'entrée, $R = 22\\ \\text{k}\\Omega$ en contre-réaction. Gain en dB en très hautes fréquences ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "Passe-haut actif : $R' = 2{,}2\\ \\text{k}\\Omega$ en série avec $C$ à l'entrée, $R = 22\\ \\text{k}\\Omega$ en contre-réaction. Gain en dB en très hautes fréquences ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 20,
+      "tol": 0.02
+     },
+     "corrige": "**Démarche**\n1. En hautes fréquences, $C$ est un fil : il reste un inverseur ($R'$ à l'entrée, $R$ en contre-réaction).\n2. $|H|_\\infty = \\dfrac{R}{R'} = \\dfrac{22}{2{,}2} = 10$.\n3. $G = 20\\log_{10}(10) = \\mathbf{20\\ dB}$.\n\n**Piège** : prendre $\\frac{R'}{R} = 0{,}1$ (−20 dB) ; dans le passe-haut, c'est $R$ qui est en contre-réaction."
+    }
+   ]
+  },
+  {
+   "id": "ca6-011",
+   "notion": "6.2",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Passe-bas actif de gain $|H|_0 = 4$ en basses fréquences. Que vaut $|H|$ à la fréquence de coupure ? (arrondi à 0,01)",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "Passe-bas actif de gain $|H|_0 = 4$ en basses fréquences. Que vaut $|H|$ à la fréquence de coupure ? (arrondi à 0,01)",
+     "rep": {
+      "type": "nombre",
+      "attendu": 2.828,
+      "tol": 0.01
+     },
+     "corrige": "**Démarche**\n1. À $f_c$, $R'C\\omega = 1$, donc $|H| = \\dfrac{|H|_0}{|1 + j|} = \\dfrac{|H|_0}{\\sqrt 2}$.\n2. $|H| = \\dfrac{4}{\\sqrt 2} = 2\\sqrt 2 \\approx \\mathbf{2{,}83}$.\n\n**Vérification en dB** : $20\\log 4 \\approx 12\\ \\text{dB}$ et $20\\log 2{,}83 \\approx 9\\ \\text{dB}$ : on a bien perdu 3 dB.\n\n**Piège** : diviser par 2 (−6 dB) au lieu de $\\sqrt 2$ (−3 dB)."
+    }
+   ]
+  },
+  {
+   "id": "ca6-012",
+   "notion": "6.3",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "Inverseur à AOP : un condensateur est placé **en série** avec la résistance d'entrée. Ce montage est…",
+     "rep": {
+      "type": "choix",
+      "bon": "un passe-haut",
+      "pieges": [
+       {
+        "t": "un passe-bas"
+       },
+       {
+        "t": "un dérivateur parfait"
+       },
+       {
+        "t": "un comparateur"
+       }
+      ]
+     },
+     "corrige": "Condensateur à l'entrée, en série avec $R'$ : il bloque le continu et les basses fréquences, laisse passer les hautes. C'est le **passe-haut** du cours.\n- « un passe-bas » : le passe-bas a son condensateur dans la contre-réaction, en parallèle sur $R'$.\n- « un dérivateur parfait » : le dérivateur n'a **que** le condensateur à l'entrée ; la résistance $R'$ en série limite le gain en hautes fréquences.\n- « un comparateur » : il y a une contre-réaction ($R$ vers l'entrée −) : le montage est linéaire."
+    }
+   ]
+  },
+  {
+   "id": "ca6-102",
+   "notion": "6.3",
+   "brique": "ca-6-filtres-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Passe-haut actif d'ordre 1",
+   "forme": "exo",
+   "enonce": "Le but : caractériser un filtre passe-haut actif d'ordre 1.\n\nLe montage (AOP idéal) : à l'entrée, $R' = [[RPN]]\\ \\text{k}\\Omega$ en série avec $C = [[CN]]\\ \\text{nF}$, reliés à l'entrée − ; $R = [[RN]]\\ \\text{k}\\Omega$ en contre-réaction ; entrée + à la masse. Sa fonction de transfert est $$\\underline H = -\\frac{R}{R'}\\cdot\\frac{jR'C\\omega}{1 + jR'C\\omega}$$",
+   "figure": {
+    "type": "modele",
+    "modele": "passe-haut",
+    "vals": {
+     "R": "[[R]]",
+     "Rp": "[[Rp]]",
+     "C": "[[C]]"
+    }
+   },
+   "duree": 6,
+   "variantes": {
+    "gen": "passe-haut",
+    "liste": [
+     {
+      "R": "20 kΩ",
+      "Rp": "2 kΩ",
+      "C": "22 nF",
+      "RN": "20",
+      "RPN": "2",
+      "CN": "22",
+      "K": "10",
+      "G0T": "20",
+      "FCT": "3{,}62\\ \\text{k}\\text{Hz}",
+      "GCT": "17"
+     }
+    ]
+   },
+   "guidage": "1. Continu (ω = 0) : $C$ ouvert → aucun courant d'entrée → gain nul.\n2. Hautes fréquences : $C$ = fil → inverseur, $|H|_\\infty = \\frac{R}{R'}$.\n3. $f_c = \\frac{1}{2\\pi R'C}$.\n4. À $f_c$ : $G = G_\\infty - 3\\ \\text{dB}$.",
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "consigne": "Une tension continue arrive à l'entrée (ω = 0). Le condensateur est alors un circuit ouvert. Quel courant traverse la branche d'entrée, et que vaut le gain ?",
+     "question": "Gain $|H|$ pour une tension continue ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0,
+      "tol": 0.01
+     },
+     "indices": [
+      "$C$ ouvert : aucun courant ne passe par $R'$.",
+      "Aucun courant dans $R$ non plus, donc $V_s = V^- = 0$ : gain nul."
+     ],
+     "corrige": "En continu, $C$ est un circuit ouvert : aucun courant dans la branche d'entrée, donc aucun dans $R$ ($i^- = 0$). $V_s = V^- = 0$ : $|H| = \\mathbf{0}$.\nLe passe-haut **bloque la composante continue** (un offset de capteur, par exemple).",
+     "guide": true,
+     "figure": {
+      "surligne": [
+       "C"
+      ]
+     }
+    },
+    {
+     "notions": [
+      "6.3"
+     ],
+     "consigne": "En hautes fréquences, $C$ est un fil. Quel montage reste-t-il, et quel est son gain (valeur absolue) ?",
+     "question": "Gain $|H|_\\infty$ en hautes fréquences (valeur absolue) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 10,
+      "tol": 0.01
+     },
+     "indices": [
+      "Il reste un inverseur : $R'$ à l'entrée, $R$ en contre-réaction.",
+      "$|H|_\\infty = \\dfrac{R}{R'} = \\dfrac{[[RN]]}{[[RPN]]}$"
+     ],
+     "corrige": "$C$ devient un fil : il reste un **inverseur**, de gain $-\\dfrac{R}{R'}$.\n$|H|_\\infty = \\dfrac{[[RN]]}{[[RPN]]} = \\mathbf{[[K]]}$, soit $20\\log([[K]]) \\approx [[G0T]]\\ \\text{dB}$.",
+     "figure": {
+      "surligne": [
+       "R",
+       "R'"
+      ]
+     }
+    },
+    {
+     "notions": [
+      "6.3"
+     ],
+     "consigne": "Calcule la fréquence de coupure $f_c = \\frac{1}{2\\pi R'C}$ (R' est la résistance en série avec $C$). Convertis kΩ et nF.",
+     "question": "Fréquence de coupure $f_c$ ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 3617.157797543076,
+      "unite": "Hz"
+     },
+     "indices": [
+      "$f_c = \\dfrac{1}{2\\pi R'C}$, avec $R' = [[RPN]] \\times 10^3\\ \\Omega$.",
+      "$f_c = \\dfrac{1}{2\\pi \\times [[RPN]] \\times 10^3 \\times [[CN]] \\times 10^{-9}}$"
+     ],
+     "corrige": "$f_c = \\dfrac{1}{2\\pi R'C} = \\dfrac{1}{2\\pi \\times [[RPN]]\\times 10^{3} \\times [[CN]]\\times 10^{-9}} \\approx \\mathbf{[[FCT]]}$.\nAu-dessus de $f_c$ le signal passe (amplifié ×[[K]]) ; en dessous, il est de plus en plus atténué.",
+     "figure": {
+      "surligne": [
+       "R'",
+       "C"
+      ]
+     }
+    },
+    {
+     "notions": [
+      "6.3"
+     ],
+     "consigne": "À la fréquence de coupure, le gain a perdu 3 dB par rapport à son maximum (ici, le gain en hautes fréquences).",
+     "question": "Gain $G(f_c)$ du passe-haut, en dB ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 17,
+      "tol": 0.15
+     },
+     "indices": [
+      "Le maximum est $G_\\infty = 20\\log([[K]])$.",
+      "$G(f_c) = [[G0T]] - 3$"
+     ],
+     "corrige": "$G(f_c) = G_\\infty - 3 = [[G0T]] - 3 = \\mathbf{[[GCT]]\\ dB}$.\n**Vérification** : à $f_c$, $jR'C\\omega = j$, donc $|H| = [[K]] \\times \\frac{1}{|1 + j|} = \\frac{[[K]]}{\\sqrt 2}$ ✓."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,3848 @@
+{
+ "id": "c-8-pointeurs",
+ "module": "langage-c",
+ "titre": "Pointeurs",
+ "ordre": 8,
+ "sources": [
+  "Les pointeurs et l'allocation dynamique en langage C"
+ ],
+ "tldr": [
+  "`&x` = adresse de x · `int *p = &x;` · `*p` = valeur pointée · `*p = 5;` modifie x.",
+  "Initialiser : une adresse ou `NULL` · tester `if (p != NULL)` avant `*p` · `int *p;` seul = danger.",
+  "`p++`, `p + n` avancent d'**éléments** (taille du type) · `p2 - p1` = nombre d'éléments entre eux.",
+  "`tab` = `&tab[0]` · `tab[i]` ⇔ `*(tab + i)` · paramètres `int t[]` ⇔ `int *t`.",
+  "`const int *p` : valeur pointée protégée · `int *const p` : pointeur fixe · paramètre en lecture : `const int *t`."
+ ],
+ "notions": [
+  {
+   "id": "8.1",
+   "titre": "La mémoire et les adresses",
+   "pre": [
+    "2.3"
+   ],
+   "corps": "La mémoire est une **suite d'octets**, chacun repéré par une **adresse** unique (écrite en hexadécimal : `0x1000`, `0x1001`…). Une variable occupe un ou plusieurs octets **contigus** selon son type ; son adresse est celle de son **premier octet**.\n\n| Adresse | Contenu | Variable |\n|---|---|---|\n| `0x1000` … `0x1003` | 4 octets | `int nombre = 42;` |\n| `0x1004` | 1 octet | `char lettre = 'A';` |\n| `0x1008` … `0x100F` | 8 octets | `double prix = 19.99;` |\n\n```c\nint nombre = 42;\nprintf(\"%d octets\\n\", (int)sizeof(nombre));   // 4\nprintf(\"adresse : %p\\n\", (void *)&nombre);    // par ex. 0x7ffd5fbff5bc\n```\n\n> **À retenir** : `&variable` donne l'**adresse** de la variable ; `%p` l'affiche. `sizeof` donne sa taille en octets.\n\n> **Astuce** : l'adresse change à chaque exécution ; ce qui compte, c'est qu'elle désigne **où** est rangée la valeur.",
+   "bloques": {
+    "rappel": "Chaque octet de la mémoire a un numéro (son adresse). Une variable est une case qui commence à une certaine adresse et s'étend sur `sizeof(type)` octets.",
+    "autre": "La mémoire est une rue très longue : chaque maison (octet) a un numéro. Une variable `int` occupe 4 maisons voisines ; son adresse est le numéro de la première."
+   },
+   "pasapas": [
+    {
+     "titre": "La mémoire est une longue rue",
+     "texte": "La mémoire de l'ordinateur est une **suite d'octets**, tous alignés. Chacun possède un numéro unique, son **adresse**, qu'on écrit en hexadécimal : `0x1000`, `0x1001`, `0x1002`…\n\nImagine une rue très longue où chaque maison (octet) a un numéro."
+    },
+    {
+     "titre": "Une variable occupe des octets",
+     "texte": "Une variable occupe un ou plusieurs octets **contigus**, selon son type. Son adresse est celle de son **premier octet**.\n\n| Adresse | Taille | Variable |\n|---|---|---|\n| `0x1000` … `0x1003` | 4 octets | `int nombre = 42;` |\n| `0x1004` | 1 octet | `char lettre = 'A';` |\n| `0x1008` … `0x100F` | 8 octets | `double prix = 19.99;` |\n\n`nombre` occupe 4 maisons voisines ; son adresse est le numéro de la première."
+    },
+    {
+     "titre": "Obtenir l'adresse : &",
+     "texte": "L'opérateur `&` placé devant une variable donne son **adresse** :\n\n```c\nint nombre = 42;\n&nombre      // l'adresse du premier octet de nombre\n```\n\nTu connais déjà ce symbole : c'est exactement le `&` du `scanf`. `scanf` a besoin de savoir **où** ranger la valeur."
+    },
+    {
+     "titre": "L'afficher avec %p",
+     "texte": "```c\nint nombre = 42;\nprintf(\"%d octets\\n\", (int)sizeof(nombre));    // 4\nprintf(\"adresse : %p\\n\", (void *)&nombre);     // par ex. 0x7ffd5fbff5bc\n```\n\n`%p` affiche une adresse, en hexadécimal. `sizeof` donne la taille de la variable en octets.\n\nL'adresse affichée **change à chaque exécution** : ce qui compte, c'est qu'elle désigne **où** la valeur est rangée."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-8-pointeurs-ctl-0",
+      "question": "Que donne `&x` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "l'adresse de x",
+       "pieges": [
+        {
+         "t": "la valeur de x"
+        },
+        {
+         "t": "la taille de x"
+        },
+        {
+         "t": "x multiplié par 2"
+        }
+       ]
+      },
+      "corrige": "L'opérateur & donne l'adresse mémoire de la variable."
+     }
+    }
+   ]
+  },
+  {
+   "id": "8.2",
+   "titre": "Les opérateurs & et *",
+   "pre": [
+    "8.1"
+   ],
+   "corps": "| Opérateur | Nom | Sur | Donne |\n|---|---|---|---|\n| `&x` | « adresse de » | une variable | son adresse |\n| `*p` | déréférencement | un pointeur | la valeur **rangée à l'adresse** contenue dans `p` |\n\n```c\nint nombre = 42;\nint *pointeur = &nombre;            // pointeur contient l'adresse de nombre\n\nprintf(\"%d\\n\", *pointeur);          // 42 : la valeur pointée\n*pointeur = 100;                    // on écrit À L'ADRESSE pointée…\nprintf(\"%d\\n\", nombre);             // 100 : … donc dans nombre\n```\n\n| Expression | Vaut |\n|---|---|\n| `nombre` | `100` |\n| `&nombre` | `0x7fff5fbff5bc` (l'adresse) |\n| `pointeur` | `0x7fff5fbff5bc` (la même adresse) |\n| `*pointeur` | `100` |\n\n> **À retenir** : `*` et `&` sont **inverses** : `*&nombre` est `nombre`.\n\n> **Piège** : l'étoile n'a pas le même sens partout. Dans une **déclaration** (`int *p`), elle dit « p est un pointeur » ; dans une **expression** (`*p = 5`), elle veut dire « la case pointée ».",
+   "bloques": {
+    "rappel": "Un pointeur est une variable qui contient une adresse. `*p` permet de lire ou d'écrire la case qui se trouve à cette adresse, comme si on utilisait directement la variable pointée.",
+    "autre": "`&maison` = noter l'adresse d'une maison sur un papier ; `*papier` = aller à l'adresse écrite et regarder (ou changer) ce qu'il y a dedans."
+   },
+   "pasapas": [
+    {
+     "titre": "Un pointeur : une variable qui contient une adresse",
+     "texte": "On sait obtenir l'adresse d'une variable avec `&`. Un **pointeur** est une variable spéciale qui sert à la **ranger**.\n\n```c\nint nombre = 42;\nint *pointeur = &nombre;\n```\n\n`pointeur` contient l'adresse de `nombre`. On dit qu'il **pointe sur** `nombre`."
+    },
+    {
+     "titre": "Les deux opérateurs",
+     "texte": "| Opérateur | Nom | Sur | Donne |\n|---|---|---|---|\n| `&x` | « adresse de » | une variable | son adresse |\n| `*p` | déréférencement | un pointeur | la valeur **rangée à cette adresse** |\n\nIls sont **inverses** l'un de l'autre : `*&nombre` est simplement `nombre`."
+    },
+    {
+     "titre": "Lire à travers un pointeur",
+     "texte": "```c\nint nombre = 42;\nint *pointeur = &nombre;\n\nprintf(\"%d\\n\", *pointeur);     // 42\n```\n\n`*pointeur` veut dire : « va à l'adresse contenue dans `pointeur`, et regarde ce qu'il y a dedans ». On y trouve 42, la valeur de `nombre`."
+    },
+    {
+     "titre": "Écrire à travers un pointeur",
+     "texte": "```c\n*pointeur = 100;\nprintf(\"%d\\n\", nombre);        // 100\n```\n\nOn écrit **à l'adresse pointée**. Or cette adresse est celle de `nombre` : c'est donc `nombre` qui change. Le pointeur permet de modifier une variable sans utiliser son nom."
+    },
+    {
+     "titre": "Le résumé en tableau",
+     "texte": "| Expression | Vaut |\n|---|---|\n| `nombre` | `100` |\n| `&nombre` | `0x7fff5fbff5bc` (l'adresse) |\n| `pointeur` | `0x7fff5fbff5bc` (la même adresse) |\n| `*pointeur` | `100` |\n\nAnalogie : `&maison` = noter l'adresse d'une maison sur un papier ; `*papier` = aller à l'adresse écrite et regarder (ou changer) ce qu'il y a dedans."
+    },
+    {
+     "titre": "Le piège des deux sens de *",
+     "texte": "```c\nint *p = &x;    // déclaration : « p EST un pointeur »\n*p = 5;         // expression : « la case POINTÉE par p »\n```\n\nLa même étoile a deux sens selon l'endroit. Dans une **déclaration**, elle indique le type pointeur. Dans une **expression**, elle signifie « la case pointée ». Quand tu lis du code, cherche toujours dans quel cas tu es."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-8-pointeurs-ctl-1",
+      "question": "Après `int x = 5; int *p = &x; *p = 8;`, que vaut `x` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "8",
+       "pieges": [
+        {
+         "t": "5"
+        },
+        {
+         "t": "l'adresse de x"
+        },
+        {
+         "t": "13"
+        }
+       ]
+      },
+      "corrige": "`*p = 8` écrit dans la case pointée, c'est-à-dire x."
+     }
+    }
+   ]
+  },
+  {
+   "id": "8.3",
+   "titre": "Déclarer et initialiser un pointeur, NULL",
+   "pre": [
+    "8.2"
+   ],
+   "corps": "Un pointeur est **typé** : il indique le type de ce qu'il pointe. Sa taille est fixe (4 ou 8 octets selon la machine), quel que soit ce type.\n\n```c\nint valeur = 50;\nint *p1 = &valeur;     // initialisé avec une adresse\nint *p2 = NULL;        // initialisé à NULL : « ne pointe sur rien »\nfloat *p_reel;\ndouble *p_double;\nvoid *p_generique;     // pointeur générique (malloc en renvoie un)\n\nif (p2 != NULL) {      // toujours vérifier avant de déréférencer\n    *p2 = 10;\n}\n```\n\n| Initialisation | Exemple | Sûr ? |\n|---|---|---|\n| avec une adresse | `int *p = &x;` | oui |\n| à `NULL` | `int *p = NULL;` | oui, à condition de tester avant `*p` |\n| pas d'initialisation | `int *p;` | **non** : il pointe n'importe où |\n\n> **Piège** : `int *p; *p = 5;` écrit à une adresse au hasard : comportement indéfini (plantage). **Initialise toujours** un pointeur, au pire à `NULL`.\n\n> **Piège** : dans `int *a, b;`, seul `a` est un pointeur ; `b` est un `int`. Écris plutôt une déclaration par ligne.",
+   "bloques": {
+    "rappel": "`NULL` est une adresse spéciale qui signifie « aucune ». Déréférencer `NULL` est une erreur (dans l'éditeur : « Accès à un pointeur NULL »).",
+    "autre": "Un pointeur non initialisé, c'est un papier avec une adresse au hasard : y aller peut te mener n'importe où. `NULL`, c'est un papier sur lequel on a écrit « aucune adresse »."
+   },
+   "pasapas": [
+    {
+     "titre": "Un pointeur est typé",
+     "texte": "Un pointeur sait **sur quel type** il pointe : `int *` pointe sur un `int`, `double *` sur un `double`. C'est ce qui lui permet de savoir combien d'octets lire.\n\n```c\nint *p1;\nfloat *p_reel;\ndouble *p_double;\nvoid *p_generique;     // « pointeur sur n'importe quoi » (malloc en renvoie un)\n```\n\nSa propre taille est fixe (4 ou 8 octets selon la machine), quel que soit le type pointé."
+    },
+    {
+     "titre": "Initialiser avec une adresse",
+     "texte": "```c\nint valeur = 50;\nint *p1 = &valeur;\n```\n\nLe cas normal : on donne au pointeur l'adresse d'une variable qui existe. À partir de là, `*p1` est utilisable sans danger."
+    },
+    {
+     "titre": "NULL : ne pointe sur rien",
+     "texte": "Si tu n'as pas encore d'adresse à ranger, mets `NULL` :\n\n```c\nint *p2 = NULL;\n```\n\n`NULL` signifie « ce pointeur ne désigne rien pour l'instant ». Il est considéré comme **faux** dans une condition. Déréférencer `NULL` plante le programme, d'où le test avant."
+    },
+    {
+     "titre": "Toujours tester avant de déréférencer",
+     "texte": "```c\nif (p2 != NULL) {\n    *p2 = 10;\n}\n```\n\nAvec `NULL`, tu sais que le pointeur est vide. Tu ne fais `*p2` que quand tu as vérifié qu'il pointe vraiment quelque part. Ce test est essentiel avec `malloc`, qui peut échouer et renvoyer `NULL`."
+    },
+    {
+     "titre": "Le danger : un pointeur non initialisé",
+     "texte": "```c\nint *p;\n*p = 5;      // ✗ p pointe n'importe où\n```\n\nUn pointeur non initialisé contient une adresse **quelconque**. Écrire à travers lui écrit au hasard dans la mémoire : comportement indéfini, plantage probable.\n\n| Initialisation | Sûr ? |\n|---|---|\n| `int *p = &x;` | oui |\n| `int *p = NULL;` | oui, si on teste avant `*p` |\n| `int *p;` | **non** |"
+    },
+    {
+     "titre": "Le piège de la déclaration",
+     "texte": "```c\nint *a, b;     // a est un pointeur, b est un simple int !\n```\n\nL'étoile ne s'applique qu'à la variable qui la suit. Pour éviter la confusion, écris **une déclaration par ligne** :\n\n```c\nint *a;\nint *b;\n```"
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-8-pointeurs-ctl-2",
+      "question": "Quelle déclaration est la plus sûre pour un pointeur qu'on n'utilise pas encore ?",
+      "rep": {
+       "type": "choix",
+       "bon": "int *p = NULL;",
+       "pieges": [
+        {
+         "t": "int *p;"
+        },
+        {
+         "t": "int p = 0;"
+        },
+        {
+         "t": "int *p = 0x1000;"
+        }
+       ]
+      },
+      "corrige": "NULL indique explicitement que le pointeur ne pointe sur rien."
+     }
+    }
+   ]
+  },
+  {
+   "id": "8.4",
+   "titre": "L'arithmétique des pointeurs",
+   "pre": [
+    "8.2",
+    "5.1"
+   ],
+   "corps": "On peut **additionner** un entier à un pointeur : il avance d'autant d'**éléments** (pas d'octets) ; le C tient compte de la taille du type pointé.\n\n| Opération | Effet |\n|---|---|\n| `p++` | avance d'un élément |\n| `p--` | recule d'un élément |\n| `p + n` | adresse n éléments plus loin |\n| `p - n` | adresse n éléments plus tôt |\n| `p2 - p1` | nombre d'éléments entre deux pointeurs |\n| `p1 < p2` | comparaison de positions (dans un même tableau) |\n\n```c\nint tableau[5] = {10, 20, 30, 40, 50};\nint *ptr = tableau;           // ptr → 10\nptr++;                        // ptr → 20 (avance de 4 octets : un int)\nptr = ptr + 2;                // ptr → 40\nprintf(\"%d\\n\", *ptr);         // 40\n```\n\n| `tableau` | 10 | 20 | 30 | 40 | 50 |\n|---|---|---|---|---|---|\n| Adresse (exemple) | 1000 | 1004 | 1008 | 1012 | 1016 |\n| | `ptr` | `ptr + 1` | `ptr + 2` | `ptr + 3` | `ptr + 4` |\n\n> **À retenir** : `ptr + 1` sur un `int *` avance de `sizeof(int)` = 4 octets ; sur un `char *`, d'un seul octet.\n\n> **Astuce** : on peut aussi parcourir un tableau sans compteur, en comparant deux pointeurs : `for (int *p = t; p < t + n; p++)`. Et `fin - debut` donne le **nombre d'éléments** entre deux adresses, pas d'octets.",
+   "bloques": {
+    "rappel": "Le pointeur se déplace d'élément en élément : `p + 2` désigne l'élément situé deux cases plus loin, quel que soit le nombre d'octets qu'occupe chaque case.",
+    "autre": "Avancer un pointeur, c'est avancer d'une maison dans une rue où toutes les maisons ont la même largeur (le type) : on compte en maisons, pas en mètres."
+   },
+   "pasapas": [
+    {
+     "titre": "Avancer dans la mémoire",
+     "texte": "Un pointeur contient une adresse : on peut donc le **déplacer**. Si on lui ajoute un entier `n`, il avance de `n` **éléments** (et non de `n` octets) : le C tient compte de la taille du type pointé."
+    },
+    {
+     "titre": "Les opérations possibles",
+     "texte": "| Opération | Effet |\n|---|---|\n| `p++` | avance d'un élément |\n| `p--` | recule d'un élément |\n| `p + n` | adresse n éléments plus loin |\n| `p - n` | adresse n éléments plus tôt |\n| `p2 - p1` | nombre d'éléments entre les deux |\n| `p1 < p2` | compare les positions (dans un même tableau) |"
+    },
+    {
+     "titre": "Un exemple pas à pas",
+     "texte": "```c\nint tableau[5] = {10, 20, 30, 40, 50};\nint *ptr = tableau;           // ptr → 10\nptr++;                        // ptr → 20\nptr = ptr + 2;                // ptr → 40\nprintf(\"%d\\n\", *ptr);         // 40\n```\n\n`ptr` démarre sur la 1re case. `ptr++` l'amène à la 2e, `ptr + 2` à la 4e, et `*ptr` lit la valeur 40."
+    },
+    {
+     "titre": "Pourquoi des éléments et pas des octets",
+     "texte": "| `tableau` | 10 | 20 | 30 | 40 | 50 |\n|---|---|---|---|---|---|\n| Adresse | 1000 | 1004 | 1008 | 1012 | 1016 |\n| Pointeur | `ptr` | `ptr+1` | `ptr+2` | `ptr+3` | `ptr+4` |\n\nUn `int` occupe 4 octets. Donc `ptr + 1` avance de `sizeof(int)` = **4 octets**, et tombe exactement sur l'élément suivant. Sur un `char *`, il avancerait d'**1 seul octet**."
+    },
+    {
+     "titre": "Parcourir sans compteur",
+     "texte": "```c\nfor (int *p = t; p < t + n; p++) {\n    printf(\"%d \", *p);\n}\n```\n\n`t + n` est l'adresse juste après le dernier élément. On avance `p` tant qu'il est avant. Et `fin - debut` donne le **nombre d'éléments** entre deux adresses, pas un nombre d'octets."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-8-pointeurs-ctl-3",
+      "question": "Si `int *p` vaut l'adresse 1000 et qu'un int occupe 4 octets, que vaut `p + 2` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "1008",
+       "pieges": [
+        {
+         "t": "1002"
+        },
+        {
+         "t": "1004"
+        },
+        {
+         "t": "2000"
+        }
+       ]
+      },
+      "corrige": "On avance de 2 éléments de 4 octets : 1000 + 8 = 1008."
+     }
+    }
+   ]
+  },
+  {
+   "id": "8.5",
+   "titre": "Pointeurs et tableaux",
+   "pre": [
+    "8.4",
+    "7.6"
+   ],
+   "corps": "Le **nom d'un tableau** est (presque) un pointeur constant vers son **premier élément** : `tab` vaut `&tab[0]`. D'où quatre écritures équivalentes :\n\n| Notation | Sens |\n|---|---|\n| `tab[2]` | notation tableau |\n| `*(tab + 2)` | notation pointeur |\n| `ptr[2]` | notation tableau, sur un pointeur |\n| `*(ptr + 2)` | notation pointeur |\n\n```c\nint tab[5] = {10, 20, 30, 40, 50};\nint *ptr = tab;               // ptr = &tab[0]\nprintf(\"%d %d\\n\", tab[2], *(ptr + 2));   // 30 30\n```\n\n### Passer un tableau à une fonction\nCes trois prototypes sont **équivalents** : la fonction reçoit l'adresse du premier élément.\n```c\nvoid afficher1(int tab[], int taille);\nvoid afficher2(int *tab, int taille);\nvoid afficher3(int tab[10], int taille);\n\nvoid modifier(int *tab, int taille) {\n    for (int i = 0; i < taille; i++) {\n        tab[i] *= 2;          // modifie le tableau d'origine\n    }\n}\n```\n\n### Tableaux de pointeurs\n```c\nchar *jours[] = {\"Lundi\", \"Mardi\", \"Mercredi\", \"Jeudi\", \"Vendredi\"};\nprintf(\"%s\\n\", jours[2]);     // Mercredi\n```\n\n> **À retenir** : c'est pour ça qu'une fonction peut modifier un tableau reçu en paramètre (voir {{7.6}}).",
+   "bloques": {
+    "rappel": "`tab[i]` est défini comme `*(tab + i)` : l'indice est un décalage depuis l'adresse de départ.",
+    "autre": "Le nom du tableau est l'adresse de la première maison de la rangée ; `tab[3]`, c'est « trois maisons plus loin »."
+   },
+   "pasapas": [
+    {
+     "titre": "Le nom d'un tableau est une adresse",
+     "texte": "Le nom d'un tableau est (presque) un pointeur constant vers son **premier élément** : `tab` vaut `&tab[0]`.\n\n```c\nint tab[5] = {10, 20, 30, 40, 50};\nint *ptr = tab;       // ptr = &tab[0], pas besoin de &\n```\n\nC'est ce qui explique pourquoi `scanf(\"%s\", mot)` n'a pas de `&`."
+    },
+    {
+     "titre": "Quatre écritures équivalentes",
+     "texte": "| Notation | Sens |\n|---|---|\n| `tab[2]` | notation tableau |\n| `*(tab + 2)` | notation pointeur |\n| `ptr[2]` | notation tableau, sur un pointeur |\n| `*(ptr + 2)` | notation pointeur |\n\n```c\nprintf(\"%d %d\\n\", tab[2], *(ptr + 2));    // 30 30\n```\n\n`tab[i]` est en fait une abréviation de `*(tab + i)` : on avance de `i` éléments, puis on lit."
+    },
+    {
+     "titre": "Passer un tableau à une fonction",
+     "texte": "Ces trois prototypes sont **équivalents** :\n\n```c\nvoid afficher1(int tab[], int taille);\nvoid afficher2(int *tab, int taille);\nvoid afficher3(int tab[10], int taille);\n```\n\nDans les trois cas, la fonction reçoit l'**adresse du premier élément**. Le `10` du troisième est ignoré par le compilateur."
+    },
+    {
+     "titre": "Pourquoi la fonction modifie le tableau",
+     "texte": "```c\nvoid modifier(int *tab, int taille) {\n    for (int i = 0; i < taille; i++) {\n        tab[i] *= 2;\n    }\n}\n```\n\nLa fonction ne reçoit pas une copie, mais l'adresse du tableau d'origine : elle écrit donc directement dedans. C'est l'explication de ce qu'on a vu en {{7.6}}."
+    },
+    {
+     "titre": "Un tableau de pointeurs",
+     "texte": "```c\nchar *jours[] = {\"Lundi\", \"Mardi\", \"Mercredi\", \"Jeudi\", \"Vendredi\"};\nprintf(\"%s\\n\", jours[2]);     // Mercredi\n```\n\nChaque case de `jours` est un `char *`, donc l'adresse d'une chaîne. C'est la manière habituelle de ranger plusieurs chaînes de longueurs différentes."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-8-pointeurs-ctl-4",
+      "question": "Pour `int *p = tab;`, quelle expression vaut `tab[3]` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "*(p + 3)",
+       "pieges": [
+        {
+         "t": "*p + 3"
+        },
+        {
+         "t": "&p[3]"
+        },
+        {
+         "t": "p + 3"
+        }
+       ]
+      },
+      "corrige": "`*(p + 3)` est la valeur 3 éléments après le début ; `*p + 3` ajoute 3 à la première valeur."
+     }
+    }
+   ]
+  },
+  {
+   "id": "8.6",
+   "titre": "Pointeurs et const",
+   "pre": [
+    "8.3",
+    "7.5"
+   ],
+   "corps": "`const` protège contre les modifications accidentelles. Sa place change tout :\n\n| Déclaration | La valeur pointée | Le pointeur lui-même |\n|---|---|---|\n| `const int *p` | **non modifiable** (`*p = 3;` refusé) | modifiable (`p = &y;` OK) |\n| `int *const p = &x` | modifiable | **non modifiable** |\n| `const int *const p = &x` | non modifiable | non modifiable |\n\nL'usage le plus courant : un paramètre qu'on veut **lire sans le modifier**, sans payer la copie :\n```c\nint somme(const int *t, int n) {   // « je lis t, je promets de ne pas l'écrire »\n    int s = 0;\n    for (int i = 0; i < n; i++) {\n        s += t[i];                 // lecture : OK\n        // t[i] = 0;               // refusé par le compilateur\n    }\n    return s;\n}\n```\n\n> **Astuce** : lis la déclaration de droite à gauche : `const int *p` = « p est un pointeur vers un int constant ».\n\n> **Remarque** : l'éditeur du site ne vérifie pas `const` (il exécute sans contrôler). Un vrai compilateur, lui, refuse d'écrire à travers un `const int *`.",
+   "bloques": {
+    "rappel": "`const` avant l'étoile protège la valeur pointée ; après l'étoile, il protège l'adresse contenue dans le pointeur.",
+    "autre": "`const int *p` : une visite en lecture seule, tu peux changer de musée mais pas toucher aux œuvres. `int *const p` : tu es attaché à un seul musée, mais tu peux repeindre."
+   },
+   "pasapas": [
+    {
+     "titre": "Protéger contre les erreurs",
+     "texte": "Le mot-clé `const` dit au compilateur : « cette valeur ne doit pas être modifiée ». S'il voit une tentative de modification, il refuse de compiler. C'est un garde-fou contre les erreurs d'inattention.\n\nAvec les pointeurs, la **place** du `const` change ce qui est protégé."
+    },
+    {
+     "titre": "Valeur protégée : const int *p",
+     "texte": "```c\nconst int *p = &x;\n*p = 3;       // ✗ refusé : la valeur pointée est constante\np = &y;       // ✓ autorisé : le pointeur peut changer de cible\n```\n\nTu peux déplacer le pointeur, mais pas écrire à travers lui."
+    },
+    {
+     "titre": "Pointeur protégé : int *const p",
+     "texte": "```c\nint *const p = &x;\n*p = 3;       // ✓ autorisé : la valeur peut changer\np = &y;       // ✗ refusé : le pointeur est fixé\n```\n\nIci c'est l'inverse : le pointeur est attaché à `x` pour de bon, mais la valeur est modifiable. Et `const int *const p` protège les deux."
+    },
+    {
+     "titre": "L'astuce de lecture",
+     "texte": "Lis la déclaration **de droite à gauche** :\n\n- `const int *p` : « p est un pointeur vers un int constant ».\n- `int *const p` : « p est un pointeur constant vers un int ».\n\n| Déclaration | Valeur pointée | Pointeur |\n|---|---|---|\n| `const int *p` | non modifiable | modifiable |\n| `int *const p` | modifiable | non modifiable |"
+    },
+    {
+     "titre": "Le cas courant : un paramètre en lecture",
+     "texte": "```c\nint somme(const int *t, int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) {\n        s += t[i];       // lecture : OK\n        // t[i] = 0;     // refusé par le compilateur\n    }\n    return s;\n}\n```\n\nLa fonction promet de ne pas modifier le tableau. L'éditeur du site ne vérifie pas `const`, mais un vrai compilateur, lui, refuse d'écrire à travers un `const int *`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-8-pointeurs-ctl-5",
+      "question": "Avec `const int *p = &x;`, quelle instruction est refusée ?",
+      "rep": {
+       "type": "choix",
+       "bon": "*p = 5;",
+       "pieges": [
+        {
+         "t": "p = &y;"
+        },
+        {
+         "t": "printf(\"%d\", *p);"
+        },
+        {
+         "t": "int z = *p;"
+        }
+       ]
+      },
+      "corrige": "La valeur pointée est constante : on ne peut pas écrire `*p = 5`."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "c-8-pointeurs-b-01",
+   "titre": "Pointeurs",
+   "notions": [
+    "8.1",
+    "8.2",
+    "8.3",
+    "8.4",
+    "8.5",
+    "8.6"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "c8-001",
+   "notion": "8.1",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "8.1"
+     ],
+     "question": "Combien d'octets occupe en général un `int` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "4",
+      "pieges": [
+       {
+        "t": "1"
+       },
+       {
+        "t": "8"
+       },
+       {
+        "t": "2"
+       }
+      ]
+     },
+     "corrige": "Un int fait en général 4 octets (32 bits)."
+    }
+   ]
+  },
+  {
+   "id": "c8-002",
+   "notion": "8.1",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "8.1"
+     ],
+     "question": "Avec quel format affiche-t-on une adresse dans `printf` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "%p",
+      "pieges": [
+       {
+        "t": "%d"
+       },
+       {
+        "t": "%a"
+       },
+       {
+        "t": "%x uniquement"
+       }
+      ]
+     },
+     "corrige": "%p est le format des pointeurs (adresses)."
+    }
+   ]
+  },
+  {
+   "id": "c8-003",
+   "notion": "8.1",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "8.1"
+     ],
+     "question": "L'adresse d'une variable `int` correspond à…",
+     "rep": {
+      "type": "choix",
+      "bon": "l'adresse de son premier octet",
+      "pieges": [
+       {
+        "t": "l'adresse de son dernier octet"
+       },
+       {
+        "t": "sa valeur"
+       },
+       {
+        "t": "un nombre au hasard"
+       }
+      ]
+     },
+     "corrige": "Une variable occupe des octets contigus ; son adresse est celle du premier."
+    }
+   ]
+  },
+  {
+   "id": "c8-004",
+   "notion": "8.2",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Que vaut `x` ?\n```c\nint x = [[A]];\nint *p = &x;\n*p = *p + [[B]];\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "A": "18",
+      "B": "5",
+      "R": "23"
+     },
+     {
+      "A": "9",
+      "B": "8",
+      "R": "17"
+     },
+     {
+      "A": "16",
+      "B": "3",
+      "R": "19"
+     },
+     {
+      "A": "5",
+      "B": "3",
+      "R": "8"
+     },
+     {
+      "A": "17",
+      "B": "2",
+      "R": "19"
+     },
+     {
+      "A": "12",
+      "B": "8",
+      "R": "20"
+     },
+     {
+      "A": "5",
+      "B": "4",
+      "R": "9"
+     },
+     {
+      "A": "6",
+      "B": "5",
+      "R": "11"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "8.2"
+     ],
+     "question": "Que vaut `x` ?\n```c\nint x = [[A]];\nint *p = &x;\n*p = *p + [[B]];\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "`p` pointe sur `x`, donc `*p` **est** `x` : [[A]] + [[B]] = **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c8-005",
+   "notion": "8.2",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Qu'affiche ce code ?\n```c\nint a = [[A]], b = [[B]];\nint *p = &a;\np = &b;\n*p = [[C]];\nprintf(\"%d %d\", a, b);\n```\n(réponds par la valeur de b)",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "A": "2",
+      "B": "6",
+      "C": "0"
+     },
+     {
+      "A": "2",
+      "B": "4",
+      "C": "6"
+     },
+     {
+      "A": "3",
+      "B": "4",
+      "C": "7"
+     },
+     {
+      "A": "8",
+      "B": "9",
+      "C": "3"
+     },
+     {
+      "A": "8",
+      "B": "7",
+      "C": "5"
+     },
+     {
+      "A": "2",
+      "B": "9",
+      "C": "5"
+     },
+     {
+      "A": "6",
+      "B": "2",
+      "C": "0"
+     },
+     {
+      "A": "1",
+      "B": "6",
+      "C": "8"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "8.2"
+     ],
+     "question": "Qu'affiche ce code ?\n```c\nint a = [[A]], b = [[B]];\nint *p = &a;\np = &b;\n*p = [[C]];\nprintf(\"%d %d\", a, b);\n```\n(réponds par la valeur de b)",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[C]]"
+     },
+     "corrige": "Au moment de `*p = [[C]]`, `p` pointe sur `b` (il a été redirigé) : `b` vaut **[[C]]**, et `a` garde [[A]]."
+    }
+   ]
+  },
+  {
+   "id": "c8-006",
+   "notion": "8.2",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "8.2"
+     ],
+     "question": "Que vaut `*&x` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "x",
+      "pieges": [
+       {
+        "t": "l'adresse de x"
+       },
+       {
+        "t": "0"
+       },
+       {
+        "t": "une erreur"
+       }
+      ]
+     },
+     "corrige": "* et & sont inverses."
+    }
+   ]
+  },
+  {
+   "id": "c8-007",
+   "notion": "8.2",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "8.2"
+     ],
+     "question": "int nombre = 42;\nint [_]p = [_]nombre;\n[_]p = 100;   // nombre vaut 100",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "*",
+       "&",
+       "%",
+       "#"
+      ],
+      "attendu": [
+       "*",
+       "&",
+       "*"
+      ]
+     },
+     "corrige": "Déclaration `int *p`, adresse `&nombre`, écriture à travers `*p`."
+    }
+   ]
+  },
+  {
+   "id": "c8-008",
+   "notion": "8.3",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "8.3"
+     ],
+     "question": "Pourquoi `int *p; *p = 5;` est-il dangereux ?",
+     "rep": {
+      "type": "choix",
+      "bon": "p n'est pas initialisé : il pointe n'importe où",
+      "pieges": [
+       {
+        "t": "5 n'est pas une adresse"
+       },
+       {
+        "t": "il manque un &"
+       },
+       {
+        "t": "il faut un double"
+       }
+      ]
+     },
+     "corrige": "Un pointeur non initialisé contient une adresse au hasard."
+    }
+   ]
+  },
+  {
+   "id": "c8-009",
+   "notion": "8.3",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "8.3"
+     ],
+     "question": "Dans `int *a, b;`, quel est le type de `b` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "int",
+      "pieges": [
+       {
+        "t": "int *"
+       },
+       {
+        "t": "pointeur générique"
+       },
+       {
+        "t": "erreur"
+       }
+      ]
+     },
+     "corrige": "L'étoile ne s'applique qu'à a."
+    }
+   ]
+  },
+  {
+   "id": "c8-010",
+   "notion": "8.3",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "8.3"
+     ],
+     "question": "Que faut-il faire avant de déréférencer un pointeur qui peut valoir NULL ?",
+     "rep": {
+      "type": "choix",
+      "bon": "tester if (p != NULL)",
+      "pieges": [
+       {
+        "t": "rien"
+       },
+       {
+        "t": "faire p++"
+       },
+       {
+        "t": "écrire *p = 0"
+       }
+      ]
+     },
+     "corrige": "Déréférencer NULL fait planter le programme."
+    }
+   ]
+  },
+  {
+   "id": "c8-011",
+   "notion": "8.4",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Qu'affiche ce code ?\n```c\nint t[5] = [[TAB]];\nint *p = t;\np++;\np = p + [[K]];\nprintf(\"%d\", *p);\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{20, 40, 70, 80, 50}",
+      "K": "1",
+      "I": "2",
+      "R": "70"
+     },
+     {
+      "TAB": "{50, 90, 80, 20, 30}",
+      "K": "1",
+      "I": "2",
+      "R": "80"
+     },
+     {
+      "TAB": "{10, 50, 80, 70, 90}",
+      "K": "3",
+      "I": "4",
+      "R": "90"
+     },
+     {
+      "TAB": "{30, 10, 40, 20, 60}",
+      "K": "2",
+      "I": "3",
+      "R": "20"
+     },
+     {
+      "TAB": "{10, 80, 20, 40, 60}",
+      "K": "2",
+      "I": "3",
+      "R": "40"
+     },
+     {
+      "TAB": "{70, 90, 10, 80, 60}",
+      "K": "1",
+      "I": "2",
+      "R": "10"
+     },
+     {
+      "TAB": "{40, 90, 60, 30, 80}",
+      "K": "2",
+      "I": "3",
+      "R": "30"
+     },
+     {
+      "TAB": "{80, 90, 30, 50, 60}",
+      "K": "3",
+      "I": "4",
+      "R": "60"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "8.4"
+     ],
+     "question": "Qu'affiche ce code ?\n```c\nint t[5] = [[TAB]];\nint *p = t;\np++;\np = p + [[K]];\nprintf(\"%d\", *p);\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "`p` part de `t[0]`, avance d'une case (`t[1]`), puis de [[K]] cases : il pointe sur `t[[[I]]]`, qui vaut **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c8-012",
+   "notion": "8.4",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Un `[[TY]] *p` vaut [[AD]]. Quelle adresse vaut `p + [[K]]` ? (un `[[TY]]` occupe [[O]] octets)",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "TY": "char",
+      "O": "1",
+      "AD": "4000",
+      "K": "2",
+      "R": "4002"
+     },
+     {
+      "TY": "char",
+      "O": "1",
+      "AD": "4000",
+      "K": "3",
+      "R": "4003"
+     },
+     {
+      "TY": "char",
+      "O": "1",
+      "AD": "4000",
+      "K": "5",
+      "R": "4005"
+     },
+     {
+      "TY": "double",
+      "O": "8",
+      "AD": "4000",
+      "K": "3",
+      "R": "4024"
+     },
+     {
+      "TY": "double",
+      "O": "8",
+      "AD": "5000",
+      "K": "1",
+      "R": "5008"
+     },
+     {
+      "TY": "char",
+      "O": "1",
+      "AD": "2000",
+      "K": "4",
+      "R": "2004"
+     },
+     {
+      "TY": "double",
+      "O": "8",
+      "AD": "1000",
+      "K": "2",
+      "R": "1016"
+     },
+     {
+      "TY": "double",
+      "O": "8",
+      "AD": "5000",
+      "K": "4",
+      "R": "5032"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "8.4"
+     ],
+     "question": "Un `[[TY]] *p` vaut [[AD]]. Quelle adresse vaut `p + [[K]]` ? (un `[[TY]]` occupe [[O]] octets)",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "`p + [[K]]` avance de [[K]] **éléments**, pas de [[K]] octets : [[AD]] + [[K]] × [[O]] = **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c8-013",
+   "notion": "8.4",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Pour `int t[10]`, `int *a = &t[[[I]]]` et `int *b = &t[[[J]]]`, que vaut `b - a` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "I": "3",
+      "J": "7",
+      "R": "4"
+     },
+     {
+      "I": "4",
+      "J": "6",
+      "R": "2"
+     },
+     {
+      "I": "1",
+      "J": "2",
+      "R": "1"
+     },
+     {
+      "I": "1",
+      "J": "5",
+      "R": "4"
+     },
+     {
+      "I": "0",
+      "J": "2",
+      "R": "2"
+     },
+     {
+      "I": "4",
+      "J": "8",
+      "R": "4"
+     },
+     {
+      "I": "3",
+      "J": "8",
+      "R": "5"
+     },
+     {
+      "I": "2",
+      "J": "9",
+      "R": "7"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "8.4"
+     ],
+     "question": "Pour `int t[10]`, `int *a = &t[[[I]]]` et `int *b = &t[[[J]]]`, que vaut `b - a` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "La différence de deux pointeurs compte les **éléments** qui les séparent (pas les octets) : [[J]] − [[I]] = **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c8-014",
+   "notion": "8.5",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Qu'affiche `printf(\"%d\", *(tab + [[K]]));` avec `int tab[4] = [[TAB]];` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{12, 6, 30, 3}",
+      "K": "2",
+      "R": "30"
+     },
+     {
+      "TAB": "{10, 5, 15, 23}",
+      "K": "3",
+      "R": "23"
+     },
+     {
+      "TAB": "{4, 25, 22, 10}",
+      "K": "3",
+      "R": "10"
+     },
+     {
+      "TAB": "{30, 9, 29, 25}",
+      "K": "0",
+      "R": "30"
+     },
+     {
+      "TAB": "{12, 13, 2, 22}",
+      "K": "1",
+      "R": "13"
+     },
+     {
+      "TAB": "{20, 4, 26, 24}",
+      "K": "2",
+      "R": "26"
+     },
+     {
+      "TAB": "{19, 26, 22, 21}",
+      "K": "2",
+      "R": "22"
+     },
+     {
+      "TAB": "{21, 4, 12, 17}",
+      "K": "1",
+      "R": "4"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "8.5"
+     ],
+     "question": "Qu'affiche `printf(\"%d\", *(tab + [[K]]));` avec `int tab[4] = [[TAB]];` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "`*(tab + [[K]])` est exactement `tab[[[K]]]` : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c8-015",
+   "notion": "8.5",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "8.5"
+     ],
+     "question": "Quelle déclaration de paramètre n'est **pas** équivalente aux autres ?",
+     "rep": {
+      "type": "choix",
+      "bon": "int tab",
+      "pieges": [
+       {
+        "t": "int tab[]"
+       },
+       {
+        "t": "int *tab"
+       },
+       {
+        "t": "int tab[10]"
+       }
+      ]
+     },
+     "corrige": "`int tab` est un simple entier ; les trois autres reçoivent l'adresse d'un tableau."
+    }
+   ]
+  },
+  {
+   "id": "c8-016",
+   "notion": "8.5",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "NOM": "jours",
+      "K": "3",
+      "K1": "4",
+      "R": "Jeudi",
+      "TAB": "{\"Lundi\", \"Mardi\", \"Mercredi\", \"Jeudi\"}"
+     },
+     {
+      "NOM": "jours",
+      "K": "2",
+      "K1": "3",
+      "R": "Mercredi",
+      "TAB": "{\"Lundi\", \"Mardi\", \"Mercredi\", \"Jeudi\"}"
+     },
+     {
+      "NOM": "mois",
+      "K": "1",
+      "K1": "2",
+      "R": "Fevrier",
+      "TAB": "{\"Janvier\", \"Fevrier\", \"Mars\", \"Avril\"}"
+     },
+     {
+      "NOM": "mois",
+      "K": "2",
+      "K1": "3",
+      "R": "Mars",
+      "TAB": "{\"Janvier\", \"Fevrier\", \"Mars\", \"Avril\"}"
+     },
+     {
+      "NOM": "couleurs",
+      "K": "1",
+      "K1": "2",
+      "R": "Vert",
+      "TAB": "{\"Rouge\", \"Vert\", \"Bleu\", \"Jaune\"}"
+     },
+     {
+      "NOM": "villes",
+      "K": "1",
+      "K1": "2",
+      "R": "Lyon",
+      "TAB": "{\"Paris\", \"Lyon\", \"Lille\", \"Nantes\"}"
+     },
+     {
+      "NOM": "mois",
+      "K": "3",
+      "K1": "4",
+      "R": "Avril",
+      "TAB": "{\"Janvier\", \"Fevrier\", \"Mars\", \"Avril\"}"
+     },
+     {
+      "NOM": "villes",
+      "K": "2",
+      "K1": "3",
+      "R": "Lille",
+      "TAB": "{\"Paris\", \"Lyon\", \"Lille\", \"Nantes\"}"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "8.5"
+     ],
+     "question": "Qu'affiche `printf(\"%s\", [[NOM]][[[K]]]);` avec `char *[[NOM]][] = [[TAB]];` ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[R]]"
+      ]
+     },
+     "corrige": "Les indices commencent à 0 : `[[NOM]][[[K]]]` est la chaîne n° [[K1]], soit **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c8-017",
+   "notion": "8.6",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "8.6"
+     ],
+     "question": "Que garantit `int somme(const int *t, int n)` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "la fonction ne modifie pas le tableau",
+      "pieges": [
+       {
+        "t": "le tableau est copié"
+       },
+       {
+        "t": "n ne change pas"
+       },
+       {
+        "t": "t vaut NULL"
+       }
+      ]
+     },
+     "corrige": "const devant le type pointé interdit d'écrire à travers t."
+    }
+   ]
+  },
+  {
+   "id": "c8-018",
+   "notion": "8.6",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "8.6"
+     ],
+     "question": "Avec `int *const p = &x;`, quelle instruction est refusée ?",
+     "rep": {
+      "type": "choix",
+      "bon": "p = &y;",
+      "pieges": [
+       {
+        "t": "*p = 5;"
+       },
+       {
+        "t": "int z = *p;"
+       },
+       {
+        "t": "printf(\"%d\", *p);"
+       }
+      ]
+     },
+     "corrige": "Le pointeur lui-même est constant : il ne peut pas pointer ailleurs."
+    }
+   ]
+  },
+  {
+   "id": "c8-101",
+   "notion": "8.2",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Modifier à travers un pointeur",
+   "forme": "exo",
+   "enonce": "Le but : modifier une variable **sans écrire son nom**, en passant uniquement par un pointeur.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un entier, rangé dans `x`.\n\n**Ce qu'il fait** :\n1. déclare un pointeur `p` qui pointe sur `x` ;\n2. double la valeur de `x` **en n'écrivant que `p`** (jamais `x = …`) ;\n3. affiche `x`.\n\n**Exemple**\n```text\nEntrée :\n[[X]]\nSortie :\n[[X2]]\n```",
+   "duree": 3,
+   "variantes": {
+    "liste": [
+     {
+      "X": "25",
+      "Y": "-12",
+      "X2": "50",
+      "S2_0": "25",
+      "S2_1": "-12",
+      "S3_0": "50",
+      "S3_1": "-24",
+      "S3_2": "0"
+     },
+     {
+      "X": "22",
+      "Y": "-5",
+      "X2": "44",
+      "S2_0": "22",
+      "S2_1": "-5",
+      "S3_0": "44",
+      "S3_1": "-10",
+      "S3_2": "0"
+     },
+     {
+      "X": "26",
+      "Y": "-20",
+      "X2": "52",
+      "S2_0": "26",
+      "S2_1": "-20",
+      "S3_0": "52",
+      "S3_1": "-40",
+      "S3_2": "0"
+     },
+     {
+      "X": "46",
+      "Y": "-17",
+      "X2": "92",
+      "S2_0": "46",
+      "S2_1": "-17",
+      "S3_0": "92",
+      "S3_1": "-34",
+      "S3_2": "0"
+     },
+     {
+      "X": "23",
+      "Y": "-29",
+      "X2": "46",
+      "S2_0": "23",
+      "S2_1": "-29",
+      "S3_0": "46",
+      "S3_1": "-58",
+      "S3_2": "0"
+     },
+     {
+      "X": "29",
+      "Y": "-4",
+      "X2": "58",
+      "S2_0": "29",
+      "S2_1": "-4",
+      "S3_0": "58",
+      "S3_1": "-8",
+      "S3_2": "0"
+     },
+     {
+      "X": "42",
+      "Y": "-6",
+      "X2": "84",
+      "S2_0": "42",
+      "S2_1": "-6",
+      "S3_0": "84",
+      "S3_1": "-12",
+      "S3_2": "0"
+     },
+     {
+      "X": "37",
+      "Y": "-9",
+      "X2": "74",
+      "S2_0": "37",
+      "S2_1": "-9",
+      "S3_0": "74",
+      "S3_1": "-18",
+      "S3_2": "0"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `p` reçoit l'**adresse** de `x` (`&x`) → 2. `*p` désigne alors `x` lui-même → 3. écrire dans `*p`, c'est écrire dans `x`.\n\n**Piège** : n'écris pas `x = x * 2` : l'énoncé impose de passer par `p`.",
+   "etapes": [
+    {
+     "notions": [
+      "8.2"
+     ],
+     "consigne": "Un pointeur vers un `int` se déclare avec le type `int *`, et on lui donne l'**adresse** de la variable visée, obtenue avec `&`. Écris, sur une seule ligne, la déclaration de `p` qui pointe sur `x`.",
+     "question": "Déclarer `p` sur `x` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "int\\s*\\*\\s*p\\s*=\\s*&\\s*x\\s*;",
+      "exemple": "int *p = &x;"
+     },
+     "indices": [
+      "`&x` est l'adresse de `x` ; le type de `p` est `int *`.",
+      "`int *p = &x;`"
+     ],
+     "corrige": "`int *p = &x;` : `p` reçoit l'adresse de `x`.",
+     "guide": true,
+     "duree": 0.43
+    },
+    {
+     "notions": [
+      "8.2"
+     ],
+     "consigne": "`*p` (avec l'étoile) désigne la variable sur laquelle `p` pointe, c'est-à-dire `x`. Écris l'instruction qui double `x` en n'écrivant que `*p` (le nom `x` ne doit pas apparaître).",
+     "question": "Doubler via `p` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\*\\s*p\\s*=\\s*\\*\\s*p\\s*\\*\\s*2\\s*;|\\*\\s*p\\s*\\*=\\s*2\\s*;|\\*\\s*p\\s*=\\s*2\\s*\\*\\s*\\*\\s*p\\s*;|\\*\\s*p\\s*=\\s*\\*\\s*p\\s*\\+\\s*\\*\\s*p\\s*;",
+      "exemple": "*p = *p * 2;"
+     },
+     "indices": [
+      "Le `*` devant `p` désigne la variable pointée.",
+      "`*p = *p * 2;` (ou `*p *= 2;`)"
+     ],
+     "corrige": "`*p = *p * 2;` : `*p` désigne `x`.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "8.2"
+     ],
+     "consigne": "**À faire** :\n1. lis un entier dans `x` ;\n2. déclare `int *p = &x;` ;\n3. affiche la valeur de `x` **en la lisant à travers `p`** : `printf(\"%d\\n\", *p);`.\n\nOn ne modifie rien pour l'instant : le programme réaffiche juste le nombre tapé.",
+     "question": "Lire à travers `p`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[X]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[Y]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int x;\n    scanf(\"%d\", &x);\n    int *p = &x;\n    printf(\"%d\\n\", *p);\n    return 0;\n}"
+     },
+     "indices": [
+      "`int *p = &x;` puis `printf(\"%d\\n\", *p);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int x;\n    scanf(\"%d\", &x);\n    int *p = &x;\n    printf(\"%d\\n\", *p);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 0.57
+    },
+    {
+     "notions": [
+      "8.2"
+     ],
+     "consigne": "**À faire** :\n1. garde la lecture et la déclaration de `p` ;\n2. avant l'affichage, double `x` **à travers `p`** (avec `*p`) ;\n3. affiche `x` (la vraie variable, pour vérifier qu'elle a bien changé).\n\nAvec `[[X]]`, le programme doit afficher `[[X2]]`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[X]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[Y]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int x;\n    scanf(\"%d\", &x);\n    int *p = &x;\n    *p = *p * 2;\n    printf(\"%d\\n\", x);\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "int\\s*\\*\\s*p\\s*=\\s*&\\s*x",
+        "msg": "Déclare int *p = &x;."
+       },
+       {
+        "motif": "\\*\\s*p\\s*(\\*=|=)",
+        "msg": "Modifie x en écrivant à travers *p."
+       }
+      ],
+      "interdit": [
+       {
+        "motif": "\\bx\\s*(\\*=|=\\s*x)",
+        "msg": "Passe par le pointeur p, pas directement par x."
+       }
+      ]
+     },
+     "indices": [
+      "Une ligne entre la déclaration de `p` et l'affichage : une affectation sur `*p`.",
+      "`*p = *p * 2;` puis `printf(\"%d\\n\", x);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int x;\n    scanf(\"%d\", &x);\n    int *p = &x;\n    *p = *p * 2;\n    printf(\"%d\\n\", x);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int x;\n    scanf(\"%d\", &x);\n    int *p = &x;\n    printf(\"%d\\n\", *p);\n    return 0;\n}",
+     "duree": 1.5
+    }
+   ]
+  },
+  {
+   "id": "c8-102",
+   "notion": "8.2",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Le pointeur mal initialisé",
+   "forme": "exo",
+   "enonce": "Ce programme doit afficher la valeur de `x` ([[X]]) en passant par un pointeur `p`. Il ne compile pas : à la ligne `int *p = x;`, le pointeur reçoit une **valeur** au lieu d'une **adresse**.\n```c\n#include <stdio.h>\n\nint main(void) {\n    int x = [[X]];\n    int *p = x;\n    printf(\"%d\\n\", *p);\n    return 0;\n}\n```",
+   "duree": 2,
+   "variantes": {
+    "liste": [
+     {
+      "X": "95"
+     },
+     {
+      "X": "92"
+     },
+     {
+      "X": "60"
+     },
+     {
+      "X": "66"
+     },
+     {
+      "X": "72"
+     },
+     {
+      "X": "49"
+     },
+     {
+      "X": "3"
+     },
+     {
+      "X": "32"
+     }
+    ]
+   },
+   "guidage": "**Diagnostic** : 1. que doit contenir un pointeur ? → 2. quel opérateur donne l'adresse d'une variable ? → 3. corriger l'initialisation.",
+   "etapes": [
+    {
+     "notions": [
+      "8.2"
+     ],
+     "consigne": "Une variable de type `int *` ne contient pas un nombre ordinaire. Que doit-elle contenir ? (réponse courte)",
+     "question": "Contenu d'un pointeur ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*adresse.*",
+      "exemple": "une adresse"
+     },
+     "indices": [
+      "Pas un entier ordinaire.",
+      "Une adresse."
+     ],
+     "corrige": "Un pointeur contient une **adresse** (ici, celle d'un `int`), pas une valeur.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "8.2"
+     ],
+     "consigne": "Tu l'utilises déjà dans `scanf(\"%d\", &x)`. Quel opérateur, placé devant `x`, donne l'adresse de `x` ?",
+     "question": "Opérateur d'adresse ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "&"
+      ]
+     },
+     "indices": [
+      "Un symbole qu'on met aussi dans `scanf`.",
+      "&"
+     ],
+     "corrige": "`&x` est l'adresse de `x`.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "8.2"
+     ],
+     "consigne": "Corrige **uniquement** la ligne `int *p = x;` pour que `p` reçoive l'adresse de `x`. Le programme doit alors compiler et afficher `[[X]]`.",
+     "question": "Corrige le programme.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[X]]"
+       }
+      ],
+      "nombres": true,
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int x = [[X]];\n    int *p = &x;\n    printf(\"%d\\n\", *p);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "int\\s*\\*\\s*p\\s*=\\s*&\\s*x",
+        "msg": "Un pointeur reçoit une adresse : int *p = &x;"
+       }
+      ]
+     },
+     "indices": [
+      "`p` doit recevoir l'adresse de `x`, pas sa valeur.",
+      "`int *p = &x;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int x = [[X]];\n    int *p = &x;\n    printf(\"%d\\n\", *p);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int x = [[X]];\n    int *p = x;\n    printf(\"%d\\n\", *p);\n    return 0;\n}",
+     "duree": 1.2
+    }
+   ]
+  },
+  {
+   "id": "c8-103",
+   "notion": "8.3",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Chercher et renvoyer un pointeur",
+   "forme": "exo",
+   "enonce": "Le but : écrire une fonction qui renvoie l'**adresse** d'une case, puis modifier cette case à travers le pointeur.\n\n**La fonction** `int *chercher(int t[], int n, int v)` parcourt le tableau `t` (de `n` cases) et renvoie l'adresse de la **première** case qui vaut `v`, ou `NULL` si aucune case ne vaut `v`.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` ;\n2. les `n` valeurs du tableau `t` ;\n3. la valeur cherchée `v`.\n\n**Ce qu'il fait** :\n1. appelle `chercher(t, n, v)` et garde le résultat dans un pointeur `r` ;\n2. si `r` n'est pas `NULL` : met la case trouvée à 0 **à travers `r`** (`*r = 0;`), puis affiche tout le tableau sur une ligne ;\n3. sinon : affiche `absent`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S4_0]]\n```\n\nIci, la valeur cherchée est la dernière ligne de l'entrée.",
+   "duree": 7,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "5\n7 4 9 1 4\n4",
+      "E1": "4\n10 19 9 8\n17",
+      "E2": "3\n2 7 5\n2",
+      "S3_0": "7 0 9 1 4 ",
+      "S3_1": "absent",
+      "S4_0": "7 0 9 1 4 ",
+      "S4_1": "absent",
+      "S4_2": "0 7 5 "
+     },
+     {
+      "E0": "6\n1 5 4 2 7 4\n4",
+      "E1": "4\n14 4 11 18\n2",
+      "E2": "3\n5 4 6\n5",
+      "S3_0": "1 5 0 2 7 4 ",
+      "S3_1": "absent",
+      "S4_0": "1 5 0 2 7 4 ",
+      "S4_1": "absent",
+      "S4_2": "0 4 6 "
+     },
+     {
+      "E0": "7\n9 3 7 2 6 4 3\n3",
+      "E1": "3\n19 18 11\n6",
+      "E2": "3\n8 7 9\n8",
+      "S3_0": "9 0 7 2 6 4 3 ",
+      "S3_1": "absent",
+      "S4_0": "9 0 7 2 6 4 3 ",
+      "S4_1": "absent",
+      "S4_2": "0 7 9 "
+     },
+     {
+      "E0": "4\n1 7 6 7\n7",
+      "E1": "3\n4 7 16\n15",
+      "E2": "3\n2 7 3\n2",
+      "S3_0": "1 0 6 7 ",
+      "S3_1": "absent",
+      "S4_0": "1 0 6 7 ",
+      "S4_1": "absent",
+      "S4_2": "0 7 3 "
+     },
+     {
+      "E0": "4\n7 5 8 5\n5",
+      "E1": "4\n20 19 11 3\n2",
+      "E2": "3\n9 5 7\n9",
+      "S3_0": "7 0 8 5 ",
+      "S3_1": "absent",
+      "S4_0": "7 0 8 5 ",
+      "S4_1": "absent",
+      "S4_2": "0 5 7 "
+     },
+     {
+      "E0": "4\n7 9 5 9\n9",
+      "E1": "5\n8 5 15 4 12\n16",
+      "E2": "3\n9 4 3\n9",
+      "S3_0": "7 0 5 9 ",
+      "S3_1": "absent",
+      "S4_0": "7 0 5 9 ",
+      "S4_1": "absent",
+      "S4_2": "0 4 3 "
+     },
+     {
+      "E0": "7\n5 8 9 3 4 7 3\n3",
+      "E1": "3\n8 1 14\n16",
+      "E2": "3\n7 4 9\n7",
+      "S3_0": "5 8 9 0 4 7 3 ",
+      "S3_1": "absent",
+      "S4_0": "5 8 9 0 4 7 3 ",
+      "S4_1": "absent",
+      "S4_2": "0 4 9 "
+     },
+     {
+      "E0": "5\n8 3 7 9 9\n9",
+      "E1": "4\n17 8 13 18\n19",
+      "E2": "3\n6 1 4\n6",
+      "S3_0": "8 3 7 0 9 ",
+      "S3_1": "absent",
+      "S4_0": "8 3 7 0 9 ",
+      "S4_1": "absent",
+      "S4_2": "0 1 4 "
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. la fonction parcourt le tableau → 2. à la première case égale à `v`, elle renvoie son **adresse** (`&t[i]`) → 3. si la boucle se termine sans rien trouver, elle renvoie `NULL` → 4. `main` teste le résultat **avant** d'écrire dedans.\n\n**Piège** : écrire à travers un pointeur `NULL` fait planter le programme.",
+   "etapes": [
+    {
+     "notions": [
+      "8.3"
+     ],
+     "consigne": "La fonction renvoie une adresse. Quand la valeur n'est nulle part, il faut renvoyer une adresse spéciale qui veut dire « nulle part ». Comment s'appelle-t-elle ? (un mot)",
+     "question": "Valeur renvoyée si absente ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "NULL"
+      ]
+     },
+     "indices": [
+      "C'est la valeur « pas d'adresse ».",
+      "NULL"
+     ],
+     "corrige": "`NULL` : le pointeur qui ne pointe vers rien.",
+     "guide": true,
+     "duree": 0.32
+    },
+    {
+     "notions": [
+      "8.3"
+     ],
+     "consigne": "Dans la boucle, quand `t[i] == v`, on ne veut pas renvoyer la valeur `t[i]` (on la connaît déjà, c'est `v`), mais l'**endroit** où elle se trouve. Écris l'instruction qui renvoie l'adresse de la case `t[i]`.",
+     "question": "Renvoyer l'adresse de `t[i]` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "return\\s*&\\s*t\\[i\\]\\s*;",
+      "exemple": "return &t[i];"
+     },
+     "indices": [
+      "Pas la valeur `t[i]`, son adresse.",
+      "`return &t[i];`"
+     ],
+     "corrige": "`return &t[i];` : le `&` donne l'adresse de la case.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "8.3"
+     ],
+     "consigne": "Dans `main`, le pointeur `r` reçoit le résultat de `chercher`. Avant d'écrire `*r = 0`, il faut vérifier que la valeur a bien été trouvée. Écris cette condition (sans le `if`).",
+     "question": "Condition « trouvé » ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*r\\s*!=\\s*NULL\\s*\\)?",
+      "exemple": "r != NULL"
+     },
+     "indices": [
+      "Compare `r` à `NULL`.",
+      "`r != NULL`"
+     ],
+     "corrige": "`r != NULL` : on n'écrit à travers `r` que s'il pointe quelque part.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "8.3"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. déclare `int t[100], n, v;` ;\n2. lis `n` ;\n3. lis les `n` valeurs dans `t` (une boucle) ;\n4. lis `v` ;\n5. déclare `int *r = NULL;` ;\n6. parcours le tableau : à la première case égale à `v`, fais `r = &t[i];` puis `break;` ;\n7. après la boucle, si `r != NULL` : `*r = 0;` puis affiche le tableau (valeurs séparées par une espace) ; sinon affiche `absent`.",
+     "question": "Recherche avec pointeur dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &v);\n    int *r = NULL;\n    for (int i = 0; i < n; i++) {\n        if (t[i] == v) {\n            r = &t[i];\n            break;\n        }\n    }\n    if (r != NULL) {\n        *r = 0;\n        for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n        printf(\"\\n\");\n    } else {\n        printf(\"absent\\n\");\n    }\n    return 0;\n}"
+     },
+     "indices": [
+      "`int *r = NULL;` puis `r = &t[i]; break;` à la première occurrence.",
+      "`if (r != NULL) { *r = 0; … } else { … }`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &v);\n    int *r = NULL;\n    for (int i = 0; i < n; i++) {\n        if (t[i] == v) {\n            r = &t[i];\n            break;\n        }\n    }\n    if (r != NULL) {\n        *r = 0;\n        for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n        printf(\"\\n\");\n    } else {\n        printf(\"absent\\n\");\n    }\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 2.39
+    },
+    {
+     "notions": [
+      "8.3"
+     ],
+     "consigne": "Déplace la recherche (la boucle qui remplit `r`) dans la fonction :\n1. écris `int *chercher(int t[], int n, int v)` avant `main` : elle renvoie `&t[i]` dès qu'elle trouve, et `NULL` après la boucle ;\n2. dans `main`, remplace la boucle de recherche par `int *r = chercher(t, n, v);` ;\n3. le reste de `main` (test de `r`, mise à 0, affichage) ne change pas.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S4_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S4_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S4_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint *chercher(int t[], int n, int v) {\n    for (int i = 0; i < n; i++) {\n        if (t[i] == v) return &t[i];\n    }\n    return NULL;\n}\n\nint main(void) {\n    int t[100], n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &v);\n    int *r = chercher(t, n, v);\n    if (r != NULL) {\n        *r = 0;\n        for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n        printf(\"\\n\");\n    } else {\n        printf(\"absent\\n\");\n    }\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "int\\s*\\*\\s*chercher\\s*\\(",
+        "msg": "Écris int *chercher(int *t, int n, int v)."
+       },
+       {
+        "motif": "NULL",
+        "msg": "Renvoie NULL quand la valeur est absente, et teste-le."
+       }
+      ]
+     },
+     "indices": [
+      "La boucle de recherche passe dans la fonction : `return &t[i];` dedans, `return NULL;` après.",
+      "`main` garde le test `if (r != NULL)` et l'affichage."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint *chercher(int t[], int n, int v) {\n    for (int i = 0; i < n; i++) {\n        if (t[i] == v) return &t[i];\n    }\n    return NULL;\n}\n\nint main(void) {\n    int t[100], n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &v);\n    int *r = chercher(t, n, v);\n    if (r != NULL) {\n        *r = 0;\n        for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n        printf(\"\\n\");\n    } else {\n        printf(\"absent\\n\");\n    }\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &v);\n    int *r = NULL;\n    for (int i = 0; i < n; i++) {\n        if (t[i] == v) {\n            r = &t[i];\n            break;\n        }\n    }\n    if (r != NULL) {\n        *r = 0;\n        for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n        printf(\"\\n\");\n    } else {\n        printf(\"absent\\n\");\n    }\n    return 0;\n}",
+     "duree": 3.49
+    }
+   ]
+  },
+  {
+   "id": "c8-104",
+   "notion": "8.4",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Parcourir avec p++",
+   "forme": "exo",
+   "enonce": "Le but : parcourir un tableau avec un **pointeur** qui avance case par case (`p++`), au lieu d'un indice.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` ;\n2. les `n` valeurs, rangées dans un tableau `t`.\n\n**Ce qu'il fait** :\n1. affiche les `n` valeurs sur une ligne, séparées par une espace, **en lisant chaque valeur à travers un pointeur `p`** qui part du début du tableau et avance de 1 à chaque tour.\n\nUn compteur sert seulement à faire `n` tours : on ne compare pas de pointeurs.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "6\n6 15 0 7 21 5",
+      "E1": "1\n29",
+      "S2_0": "6 15 0 7 21 5 ",
+      "S2_1": "29 ",
+      "S3_0": "6 15 0 7 21 5 ",
+      "S3_1": "29 "
+     },
+     {
+      "E0": "6\n14 -5 44 25 33 2",
+      "E1": "1\n5",
+      "S2_0": "14 -5 44 25 33 2 ",
+      "S2_1": "5 ",
+      "S3_0": "14 -5 44 25 33 2 ",
+      "S3_1": "5 "
+     },
+     {
+      "E0": "7\n14 17 44 47 -6 46 25",
+      "E1": "1\n48",
+      "S2_0": "14 17 44 47 -6 46 25 ",
+      "S2_1": "48 ",
+      "S3_0": "14 17 44 47 -6 46 25 ",
+      "S3_1": "48 "
+     },
+     {
+      "E0": "4\n45 22 -4 28",
+      "E1": "1\n2",
+      "S2_0": "45 22 -4 28 ",
+      "S2_1": "2 ",
+      "S3_0": "45 22 -4 28 ",
+      "S3_1": "2 "
+     },
+     {
+      "E0": "6\n40 49 42 36 44 0",
+      "E1": "1\n83",
+      "S2_0": "40 49 42 36 44 0 ",
+      "S2_1": "83 ",
+      "S3_0": "40 49 42 36 44 0 ",
+      "S3_1": "83 "
+     },
+     {
+      "E0": "5\n17 6 43 33 37",
+      "E1": "1\n51",
+      "S2_0": "17 6 43 33 37 ",
+      "S2_1": "51 ",
+      "S3_0": "17 6 43 33 37 ",
+      "S3_1": "51 "
+     },
+     {
+      "E0": "5\n-5 36 -6 12 28",
+      "E1": "1\n10",
+      "S2_0": "-5 36 -6 12 28 ",
+      "S2_1": "10 ",
+      "S3_0": "-5 36 -6 12 28 ",
+      "S3_1": "10 "
+     },
+     {
+      "E0": "7\n43 24 31 13 35 31 43",
+      "E1": "1\n70",
+      "S2_0": "43 24 31 13 35 31 43 ",
+      "S2_1": "70 ",
+      "S3_0": "43 24 31 13 35 31 43 ",
+      "S3_1": "70 "
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `int *p = t;` (le nom du tableau est l'adresse de sa première case) → 2. `n` fois : afficher `*p`, puis `p++` (le pointeur avance d'**une case**).",
+   "etapes": [
+    {
+     "notions": [
+      "8.4"
+     ],
+     "consigne": "Le nom d'un tableau, utilisé seul, vaut l'adresse de sa première case. Écris la déclaration d'un pointeur `p` qui pointe sur le début du tableau `t`.",
+     "question": "`p` sur le début de `t` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "int\\s*\\*\\s*p\\s*=\\s*t\\s*;|int\\s*\\*\\s*p\\s*=\\s*&\\s*t\\[\\s*0\\s*\\]\\s*;",
+      "exemple": "int *p = t;"
+     },
+     "indices": [
+      "Pas besoin de `&` devant `t`.",
+      "`int *p = t;`"
+     ],
+     "corrige": "Le nom d'un tableau vaut l'adresse de sa première case : `int *p = t;`.",
+     "guide": true,
+     "duree": 0.55
+    },
+    {
+     "notions": [
+      "8.4"
+     ],
+     "consigne": "`p` pointe sur `t[0]`. On exécute `p++`. Sur quelle case pointe-t-il maintenant ? Donne son indice. (Un pointeur avance d'une **case** entière, pas d'un octet.)",
+     "question": "Case pointée après `p++` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 1
+     },
+     "indices": [
+      "Il avance d'un élément, pas d'un octet.",
+      "1"
+     ],
+     "corrige": "`p++` avance d'un **élément** : `p` pointe sur `t[1]`.",
+     "guide": true,
+     "duree": 0.36
+    },
+    {
+     "notions": [
+      "8.4"
+     ],
+     "consigne": "Premier jalon, sans pointeur :\n1. lis `n`, puis les `n` valeurs dans `int t[100]` ;\n2. affiche-les avec une boucle classique (`t[i]`), séparées par une espace, puis un retour à la ligne.",
+     "question": "Affiche avec `t[i]`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Une boucle de saisie, une boucle d'affichage.",
+      "`printf(\"%d \", t[i]);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.09
+    },
+    {
+     "notions": [
+      "8.4"
+     ],
+     "consigne": "Remplace seulement la boucle d'affichage :\n1. avant la boucle, déclare `int *p = t;` ;\n2. dans la boucle (qui fait toujours `n` tours), affiche `*p` puis fais `p++` ;\n3. n'utilise plus `t[i]` dans l'affichage : c'est `p` qui se déplace.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    int *p = t;\n    for (int k = 0; k < n; k++) {\n        printf(\"%d \", *p);\n        p++;\n    }\n    printf(\"\\n\");\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "\\bp\\s*\\+\\+|\\+\\+\\s*p\\b",
+        "msg": "Fais avancer le pointeur avec p++."
+       },
+       {
+        "motif": "\\*\\s*p\\b",
+        "msg": "Affiche la valeur pointée *p."
+       }
+      ]
+     },
+     "indices": [
+      "Plus de `t[i]` dans l'affichage : `*p` à la place.",
+      "`for (int k = 0; k < n; k++) { printf(\"%d \", *p); p++; }`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    int *p = t;\n    for (int k = 0; k < n; k++) {\n        printf(\"%d \", *p);\n        p++;\n    }\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "c8-105",
+   "notion": "8.5",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Somme en notation pointeur",
+   "forme": "exo",
+   "enonce": "Le but : écrire `t[i]` autrement, avec un pointeur : `*(t + i)`.\n\n**La fonction** `int somme(int *t, int n)` renvoie la somme des `n` cases du tableau, en lisant chaque case avec `*(t + i)` (sans crochets).\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` ;\n2. les `n` valeurs du tableau.\n\n**Ce qu'il affiche** : la somme, calculée par `somme(t, n)`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{1, 2, 6, 7}",
+      "K": "2",
+      "E0": "4\n28 13 36 31",
+      "E1": "2\n-6 2",
+      "R": "6",
+      "S2_0": "108",
+      "S2_1": "-4",
+      "S3_0": "108",
+      "S3_1": "-4"
+     },
+     {
+      "TAB": "{8, 5, 7, 1}",
+      "K": "1",
+      "E0": "7\n24 18 28 15 40 7 20",
+      "E1": "2\n-2 15",
+      "R": "5",
+      "S2_0": "152",
+      "S2_1": "13",
+      "S3_0": "152",
+      "S3_1": "13"
+     },
+     {
+      "TAB": "{6, 4, 5, 3}",
+      "K": "3",
+      "E0": "6\n10 20 23 14 14 12",
+      "E1": "2\n-19 14",
+      "R": "3",
+      "S2_0": "93",
+      "S2_1": "-5",
+      "S3_0": "93",
+      "S3_1": "-5"
+     },
+     {
+      "TAB": "{5, 8, 3, 7}",
+      "K": "3",
+      "E0": "3\n5 16 1",
+      "E1": "2\n-1 17",
+      "R": "7",
+      "S2_0": "22",
+      "S2_1": "16",
+      "S3_0": "22",
+      "S3_1": "16"
+     },
+     {
+      "TAB": "{9, 6, 7, 1}",
+      "K": "2",
+      "E0": "7\n5 16 6 26 6 27 36",
+      "E1": "2\n-17 10",
+      "R": "7",
+      "S2_0": "122",
+      "S2_1": "-7",
+      "S3_0": "122",
+      "S3_1": "-7"
+     },
+     {
+      "TAB": "{2, 3, 9, 8}",
+      "K": "1",
+      "E0": "3\n19 38 39",
+      "E1": "2\n-11 1",
+      "R": "3",
+      "S2_0": "96",
+      "S2_1": "-10",
+      "S3_0": "96",
+      "S3_1": "-10"
+     },
+     {
+      "TAB": "{5, 3, 1, 6}",
+      "K": "2",
+      "E0": "4\n6 35 30 32",
+      "E1": "2\n-11 9",
+      "R": "1",
+      "S2_0": "103",
+      "S2_1": "-2",
+      "S3_0": "103",
+      "S3_1": "-2"
+     },
+     {
+      "TAB": "{5, 3, 7, 9}",
+      "K": "1",
+      "E0": "3\n3 5 3",
+      "E1": "2\n-20 19",
+      "R": "3",
+      "S2_0": "11",
+      "S2_1": "-1",
+      "S3_0": "11",
+      "S3_1": "-1"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `somme` reçoit un pointeur `int *t` → 2. `t + i` est l'adresse de la case `i`, et `*(t + i)` sa valeur → 3. on cumule dans `s`.",
+   "etapes": [
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "`t + i` est l'adresse de la case `i` (on avance de `i` cases à partir du début). Comment lire la **valeur** rangée à cette adresse ? Écris l'expression qui remplace `t[i]`, sans crochets.",
+     "question": "`t[i]` en notation pointeur ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\*\\s*\\(\\s*t\\s*\\+\\s*i\\s*\\)|\\*\\s*\\(\\s*i\\s*\\+\\s*t\\s*\\)",
+      "exemple": "*(t + i)"
+     },
+     "indices": [
+      "Avance de `i` éléments, puis déréférence.",
+      "`*(t + i)`"
+     ],
+     "corrige": "`*(t + i)` : adresse de la case `i`, puis valeur pointée.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Si `t` pointe sur `[[TAB]]`, que vaut `*(t + [[K]])` ?",
+     "question": "Valeur de `*(t + [[K]])` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "indices": [
+      "`*(t + [[K]])` est la même chose que `t[[[K]]]`.",
+      "Compte à partir de 0."
+     ],
+     "corrige": "`t + [[K]]` est l'adresse de `t[[[K]]]`, qui vaut **[[R]]**.",
+     "guide": true,
+     "duree": 0.33
+    },
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Premier jalon, avec les crochets :\n1. écris `int somme(int t[], int n)` qui renvoie la somme des `n` cases (avec `t[i]`) ;\n2. dans `main`, lis `n` puis les `n` valeurs, et affiche `somme(t, n)`.",
+     "question": "Somme avec des crochets.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint somme(int t[], int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) {\n        s += t[i];\n    }\n    return s;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    printf(\"%d\\n\", somme(t, n));\n    return 0;\n}"
+     },
+     "indices": [
+      "Une boucle qui cumule `t[i]` dans `s`.",
+      "`return s;` à la fin de la fonction."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint somme(int t[], int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) {\n        s += t[i];\n    }\n    return s;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    printf(\"%d\\n\", somme(t, n));\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.67
+    },
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Réécris seulement la fonction :\n1. son paramètre devient `int *t` ;\n2. chaque `t[i]` devient `*(t + i)`.\n3. `main` ne change pas.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint somme(int *t, int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) {\n        s += *(t + i);\n    }\n    return s;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    printf(\"%d\\n\", somme(t, n));\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "\\*\\s*\\(\\s*t\\s*\\+\\s*i\\s*\\)",
+        "msg": "Utilise la notation pointeur *(t + i) dans somme."
+       }
+      ]
+     },
+     "indices": [
+      "L'en-tête devient `int somme(int *t, int n)`.",
+      "`s += *(t + i);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint somme(int *t, int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) {\n        s += *(t + i);\n    }\n    return s;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    printf(\"%d\\n\", somme(t, n));\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint somme(int t[], int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) {\n        s += t[i];\n    }\n    return s;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    printf(\"%d\\n\", somme(t, n));\n    return 0;\n}",
+     "duree": 2.5
+    }
+   ]
+  },
+  {
+   "id": "c8-106",
+   "notion": "8.5",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Doubler chaque élément",
+   "forme": "exo",
+   "enonce": "Le but : une fonction qui reçoit un tableau travaille sur l'**original**, pas sur une copie.\n\n**La fonction** `void modifier(int *tab, int taille)` (exemple du cours) **double** chaque case du tableau.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` ;\n2. les `n` valeurs du tableau.\n\n**Ce qu'il fait** :\n1. appelle `modifier(t, n)` ;\n2. affiche le tableau sur une ligne (valeurs séparées par une espace) : on doit voir les valeurs doublées.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "5\n17 33 45 35 9",
+      "E1": "2\n-1 0",
+      "S2_0": "34 66 90 70 18 ",
+      "S2_1": "-2 0 ",
+      "S3_0": "34 66 90 70 18 ",
+      "S3_1": "-2 0 "
+     },
+     {
+      "E0": "3\n13 24 41",
+      "E1": "2\n-2 0",
+      "S2_0": "26 48 82 ",
+      "S2_1": "-4 0 ",
+      "S3_0": "26 48 82 ",
+      "S3_1": "-4 0 "
+     },
+     {
+      "E0": "3\n31 6 48",
+      "E1": "2\n-6 0",
+      "S2_0": "62 12 96 ",
+      "S2_1": "-12 0 ",
+      "S3_0": "62 12 96 ",
+      "S3_1": "-12 0 "
+     },
+     {
+      "E0": "4\n24 16 26 12",
+      "E1": "2\n-4 0",
+      "S2_0": "48 32 52 24 ",
+      "S2_1": "-8 0 ",
+      "S3_0": "48 32 52 24 ",
+      "S3_1": "-8 0 "
+     },
+     {
+      "E0": "4\n33 14 40 19",
+      "E1": "2\n-8 0",
+      "S2_0": "66 28 80 38 ",
+      "S2_1": "-16 0 ",
+      "S3_0": "66 28 80 38 ",
+      "S3_1": "-16 0 "
+     },
+     {
+      "E0": "6\n39 28 20 40 33 41",
+      "E1": "2\n-1 0",
+      "S2_0": "78 56 40 80 66 82 ",
+      "S2_1": "-2 0 ",
+      "S3_0": "78 56 40 80 66 82 ",
+      "S3_1": "-2 0 "
+     },
+     {
+      "E0": "4\n21 30 46 49",
+      "E1": "2\n-3 0",
+      "S2_0": "42 60 92 98 ",
+      "S2_1": "-6 0 ",
+      "S3_0": "42 60 92 98 ",
+      "S3_1": "-6 0 "
+     },
+     {
+      "E0": "6\n28 46 18 45 14 41",
+      "E1": "2\n-3 0",
+      "S2_0": "56 92 36 90 28 82 ",
+      "S2_1": "-6 0 ",
+      "S3_0": "56 92 36 90 28 82 ",
+      "S3_1": "-6 0 "
+     }
+    ]
+   },
+   "guidage": "**À retenir** : `modifier` reçoit l'adresse du tableau. Elle écrit directement dans les cases de `main` : après l'appel, `main` voit les valeurs doublées.",
+   "etapes": [
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Écris l'en-tête de `modifier` : elle reçoit un pointeur sur entier nommé `tab` et un entier nommé `taille`, et ne renvoie rien.",
+     "question": "En-tête de `modifier` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "void\\s+modifier\\s*\\(\\s*int\\s*\\*\\s*tab\\s*,\\s*int\\s+taille\\s*\\)\\s*\\{?",
+      "exemple": "void modifier(int *tab, int taille)"
+     },
+     "indices": [
+      "Un pointeur sur entier et une taille.",
+      "`void modifier(int *tab, int taille)`"
+     ],
+     "corrige": "`void modifier(int *tab, int taille)`",
+     "guide": true,
+     "duree": 0.37
+    },
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Dans la boucle de `modifier` (indice `i`), écris l'instruction qui double la case `i` de `tab`.",
+     "question": "Doubler la case `i` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "tab\\[i\\]\\s*\\*=\\s*2\\s*;|tab\\[i\\]\\s*=\\s*tab\\[i\\]\\s*\\*\\s*2\\s*;|tab\\[i\\]\\s*=\\s*2\\s*\\*\\s*tab\\[i\\]\\s*;|\\*\\s*\\(\\s*tab\\s*\\+\\s*i\\s*\\)\\s*\\*=\\s*2\\s*;|tab\\[i\\]\\s*\\+=\\s*tab\\[i\\]\\s*;",
+      "exemple": "tab[i] *= 2;"
+     },
+     "indices": [
+      "Une affectation sur `tab[i]`.",
+      "`tab[i] *= 2;`"
+     ],
+     "corrige": "`tab[i] *= 2;`",
+     "guide": true,
+     "duree": 0.37
+    },
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Premier jalon :\n1. écris `void modifier(int tab[], int taille)` (avec des crochets) qui double chaque case ;\n2. dans `main`, lis `n` puis les `n` valeurs, appelle `modifier(t, n)`, puis affiche le tableau.",
+     "question": "Doubler avec des crochets.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nvoid modifier(int tab[], int taille) {\n    for (int i = 0; i < taille; i++) {\n        tab[i] *= 2;\n    }\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    modifier(t, n);\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "La fonction modifie directement le tableau reçu.",
+      "`tab[i] *= 2;` dans une boucle."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nvoid modifier(int tab[], int taille) {\n    for (int i = 0; i < taille; i++) {\n        tab[i] *= 2;\n    }\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    modifier(t, n);\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.25
+    },
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Change seulement le paramètre de `modifier` : `int tab[]` devient `int *tab`. Le corps ne change pas (`tab[i]` fonctionne aussi avec un pointeur).",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nvoid modifier(int *tab, int taille) {\n    for (int i = 0; i < taille; i++) {\n        tab[i] *= 2;\n    }\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    modifier(t, n);\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "void\\s+modifier\\s*\\(\\s*int\\s*\\*",
+        "msg": "Écris void modifier(int *tab, int taille)."
+       }
+      ]
+     },
+     "indices": [
+      "Un seul changement dans l'en-tête de la fonction.",
+      "`void modifier(int *tab, int taille)`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nvoid modifier(int *tab, int taille) {\n    for (int i = 0; i < taille; i++) {\n        tab[i] *= 2;\n    }\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    modifier(t, n);\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nvoid modifier(int tab[], int taille) {\n    for (int i = 0; i < taille; i++) {\n        tab[i] *= 2;\n    }\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    modifier(t, n);\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}",
+     "duree": 2.01
+    }
+   ]
+  },
+  {
+   "id": "c8-107",
+   "notion": "8.5",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Minimum et maximum par pointeurs",
+   "forme": "exo",
+   "enonce": "Le but : une fonction qui produit **deux** résultats en écrivant dans deux variables de `main`.\n\n**La fonction** `void min_max(int *t, int n, int *min, int *max)` trouve le minimum et le maximum du tableau, et les range dans les variables dont elle a reçu les adresses (`min` et `max`).\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` ;\n2. les `n` valeurs du tableau.\n\n**Ce qu'il fait** :\n1. déclare deux variables `mi` et `ma` ;\n2. appelle `min_max(t, n, &mi, &ma);` ;\n3. affiche `mi` puis `ma`, séparés par une espace.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S4_0]]\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "5\n-20 -5 32 17 50",
+      "E1": "1\n76",
+      "E2": "4\n63 32 54 46",
+      "S3_0": "-20 50",
+      "S3_1": "76 76",
+      "S4_0": "-20 50",
+      "S4_1": "76 76",
+      "S4_2": "32 63"
+     },
+     {
+      "E0": "6\n9 32 -16 28 32 -17",
+      "E1": "1\n91",
+      "E2": "3\n65 57 50",
+      "S3_0": "-17 32",
+      "S3_1": "91 91",
+      "S4_0": "-17 32",
+      "S4_1": "91 91",
+      "S4_2": "50 65"
+     },
+     {
+      "E0": "4\n-1 32 27 -3",
+      "E1": "1\n88",
+      "E2": "3\n54 76 14",
+      "S3_0": "-3 32",
+      "S3_1": "88 88",
+      "S4_0": "-3 32",
+      "S4_1": "88 88",
+      "S4_2": "14 76"
+     },
+     {
+      "E0": "4\n4 -5 -3 9",
+      "E1": "1\n75",
+      "E2": "5\n39 19 77 88 61",
+      "S3_0": "-5 9",
+      "S3_1": "75 75",
+      "S4_0": "-5 9",
+      "S4_1": "75 75",
+      "S4_2": "19 88"
+     },
+     {
+      "E0": "7\n30 -11 -11 42 48 27 -14",
+      "E1": "1\n42",
+      "E2": "5\n78 28 45 74 17",
+      "S3_0": "-14 48",
+      "S3_1": "42 42",
+      "S4_0": "-14 48",
+      "S4_1": "42 42",
+      "S4_2": "17 78"
+     },
+     {
+      "E0": "6\n37 37 -12 10 -2 -9",
+      "E1": "1\n12",
+      "E2": "5\n25 32 44 86 39",
+      "S3_0": "-12 37",
+      "S3_1": "12 12",
+      "S4_0": "-12 37",
+      "S4_1": "12 12",
+      "S4_2": "25 86"
+     },
+     {
+      "E0": "5\n40 32 18 38 38",
+      "E1": "1\n30",
+      "E2": "5\n26 56 82 53 63",
+      "S3_0": "18 40",
+      "S3_1": "30 30",
+      "S4_0": "18 40",
+      "S4_1": "30 30",
+      "S4_2": "26 82"
+     },
+     {
+      "E0": "4\n6 9 30 36",
+      "E1": "1\n4",
+      "E2": "3\n48 26 10",
+      "S3_0": "6 36",
+      "S3_1": "4 4",
+      "S4_0": "6 36",
+      "S4_1": "4 4",
+      "S4_2": "10 48"
+     }
+    ]
+   },
+   "guidage": "**Pourquoi des adresses ?** `return` ne renvoie qu'une valeur. Pour en produire deux, la fonction reçoit les adresses de `mi` et `ma` et écrit dedans à travers `*min` et `*max`.",
+   "etapes": [
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Dans la fonction, `min` contient l'adresse de la variable `mi` de `main`. Écris l'instruction qui range la première case du tableau (`t[0]`) **dans cette variable**, à travers le pointeur.",
+     "question": "Initialiser `*min` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\*\\s*min\\s*=\\s*t\\[\\s*0\\s*\\]\\s*;",
+      "exemple": "*min = t[0];"
+     },
+     "indices": [
+      "Le `*` désigne la variable pointée.",
+      "`*min = t[0];`"
+     ],
+     "corrige": "`*min = t[0];` : on écrit dans la variable pointée.",
+     "guide": true,
+     "duree": 0.38
+    },
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Dans la boucle (indice `i`), si `t[i]` est plus petit que le minimum actuel, il le remplace. Écris cette ligne complète (`if` compris). Attention : compare avec la **valeur** pointée (`*min`), pas avec l'adresse (`min`).",
+     "question": "Mise à jour du minimum ?",
+     "rep": {
+      "type": "texte",
+      "motif": "if\\s*\\(\\s*t\\[i\\]\\s*<\\s*\\*\\s*min\\s*\\)\\s*\\{?\\s*\\*\\s*min\\s*=\\s*t\\[i\\]\\s*;\\s*\\}?",
+      "exemple": "if (t[i] < *min) *min = t[i];"
+     },
+     "indices": [
+      "Compare avec la valeur pointée, `*min`.",
+      "`if (t[i] < *min) *min = t[i];`"
+     ],
+     "corrige": "`if (t[i] < *min) *min = t[i];`",
+     "guide": true,
+     "duree": 0.62
+    },
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Dans `main`, les résultats doivent arriver dans `mi` et `ma`. Écris l'appel de `min_max` pour le tableau `t` de taille `n`, en lui donnant les adresses de `mi` et `ma`.",
+     "question": "Appel de `min_max` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "min_max\\s*\\(\\s*t\\s*,\\s*n\\s*,\\s*&\\s*mi\\s*,\\s*&\\s*ma\\s*\\)\\s*;",
+      "exemple": "min_max(t, n, &mi, &ma);"
+     },
+     "indices": [
+      "Tableau et taille par valeur, résultats par adresse.",
+      "`min_max(t, n, &mi, &ma);`"
+     ],
+     "corrige": "`min_max(t, n, &mi, &ma);` : les adresses des deux résultats.",
+     "guide": true,
+     "duree": 0.46
+    },
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. lis `n` puis les `n` valeurs ;\n2. `mi` et `ma` partent tous les deux de `t[0]` ;\n3. parcours le tableau et mets-les à jour ;\n4. affiche `mi ma`.",
+     "question": "Min et max dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    int mi = t[0], ma = t[0];\n    for (int i = 1; i < n; i++) {\n        if (t[i] < mi) mi = t[i];\n        if (t[i] > ma) ma = t[i];\n    }\n    printf(\"%d %d\\n\", mi, ma);\n    return 0;\n}"
+     },
+     "indices": [
+      "`mi` et `ma` partent de `t[0]`.",
+      "Deux `if` dans la boucle qui démarre à `i = 1`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    int mi = t[0], ma = t[0];\n    for (int i = 1; i < n; i++) {\n        if (t[i] < mi) mi = t[i];\n        if (t[i] > ma) ma = t[i];\n    }\n    printf(\"%d %d\\n\", mi, ma);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.54
+    },
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Déplace le calcul dans la fonction :\n1. écris `void min_max(int *t, int n, int *min, int *max)` avant `main` ; dans la fonction, `mi` devient `*min` et `ma` devient `*max` ;\n2. dans `main`, remplace le calcul par `min_max(t, n, &mi, &ma);` ;\n3. l'affichage ne change pas.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S4_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S4_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S4_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nvoid min_max(int *t, int n, int *min, int *max) {\n    *min = t[0];\n    *max = t[0];\n    for (int i = 1; i < n; i++) {\n        if (t[i] < *min) *min = t[i];\n        if (t[i] > *max) *max = t[i];\n    }\n}\n\nint main(void) {\n    int t[100], n, mi, ma;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    min_max(t, n, &mi, &ma);\n    printf(\"%d %d\\n\", mi, ma);\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "void\\s+min_max\\s*\\(",
+        "msg": "Écris void min_max(int *t, int n, int *min, int *max)."
+       },
+       {
+        "motif": "min_max\\s*\\([^;]*&\\w+\\s*,\\s*&\\w+\\s*\\)",
+        "msg": "Passe les adresses des deux résultats à min_max."
+       }
+      ]
+     },
+     "indices": [
+      "Dans la fonction, `mi` devient `*min` et `ma` devient `*max`.",
+      "`min_max(t, n, &mi, &ma);` puis `printf(\"%d %d\\n\", mi, ma);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nvoid min_max(int *t, int n, int *min, int *max) {\n    *min = t[0];\n    *max = t[0];\n    for (int i = 1; i < n; i++) {\n        if (t[i] < *min) *min = t[i];\n        if (t[i] > *max) *max = t[i];\n    }\n}\n\nint main(void) {\n    int t[100], n, mi, ma;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    min_max(t, n, &mi, &ma);\n    printf(\"%d %d\\n\", mi, ma);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    int mi = t[0], ma = t[0];\n    for (int i = 1; i < n; i++) {\n        if (t[i] < mi) mi = t[i];\n        if (t[i] > ma) ma = t[i];\n    }\n    printf(\"%d %d\\n\", mi, ma);\n    return 0;\n}",
+     "duree": 3
+    }
+   ]
+  },
+  {
+   "id": "c8-108",
+   "notion": "8.5",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Longueur d'une chaîne avec un pointeur",
+   "forme": "exo",
+   "enonce": "Le but : compter les lettres d'un mot en faisant **avancer un pointeur** jusqu'à la fin de la chaîne.\n\n**La fonction** `int longueur(char *s)` renvoie le nombre de caractères de la chaîne `s` : un compteur augmente pendant que `s` avance (`s++`), jusqu'au `'\\0'`.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un mot (sans espace).\n\n**Ce qu'il affiche** : sa longueur, calculée par `longueur`.\n\n**Exemple**\n```text\nEntrée :\n[[W0]]\nSortie :\n[[N0]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "W0": "clavier",
+      "W1": "variable",
+      "N0": "7",
+      "S2_0": "7",
+      "S2_1": "8",
+      "S2_2": "1",
+      "S3_0": "7",
+      "S3_1": "8",
+      "S3_2": "1"
+     },
+     {
+      "W0": "clavier",
+      "W1": "fonction",
+      "N0": "7",
+      "S2_0": "7",
+      "S2_1": "8",
+      "S2_2": "1",
+      "S3_0": "7",
+      "S3_1": "8",
+      "S3_2": "1"
+     },
+     {
+      "W0": "tableau",
+      "W1": "memoire",
+      "N0": "7",
+      "S2_0": "7",
+      "S2_1": "7",
+      "S2_2": "1",
+      "S3_0": "7",
+      "S3_1": "7",
+      "S3_2": "1"
+     },
+     {
+      "W0": "adresse",
+      "W1": "boucle",
+      "N0": "7",
+      "S2_0": "7",
+      "S2_1": "6",
+      "S2_2": "1",
+      "S3_0": "7",
+      "S3_1": "6",
+      "S3_2": "1"
+     },
+     {
+      "W0": "boucle",
+      "W1": "memoire",
+      "N0": "6",
+      "S2_0": "6",
+      "S2_1": "7",
+      "S2_2": "1",
+      "S3_0": "6",
+      "S3_1": "7",
+      "S3_2": "1"
+     },
+     {
+      "W0": "pointeur",
+      "W1": "tableau",
+      "N0": "8",
+      "S2_0": "8",
+      "S2_1": "7",
+      "S2_2": "1",
+      "S3_0": "8",
+      "S3_1": "7",
+      "S3_2": "1"
+     },
+     {
+      "W0": "octet",
+      "W1": "pointeur",
+      "N0": "5",
+      "S2_0": "5",
+      "S2_1": "8",
+      "S2_2": "1",
+      "S3_0": "5",
+      "S3_1": "8",
+      "S3_2": "1"
+     },
+     {
+      "W0": "tableau",
+      "W1": "pointeur",
+      "N0": "7",
+      "S2_0": "7",
+      "S2_1": "8",
+      "S2_2": "1",
+      "S3_0": "7",
+      "S3_1": "8",
+      "S3_2": "1"
+     }
+    ]
+   },
+   "guidage": "**Plan** : `*s` est le caractère sur lequel `s` pointe. Tant que ce n'est pas le `'\\0'`, on compte 1 et on fait avancer `s` d'une case.",
+   "etapes": [
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Écris la condition du `while` (sans le mot `while`) qui continue tant que le caractère **pointé par `s`** n'est pas la fin de chaîne `'\\0'`.",
+     "question": "Condition du `while` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*\\*\\s*s\\s*!=\\s*'\\\\0'\\s*\\)?|\\(?\\s*\\*\\s*s\\s*\\)?",
+      "exemple": "*s != '\\0'"
+     },
+     "indices": [
+      "Le `*` lit le caractère pointé.",
+      "`*s != '\\0'`"
+     ],
+     "corrige": "`*s != '\\0'` : `*s` est le caractère courant.",
+     "guide": true,
+     "duree": 0.48
+    },
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Écris l'instruction qui fait avancer le pointeur `s` d'un caractère (pour qu'il pointe sur le suivant).",
+     "question": "Avancer le pointeur ?",
+     "rep": {
+      "type": "texte",
+      "motif": "s\\s*\\+\\+\\s*;|\\+\\+\\s*s\\s*;|s\\s*\\+=\\s*1\\s*;|s\\s*=\\s*s\\s*\\+\\s*1\\s*;",
+      "exemple": "s++;"
+     },
+     "indices": [
+      "Une incrémentation du pointeur lui-même.",
+      "`s++;`"
+     ],
+     "corrige": "`s++;` : `s` pointe sur le caractère suivant.",
+     "guide": true,
+     "duree": 0.32
+    },
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Premier jalon, avec un indice :\n1. écris `int longueur(char s[])` : un indice `n` part de 0 et augmente tant que `s[n] != '\\0'` ; la fonction renvoie `n` ;\n2. dans `main`, lis un mot (`scanf(\"%99s\", mot)`) et affiche `longueur(mot)`.",
+     "question": "Longueur avec un indice.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[W0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[W1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "C",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint longueur(char s[]) {\n    int n = 0;\n    while (s[n] != '\\0') {\n        n++;\n    }\n    return n;\n}\n\nint main(void) {\n    char mot[100];\n    scanf(\"%99s\", mot);\n    printf(\"%d\\n\", longueur(mot));\n    return 0;\n}",
+      "interdit": [
+       {
+        "motif": "\\bstrlen\\b",
+        "msg": "N'utilise pas strlen ici."
+       }
+      ]
+     },
+     "indices": [
+      "Un indice `n` qui part de 0 et avance tant que `s[n] != '\\0'`.",
+      "`return n;` à la fin."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint longueur(char s[]) {\n    int n = 0;\n    while (s[n] != '\\0') {\n        n++;\n    }\n    return n;\n}\n\nint main(void) {\n    char mot[100];\n    scanf(\"%99s\", mot);\n    printf(\"%d\\n\", longueur(mot));\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.2
+    },
+    {
+     "notions": [
+      "8.5"
+     ],
+     "consigne": "Réécris seulement la fonction, **sans indice** :\n1. son paramètre devient `char *s` ;\n2. tant que `*s != '\\0'` : ajoute 1 à un compteur `n`, puis `s++` ;\n3. renvoie `n`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[W0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[W1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "C",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint longueur(char *s) {\n    int n = 0;\n    while (*s != '\\0') {\n        n++;\n        s++;\n    }\n    return n;\n}\n\nint main(void) {\n    char mot[100];\n    scanf(\"%99s\", mot);\n    printf(\"%d\\n\", longueur(mot));\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "\\bs\\s*\\+\\+",
+        "msg": "Fais avancer le pointeur s avec s++."
+       }
+      ],
+      "interdit": [
+       {
+        "motif": "\\bstrlen\\b",
+        "msg": "N'utilise pas strlen ici."
+       }
+      ]
+     },
+     "indices": [
+      "`while (*s != '\\0') { n++; s++; }`",
+      "L'en-tête devient `int longueur(char *s)`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint longueur(char *s) {\n    int n = 0;\n    while (*s != '\\0') {\n        n++;\n        s++;\n    }\n    return n;\n}\n\nint main(void) {\n    char mot[100];\n    scanf(\"%99s\", mot);\n    printf(\"%d\\n\", longueur(mot));\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint longueur(char s[]) {\n    int n = 0;\n    while (s[n] != '\\0') {\n        n++;\n    }\n    return n;\n}\n\nint main(void) {\n    char mot[100];\n    scanf(\"%99s\", mot);\n    printf(\"%d\\n\", longueur(mot));\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "c8-109",
+   "notion": "8.6",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Moyenne en lecture seule",
+   "forme": "exo",
+   "enonce": "Le but : promettre au compilateur qu'une fonction **ne modifie pas** le tableau qu'elle reçoit, avec `const`.\n\n**La fonction** `double moyenne(const int *t, int n)` renvoie la moyenne des `n` cases (avec ses décimales).\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` ;\n2. les `n` valeurs du tableau.\n\n**Ce qu'il affiche** : la moyenne, avec 2 décimales.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "5\n20 17 15 11 5",
+      "E1": "4\n1 5 6 2",
+      "S2_0": "13.60",
+      "S2_1": "3.50",
+      "S3_0": "13.60",
+      "S3_1": "3.50"
+     },
+     {
+      "E0": "4\n14 6 16 6",
+      "E1": "4\n6 6 8 9",
+      "S2_0": "10.50",
+      "S2_1": "7.25",
+      "S3_0": "10.50",
+      "S3_1": "7.25"
+     },
+     {
+      "E0": "4\n20 6 8 16",
+      "E1": "4\n7 9 7 7",
+      "S2_0": "12.50",
+      "S2_1": "7.50",
+      "S3_0": "12.50",
+      "S3_1": "7.50"
+     },
+     {
+      "E0": "3\n8 2 3",
+      "E1": "4\n1 6 8 9",
+      "S2_0": "4.33",
+      "S2_1": "6.00",
+      "S3_0": "4.33",
+      "S3_1": "6.00"
+     },
+     {
+      "E0": "4\n18 16 3 1",
+      "E1": "4\n2 5 9 2",
+      "S2_0": "9.50",
+      "S2_1": "4.50",
+      "S3_0": "9.50",
+      "S3_1": "4.50"
+     },
+     {
+      "E0": "6\n19 19 3 1 5 10",
+      "E1": "4\n8 9 6 3",
+      "S2_0": "9.50",
+      "S2_1": "6.50",
+      "S3_0": "9.50",
+      "S3_1": "6.50"
+     },
+     {
+      "E0": "3\n8 20 12",
+      "E1": "4\n2 9 4 4",
+      "S2_0": "13.33",
+      "S2_1": "4.75",
+      "S3_0": "13.33",
+      "S3_1": "4.75"
+     },
+     {
+      "E0": "6\n1 19 3 6 16 11",
+      "E1": "4\n2 7 4 2",
+      "S2_0": "9.33",
+      "S2_1": "3.75",
+      "S3_0": "9.33",
+      "S3_1": "3.75"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `const int *t` : la fonction promet de ne jamais écrire dans le tableau → 2. cumuler la somme → 3. diviser en **réel** (sinon division entière).",
+   "etapes": [
+    {
+     "notions": [
+      "8.6"
+     ],
+     "consigne": "Écris l'en-tête de `moyenne` avec le paramètre `t` en lecture seule : le mot `const` se place devant le type des cases (`int`).",
+     "question": "En-tête avec `const` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "double\\s+moyenne\\s*\\(\\s*const\\s+int\\s*\\*\\s*t\\s*,\\s*int\\s+n\\s*\\)\\s*\\{?",
+      "exemple": "double moyenne(const int *t, int n)"
+     },
+     "indices": [
+      "`const` se place avant le type pointé.",
+      "`double moyenne(const int *t, int n)`"
+     ],
+     "corrige": "`double moyenne(const int *t, int n)`",
+     "guide": true,
+     "duree": 0.45
+    },
+    {
+     "notions": [
+      "8.6"
+     ],
+     "consigne": "Si la fonction essaie quand même d'écrire `t[0] = 0;` alors que `t` est un `const int *`, que se passe-t-il ? (réponse courte)",
+     "question": "Écrire dans un `const` ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*(erreur|refus|interdit|impossible|compil).*",
+      "exemple": "erreur de compilation"
+     },
+     "indices": [
+      "Le compilateur veille sur la promesse.",
+      "Une erreur de compilation."
+     ],
+     "corrige": "Le compilateur refuse : c'est tout l'intérêt de `const`.",
+     "guide": true,
+     "duree": 0.26
+    },
+    {
+     "notions": [
+      "8.6"
+     ],
+     "consigne": "Premier jalon, **sans `const`** :\n1. écris `double moyenne(int *t, int n)` qui renvoie la moyenne réelle (attention : `s / n` avec deux `int` est une division entière) ;\n2. dans `main`, lis `n` puis les `n` valeurs, et affiche `moyenne(t, n)` avec `%.2f`.",
+     "question": "Moyenne sans `const`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ndouble moyenne(int *t, int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) s += t[i];\n    return (double)s / n;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    printf(\"%.2f\\n\", moyenne(t, n));\n    return 0;\n}"
+     },
+     "indices": [
+      "Une somme entière, puis `(double)s / n`.",
+      "`printf(\"%.2f\\n\", moyenne(t, n));`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ndouble moyenne(int *t, int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) s += t[i];\n    return (double)s / n;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    printf(\"%.2f\\n\", moyenne(t, n));\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.29
+    },
+    {
+     "notions": [
+      "8.6"
+     ],
+     "consigne": "Ajoute la promesse de lecture seule : le paramètre de `moyenne` devient `const int *t`. Rien d'autre ne change.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\ndouble moyenne(const int *t, int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) s += t[i];\n    return (double)s / n;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    printf(\"%.2f\\n\", moyenne(t, n));\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "double\\s+moyenne\\s*\\(\\s*const\\s+int\\s*\\*",
+        "brut": true,
+        "msg": "Déclare le paramètre en lecture seule : double moyenne(const int *t, int n)."
+       }
+      ]
+     },
+     "indices": [
+      "Un seul mot à ajouter dans l'en-tête de la fonction.",
+      "`double moyenne(const int *t, int n)`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\ndouble moyenne(const int *t, int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) s += t[i];\n    return (double)s / n;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    printf(\"%.2f\\n\", moyenne(t, n));\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\ndouble moyenne(int *t, int n) {\n    int s = 0;\n    for (int i = 0; i < n; i++) s += t[i];\n    return (double)s / n;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    printf(\"%.2f\\n\", moyenne(t, n));\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "c8-110",
+   "notion": "8.3",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Deux pointeurs, une variable",
+   "forme": "exo",
+   "enonce": "Le but : voir que deux pointeurs peuvent désigner **la même** variable.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un entier, rangé dans `x`.\n\n**Ce qu'il fait** :\n1. déclare deux pointeurs `p` et `q` qui pointent tous les deux sur `x` ;\n2. ajoute 1 à `x` **à travers `p`** ;\n3. multiplie `x` par 3 **à travers `q`** ;\n4. affiche `x`, une espace, puis la valeur de `p == q` (1 si les deux pointeurs contiennent la même adresse, 0 sinon).\n\n**Exemple**\n```text\nEntrée :\n[[X]]\nSortie :\n[[R]] 1\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "X": "6",
+      "Y": "-1",
+      "X1": "7",
+      "R": "21",
+      "S3_0": "7",
+      "S3_1": "1",
+      "S4_0": "21 1",
+      "S4_1": "3 1",
+      "S4_2": "0 1"
+     },
+     {
+      "X": "11",
+      "Y": "-3",
+      "X1": "12",
+      "R": "36",
+      "S3_0": "12",
+      "S3_1": "1",
+      "S4_0": "36 1",
+      "S4_1": "3 1",
+      "S4_2": "-6 1"
+     },
+     {
+      "X": "9",
+      "Y": "-6",
+      "X1": "10",
+      "R": "30",
+      "S3_0": "10",
+      "S3_1": "1",
+      "S4_0": "30 1",
+      "S4_1": "3 1",
+      "S4_2": "-15 1"
+     },
+     {
+      "X": "20",
+      "Y": "-1",
+      "X1": "21",
+      "R": "63",
+      "S3_0": "21",
+      "S3_1": "1",
+      "S4_0": "63 1",
+      "S4_1": "3 1",
+      "S4_2": "0 1"
+     },
+     {
+      "X": "14",
+      "Y": "-3",
+      "X1": "15",
+      "R": "45",
+      "S3_0": "15",
+      "S3_1": "1",
+      "S4_0": "45 1",
+      "S4_1": "3 1",
+      "S4_2": "-6 1"
+     },
+     {
+      "X": "5",
+      "Y": "-2",
+      "X1": "6",
+      "R": "18",
+      "S3_0": "6",
+      "S3_1": "1",
+      "S4_0": "18 1",
+      "S4_1": "3 1",
+      "S4_2": "-3 1"
+     },
+     {
+      "X": "2",
+      "Y": "-5",
+      "X1": "3",
+      "R": "9",
+      "S3_0": "3",
+      "S3_1": "1",
+      "S4_0": "9 1",
+      "S4_1": "3 1",
+      "S4_2": "-12 1"
+     },
+     {
+      "X": "13",
+      "Y": "-4",
+      "X1": "14",
+      "R": "42",
+      "S3_0": "14",
+      "S3_1": "1",
+      "S4_0": "42 1",
+      "S4_1": "3 1",
+      "S4_2": "-9 1"
+     }
+    ]
+   },
+   "guidage": "**À retenir** : `p` et `q` reçoivent la **même** adresse `&x`. `*p` et `*q` sont donc deux noms pour la même case : ce qu'on écrit par l'un se lit par l'autre.",
+   "etapes": [
+    {
+     "notions": [
+      "8.3"
+     ],
+     "consigne": "Avec `x = [[X]]` et `p` qui pointe sur `x`, on exécute `*p = *p + 1;`. Que vaut `x` ensuite ?",
+     "question": "Valeur de `x` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[X1]]"
+     },
+     "indices": [
+      "`*p` et `x` désignent la même case.",
+      "[[X1]]"
+     ],
+     "corrige": "`*p` est `x` : [[X]] + 1 = **[[X1]]**.",
+     "guide": true,
+     "duree": 0.35
+    },
+    {
+     "notions": [
+      "8.3"
+     ],
+     "consigne": "Puis on exécute `*q = *q * 3;`, avec `q` qui pointe **aussi** sur `x` (qui vaut maintenant [[X1]]). Que vaut `x` ?",
+     "question": "Valeur de `x` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "indices": [
+      "Même case, autre pointeur.",
+      "[[R]]"
+     ],
+     "corrige": "`*q` est aussi `x` : [[X1]] × 3 = **[[R]]**.",
+     "guide": true,
+     "duree": 0.35
+    },
+    {
+     "notions": [
+      "8.3"
+     ],
+     "consigne": "Écris la déclaration du second pointeur `q`, qui pointe lui aussi sur `x`.",
+     "question": "Déclarer `q` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "int\\s*\\*\\s*q\\s*=\\s*&\\s*x\\s*;",
+      "exemple": "int *q = &x;"
+     },
+     "indices": [
+      "Même forme que `p`.",
+      "`int *q = &x;`"
+     ],
+     "corrige": "`int *q = &x;`",
+     "guide": true,
+     "duree": 0.43
+    },
+    {
+     "notions": [
+      "8.3"
+     ],
+     "consigne": "Premier jalon :\n1. lis un entier dans `x` ;\n2. déclare `int *p = &x;` ;\n3. ajoute 1 à `x` à travers `p` (`*p = *p + 1;`) ;\n4. affiche `x`.",
+     "question": "Ajouter 1 par `p`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[X]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int x;\n    scanf(\"%d\", &x);\n    int *p = &x;\n    *p = *p + 1;\n    printf(\"%d\\n\", x);\n    return 0;\n}"
+     },
+     "indices": [
+      "`int *p = &x;` puis `*p = *p + 1;`",
+      "`printf(\"%d\\n\", x);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int x;\n    scanf(\"%d\", &x);\n    int *p = &x;\n    *p = *p + 1;\n    printf(\"%d\\n\", x);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 0.87
+    },
+    {
+     "notions": [
+      "8.3"
+     ],
+     "consigne": "Complète :\n1. déclare `q`, qui pointe aussi sur `x` ;\n2. après l'ajout par `p`, multiplie `x` par 3 à travers `q` ;\n3. affiche `x`, une espace, puis `p == q` (avec `%d` : une comparaison vaut 1 ou 0).",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[X]]",
+        "sortie": "[[S4_0]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S4_1]]"
+       },
+       {
+        "entree": "[[Y]]",
+        "sortie": "[[S4_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int x;\n    scanf(\"%d\", &x);\n    int *p = &x;\n    int *q = &x;\n    *p = *p + 1;\n    *q = *q * 3;\n    printf(\"%d %d\\n\", x, p == q);\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "\\*\\s*q\\b",
+        "msg": "Utilise le second pointeur q."
+       }
+      ]
+     },
+     "indices": [
+      "`int *q = &x;` puis `*q = *q * 3;`",
+      "`printf(\"%d %d\\n\", x, p == q);` : la comparaison vaut 1 ou 0."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int x;\n    scanf(\"%d\", &x);\n    int *p = &x;\n    int *q = &x;\n    *p = *p + 1;\n    *q = *q * 3;\n    printf(\"%d %d\\n\", x, p == q);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int x;\n    scanf(\"%d\", &x);\n    int *p = &x;\n    *p = *p + 1;\n    printf(\"%d\\n\", x);\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "c8-111",
+   "notion": "8.4",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Parcours sans compteur",
+   "forme": "exo",
+   "enonce": "Le but : parcourir un tableau **sans aucun indice**, avec un pointeur qui va de `t` (la première case) jusqu'à `t + n` (juste après la dernière).\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (10 au plus) ;\n2. les `n` valeurs, rangées dans `int t[10]`.\n\n**Ce qu'il affiche** : la somme des `n` valeurs.\n\nContrainte : aucune variable `i`. La saisie **et** la somme se font avec un pointeur `p`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "4\n21 17 2 3",
+      "E1": "1\n-47",
+      "S2_0": "43",
+      "S2_1": "-47",
+      "S2_2": "0",
+      "S3_0": "43",
+      "S3_1": "-47",
+      "S3_2": "0"
+     },
+     {
+      "E0": "3\n-3 36 -10",
+      "E1": "1\n-37",
+      "S2_0": "23",
+      "S2_1": "-37",
+      "S2_2": "0",
+      "S3_0": "23",
+      "S3_1": "-37",
+      "S3_2": "0"
+     },
+     {
+      "E0": "5\n-8 38 3 -2 30",
+      "E1": "1\n-1",
+      "S2_0": "61",
+      "S2_1": "-1",
+      "S2_2": "0",
+      "S3_0": "61",
+      "S3_1": "-1",
+      "S3_2": "0"
+     },
+     {
+      "E0": "3\n-10 -1 15",
+      "E1": "1\n-15",
+      "S2_0": "4",
+      "S2_1": "-15",
+      "S2_2": "0",
+      "S3_0": "4",
+      "S3_1": "-15",
+      "S3_2": "0"
+     },
+     {
+      "E0": "4\n24 3 26 16",
+      "E1": "1\n-16",
+      "S2_0": "69",
+      "S2_1": "-16",
+      "S2_2": "0",
+      "S3_0": "69",
+      "S3_1": "-16",
+      "S3_2": "0"
+     },
+     {
+      "E0": "4\n36 29 22 33",
+      "E1": "1\n-30",
+      "S2_0": "120",
+      "S2_1": "-30",
+      "S2_2": "0",
+      "S3_0": "120",
+      "S3_1": "-30",
+      "S3_2": "0"
+     },
+     {
+      "E0": "3\n31 40 38",
+      "E1": "1\n-2",
+      "S2_0": "109",
+      "S2_1": "-2",
+      "S2_2": "0",
+      "S3_0": "109",
+      "S3_1": "-2",
+      "S3_2": "0"
+     },
+     {
+      "E0": "8\n-9 -9 36 13 7 36 40 40",
+      "E1": "1\n-15",
+      "S2_0": "154",
+      "S2_1": "-15",
+      "S2_2": "0",
+      "S3_0": "154",
+      "S3_1": "-15",
+      "S3_2": "0"
+     }
+    ]
+   },
+   "guidage": "**Plan** : `for (int *p = t; p < t + n; p++)`. `p` prend successivement les adresses des cases : de `t` (la première) jusqu'à `t + n` exclu. Pour la saisie, `scanf(\"%d\", p)` : `p` est déjà une adresse, pas besoin de `&`.",
+   "etapes": [
+    {
+     "notions": [
+      "8.4"
+     ],
+     "consigne": "Écris l'en-tête complet du `for` dans lequel un pointeur `p` part du début du tableau `t`, continue tant qu'il n'a pas atteint `t + n`, et avance d'une case à chaque tour.",
+     "question": "En-tête avec pointeur ?",
+     "rep": {
+      "type": "texte",
+      "motif": "for\\s*\\(\\s*int\\s*\\*\\s*p\\s*=\\s*t\\s*;\\s*p\\s*<\\s*t\\s*\\+\\s*n\\s*;\\s*(p\\+\\+|\\+\\+p|p\\s*\\+=\\s*1)\\s*\\)\\s*\\{?",
+      "exemple": "for (int *p = t; p < t + n; p++)"
+     },
+     "indices": [
+      "Départ `t`, test `p < t + n`, pas `p++`.",
+      "`for (int *p = t; p < t + n; p++)`"
+     ],
+     "corrige": "`for (int *p = t; p < t + n; p++)`",
+     "guide": true,
+     "duree": 0.69
+    },
+    {
+     "notions": [
+      "8.4"
+     ],
+     "consigne": "`scanf` a besoin de l'adresse où ranger la valeur. Or `p` **est** déjà l'adresse de la case courante. Écris l'instruction qui lit un entier directement dans la case pointée par `p`.",
+     "question": "Lire dans la case pointée ?",
+     "rep": {
+      "type": "texte",
+      "motif": "scanf\\s*\\(\\s*\\\"%d\\\"\\s*,\\s*p\\s*\\)\\s*;",
+      "exemple": "scanf(\"%d\", p);"
+     },
+     "indices": [
+      "Pas de `&` devant `p`.",
+      "`scanf(\"%d\", p);`"
+     ],
+     "corrige": "`scanf(\"%d\", p);` : pas de `&`, `p` est une adresse.",
+     "guide": true,
+     "duree": 0.52
+    },
+    {
+     "notions": [
+      "8.4"
+     ],
+     "consigne": "Premier jalon, **avec** un indice :\n1. lis `n`, puis les `n` valeurs dans `t` avec une boucle `for (int i = 0; …)` ;\n2. calcule leur somme avec une autre boucle sur `i` ;\n3. affiche la somme.",
+     "question": "Somme avec indices.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[10], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    int somme = 0;\n    for (int i = 0; i < n; i++) {\n        somme += t[i];\n    }\n    printf(\"%d\\n\", somme);\n    return 0;\n}"
+     },
+     "indices": [
+      "Une boucle de saisie, une boucle de cumul.",
+      "`somme += t[i];`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[10], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    int somme = 0;\n    for (int i = 0; i < n; i++) {\n        somme += t[i];\n    }\n    printf(\"%d\\n\", somme);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.29
+    },
+    {
+     "notions": [
+      "8.4"
+     ],
+     "consigne": "Supprime l'indice `i` des deux boucles :\n1. boucle de saisie : `for (int *p = t; p < t + n; p++) scanf(\"%d\", p);` ;\n2. boucle de somme : même en-tête, et on ajoute `*p` (la valeur de la case courante) à la somme.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[10];\n    int n;\n    scanf(\"%d\", &n);\n    for (int *p = t; p < t + n; p++) {\n        scanf(\"%d\", p);\n    }\n    int somme = 0;\n    for (int *p = t; p < t + n; p++) {\n        somme += *p;\n    }\n    printf(\"%d\\n\", somme);\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "<\\s*t\\s*\\+\\s*n",
+        "msg": "Compare le pointeur à la fin du tableau : p < t + n."
+       },
+       {
+        "motif": "\\*\\s*p\\b",
+        "msg": "Lis la valeur pointée avec *p."
+       }
+      ]
+     },
+     "indices": [
+      "`for (int *p = t; p < t + n; p++)` dans les deux boucles.",
+      "`scanf(\"%d\", p);` et `somme += *p;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[10];\n    int n;\n    scanf(\"%d\", &n);\n    for (int *p = t; p < t + n; p++) {\n        scanf(\"%d\", p);\n    }\n    int somme = 0;\n    for (int *p = t; p < t + n; p++) {\n        somme += *p;\n    }\n    printf(\"%d\\n\", somme);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[10], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &t[i]);\n    }\n    int somme = 0;\n    for (int i = 0; i < n; i++) {\n        somme += t[i];\n    }\n    printf(\"%d\\n\", somme);\n    return 0;\n}",
+     "duree": 2.5
+    }
+   ]
+  },
+  {
+   "id": "c8-112",
+   "notion": "8.4",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Longueur par soustraction",
+   "forme": "exo",
+   "enonce": "Le but : obtenir la longueur d'une chaîne par une **différence de pointeurs**, sans compteur.\n\n**La fonction** `int longueur(char *s)` fait avancer un second pointeur `q` du début de `s` jusqu'au `'\\0'`, puis renvoie `q - s` : le nombre de cases entre les deux.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un mot (sans espace).\n\n**Ce qu'il affiche** : sa longueur, calculée par `longueur`.\n\n**Exemple**\n```text\nEntrée :\n[[W0]]\nSortie :\n[[N0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "W0": "boucle",
+      "W1": "memoire",
+      "N0": "6",
+      "S2_0": "6",
+      "S2_1": "7",
+      "S2_2": "1",
+      "S3_0": "6",
+      "S3_1": "7",
+      "S3_2": "1"
+     },
+     {
+      "W0": "variable",
+      "W1": "octet",
+      "N0": "8",
+      "S2_0": "8",
+      "S2_1": "5",
+      "S2_2": "1",
+      "S3_0": "8",
+      "S3_1": "5",
+      "S3_2": "1"
+     },
+     {
+      "W0": "clavier",
+      "W1": "esilv",
+      "N0": "7",
+      "S2_0": "7",
+      "S2_1": "5",
+      "S2_2": "1",
+      "S3_0": "7",
+      "S3_1": "5",
+      "S3_2": "1"
+     },
+     {
+      "W0": "fonction",
+      "W1": "memoire",
+      "N0": "8",
+      "S2_0": "8",
+      "S2_1": "7",
+      "S2_2": "1",
+      "S3_0": "8",
+      "S3_1": "7",
+      "S3_2": "1"
+     },
+     {
+      "W0": "fonction",
+      "W1": "adresse",
+      "N0": "8",
+      "S2_0": "8",
+      "S2_1": "7",
+      "S2_2": "1",
+      "S3_0": "8",
+      "S3_1": "7",
+      "S3_2": "1"
+     },
+     {
+      "W0": "adresse",
+      "W1": "variable",
+      "N0": "7",
+      "S2_0": "7",
+      "S2_1": "8",
+      "S2_2": "1",
+      "S3_0": "7",
+      "S3_1": "8",
+      "S3_2": "1"
+     },
+     {
+      "W0": "octet",
+      "W1": "clavier",
+      "N0": "5",
+      "S2_0": "5",
+      "S2_1": "7",
+      "S2_2": "1",
+      "S3_0": "5",
+      "S3_1": "7",
+      "S3_2": "1"
+     },
+     {
+      "W0": "memoire",
+      "W1": "octet",
+      "N0": "7",
+      "S2_0": "7",
+      "S2_1": "5",
+      "S2_2": "1",
+      "S3_0": "7",
+      "S3_1": "5",
+      "S3_2": "1"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `char *q = s;` → 2. `q` avance jusqu'au `'\\0'` → 3. `q - s` compte les **cases** entre le début et la fin : c'est la longueur.",
+   "etapes": [
+    {
+     "notions": [
+      "8.4"
+     ],
+     "consigne": "Pour `s = \"[[W0]]\"` ([[N0]] lettres), `q` part de `s` et s'arrête sur le `'\\0'`. La différence de deux pointeurs compte les **cases** qui les séparent. Que vaut `q - s` ?",
+     "question": "Valeur de `q - s` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[N0]]"
+     },
+     "indices": [
+      "Combien de lettres avant le `'\\0'` ?",
+      "[[N0]]"
+     ],
+     "corrige": "[[N0]] caractères séparent le début du mot du `'\\0'` : `q - s` vaut **[[N0]]**.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "8.4"
+     ],
+     "consigne": "Écris l'instruction qui renvoie la longueur grâce à la différence des deux pointeurs (point d'arrivée `q` moins point de départ `s`).",
+     "question": "Instruction de retour ?",
+     "rep": {
+      "type": "texte",
+      "motif": "return\\s+q\\s*-\\s*s\\s*;|return\\s*\\(\\s*q\\s*-\\s*s\\s*\\)\\s*;",
+      "exemple": "return q - s;"
+     },
+     "indices": [
+      "Pointeur d'arrivée moins pointeur de départ.",
+      "`return q - s;`"
+     ],
+     "corrige": "`return q - s;`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "8.4"
+     ],
+     "consigne": "Premier jalon, **avec** un compteur :\n1. dans `longueur`, déclare `char *q = s;` et un compteur `n = 0` ;\n2. tant que `*q != '\\0'` : `q++` et `n++` ;\n3. renvoie `n` ;\n4. dans `main`, lis un mot et affiche `longueur(mot)`.",
+     "question": "Longueur avec `q` et un compteur.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[W0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[W1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "C",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint longueur(char *s) {\n    char *q = s;\n    int n = 0;\n    while (*q != '\\0') {\n        q++;\n        n++;\n    }\n    return n;\n}\n\nint main(void) {\n    char mot[50];\n    scanf(\"%49s\", mot);\n    printf(\"%d\\n\", longueur(mot));\n    return 0;\n}"
+     },
+     "indices": [
+      "`char *q = s;` puis `while (*q != '\\0') { q++; n++; }`",
+      "`return n;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint longueur(char *s) {\n    char *q = s;\n    int n = 0;\n    while (*q != '\\0') {\n        q++;\n        n++;\n    }\n    return n;\n}\n\nint main(void) {\n    char mot[50];\n    scanf(\"%49s\", mot);\n    printf(\"%d\\n\", longueur(mot));\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.5
+    },
+    {
+     "notions": [
+      "8.4"
+     ],
+     "consigne": "Supprime le compteur `n` : la boucle ne fait plus qu'avancer `q`, et la fonction renvoie directement `q - s`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[W0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[W1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "C",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint longueur(char *s) {\n    char *q = s;\n    while (*q != '\\0') {\n        q++;\n    }\n    return q - s;\n}\n\nint main(void) {\n    char mot[50];\n    scanf(\"%s\", mot);\n    printf(\"%d\\n\", longueur(mot));\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "q\\s*-\\s*s",
+        "msg": "Renvoie la différence des deux pointeurs : q - s."
+       }
+      ]
+     },
+     "indices": [
+      "La boucle se réduit à `while (*q != '\\0') { q++; }`.",
+      "`return q - s;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint longueur(char *s) {\n    char *q = s;\n    while (*q != '\\0') {\n        q++;\n    }\n    return q - s;\n}\n\nint main(void) {\n    char mot[50];\n    scanf(\"%s\", mot);\n    printf(\"%d\\n\", longueur(mot));\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint longueur(char *s) {\n    char *q = s;\n    int n = 0;\n    while (*q != '\\0') {\n        q++;\n        n++;\n    }\n    return n;\n}\n\nint main(void) {\n    char mot[50];\n    scanf(\"%49s\", mot);\n    printf(\"%d\\n\", longueur(mot));\n    return 0;\n}",
+     "duree": 2.6
+    }
+   ]
+  },
+  {
+   "id": "c8-113",
+   "notion": "8.1",
+   "brique": "c-8-pointeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Combien de place en mémoire ?",
+   "forme": "exo",
+   "enonce": "Le but : voir combien d'octets occupent les variables, avec `sizeof`.\n\n**Ce que le programme fait** (il ne lit rien au clavier) :\n1. déclare un `char c`, un `int n`, un `double d` et un tableau `int t[[[N]]];` ;\n2. affiche sur une ligne, séparées par une espace et dans cet ordre, les tailles en octets de `c`, `n`, `d` et `t`, obtenues avec `sizeof`.\n\n**Sortie attendue**\n```text\n[[SORTIE]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "N": "6",
+      "TT": "24",
+      "AD": "0x2A00",
+      "AF": "0x2A03",
+      "SORTIE": "1 4 8 24",
+      "S2_0": "1 4 8",
+      "S3_0": "1 4 8 24"
+     },
+     {
+      "N": "20",
+      "TT": "80",
+      "AD": "0x3B14",
+      "AF": "0x3B17",
+      "SORTIE": "1 4 8 80",
+      "S2_0": "1 4 8",
+      "S3_0": "1 4 8 80"
+     },
+     {
+      "N": "25",
+      "TT": "100",
+      "AD": "0x7F18",
+      "AF": "0x7F1B",
+      "SORTIE": "1 4 8 100",
+      "S2_0": "1 4 8",
+      "S3_0": "1 4 8 100"
+     },
+     {
+      "N": "20",
+      "TT": "80",
+      "AD": "0x4C34",
+      "AF": "0x4C37",
+      "SORTIE": "1 4 8 80",
+      "S2_0": "1 4 8",
+      "S3_0": "1 4 8 80"
+     },
+     {
+      "N": "14",
+      "TT": "56",
+      "AD": "0x1FF0",
+      "AF": "0x1FF3",
+      "SORTIE": "1 4 8 56",
+      "S2_0": "1 4 8",
+      "S3_0": "1 4 8 56"
+     },
+     {
+      "N": "11",
+      "TT": "44",
+      "AD": "0x4C30",
+      "AF": "0x4C33",
+      "SORTIE": "1 4 8 44",
+      "S2_0": "1 4 8",
+      "S3_0": "1 4 8 44"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. une variable occupe plusieurs octets à la suite → 2. un tableau occupe la place de toutes ses cases → 3. `sizeof` donne ces tailles.\n\n**À retenir** : `sizeof` renvoie un nombre d'octets ; on le convertit en `int` pour l'afficher avec `%d`.",
+   "etapes": [
+    {
+     "notions": [
+      "8.1"
+     ],
+     "consigne": "Un `int` de 4 octets commence à l'adresse `[[AD]]` : il occupe cet octet et les 3 suivants, à la suite. Quelle est l'adresse de son **dernier** octet ? (écris-la en hexadécimal, comme `0x…`)",
+     "question": "Adresse du dernier octet ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[AF]]"
+      ]
+     },
+     "indices": [
+      "Ajoute 3 (pas 4) : le premier octet compte déjà.",
+      "[[AD]] + 3 = [[AF]]."
+     ],
+     "corrige": "Les 4 octets sont `[[AD]]`, puis +1, +2, +3 : le dernier est à **`[[AF]]`**.",
+     "guide": true,
+     "duree": 0.6
+    },
+    {
+     "notions": [
+      "8.1"
+     ],
+     "consigne": "Un `int` occupe 4 octets. Combien d'octets occupe le tableau `int t[[[N]]];` en tout ?",
+     "question": "Taille de `t` en octets ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[TT]]"
+     },
+     "indices": [
+      "Toutes les cases sont rangées à la suite.",
+      "[[N]] × 4."
+     ],
+     "corrige": "[[N]] cases × 4 octets = **[[TT]]** octets.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "8.1"
+     ],
+     "consigne": "Premier jalon :\n1. déclare un `char c`, un `int n` et un `double d` ;\n2. affiche leurs trois tailles sur une ligne, séparées par une espace : `printf(\"%d %d %d\\n\", (int)sizeof(c), (int)sizeof(n), (int)sizeof(d));`.\n\nLe `(int)` convertit le résultat de `sizeof` pour pouvoir l'afficher avec `%d`.",
+     "question": "Affiche les trois tailles.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char c;\n    int n;\n    double d;\n    printf(\"%d %d %d\\n\", (int)sizeof(c), (int)sizeof(n), (int)sizeof(d));\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "sizeof",
+        "msg": "Utilise sizeof pour obtenir les tailles."
+       }
+      ]
+     },
+     "indices": [
+      "Trois `(int)sizeof(…)` dans un seul `printf`.",
+      "`printf(\"%d %d %d\\n\", (int)sizeof(c), (int)sizeof(n), (int)sizeof(d));`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char c;\n    int n;\n    double d;\n    printf(\"%d %d %d\\n\", (int)sizeof(c), (int)sizeof(n), (int)sizeof(d));\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.2
+    },
+    {
+     "notions": [
+      "8.1"
+     ],
+     "consigne": "Complète :\n1. déclare aussi le tableau `int t[[[N]]];` ;\n2. ajoute sa taille en dernier dans le `printf` (un 4e `%d` et `(int)sizeof(t)`).\n\nLaisse `sizeof` faire le calcul : n'écris pas [[TT]] en dur.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S3_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char c;\n    int n;\n    double d;\n    int t[[[N]]];\n    printf(\"%d %d %d %d\\n\", (int)sizeof(c), (int)sizeof(n), (int)sizeof(d), (int)sizeof(t));\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "sizeof\\s*\\(\\s*t\\s*\\)",
+        "msg": "Affiche la taille du tableau avec sizeof(t)."
+       }
+      ]
+     },
+     "indices": [
+      "`sizeof(t)` donne la taille du tableau entier.",
+      "Ajoute `, (int)sizeof(t)` et un 4e `%d`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char c;\n    int n;\n    double d;\n    int t[[[N]]];\n    printf(\"%d %d %d %d\\n\", (int)sizeof(c), (int)sizeof(n), (int)sizeof(d), (int)sizeof(t));\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    char c;\n    int n;\n    double d;\n    printf(\"%d %d %d\\n\", (int)sizeof(c), (int)sizeof(n), (int)sizeof(d));\n    return 0;\n}",
+     "duree": 1.7
+    }
+   ]
+  }
+ ]
+}

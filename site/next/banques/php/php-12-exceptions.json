@@ -1,0 +1,1041 @@
+{
+ "id": "php-12-exceptions",
+ "module": "php",
+ "titre": "Exceptions",
+ "ordre": 12,
+ "sources": [
+  "Partie 2 - Découverte du PHP orienté objet (slides 123 à 131)"
+ ],
+ "tldr": [
+  "But : **gérer les erreurs**. Une exception se **propage** le long de la pile d'appels jusqu'au premier `catch` : plus simple et plus robuste que de faire remonter des `false` à la main.",
+  "Lever : `throw new Exception(\"There is an error\");` (ou une classe plus précise : `InvalidArgumentException`, `RuntimeException`…).",
+  "`try { … } catch (Exception $ex) { echo $ex->getMessage(); } finally { … }` : un `catch` attrape un type (et ses filles) ; `finally` s'exécute **toujours**.",
+  "Non attrapée → **Fatal error**. On peut définir un filet global : `set_exception_handler(...)`.",
+  "Les erreurs du moteur (`TypeError`, `DivisionByZeroError`) sont des `Error`, pas des `Exception` : `catch (Throwable $t)` attrape les deux."
+ ],
+ "notions": [
+  {
+   "id": "12.1",
+   "titre": "Pourquoi des exceptions ?",
+   "pre": [
+    "8.2"
+   ],
+   "corps": "Sans exceptions, une fonction signale un problème par un **code d'erreur** (par exemple `false`), et **chaque** appelant doit le vérifier et le faire remonter :\n\n```php\n<?php\nfunction Test1(): bool {\n    if (!Foo1()) return false;\n    if (!Foo2()) return false;\n    return true;\n}\nfunction Test2(): bool {\n    if (!Test1()) return false;\n    if (!Foo3()) return false;\n    return true;\n}\nfunction Test3(): bool {\n    if (!Test2()) return false;\n    if (!Foo4()) return false;\n    return true;\n}\nif (!Test3()) {\n    echo \"There is an error but where ? <br />\";\n}\n```\nProblèmes : le code est **encombré** de tests, un oubli fait **passer l'erreur en silence**, et à la fin on ne sait **ni où ni pourquoi** ça a échoué.\n\n### Avec des exceptions\nLa fonction qui détecte le problème **lève** une exception ; elle **remonte toute seule** la pile d'appels (Foo1 → Test1 → Test2 → Test3) jusqu'à un `catch` :\n```php\n<?php\nfunction Test1(): void { Foo1(); Foo2(); }\nfunction Test2(): void { Test1(); Foo3(); }\nfunction Test3(): void { Test2(); Foo4(); }\n\ntry {\n    Test3();\n} catch (Exception $ex) {\n    echo \"There is an error \" . $ex->getMessage() . \" <br />\";\n} finally {\n    echo \"Code always executed\";\n}\n```\n**Code plus simple et robuste** : les fonctions intermédiaires n'ont plus rien à faire, et le message dit précisément ce qui s'est passé.\n\n> **À retenir** : une exception **doit être traitée** (attrapée quelque part), sinon le script s'arrête sur une erreur fatale.",
+   "bloques": {
+    "rappel": "Fonctions qui s'appellent les unes les autres (chapitre 8) : l'appelant attend la fin de l'appelée, comme une pile d'assiettes.",
+    "autre": "Code d'erreur : chaque employé d'une chaîne doit vérifier et transmettre un post-it « problème ». Exception : celui qui voit le problème tire une alarme qui sonne directement chez le responsable (le `catch`), sans passer par chaque bureau."
+   },
+   "pasapas": [
+    {
+     "titre": "Des fonctions emboîtées",
+     "texte": "`Test3` appelle `Test2`, qui appelle `Test1`, qui appelle `Foo1` : c'est la **pile d'appels**."
+    },
+    {
+     "titre": "Codes d'erreur",
+     "texte": "Chaque niveau doit tester `if (!…) return false;` : beaucoup de code, et un oubli suffit à perdre l'erreur."
+    },
+    {
+     "titre": "« Mais où ? »",
+     "texte": "À la fin, `Test3()` renvoie `false`… sans dire quelle fonction a échoué ni pourquoi."
+    },
+    {
+     "titre": "Une exception remonte seule",
+     "texte": "Si `Foo1` lève une exception, elle traverse `Test1`, `Test2`, `Test3` jusqu'au `catch`, avec son message."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-12-exceptions-ctl-0",
+      "question": "Quel est l'avantage principal des exceptions sur les codes d'erreur selon le cours ?",
+      "rep": {
+       "type": "choix",
+       "bon": "L'erreur se propage seule le long de la pile d'appels : code plus simple et robuste",
+       "pieges": [
+        {
+         "t": "Le programme s'exécute plus vite"
+        },
+        {
+         "t": "On n'a plus besoin de traiter les erreurs"
+        },
+        {
+         "t": "Les erreurs ne s'affichent plus"
+        }
+       ]
+      },
+      "corrige": "Propagation automatique, pas de `return false` à chaque niveau.\n- La vitesse n'est pas le sujet.\n- Une exception **doit** être traitée.\n- Elle s'affiche en erreur fatale si personne ne l'attrape."
+     }
+    }
+   ]
+  },
+  {
+   "id": "12.2",
+   "titre": "Lever une exception : throw",
+   "pre": [
+    "12.1",
+    "10.5"
+   ],
+   "corps": "On **lève** (ou « lance ») une exception avec le mot-clé **`throw`** et un objet de la classe générique **`Exception`** :\n```php\n<?php\nfunction diviser(float $a, float $b): float {\n    if ($b == 0) {\n        throw new Exception(\"Division par zéro impossible\");\n    }\n    return $a / $b;      // jamais exécuté si on a levé l'exception\n}\n```\n\n- `throw` **interrompt** immédiatement la fonction (comme un `return`), et toutes les fonctions appelantes, jusqu'à un `catch`.\n- Le message passé au constructeur se récupère avec `$e->getMessage()`.\n\n### Des exceptions plus précises\nPHP fournit une famille de classes (liste : php.net, *SPL Exceptions*), toutes filles d'`Exception` :\n| Classe | Pour… |\n|---|---|\n| `InvalidArgumentException` | un argument incorrect (âge négatif…) |\n| `OutOfRangeException` | un indice hors limites |\n| `RuntimeException` | une erreur pendant l'exécution (fichier introuvable…) |\n| `LengthException` | une longueur incorrecte |\n\n```php\n<?php\npublic function setAge(int $a): void {\n    if ($a < 0) {\n        throw new InvalidArgumentException(\"Âge négatif : $a\");\n    }\n    $this->m_age = $a;\n}\n```\n\n> **Astuce** : un setter qui **lève** une exception est plus honnête qu'un setter qui ignore la valeur en silence (chapitre 10.5) : l'appelant **sait** que sa valeur a été refusée.",
+   "bloques": {
+    "rappel": "Un setter vérifie la valeur reçue (10.5) ; `new` crée un objet (10.2) : une exception est un objet.",
+    "autre": "`throw`, c'est tirer la sonnette d'alarme et y accrocher une étiquette qui explique le problème (le message)."
+   },
+   "pasapas": [
+    {
+     "titre": "throw",
+     "texte": "```php\n<?php\nthrow new Exception(\"Oups\");\n```\nOn crée un objet exception et on le lance."
+    },
+    {
+     "titre": "Interrompre",
+     "texte": "Après `throw`, la fonction s'arrête net : le `return` suivant n'est jamais atteint."
+    },
+    {
+     "titre": "Un message",
+     "texte": "Le texte passé à `new Exception(\"…\")` sera lu plus tard avec `getMessage()`."
+    },
+    {
+     "titre": "Être précis",
+     "texte": "`InvalidArgumentException` dit d'emblée que l'argument était mauvais : on peut l'attraper à part."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-12-exceptions-ctl-1",
+      "question": "Quelle ligne lève une exception ?",
+      "rep": {
+       "type": "choix",
+       "bon": "`throw new Exception(\"Erreur\");`",
+       "pieges": [
+        {
+         "t": "`catch new Exception(\"Erreur\");`"
+        },
+        {
+         "t": "`return new Exception(\"Erreur\");`"
+        },
+        {
+         "t": "`Exception(\"Erreur\");`"
+        }
+       ]
+      },
+      "corrige": "`throw` + un objet exception.\n- `catch` attrape, il ne lève pas.\n- `return` renverrait l'objet comme une valeur ordinaire.\n- Sans `new` ni `throw`, rien n'est levé."
+     }
+    }
+   ]
+  },
+  {
+   "id": "12.3",
+   "titre": "Attraper : try, catch, finally",
+   "pre": [
+    "12.2",
+    "11.4"
+   ],
+   "corps": "```php\n<?php\ntry {\n    echo diviser(10, 0);                  // code qui peut lever\n    echo \"jamais affiché\";\n} catch (Exception $e) {\n    echo \"Erreur : \" . $e->getMessage();  // Erreur : Division par zéro impossible\n} finally {\n    echo \"<br />Fin du calcul\";           // exécuté dans TOUS les cas\n}\n```\n\n- **`try`** : le code « à surveiller ». À la première exception, on **saute** au `catch`.\n- **`catch (Type $e)`** : capture **un** type d'exception (et ses classes filles). `$e` est l'objet levé.\n- **`finally`** : s'exécute **toujours**, qu'il y ait eu une exception ou non (utile pour fermer un fichier).\n- Après le bloc, le script **continue normalement**.\n\n### Plusieurs catch\nOn peut enchaîner des `catch`, du plus **précis** au plus **général** :\n```php\n<?php\ntry {\n    $p->setAge((int) $_GET['age']);\n} catch (InvalidArgumentException $e) {\n    echo \"Âge invalide\";\n} catch (Exception $e) {\n    echo \"Autre erreur : \" . $e->getMessage();\n}\n```\n\n> **Piège** : mettre `catch (Exception $e)` **en premier** attrape tout (car `InvalidArgumentException` est une fille d'`Exception`) : le `catch` précis ne sert plus jamais.",
+   "bloques": {
+    "rappel": "Polymorphisme (11.4) : un `catch (Exception $e)` accepte toute fille d'Exception, comme une fonction qui attend un Animal accepte un Bird.",
+    "autre": "`try`, c'est marcher sur un fil avec un filet (`catch`) en dessous. Si tu tombes, le filet te rattrape et tu repars. `finally`, c'est la photo de fin de numéro : on la prend, chute ou pas."
+   },
+   "pasapas": [
+    {
+     "titre": "try",
+     "texte": "```php\n<?php\ntry {\n    echo diviser(10, 2);   // 5\n}\n```\nSans exception, le `catch` est ignoré."
+    },
+    {
+     "titre": "catch",
+     "texte": "```php\n<?php\ntry {\n    echo diviser(10, 0);\n} catch (Exception $e) {\n    echo $e->getMessage();\n}\n```\nL'exception saute directement au `catch`."
+    },
+    {
+     "titre": "Ce qui est sauté",
+     "texte": "Les instructions du `try` situées après celle qui lève ne s'exécutent pas."
+    },
+    {
+     "titre": "finally",
+     "texte": "Exécuté dans tous les cas : pratique pour fermer un fichier ouvert dans le `try`."
+    },
+    {
+     "titre": "Du précis au général",
+     "texte": "`catch (InvalidArgumentException $e)` d'abord, `catch (Exception $e)` ensuite."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-12-exceptions-ctl-2",
+      "question": "Qu'affiche ce code ?\n```php\n<?php\ntry {\n    echo \"A\";\n    throw new Exception(\"x\");\n    echo \"B\";\n} catch (Exception $e) {\n    echo \"C\";\n} finally {\n    echo \"D\";\n}\n```",
+      "rep": {
+       "type": "choix",
+       "bon": "`ACD`",
+       "pieges": [
+        {
+         "t": "`ABCD`"
+        },
+        {
+         "t": "`AD`"
+        },
+        {
+         "t": "`AC`"
+        }
+       ]
+      },
+      "corrige": "A, puis l'exception saute B et va au catch (C), puis finally (D).\n- `B` n'est jamais atteint.\n- Le catch s'exécute bien.\n- `finally` s'exécute toujours."
+     }
+    }
+   ]
+  },
+  {
+   "id": "12.4",
+   "titre": "Exception non attrapée, handler et erreurs du moteur",
+   "pre": [
+    "12.3",
+    "8.4"
+   ],
+   "corps": "### Si personne n'attrape\nUne exception qui remonte jusqu'en haut sans rencontrer de `catch` adapté provoque une **Fatal error** : *Uncaught Exception: …* et le script s'arrête.\n\n### Un filet global : set_exception_handler\nOn peut définir une fonction appelée pour **toute** exception non attrapée (afficher un message propre, l'écrire dans un journal…) :\n```php\n<?php\nfunction myHandler(Throwable $e): void {\n    echo \"Oups : \" . $e->getMessage();\n}\nset_exception_handler('myHandler');\n\nthrow new Exception(\"boum\");   // → Oups : boum (puis le script s'arrête)\n```\n\n### Exception et Error\nLes erreurs du **moteur** PHP sont aussi des objets qu'on peut attraper, mais de la famille **`Error`**, pas `Exception` :\n| Classe | Quand |\n|---|---|\n| `TypeError` | mauvais type d'argument avec `strict_types` (chapitre 8.4) |\n| `DivisionByZeroError` | `intdiv($a, 0)`, `$a % 0`, `$a / 0` |\n| `Error` | méthode inexistante, attribut privé… |\n\n`Exception` et `Error` ont une mère commune, l'interface **`Throwable`** : `catch (Throwable $t)` attrape **tout**.\n\n> **Piège** : `catch (Exception $e)` **n'attrape pas** une `TypeError` ni une `DivisionByZeroError`.",
+   "bloques": {
+    "rappel": "`strict_types` déclenche des `TypeError` (8.4) ; une lambda ou le nom d'une fonction peut être passé à une autre fonction (8.5).",
+    "autre": "Exception non attrapée : l'alarme sonne dans un bâtiment vide, tout s'arrête. `set_exception_handler`, c'est le gardien de nuit : il répond à toute alarme que personne n'a prise."
+   },
+   "pasapas": [
+    {
+     "titre": "Personne pour attraper",
+     "texte": "*Fatal error: Uncaught Exception: boum* : le script s'arrête là."
+    },
+    {
+     "titre": "Le filet global",
+     "texte": "`set_exception_handler('myHandler');` : `myHandler` reçoit toute exception non attrapée."
+    },
+    {
+     "titre": "Les Error",
+     "texte": "`intdiv(1, 0)` lève une `DivisionByZeroError`, de la famille `Error`."
+    },
+    {
+     "titre": "Tout attraper",
+     "texte": "```php\n<?php\ntry { … } catch (Throwable $t) { echo $t->getMessage(); }\n```\n`Throwable` couvre `Exception` et `Error`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-12-exceptions-ctl-3",
+      "question": "`try { echo intdiv(5, 0); } catch (Exception $e) { echo \"ok\"; }` : que se passe-t-il ?",
+      "rep": {
+       "type": "choix",
+       "bon": "Fatal error : DivisionByZeroError n'est pas une Exception",
+       "pieges": [
+        {
+         "t": "Affiche ok"
+        },
+        {
+         "t": "Affiche 0"
+        },
+        {
+         "t": "Affiche INF"
+        }
+       ]
+      },
+      "corrige": "`DivisionByZeroError` est une `Error` : le `catch (Exception …)` ne la voit pas.\n- Pour l'attraper : `catch (DivisionByZeroError $e)` ou `catch (Throwable $t)`."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "php-12-exceptions-b-01",
+   "titre": "Exceptions",
+   "notions": [
+    "12.1",
+    "12.2",
+    "12.3",
+    "12.4"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "php12-001",
+   "notion": "12.1",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.1"
+     ],
+     "question": "Que signifie « une exception se propage le long de la pile d'appels » ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Elle remonte de fonction appelante en fonction appelante jusqu'à un catch",
+      "pieges": [
+       {
+        "t": "Elle est copiée dans chaque fonction"
+       },
+       {
+        "t": "Elle s'affiche dans chaque fonction"
+       },
+       {
+        "t": "Elle redémarre le script"
+       }
+      ]
+     },
+     "corrige": "Elle traverse les fonctions appelantes, sans qu'elles aient à la transmettre, jusqu'au premier `catch` adapté."
+    }
+   ]
+  },
+  {
+   "id": "php12-002",
+   "notion": "12.1",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "12.1"
+     ],
+     "question": "Coche les défauts des codes d'erreur (`return false`) cités dans l'exemple du cours.",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "Il faut tester et retransmettre à chaque niveau",
+       "On ne sait pas où l'erreur s'est produite",
+       "Un oubli de test fait disparaître l'erreur"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "Ils sont interdits en PHP 8"
+       }
+      ]
+     },
+     "corrige": "Code encombré, erreur « mais où ? », oubli silencieux. Ils restent permis."
+    }
+   ]
+  },
+  {
+   "id": "php12-003",
+   "notion": "12.2",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.2"
+     ],
+     "question": "Que se passe-t-il pour les instructions qui suivent un `throw` dans la même fonction ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Elles ne sont pas exécutées",
+      "pieges": [
+       {
+        "t": "Elles sont exécutées après le catch"
+       },
+       {
+        "t": "Elles sont exécutées normalement"
+       },
+       {
+        "t": "Elles provoquent une erreur"
+       }
+      ]
+     },
+     "corrige": "`throw` interrompt la fonction immédiatement, comme un `return`."
+    }
+   ]
+  },
+  {
+   "id": "php12-004",
+   "notion": "12.2",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "12.2"
+     ],
+     "question": "Quelle méthode d'une exception renvoie son message ? (avec les parenthèses)",
+     "rep": {
+      "type": "texte",
+      "motif": "(\\$e->)?getMessage\\(\\)",
+      "exemple": "getMessage()"
+     },
+     "corrige": "`$e->getMessage()`."
+    }
+   ]
+  },
+  {
+   "id": "php12-005",
+   "notion": "12.2",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.2"
+     ],
+     "question": "Quelle exception convient le mieux à un setter qui reçoit un âge négatif ?",
+     "rep": {
+      "type": "choix",
+      "bon": "`InvalidArgumentException`",
+      "pieges": [
+       {
+        "t": "`DivisionByZeroError`"
+       },
+       {
+        "t": "`OutOfRangeException` sur un tableau"
+       },
+       {
+        "t": "aucune : on ignore la valeur"
+       }
+      ]
+     },
+     "corrige": "L'argument est invalide : `InvalidArgumentException`."
+    }
+   ]
+  },
+  {
+   "id": "php12-006",
+   "notion": "12.2",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "12.2"
+     ],
+     "question": "<?php\nfunction racine(float $x): float {\n    if ($x < 0) {\n        [_] [_] InvalidArgumentException(\"Nombre négatif\");\n    }\n    return sqrt($x);\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "throw",
+       "new",
+       "catch",
+       "return",
+       "try"
+      ],
+      "attendu": [
+       "throw",
+       "new"
+      ]
+     },
+     "corrige": "`throw new NomDeLException(\"message\");`"
+    }
+   ]
+  },
+  {
+   "id": "php12-007",
+   "notion": "12.3",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "S": "7",
+      "A": "6",
+      "B": "22",
+      "R": "12trop"
+     },
+     {
+      "S": "18",
+      "A": "4",
+      "B": "35",
+      "R": "8trop"
+     },
+     {
+      "S": "11",
+      "A": "4",
+      "B": "30",
+      "R": "8trop"
+     },
+     {
+      "S": "16",
+      "A": "13",
+      "B": "38",
+      "R": "26trop"
+     },
+     {
+      "S": "5",
+      "A": "4",
+      "B": "3",
+      "R": "86fin"
+     },
+     {
+      "S": "18",
+      "A": "16",
+      "B": "1",
+      "R": "322fin"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "12.3"
+     ],
+     "question": "Qu'affiche ce code ?\n```php\n<?php\nfunction f(int $x): int {\n    if ($x > [[S]]) throw new Exception(\"trop\");\n    return $x * 2;\n}\ntry {\n    echo f([[A]]);\n    echo f([[B]]);\n    echo \"fin\";\n} catch (Exception $e) {\n    echo $e->getMessage();\n}\n```",
+     "rep": {
+      "type": "texte",
+      "motif": "[[R]]",
+      "exemple": "[[R]]"
+     },
+     "corrige": "On exécute dans l'ordre, et la première exception saute directement au `catch` : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "php12-008",
+   "notion": "12.3",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.3"
+     ],
+     "question": "Quand le bloc `finally` s'exécute-t-il ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Toujours, exception ou non",
+      "pieges": [
+       {
+        "t": "Seulement s'il y a eu une exception"
+       },
+       {
+        "t": "Seulement s'il n'y en a pas eu"
+       },
+       {
+        "t": "Jamais si le catch a affiché quelque chose"
+       }
+      ]
+     },
+     "corrige": "Le cours : « finally existe en PHP et s'exécute toujours »."
+    }
+   ]
+  },
+  {
+   "id": "php12-009",
+   "notion": "12.3",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.3"
+     ],
+     "question": "Pourquoi place-t-on `catch (InvalidArgumentException $e)` **avant** `catch (Exception $e)` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Sinon le catch général attrape tout et le précis ne sert jamais",
+      "pieges": [
+       {
+        "t": "PHP impose l'ordre alphabétique"
+       },
+       {
+        "t": "Pour que finally s'exécute"
+       },
+       {
+        "t": "L'ordre n'a pas d'importance"
+       }
+      ]
+     },
+     "corrige": "Les `catch` sont testés dans l'ordre ; `Exception` correspond aussi à ses filles."
+    }
+   ]
+  },
+  {
+   "id": "php12-010",
+   "notion": "12.3",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "X": "try",
+      "Y": "finally"
+     },
+     {
+      "X": "A",
+      "Y": "D"
+     },
+     {
+      "X": "ok",
+      "Y": "fin"
+     },
+     {
+      "X": "1",
+      "Y": "2"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "12.3"
+     ],
+     "question": "Qu'affiche ce code ?\n```php\n<?php\ntry {\n    echo \"[[X]]\";\n} catch (Exception $e) {\n    echo \"E\";\n} finally {\n    echo \"[[Y]]\";\n}\n```",
+     "rep": {
+      "type": "texte",
+      "motif": "[[X]][[Y]]",
+      "exemple": "[[X]][[Y]]",
+      "flags": ""
+     },
+     "corrige": "Pas d'exception : le `catch` est ignoré, `finally` s'exécute : **[[X]][[Y]]**."
+    }
+   ]
+  },
+  {
+   "id": "php12-011",
+   "notion": "12.4",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.4"
+     ],
+     "question": "Que se passe-t-il si une exception n'est attrapée par aucun `catch` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Fatal error, le script s'arrête",
+      "pieges": [
+       {
+        "t": "Elle est ignorée"
+       },
+       {
+        "t": "Le script recommence"
+       },
+       {
+        "t": "Un simple avertissement"
+       }
+      ]
+     },
+     "corrige": "Le cours : « Si pas de catch trouvé : Fatal error » (sauf handler défini)."
+    }
+   ]
+  },
+  {
+   "id": "php12-012",
+   "notion": "12.4",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "12.4"
+     ],
+     "question": "Quelle fonction définit un « filet » pour toutes les exceptions non attrapées ?",
+     "rep": {
+      "type": "texte",
+      "motif": "set_exception_handler(\\s*\\(.*\\))?",
+      "exemple": "set_exception_handler"
+     },
+     "corrige": "`set_exception_handler('nomDeLaFonction')`."
+    }
+   ]
+  },
+  {
+   "id": "php12-013",
+   "notion": "12.4",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "12.4"
+     ],
+     "question": "Quel `catch` attrape à la fois une `Exception` et une `TypeError` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "`catch (Throwable $t)`",
+      "pieges": [
+       {
+        "t": "`catch (Exception $e)`"
+       },
+       {
+        "t": "`catch (Error $e)`"
+       },
+       {
+        "t": "`catch ($e)`"
+       }
+      ]
+     },
+     "corrige": "`Throwable` est la mère commune.\n- `Exception` n'attrape pas les `Error`, et inversement.\n- Le type est obligatoire dans un `catch`."
+    }
+   ]
+  },
+  {
+   "id": "php12-014",
+   "notion": "12.4",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "12.4"
+     ],
+     "question": "Coche les classes de la famille `Error` (pas `Exception`).",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "`TypeError`",
+       "`DivisionByZeroError`"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "`InvalidArgumentException`"
+       },
+       {
+        "t": "`RuntimeException`"
+       }
+      ]
+     },
+     "corrige": "Les erreurs du moteur finissent par `Error`. Les deux autres sont des exceptions SPL."
+    }
+   ]
+  },
+  {
+   "id": "php12-101",
+   "notion": "12.3",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Division protégée",
+   "forme": "exo",
+   "enonce": "Le but : lever une exception dans une fonction et l'attraper dans le programme.\n\n**La fonction** : `diviser(int $a, int $b): float` renvoie `$a / $b`, ou **lève** une `Exception` de message `Division par zéro` si `$b` vaut 0.\n\n**Données reçues** :\n- `$_GET['a']` et `$_GET['b']` : deux entiers\n\n**Ce qu'il fait** :\n1. appelle `diviser` dans un `try` ;\n2. en cas d'exception, affiche `Erreur : ` suivi du message ;\n3. dans tous les cas, termine par `Fin`.\n\n**Ce qu'il affiche** : `Résultat : …` ou `Erreur : Division par zéro`, puis à la ligne `Fin`.\n\n**Exemple**\n```text\nDonnées : a=[[A]], b=[[B]]\nPage :\nRésultat : [[Q]]\nFin\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "A": "29",
+      "B": "8",
+      "Q": "3.625",
+      "S2_0": "Résultat : 3.625<br />Fin",
+      "S2_1": "Erreur : Division par zéro<br />Fin",
+      "S2_2": "Résultat : 3<br />Fin"
+     },
+     {
+      "A": "36",
+      "B": "5",
+      "Q": "7.2",
+      "S2_0": "Résultat : 7.2<br />Fin",
+      "S2_1": "Erreur : Division par zéro<br />Fin",
+      "S2_2": "Résultat : 3<br />Fin"
+     },
+     {
+      "A": "25",
+      "B": "2",
+      "Q": "12.5",
+      "S2_0": "Résultat : 12.5<br />Fin",
+      "S2_1": "Erreur : Division par zéro<br />Fin",
+      "S2_2": "Résultat : 3<br />Fin"
+     },
+     {
+      "A": "33",
+      "B": "5",
+      "Q": "6.6",
+      "S2_0": "Résultat : 6.6<br />Fin",
+      "S2_1": "Erreur : Division par zéro<br />Fin",
+      "S2_2": "Résultat : 3<br />Fin"
+     },
+     {
+      "A": "37",
+      "B": "8",
+      "Q": "4.625",
+      "S2_0": "Résultat : 4.625<br />Fin",
+      "S2_1": "Erreur : Division par zéro<br />Fin",
+      "S2_2": "Résultat : 3<br />Fin"
+     },
+     {
+      "A": "35",
+      "B": "2",
+      "Q": "17.5",
+      "S2_0": "Résultat : 17.5<br />Fin",
+      "S2_1": "Erreur : Division par zéro<br />Fin",
+      "S2_2": "Résultat : 3<br />Fin"
+     }
+    ]
+   },
+   "guidage": "**Plan** : la fonction avec son `if` et son `throw` → `try` / `catch` / `finally` autour de l'appel.",
+   "etapes": [
+    {
+     "notions": [
+      "12.3"
+     ],
+     "consigne": "Écris l'instruction qui lève l'exception dans `diviser`.",
+     "question": "Instruction ?",
+     "rep": {
+      "type": "texte",
+      "motif": "throw\\s+new\\s+Exception\\s*\\(\\s*([\"'])Division par z[ée]ro\\1\\s*\\)\\s*;?",
+      "exemple": "throw new Exception(\"Division par zéro\");",
+      "flags": ""
+     },
+     "indices": [
+      "`throw new Exception(\"message\");`"
+     ],
+     "corrige": "`throw new Exception(\"Division par zéro\");`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "12.3"
+     ],
+     "consigne": "Avec `b = 0`, qu'affiche le programme sur sa **dernière** ligne ?",
+     "question": "Dernière ligne ?",
+     "rep": {
+      "type": "texte",
+      "motif": "Fin",
+      "exemple": "Fin"
+     },
+     "indices": [
+      "Quel bloc s'exécute toujours ?"
+     ],
+     "corrige": "`Fin`, écrit par le `finally`, qui s'exécute même après une exception.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "12.3"
+     ],
+     "consigne": "Écris le script :\n1. `declare(strict_types=1);` et la fonction `diviser` ;\n2. `try { echo \"Résultat : \" . diviser((int) $_GET['a'], (int) $_GET['b']) . \"<br />\"; }` ;\n3. `catch (Exception $e) { echo \"Erreur : \" . $e->getMessage() . \"<br />\"; }` ;\n4. `finally { echo \"Fin\"; }`.",
+     "question": "Écris le script complet.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "a": "[[A]]",
+         "b": "[[B]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "nom": "division par zéro",
+        "get": {
+         "a": "7",
+         "b": "0"
+        }
+       },
+       {
+        "sortie": "[[S2_2]]",
+        "get": {
+         "a": "9",
+         "b": "3"
+        }
+       }
+      ],
+      "exemple": "<?php\ndeclare(strict_types=1);\n\nfunction diviser(int $a, int $b): float {\n    if ($b === 0) {\n        throw new Exception(\"Division par zéro\");\n    }\n    return $a / $b;\n}\n\ntry {\n    echo \"Résultat : \" . diviser((int) $_GET['a'], (int) $_GET['b']) . \"<br />\";\n} catch (Exception $e) {\n    echo \"Erreur : \" . $e->getMessage() . \"<br />\";\n} finally {\n    echo \"Fin\";\n}",
+      "exige": [
+       {
+        "motif": "\\bthrow\\s+new\\b",
+        "msg": "Lève une exception avec throw new."
+       },
+       {
+        "motif": "\\bcatch\\s*\\(",
+        "msg": "Attrape l'exception avec catch."
+       },
+       {
+        "motif": "\\bfinally\\b",
+        "msg": "Termine par un bloc finally."
+       }
+      ]
+     },
+     "indices": [
+      "Dans la fonction : `if ($b === 0) { throw new Exception(\"Division par zéro\"); }`.",
+      "Le `Fin` va dans `finally`, pas après le bloc (pour qu'il s'affiche toujours, même si le catch relançait)."
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\ndeclare(strict_types=1);\n\nfunction diviser(int $a, int $b): float {\n    if ($b === 0) {\n        throw new Exception(\"Division par zéro\");\n    }\n    return $a / $b;\n}\n\ntry {\n    echo \"Résultat : \" . diviser((int) $_GET['a'], (int) $_GET['b']) . \"<br />\";\n} catch (Exception $e) {\n    echo \"Erreur : \" . $e->getMessage() . \"<br />\";\n} finally {\n    echo \"Fin\";\n}\n```",
+     "duree": 5
+    }
+   ]
+  },
+  {
+   "id": "php12-102",
+   "notion": "12.2",
+   "brique": "php-12-exceptions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Compte bancaire sécurisé",
+   "forme": "exo",
+   "enonce": "Le but : faire lever des exceptions par les méthodes d'une classe, au lieu de refuser en silence.\n\n**La classe** : `Compte` : attribut privé `m_solde` (int, 0 au départ), `getSolde()`, `crediter(int $s): void` et `debiter(int $s): void`.\n- un montant négatif ou nul → `InvalidArgumentException(\"Montant invalide\")` ;\n- un débit supérieur au solde → `RuntimeException(\"Solde insuffisant\")`.\n\n**Données reçues** :\n- `$_GET['ops']` : des opérations séparées par des virgules, `+50` (crédit) ou `-30` (débit)\n\n**Ce qu'il fait** :\n1. crée un compte ;\n2. pour chaque opération, dans un `try` : crédite ou débite ; si une exception est levée, affiche son message et **continue** avec l'opération suivante.\n\n**Ce qu'il affiche** : un message par opération refusée, puis `Solde : …`. Chaque ligne finit par `<br />`.\n\n**Exemple**\n```text\nDonnées : ops=[[OPS]]\nPage :\n[[PAGE]]\n```",
+   "duree": 10.5,
+   "variantes": {
+    "liste": [
+     {
+      "OPS": "+70,-20,-60,+5",
+      "SOL": "55",
+      "PAGE": "Solde insuffisant\nSolde : 55",
+      "S2_0": "Solde insuffisant<br />Solde : 55<br />",
+      "S2_1": "Montant invalide<br />Solde insuffisant<br />Solde : 10<br />",
+      "S2_2": "Solde insuffisant<br />Solde : 90<br />"
+     },
+     {
+      "OPS": "-10,+40,-40",
+      "SOL": "0",
+      "PAGE": "Solde insuffisant\nSolde : 0",
+      "S2_0": "Solde insuffisant<br />Solde : 0<br />",
+      "S2_1": "Montant invalide<br />Solde insuffisant<br />Solde : 10<br />",
+      "S2_2": "Solde insuffisant<br />Solde : 90<br />"
+     },
+     {
+      "OPS": "+20,+0,-5",
+      "SOL": "15",
+      "PAGE": "Montant invalide\nSolde : 15",
+      "S2_0": "Montant invalide<br />Solde : 15<br />",
+      "S2_1": "Montant invalide<br />Solde insuffisant<br />Solde : 10<br />",
+      "S2_2": "Solde insuffisant<br />Solde : 90<br />"
+     },
+     {
+      "OPS": "+100,-120,-60",
+      "SOL": "40",
+      "PAGE": "Solde insuffisant\nSolde : 40",
+      "S2_0": "Solde insuffisant<br />Solde : 40<br />",
+      "S2_1": "Montant invalide<br />Solde insuffisant<br />Solde : 10<br />",
+      "S2_2": "Solde insuffisant<br />Solde : 90<br />"
+     },
+     {
+      "OPS": "+50,-30,-40,+10",
+      "SOL": "30",
+      "PAGE": "Solde insuffisant\nSolde : 30",
+      "S2_0": "Solde insuffisant<br />Solde : 30<br />",
+      "S2_1": "Montant invalide<br />Solde insuffisant<br />Solde : 10<br />",
+      "S2_2": "Solde insuffisant<br />Solde : 90<br />"
+     }
+    ]
+   },
+   "guidage": "**Plan** : la classe avec ses deux `throw` → `explode` → une boucle avec un `try` / `catch` **à l'intérieur** (pour continuer après une erreur).\n\n**Astuce** : `(int) \"+50\"` vaut 50 et `(int) \"-30\"` vaut -30.",
+   "etapes": [
+    {
+     "notions": [
+      "12.2"
+     ],
+     "consigne": "Le `try` doit-il entourer **toute** la boucle, ou être **dans** la boucle, pour continuer après une opération refusée ?",
+     "question": "Où ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*(dans|int[ée]rieur).*",
+      "exemple": "dans la boucle"
+     },
+     "indices": [
+      "Après un `catch`, l'exécution reprend après le bloc `try/catch`."
+     ],
+     "corrige": "**Dans** la boucle : chaque opération a son propre `try`. Autour de la boucle, la première exception arrêterait tout.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "12.2"
+     ],
+     "consigne": "Avec les opérations de l'exemple, quel est le solde final ?",
+     "question": "Solde ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[SOL]]"
+     },
+     "indices": [
+      "Applique les opérations une par une, en refusant les débits trop grands."
+     ],
+     "corrige": "Les opérations refusées ne changent rien : **[[SOL]]**.",
+     "guide": true,
+     "duree": 1
+    },
+    {
+     "notions": [
+      "12.2"
+     ],
+     "consigne": "Écris le script complet : la classe, puis la boucle sur `explode(\",\", $_GET['ops'])`. Pour chaque `$op` : `$m = (int) $op;` ; si `$m >= 0` → `crediter($m)`, sinon `debiter(-$m)`.",
+     "question": "Écris le script complet.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "ops": "[[OPS]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "get": {
+         "ops": "+0,-5,+10"
+        }
+       },
+       {
+        "sortie": "[[S2_2]]",
+        "get": {
+         "ops": "+100,-30,-80,+20"
+        }
+       }
+      ],
+      "exemple": "<?php\nclass Compte\n{\n    private int $m_solde = 0;\n\n    public function getSolde(): int { return $this->m_solde; }\n\n    public function crediter(int $s): void {\n        if ($s <= 0) {\n            throw new InvalidArgumentException(\"Montant invalide\");\n        }\n        $this->m_solde += $s;\n    }\n\n    public function debiter(int $s): void {\n        if ($s <= 0) {\n            throw new InvalidArgumentException(\"Montant invalide\");\n        }\n        if ($s > $this->m_solde) {\n            throw new RuntimeException(\"Solde insuffisant\");\n        }\n        $this->m_solde -= $s;\n    }\n}\n\n$c = new Compte();\nforeach (explode(\",\", $_GET['ops']) as $op) {\n    $m = (int) $op;\n    try {\n        if ($m >= 0) {\n            $c->crediter($m);\n        } else {\n            $c->debiter(-$m);\n        }\n    } catch (Exception $e) {\n        echo $e->getMessage() . \"<br />\";\n    }\n}\necho \"Solde : \" . $c->getSolde() . \"<br />\";",
+      "exige": [
+       {
+        "motif": "InvalidArgumentException",
+        "msg": "Lève une InvalidArgumentException pour un montant invalide.",
+        "brut": true
+       },
+       {
+        "motif": "RuntimeException",
+        "msg": "Lève une RuntimeException pour un solde insuffisant.",
+        "brut": true
+       },
+       {
+        "motif": "\\bcatch\\s*\\(",
+        "msg": "Attrape les exceptions avec catch."
+       }
+      ]
+     },
+     "indices": [
+      "`catch (Exception $e)` attrape les deux types (ce sont des filles d'Exception).",
+      "Le `try` est **dans** le `foreach`."
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\nclass Compte\n{\n    private int $m_solde = 0;\n\n    public function getSolde(): int { return $this->m_solde; }\n\n    public function crediter(int $s): void {\n        if ($s <= 0) {\n            throw new InvalidArgumentException(\"Montant invalide\");\n        }\n        $this->m_solde += $s;\n    }\n\n    public function debiter(int $s): void {\n        if ($s <= 0) {\n            throw new InvalidArgumentException(\"Montant invalide\");\n        }\n        if ($s > $this->m_solde) {\n            throw new RuntimeException(\"Solde insuffisant\");\n        }\n        $this->m_solde -= $s;\n    }\n}\n\n$c = new Compte();\nforeach (explode(\",\", $_GET['ops']) as $op) {\n    $m = (int) $op;\n    try {\n        if ($m >= 0) {\n            $c->crediter($m);\n        } else {\n            $c->debiter(-$m);\n        }\n    } catch (Exception $e) {\n        echo $e->getMessage() . \"<br />\";\n    }\n}\necho \"Solde : \" . $c->getSolde() . \"<br />\";\n```",
+     "duree": 9
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1951 @@
+{
+ "id": "php-6-tableaux",
+ "module": "php",
+ "titre": "Tableaux 1D et 2D",
+ "ordre": 6,
+ "sources": [
+  "Partie 1 - Découverte du PHP (slides 35 à 39)"
+ ],
+ "tldr": [
+  "`$t = [];` puis `$t[] = 12;` ajoute à la fin. `$t = [12, 15, 9];` d'un coup. Indices à partir de **0**, `count($t)` éléments.",
+  "Parcourir : `for ($i = 0; $i < count($t); $i++)` ou, plus simple, `foreach ($t as $v)`.",
+  "`explode(\",\", \"12,15,9\")` → tableau de chaînes ; `implode(\", \", $t)` → chaîne.",
+  "`unset($t[$i])` supprime **sans renuméroter** (trou dans les indices) → `foreach` ou `array_values`.",
+  "Fonctions : `min`, `max`, `array_sum`, `sort` (croissant), `rsort` (décroissant), `in_array`, `mt_rand(a, b)` (avec `mt_srand(graine)` pour un tirage reproductible).",
+  "2D : `$m[$i][$j]` (ligne, colonne), boucles imbriquées ; `count($m)` lignes, `count($m[0])` colonnes."
+ ],
+ "notions": [
+  {
+   "id": "6.1",
+   "titre": "Créer un tableau, ajouter, accéder",
+   "pre": [
+    "2.1"
+   ],
+   "corps": "Un **tableau** range plusieurs valeurs dans **une seule** variable. Chaque case a un **indice**, qui commence à **0** :\n\n```php\n<?php\n$notes = [12, 15, 9];      // 3 cases : indices 0, 1, 2\necho $notes[0];            // 12\necho $notes[2];            // 9\n$notes[1] = 16;            // on remplace la case 1\necho count($notes);        // 3\n```\n\n### Partir d'un tableau vide\n```php\n<?php\n$t = [];                   // tableau vide\n$t[] = \"coucou\";           // ajouté à l'indice 0\n$t[] = \"salut\";            // ajouté à l'indice 1\necho count($t);            // 2\n```\n`$t[] = valeur;` ajoute **à la fin** : PHP choisit l'indice suivant tout seul. (Ancienne écriture : `array(12, 15, 9)`.)\n\n### Un tableau peut tout contenir\nPHP est **très permissif** : un même tableau peut mélanger entiers, chaînes, booléens… et même d'autres tableaux (chapitre 6.6).\n\n> **Depuis le C** : pas de taille à déclarer (`int t[100]`) : le tableau **grandit tout seul**. Mais la première case est bien l'indice 0, comme en C.\n\n> **Piège** : lire une case qui n'existe pas (`$notes[3]` ici) donne *Warning: Undefined array key 3* et une valeur `null`.",
+   "bloques": {
+    "rappel": "Une variable contient **une** valeur (chapitre 2.1). Un tableau en contient plusieurs, rangées dans des cases numérotées.",
+    "autre": "Un tableau, c'est une rangée de casiers numérotés à partir de 0. `$t[2]` ouvre le casier n° 2. `$t[] = …` pose un objet dans le premier casier libre au bout de la rangée."
+   },
+   "pasapas": [
+    {
+     "titre": "Plusieurs valeurs, un nom",
+     "texte": "```php\n<?php\n$jours = [\"lun\", \"mar\", \"mer\"];\necho $jours[1];   // mar\n```\nLes indices commencent à 0."
+    },
+    {
+     "titre": "Ajouter à la fin",
+     "texte": "```php\n<?php\n$t = [];\n$t[] = 5;\n$t[] = 8;\n// $t vaut [5, 8]\n```"
+    },
+    {
+     "titre": "Modifier une case",
+     "texte": "```php\n<?php\n$t = [5, 8];\n$t[0] = 7;\n// $t vaut [7, 8]\n```"
+    },
+    {
+     "titre": "Combien d'éléments ?",
+     "texte": "`count($t)` donne le nombre de cases. Le dernier indice vaut donc `count($t) - 1`."
+    },
+    {
+     "titre": "Case inexistante",
+     "texte": "`$t[10]` sur un tableau de 2 cases → *Warning: Undefined array key 10*."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-6-tableaux-ctl-0",
+      "question": "Avec `$t = [4, 7, 1, 9];`, que vaut `$t[2]` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "1",
+       "pieges": [
+        {
+         "t": "7"
+        },
+        {
+         "t": "9"
+        },
+        {
+         "t": "4"
+        }
+       ]
+      },
+      "corrige": "Indices : 0 → 4, 1 → 7, **2 → 1**, 3 → 9.\n- 7 : c'est l'indice 1 (on compterait à partir de 1).\n- 9 : le dernier.\n- 4 : l'indice 0."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.2",
+   "titre": "Parcourir : for et foreach",
+   "pre": [
+    "6.1",
+    "4.6"
+   ],
+   "corps": "### Avec for et count\n```php\n<?php\n$notes = [12, 15, 9];\nfor ($i = 0; $i < count($notes); $i++) {\n    echo \"Note $i : \" . $notes[$i] . \"<br />\";\n}\n```\nLe compteur `$i` va de 0 à `count - 1` (d'où le `<` strict).\n\n### Avec foreach (le plus simple)\n`foreach` donne **chaque valeur**, l'une après l'autre, sans gérer d'indice :\n```php\n<?php\n$notes = [12, 15, 9];\n$somme = 0;\nforeach ($notes as $n) {\n    $somme += $n;\n}\necho $somme / count($notes);   // 12\n```\nSi on a aussi besoin de l'indice : `foreach ($notes as $i => $n)`.\n\n### Afficher un tableau « lisiblement »\n```php\n<?php\necho implode(\", \", $notes);   // 12, 15, 9  (chapitre 6.3)\necho \"<pre>\"; print_r($notes); echo \"</pre>\";   // pour déboguer\n```\n\n> **Piège** : `for ($i = 0; $i <= count($t); $i++)` fait **un tour de trop** : `$t[count($t)]` n'existe pas.\n\n> **Depuis le C** : `foreach` n'existe pas en C ; c'est la boucle la plus utilisée en PHP. `echo $t;` n'affiche pas le contenu (juste `Array` et un avertissement).",
+   "bloques": {
+    "rappel": "La boucle `for` (chapitre 4.6) fait varier un compteur ; ici le compteur sert d'indice. `+=` ajoute à une variable (chapitre 2.6).",
+    "autre": "`for` : tu passes devant chaque casier en lisant son numéro. `foreach` : un tapis roulant te tend les objets un par un, sans que tu aies à connaître les numéros."
+   },
+   "pasapas": [
+    {
+     "titre": "for + count",
+     "texte": "```php\n<?php\n$t = [\"a\", \"b\", \"c\"];\nfor ($i = 0; $i < count($t); $i++) {\n    echo $t[$i];\n}\n```\nabc"
+    },
+    {
+     "titre": "foreach",
+     "texte": "```php\n<?php\nforeach ($t as $v) {\n    echo $v;\n}\n```\nMême résultat, sans indice à gérer."
+    },
+    {
+     "titre": "Avec l'indice",
+     "texte": "```php\n<?php\nforeach ($t as $i => $v) {\n    echo \"$i=$v \";\n}\n```\n0=a 1=b 2=c"
+    },
+    {
+     "titre": "Une moyenne",
+     "texte": "```php\n<?php\n$s = 0;\nforeach ($notes as $n) { $s += $n; }\necho $s / count($notes);\n```"
+    },
+    {
+     "titre": "Pas d'echo de tableau",
+     "texte": "`echo $t;` affiche `Array` et un avertissement *Array to string conversion*. Utilise une boucle, `implode` ou `print_r`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-6-tableaux-ctl-1",
+      "question": "Quelle boucle affiche toutes les valeurs de `$t` sans risque d'erreur d'indice ?",
+      "rep": {
+       "type": "choix",
+       "bon": "`foreach ($t as $v) { echo $v; }`",
+       "pieges": [
+        {
+         "t": "`for ($i = 0; $i <= count($t); $i++) { echo $t[$i]; }`"
+        },
+        {
+         "t": "`for ($i = 1; $i < count($t); $i++) { echo $t[$i]; }`"
+        },
+        {
+         "t": "`echo $t;`"
+        }
+       ]
+      },
+      "corrige": "`foreach` parcourt exactement les cases existantes.\n- `<= count` : un tour de trop (case inexistante).\n- Départ à 1 : oublie la case 0.\n- `echo $t` : affiche « Array »."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.3",
+   "titre": "Chaînes et tableaux : explode et implode",
+   "pre": [
+    "6.1",
+    "3.3"
+   ],
+   "corps": "Deux fonctions font le pont entre une **chaîne** et un **tableau** :\n\n| Fonction | De… vers… | Exemple |\n|---|---|---|\n| `explode($sep, $chaine)` | chaîne → tableau | `explode(\",\", \"12,15,9\")` → `[\"12\", \"15\", \"9\"]` |\n| `implode($sep, $tableau)` | tableau → chaîne | `implode(\" - \", [1, 2, 3])` → `\"1 - 2 - 3\"` |\n\n### Usage typique : une liste reçue\n```php\n<?php\n// adresse : index.php?notes=12,15,9\n$notes = explode(\",\", $_GET['notes']);\necho count($notes) . \" notes : \" . implode(\" | \", $notes);   // 3 notes : 12 | 15 | 9\n```\n\n### Une ligne de fichier en champs\n```php\n<?php\n$ligne = \"Durand;Lea;2005-11-02\";\n$champs = explode(\";\", $ligne);\necho $champs[1];   // Lea  → on peut enfin chercher par champ précis (chapitre 5.4)\n```\n\n> **À retenir** : les morceaux produits par `explode` sont des **chaînes** (`\"12\"`). Les calculs marchent (conversion automatique), mais `===` contre un entier échoue : convertis avec `(int)` si besoin.\n\n> **Piège** : l'ordre des arguments : le **séparateur d'abord** (`explode(\",\", $s)`, pas `explode($s, \",\")`).",
+   "bloques": {
+    "rappel": "Un tableau est une liste numérotée (6.1) ; une chaîne un texte (2.3). `$_GET` ne transporte que du texte : `explode` le découpe.",
+    "autre": "`explode` est une paire de ciseaux qui coupe le texte à chaque séparateur et range les morceaux dans des casiers ; `implode` est un tube de colle qui les rassemble, en mettant le séparateur entre chaque morceau."
+   },
+   "pasapas": [
+    {
+     "titre": "Découper",
+     "texte": "```php\n<?php\n$t = explode(\" \", \"le chat dort\");\n// [\"le\", \"chat\", \"dort\"]\necho count($t);   // 3\n```"
+    },
+    {
+     "titre": "Recoller",
+     "texte": "```php\n<?php\necho implode(\", \", [\"PHP\", \"C\", \"SQL\"]);\n// PHP, C, SQL\n```"
+    },
+    {
+     "titre": "Depuis l'adresse",
+     "texte": "`?notes=12,15,9` → `$_GET['notes']` vaut `\"12,15,9\"`. `explode(\",\", …)` en fait un tableau de 3 notes."
+    },
+    {
+     "titre": "Des chaînes",
+     "texte": "`explode` produit `\"12\"`, pas `12`. `\"12\" + 1` marche, mais `\"12\" === 12` est faux."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-6-tableaux-ctl-2",
+      "question": "Que donne `implode(\"-\", explode(\",\", \"a,b,c\"))` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "`a-b-c`",
+       "pieges": [
+        {
+         "t": "`a,b,c`"
+        },
+        {
+         "t": "`abc`"
+        },
+        {
+         "t": "`a-,b-,c`"
+        }
+       ]
+      },
+      "corrige": "`explode` donne `[\"a\", \"b\", \"c\"]`, `implode` les recolle avec `-`.\n- `a,b,c` : la chaîne de départ.\n- `abc` : avec un séparateur vide.\n- Les virgules ont disparu lors du découpage."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.4",
+   "titre": "Supprimer et fonctions utiles",
+   "pre": [
+    "6.2"
+   ],
+   "corps": "### unset : supprimer une case\n```php\n<?php\n$t = [\"a\", \"b\", \"c\"];\nunset($t[1]);          // supprime \"b\"\nprint_r($t);           // [0] => a  [2] => c   ← l'indice 1 a disparu !\necho count($t);        // 2\n```\n`unset` **ne renumérote pas** : il reste un trou. Un `for` de 0 à `count - 1` lirait `$t[1]` (inexistant). Solutions : parcourir avec `foreach`, ou renuméroter avec `$t = array_values($t);`.\n\n### Les fonctions à connaître\n| Fonction | Rôle |\n|---|---|\n| `count($t)` | nombre d'éléments |\n| `min($t)`, `max($t)` | plus petite / plus grande valeur |\n| `array_sum($t)` | somme |\n| `sort($t)` / `rsort($t)` | trie **le tableau lui-même**, croissant / décroissant |\n| `in_array($x, $t)` | `true` si `$x` est dans `$t` |\n| `array_search($x, $t)` | indice de `$x` (ou `false`) |\n| `array_reverse($t)` | nouveau tableau à l'envers |\n| `range(1, 5)` | `[1, 2, 3, 4, 5]` |\n| `mt_rand($a, $b)` | entier aléatoire entre `$a` et `$b` inclus |\n\n```php\n<?php\n$t = [12, 5, 18, 9];\nsort($t);                    // $t vaut maintenant [5, 9, 12, 18]\necho implode(\" \", $t);\necho max($t) - min($t);      // 13\n```\n\n> **Piège** : `sort($t)` **ne renvoie pas** le tableau trié (elle renvoie `true`) : elle modifie `$t`. `$t = sort($t);` détruit ton tableau !\n\n> **Astuce** : pour un tirage aléatoire **reproductible** (utile pour tester), appelle d'abord `mt_srand(42);` : la suite de nombres tirés sera toujours la même.",
+   "bloques": {
+    "rappel": "`foreach` parcourt les cases existantes, quels que soient leurs indices (6.2).",
+    "autre": "`unset` retire un casier de la rangée sans renuméroter les autres : il reste un trou, et le casier n° 1 n'existe plus. `array_values` repeint les numéros de 0 à n − 1."
+   },
+   "pasapas": [
+    {
+     "titre": "unset laisse un trou",
+     "texte": "```php\n<?php\n$t = [10, 20, 30];\nunset($t[0]);\n// indices restants : 1 et 2\n```"
+    },
+    {
+     "titre": "Renuméroter",
+     "texte": "```php\n<?php\n$t = array_values($t);\n// [20, 30], indices 0 et 1\n```"
+    },
+    {
+     "titre": "Statistiques",
+     "texte": "```php\n<?php\n$t = [4, 8, 6];\necho min($t), max($t), array_sum($t);   // 4 8 18\n```"
+    },
+    {
+     "titre": "Trier",
+     "texte": "```php\n<?php\n$t = [3, 1, 2];\nsort($t);    // [1, 2, 3]\nrsort($t);   // [3, 2, 1]\n```\nLe tableau lui-même est modifié."
+    },
+    {
+     "titre": "Chercher",
+     "texte": "```php\n<?php\nif (in_array(\"admin\", $roles)) { echo \"accès\"; }\n```"
+    },
+    {
+     "titre": "Aléatoire",
+     "texte": "```php\n<?php\nmt_srand(7);\n$de = mt_rand(1, 6);\n```\nAvec la même graine, on obtient toujours le même tirage."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-6-tableaux-ctl-3",
+      "question": "Après `$t = [5, 6, 7]; unset($t[0]);`, quels sont les indices de `$t` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "1 et 2",
+       "pieges": [
+        {
+         "t": "0 et 1"
+        },
+        {
+         "t": "0, 1 et 2"
+        },
+        {
+         "t": "aucun"
+        }
+       ]
+      },
+      "corrige": "`unset` supprime la case 0 sans renuméroter : il reste les indices 1 et 2.\n- 0 et 1 : seulement après `array_values`.\n- La case 0 n'existe plus."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.5",
+   "titre": "Algorithmes classiques à la main",
+   "pre": [
+    "6.2",
+    "4.6"
+   ],
+   "corps": "Les fonctions toutes faites existent, mais savoir les **réécrire** est attendu (le cours demande par exemple un tri **sans** `sort`).\n\n### Minimum\n```php\n<?php\n$min = $t[0];                       // on suppose que le 1er est le plus petit\nfor ($i = 1; $i < count($t); $i++) {\n    if ($t[$i] < $min) {\n        $min = $t[$i];              // on a trouvé plus petit\n    }\n}\n```\nMême idée pour le maximum (avec `>`). Pour la **moyenne** : une somme accumulée, divisée par `count($t)`.\n\n### Tri à bulles (décroissant)\nOn compare les voisins et on les échange s'ils sont dans le mauvais ordre ; on recommence jusqu'à ce que tout soit rangé :\n```php\n<?php\n$n = count($t);\nfor ($i = 0; $i < $n - 1; $i++) {\n    for ($j = 0; $j < $n - 1 - $i; $j++) {\n        if ($t[$j] < $t[$j + 1]) {          // < : ordre décroissant\n            $tmp = $t[$j];                  // échange en 3 temps\n            $t[$j] = $t[$j + 1];\n            $t[$j + 1] = $tmp;\n        }\n    }\n}\n```\nAprès le 1er passage, la plus petite valeur est tout au bout ; après le 2e, l'avant-dernière… d'où le `- $i`.\n\n> **Astuce** : PHP sait échanger en une ligne : `[$t[$j], $t[$j + 1]] = [$t[$j + 1], $t[$j]];`.\n\n> **Depuis le C** : mêmes algorithmes qu'en C ; seule la syntaxe change (`$`, `count`).",
+   "bloques": {
+    "rappel": "Boucles imbriquées (4.6) et échange de deux valeurs avec une variable temporaire : sans `$tmp`, la 1re affectation écraserait une valeur.",
+    "autre": "Le tri à bulles, c'est ranger une file d'élèves par taille en ne faisant échanger que des voisins : à chaque passage, le plus petit « coule » jusqu'au bout de la file."
+   },
+   "pasapas": [
+    {
+     "titre": "Le minimum",
+     "texte": "On garde un « champion » (`$min = $t[0]`) et on le compare à chaque valeur : s'il y a plus petit, il devient le champion."
+    },
+    {
+     "titre": "La moyenne",
+     "texte": "```php\n<?php\n$s = 0;\nforeach ($t as $v) { $s += $v; }\n$moy = $s / count($t);\n```"
+    },
+    {
+     "titre": "Échanger deux cases",
+     "texte": "```php\n<?php\n$tmp = $t[0];\n$t[0] = $t[1];\n$t[1] = $tmp;\n```\nSans `$tmp`, on perdrait l'ancienne valeur de `$t[0]`."
+    },
+    {
+     "titre": "Un passage",
+     "texte": "Sur `[3, 8, 5]` en décroissant : 3 < 8 → échange → `[8, 3, 5]` ; 3 < 5 → échange → `[8, 5, 3]`."
+    },
+    {
+     "titre": "Plusieurs passages",
+     "texte": "On répète les passages `n - 1` fois. À chaque passage, une valeur de plus est à sa place au bout : la boucle interne peut s'arrêter plus tôt (`- $i`)."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-6-tableaux-ctl-4",
+      "question": "Pour trouver le maximum, par quoi initialise-t-on `$max` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "`$t[0]`",
+       "pieges": [
+        {
+         "t": "`0`"
+        },
+        {
+         "t": "`count($t)`"
+        },
+        {
+         "t": "`null`"
+        }
+       ]
+      },
+      "corrige": "On part d'une valeur réelle du tableau.\n- `0` : faux si toutes les valeurs sont négatives.\n- `count($t)` : c'est un nombre d'éléments, pas une valeur.\n- `null` : la comparaison serait faussée."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.6",
+   "titre": "Tableaux à 2 dimensions",
+   "pre": [
+    "6.2"
+   ],
+   "corps": "Un tableau peut contenir des tableaux : c'est une **matrice** (lignes × colonnes).\n\n```php\n<?php\n$m = [\n    [1, 2, 3],      // ligne 0\n    [4, 5, 6],      // ligne 1\n];\necho $m[1][2];      // 6 : ligne 1, colonne 2\necho count($m);     // 2 lignes\necho count($m[0]);  // 3 colonnes\n```\n\n### Remplir avec deux boucles\n```php\n<?php\n$m = [];\nfor ($i = 0; $i < 3; $i++) {          // lignes\n    for ($j = 0; $j < 4; $j++) {      // colonnes\n        $m[$i][$j] = $i * $j;\n    }\n}\n```\n\n### Afficher en tableau HTML\n```php\n<?php\necho \"<table>\";\nforeach ($m as $ligne) {\n    echo \"<tr>\";\n    foreach ($ligne as $v) {\n        echo \"<td>$v</td>\";\n    }\n    echo \"</tr>\";\n}\necho \"</table>\";\n```\nL'onglet **Page** de l'éditeur montre un vrai tableau. `unset($m[$i][$j])` supprime une case.\n\n> **Depuis le C** : pas de taille fixe (`int m[10][15]`) ; chaque ligne peut même avoir une longueur différente. Les indices restent `[ligne][colonne]` à partir de 0.",
+   "bloques": {
+    "rappel": "Boucles imbriquées : la boucle intérieure fait tous ses tours pour **chaque** tour de la boucle extérieure (4.6). `foreach` donne chaque élément (6.2), ici chaque ligne.",
+    "autre": "Une matrice est un immeuble : `$m[2][3]` = étage 2, porte 3. Pour visiter toutes les portes, on prend chaque étage (boucle extérieure), puis chaque porte de l'étage (boucle intérieure)."
+   },
+   "pasapas": [
+    {
+     "titre": "Un tableau de tableaux",
+     "texte": "```php\n<?php\n$m = [[1, 2], [3, 4]];\necho $m[0][1];   // 2\n```\nPremier indice : la ligne. Second : la colonne."
+    },
+    {
+     "titre": "Dimensions",
+     "texte": "`count($m)` = nombre de lignes ; `count($m[0])` = nombre de colonnes de la 1re ligne."
+    },
+    {
+     "titre": "Remplir",
+     "texte": "```php\n<?php\nfor ($i = 0; $i < 2; $i++) {\n    for ($j = 0; $j < 3; $j++) {\n        $m[$i][$j] = 0;\n    }\n}\n```"
+    },
+    {
+     "titre": "Parcourir",
+     "texte": "```php\n<?php\nforeach ($m as $ligne) {\n    foreach ($ligne as $v) { echo $v . \" \"; }\n    echo \"<br />\";\n}\n```"
+    },
+    {
+     "titre": "En tableau HTML",
+     "texte": "`<table>`, une `<tr>` par ligne, une `<td>` par valeur : l'onglet Page affiche une vraie grille."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-6-tableaux-ctl-5",
+      "question": "Avec `$m = [[1, 2, 3], [4, 5, 6]];`, que vaut `$m[0][2]` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "3",
+       "pieges": [
+        {
+         "t": "4"
+        },
+        {
+         "t": "2"
+        },
+        {
+         "t": "6"
+        }
+       ]
+      },
+      "corrige": "Ligne 0 = `[1, 2, 3]`, colonne 2 = **3**.\n- 4 : `$m[1][0]`.\n- 2 : `$m[0][1]`.\n- 6 : `$m[1][2]`."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "php-6-tableaux-b-01",
+   "titre": "Tableaux 1D et 2D",
+   "notions": [
+    "6.1",
+    "6.2",
+    "6.3",
+    "6.4",
+    "6.5",
+    "6.6"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "php6-001",
+   "notion": "6.1",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Avec `$t = [[L]];`, que vaut `$t[[[I]]]` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "L": "[3, 14, 7, 1, 10]",
+      "I": "4",
+      "R": "10"
+     },
+     {
+      "L": "[3, 14, 7, 1, 10]",
+      "I": "1",
+      "R": "14"
+     },
+     {
+      "L": "[20, 4, 16]",
+      "I": "2",
+      "R": "16"
+     },
+     {
+      "L": "[8, 2, 11, 6, 15]",
+      "I": "3",
+      "R": "6"
+     },
+     {
+      "L": "[13, 19, 2, 7]",
+      "I": "2",
+      "R": "2"
+     },
+     {
+      "L": "[12, 5, 18, 9]",
+      "I": "1",
+      "R": "5"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "Avec `$t = [[L]];`, que vaut `$t[[[I]]]` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "Les indices commencent à 0 : la case [[I]] contient **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "php6-002",
+   "notion": "6.1",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "Après ce code, que vaut `count($t)` ?\n```php\n<?php\n$t = [];\n$t[] = \"a\";\n$t[] = \"b\";\n$t[] = \"c\";\n```",
+     "rep": {
+      "type": "choix",
+      "bon": "3",
+      "pieges": [
+       {
+        "t": "2"
+       },
+       {
+        "t": "0"
+       },
+       {
+        "t": "1"
+       }
+      ]
+     },
+     "corrige": "Chaque `$t[] = …` ajoute une case à la fin : 3 cases.\n- 2 : ce serait le dernier **indice**, pas le nombre d'éléments."
+    }
+   ]
+  },
+  {
+   "id": "php6-003",
+   "notion": "6.1",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "<?php\n$fruits = [_];\n$fruits[_] = \"pomme\";\n$fruits[] = \"poire\";\necho [_]($fruits);   // 2",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "[]",
+       "[]",
+       "count",
+       "strlen",
+       "0"
+      ],
+      "attendu": [
+       "[]",
+       "[]",
+       "count"
+      ]
+     },
+     "corrige": "`[]` crée un tableau vide ; `$fruits[] = …` ajoute à la fin ; `count` compte les éléments."
+    }
+   ]
+  },
+  {
+   "id": "php6-004",
+   "notion": "6.1",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "Que se passe-t-il avec `echo $t[5];` si `$t` n'a que 3 cases ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Avertissement *Undefined array key 5*, rien d'affiché",
+      "pieges": [
+       {
+        "t": "Erreur fatale"
+       },
+       {
+        "t": "Affiche 0"
+       },
+       {
+        "t": "PHP agrandit le tableau"
+       }
+      ]
+     },
+     "corrige": "Lire une case absente donne un avertissement et `null` (affiché comme vide).\n- Le script continue.\n- Rien n'est créé en **lisant**."
+    }
+   ]
+  },
+  {
+   "id": "php6-005",
+   "notion": "6.2",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Qu'affiche ce code ?\n```php\n<?php\n$t = [[L]];\n$s = 0;\nforeach ($t as $v) {\n    $s += $v;\n}\necho $s;\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "L": "[3, 14, 7, 1, 10]",
+      "S": "35"
+     },
+     {
+      "L": "[20, 4, 16]",
+      "S": "40"
+     },
+     {
+      "L": "[12, 5, 18, 9]",
+      "S": "44"
+     },
+     {
+      "L": "[13, 19, 2, 7]",
+      "S": "41"
+     },
+     {
+      "L": "[8, 2, 11, 6, 15]",
+      "S": "42"
+     },
+     {
+      "L": "[5, 1, 9, 12, 4, 6]",
+      "S": "37"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "Qu'affiche ce code ?\n```php\n<?php\n$t = [[L]];\n$s = 0;\nforeach ($t as $v) {\n    $s += $v;\n}\necho $s;\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[S]]"
+     },
+     "corrige": "On additionne toutes les valeurs : **[[S]]**."
+    }
+   ]
+  },
+  {
+   "id": "php6-006",
+   "notion": "6.2",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "Combien de tours fait `for ($i = 0; $i <= count($t); $i++)` sur un tableau de 4 éléments ?",
+     "rep": {
+      "type": "choix",
+      "bon": "5 (un de trop)",
+      "pieges": [
+       {
+        "t": "4"
+       },
+       {
+        "t": "3"
+       },
+       {
+        "t": "0"
+       }
+      ]
+     },
+     "corrige": "De 0 à 4 inclus : 5 tours, et `$t[4]` n'existe pas.\n- Pour 4 tours : `$i < count($t)`."
+    }
+   ]
+  },
+  {
+   "id": "php6-007",
+   "notion": "6.2",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "<?php\n$villes = [\"Lyon\", \"Lille\", \"Nice\"];\n[_] ($villes [_] $i => $v) {\n    echo \"$i : $v<br />\";\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "foreach",
+       "as",
+       "for",
+       "in",
+       "=>"
+      ],
+      "attendu": [
+       "foreach",
+       "as"
+      ]
+     },
+     "corrige": "`foreach ($tableau as $indice => $valeur)`."
+    }
+   ]
+  },
+  {
+   "id": "php6-008",
+   "notion": "6.2",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "Qu'affiche `echo $t;` si `$t` est un tableau ?",
+     "rep": {
+      "type": "choix",
+      "bon": "`Array` et un avertissement",
+      "pieges": [
+       {
+        "t": "toutes les valeurs"
+       },
+       {
+        "t": "la première valeur"
+       },
+       {
+        "t": "rien"
+       }
+      ]
+     },
+     "corrige": "`echo` ne sait pas afficher un tableau : *Array to string conversion*.\n- Utilise une boucle, `implode` ou `print_r`."
+    }
+   ]
+  },
+  {
+   "id": "php6-009",
+   "notion": "6.3",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Que vaut `count(explode(\"[[SEP]]\", \"[[CH]]\"))` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "SEP": ";",
+      "CH": "c;e",
+      "N": "2"
+     },
+     {
+      "SEP": " ",
+      "CH": "b e d f",
+      "N": "4"
+     },
+     {
+      "SEP": ",",
+      "CH": "d,g,e,b,f",
+      "N": "5"
+     },
+     {
+      "SEP": ",",
+      "CH": "b,d",
+      "N": "2"
+     },
+     {
+      "SEP": " ",
+      "CH": "b e a c",
+      "N": "4"
+     },
+     {
+      "SEP": ";",
+      "CH": "c;f",
+      "N": "2"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "Que vaut `count(explode(\"[[SEP]]\", \"[[CH]]\"))` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[N]]"
+     },
+     "corrige": "La chaîne est coupée à chaque `[[SEP]]` : **[[N]]** morceaux."
+    }
+   ]
+  },
+  {
+   "id": "php6-010",
+   "notion": "6.3",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "SEP": "-",
+      "L": "13, 19, 2",
+      "R": "13-19-2",
+      "RM": "13-19-2"
+     },
+     {
+      "SEP": "-",
+      "L": "5, 1, 9",
+      "R": "5-1-9",
+      "RM": "5-1-9"
+     },
+     {
+      "SEP": "/",
+      "L": "20, 4, 16",
+      "R": "20/4/16",
+      "RM": "20\\/4\\/16"
+     },
+     {
+      "SEP": "/",
+      "L": "5, 1, 9",
+      "R": "5/1/9",
+      "RM": "5\\/1\\/9"
+     },
+     {
+      "SEP": " | ",
+      "L": "20, 4, 16",
+      "R": "20 | 4 | 16",
+      "RM": "20 \\| 4 \\| 16"
+     },
+     {
+      "SEP": "-",
+      "L": "3, 14, 7",
+      "R": "3-14-7",
+      "RM": "3-14-7"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "Qu'affiche `echo implode(\"[[SEP]]\", [[[L]]]);` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "[[RM]]",
+      "exemple": "[[R]]",
+      "flags": ""
+     },
+     "corrige": "Les valeurs sont recollées avec `[[SEP]]` entre elles : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "php6-011",
+   "notion": "6.3",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "Quel est le type de `explode(\",\", \"1,2,3\")[0]` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "string",
+      "pieges": [
+       {
+        "t": "int"
+       },
+       {
+        "t": "array"
+       },
+       {
+        "t": "bool"
+       }
+      ]
+     },
+     "corrige": "`explode` produit des **chaînes** : `\"1\"`.\n- `int` : seulement après `(int)`.\n- `array` : c'est le type du résultat entier, pas de sa case 0."
+    }
+   ]
+  },
+  {
+   "id": "php6-012",
+   "notion": "6.4",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "question": "Après `$t = [10, 20, 30]; unset($t[1]);`, que donne `print_r($t)` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "`[0] => 10, [2] => 30`",
+      "pieges": [
+       {
+        "t": "`[0] => 10, [1] => 30`"
+       },
+       {
+        "t": "`[0] => 10, [1] => 20`"
+       },
+       {
+        "t": "`[1] => 20`"
+       }
+      ]
+     },
+     "corrige": "`unset` supprime la case 1 sans renuméroter : il reste les indices 0 et 2.\n- `[1] => 30` : seulement après `array_values`."
+    }
+   ]
+  },
+  {
+   "id": "php6-013",
+   "notion": "6.4",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Avec `$t = [[L]];`, que vaut `max($t) - min($t)` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "L": "[12, 5, 18, 9]",
+      "MAX": "18",
+      "MIN": "5",
+      "R": "13"
+     },
+     {
+      "L": "[13, 19, 2, 7]",
+      "MAX": "19",
+      "MIN": "2",
+      "R": "17"
+     },
+     {
+      "L": "[20, 4, 16]",
+      "MAX": "20",
+      "MIN": "4",
+      "R": "16"
+     },
+     {
+      "L": "[5, 1, 9, 12, 4, 6]",
+      "MAX": "12",
+      "MIN": "1",
+      "R": "11"
+     },
+     {
+      "L": "[8, 2, 11, 6, 15]",
+      "MAX": "15",
+      "MIN": "2",
+      "R": "13"
+     },
+     {
+      "L": "[3, 14, 7, 1, 10]",
+      "MAX": "14",
+      "MIN": "1",
+      "R": "13"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "question": "Avec `$t = [[L]];`, que vaut `max($t) - min($t)` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "Max [[MAX]], min [[MIN]] : [[MAX]] − [[MIN]] = **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "php6-014",
+   "notion": "6.4",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "question": "Que fait `$t = sort($t);` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Remplace le tableau par `true` (on perd les données)",
+      "pieges": [
+       {
+        "t": "Trie le tableau"
+       },
+       {
+        "t": "Renvoie une copie triée"
+       },
+       {
+        "t": "Provoque une erreur"
+       }
+      ]
+     },
+     "corrige": "`sort` trie le tableau **sur place** et renvoie `true` : on écrase donc `$t` avec `true`.\n- La bonne écriture : `sort($t);` seul."
+    }
+   ]
+  },
+  {
+   "id": "php6-015",
+   "notion": "6.4",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "question": "Coche les fonctions qui **modifient le tableau passé** au lieu de renvoyer un nouveau tableau.",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "`sort`",
+       "`rsort`"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "`array_reverse`"
+       },
+       {
+        "t": "`array_values`"
+       }
+      ]
+     },
+     "corrige": "`sort` et `rsort` trient sur place. `array_reverse` et `array_values` renvoient un **nouveau** tableau."
+    }
+   ]
+  },
+  {
+   "id": "php6-016",
+   "notion": "6.4",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "L": "[8, 2, 11, 6, 15]",
+      "X": "3",
+      "R": "false",
+      "EST": "n'est pas"
+     },
+     {
+      "L": "[5, 1, 9, 12, 4, 6]",
+      "X": "17",
+      "R": "false",
+      "EST": "n'est pas"
+     },
+     {
+      "L": "[8, 2, 11, 6, 15]",
+      "X": "0",
+      "R": "false",
+      "EST": "n'est pas"
+     },
+     {
+      "L": "[20, 4, 16]",
+      "X": "21",
+      "R": "false",
+      "EST": "n'est pas"
+     },
+     {
+      "L": "[5, 1, 9, 12, 4, 6]",
+      "X": "0",
+      "R": "false",
+      "EST": "n'est pas"
+     },
+     {
+      "L": "[3, 14, 7, 1, 10]",
+      "X": "0",
+      "R": "false",
+      "EST": "n'est pas"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "question": "Avec `$t = [[L]];`, que renvoie `in_array([[X]], $t)` ? (true ou false)",
+     "rep": {
+      "type": "texte",
+      "motif": "[[R]]",
+      "exemple": "[[R]]"
+     },
+     "corrige": "[[X]] [[EST]] dans le tableau : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "php6-017",
+   "notion": "6.5",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "question": "Dans le tri à bulles décroissant, quand échange-t-on `$t[$j]` et `$t[$j + 1]` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Si `$t[$j] < $t[$j + 1]`",
+      "pieges": [
+       {
+        "t": "Si `$t[$j] > $t[$j + 1]`"
+       },
+       {
+        "t": "Toujours"
+       },
+       {
+        "t": "Si `$j` est pair"
+       }
+      ]
+     },
+     "corrige": "En décroissant, le plus grand doit passer devant : on échange quand le premier est plus petit.\n- `>` : ce serait pour un tri croissant."
+    }
+   ]
+  },
+  {
+   "id": "php6-018",
+   "notion": "6.5",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "question": "<?php\n// échanger $t[0] et $t[1]\n$tmp = $t[0];\n$t[0] = [_];\n$t[1] = [_];",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "$t[1]",
+       "$tmp",
+       "$t[0]"
+      ],
+      "attendu": [
+       "$t[1]",
+       "$tmp"
+      ]
+     },
+     "corrige": "On sauvegarde `$t[0]`, on y copie `$t[1]`, puis on met l'ancienne valeur (`$tmp`) dans `$t[1]`."
+    }
+   ]
+  },
+  {
+   "id": "php6-019",
+   "notion": "6.5",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "L": "12, 5, 18, 9",
+      "P1": "12, 18, 9, 5",
+      "P1M": "12\\s*,\\s*18\\s*,\\s*9\\s*,\\s*5"
+     },
+     {
+      "L": "13, 19, 2, 7",
+      "P1": "19, 13, 7, 2",
+      "P1M": "19\\s*,\\s*13\\s*,\\s*7\\s*,\\s*2"
+     },
+     {
+      "L": "20, 4, 16",
+      "P1": "20, 16, 4",
+      "P1M": "20\\s*,\\s*16\\s*,\\s*4"
+     },
+     {
+      "L": "3, 14, 7, 1, 10",
+      "P1": "14, 7, 3, 10, 1",
+      "P1M": "14\\s*,\\s*7\\s*,\\s*3\\s*,\\s*10\\s*,\\s*1"
+     },
+     {
+      "L": "8, 2, 11, 6, 15",
+      "P1": "8, 11, 6, 15, 2",
+      "P1M": "8\\s*,\\s*11\\s*,\\s*6\\s*,\\s*15\\s*,\\s*2"
+     },
+     {
+      "L": "5, 1, 9, 12, 4, 6",
+      "P1": "5, 9, 12, 4, 6, 1",
+      "P1M": "5\\s*,\\s*9\\s*,\\s*12\\s*,\\s*4\\s*,\\s*6\\s*,\\s*1"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "question": "Tri à bulles **décroissant** de `[[[L]]]` : à quoi ressemble le tableau après le **1er passage** de la boucle intérieure ? (écris les valeurs séparées par des virgules)",
+     "rep": {
+      "type": "texte",
+      "motif": "\\[?\\s*[[P1M]]\\s*\\]?",
+      "exemple": "[[P1]]"
+     },
+     "corrige": "On compare les voisins de gauche à droite et on échange quand le premier est plus petit : **[[P1]]**. La plus petite valeur est arrivée au bout."
+    }
+   ]
+  },
+  {
+   "id": "php6-020",
+   "notion": "6.6",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Avec `$m = [[M]];`, que vaut `$m[[[I]]][[[J]]]` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "M": "[[3, 8, 2, 7], [5, 1, 7, 6], [0, 0, 3, 7]]",
+      "I": "0",
+      "J": "0",
+      "R": "3"
+     },
+     {
+      "M": "[[6, 1, 0], [3, 6, 4], [0, 4, 2]]",
+      "I": "1",
+      "J": "2",
+      "R": "4"
+     },
+     {
+      "M": "[[2, 3, 9], [2, 4, 0], [7, 9, 9]]",
+      "I": "0",
+      "J": "2",
+      "R": "9"
+     },
+     {
+      "M": "[[4, 2, 1], [3, 3, 0], [2, 3, 7]]",
+      "I": "1",
+      "J": "0",
+      "R": "3"
+     },
+     {
+      "M": "[[2, 1, 4, 5], [7, 0, 2, 3]]",
+      "I": "1",
+      "J": "3",
+      "R": "3"
+     },
+     {
+      "M": "[[0, 4, 4, 5], [6, 2, 9, 6]]",
+      "I": "0",
+      "J": "0",
+      "R": "0"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.6"
+     ],
+     "question": "Avec `$m = [[M]];`, que vaut `$m[[[I]]][[[J]]]` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "Ligne [[I]], colonne [[J]] : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "php6-021",
+   "notion": "6.6",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.6"
+     ],
+     "question": "Comment obtenir le nombre de **colonnes** d'une matrice `$m` (lignes de même longueur) ?",
+     "rep": {
+      "type": "choix",
+      "bon": "`count($m[0])`",
+      "pieges": [
+       {
+        "t": "`count($m)`"
+       },
+       {
+        "t": "`count($m[][0])`"
+       },
+       {
+        "t": "`strlen($m)`"
+       }
+      ]
+     },
+     "corrige": "Une ligne est un tableau : sa longueur est le nombre de colonnes.\n- `count($m)` donne le nombre de lignes.\n- `$m[][0]` n'est pas une lecture valide."
+    }
+   ]
+  },
+  {
+   "id": "php6-022",
+   "notion": "6.6",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.6"
+     ],
+     "question": "<?php\nfor ($i = 0; $i < 3; $i++) {\n    for ($j = 0; $j < 4; $j++) {\n        $m[[_]][[_]] = 0;\n    }\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "$i",
+       "$j",
+       "$m"
+      ],
+      "attendu": [
+       "$i",
+       "$j"
+      ]
+     },
+     "corrige": "Premier indice : la ligne (`$i`, boucle extérieure) ; second : la colonne (`$j`)."
+    }
+   ]
+  },
+  {
+   "id": "php6-101",
+   "notion": "6.3",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Bulletin de notes",
+   "forme": "exo",
+   "enonce": "Le but : analyser une liste de notes reçue dans l'adresse.\n\n**Données reçues** :\n- `$_GET['notes']` : des notes entières séparées par des virgules (ex. `[[CSV]]`)\n\n**Ce qu'il fait** :\n1. découpe la liste en tableau ;\n2. calcule le nombre de notes, la moyenne (arrondie à 2 décimales avec `round`) et la meilleure note.\n\n**Ce qu'il affiche** : trois lignes : `Notes : …` (les notes séparées par `, `), `Moyenne : …`, `Meilleure : …`.\n\n**Exemple**\n```text\nDonnées : notes=[[CSV]]\nPage :\nNotes : [[LISTE]]\nMoyenne : [[MOY]]\nMeilleure : [[MAX]]\n```",
+   "duree": 6.3,
+   "variantes": {
+    "liste": [
+     {
+      "CSV": "15,11,9",
+      "LISTE": "15, 11, 9",
+      "N": "3",
+      "SOMME": "35",
+      "MOY": "11.67",
+      "MAX": "15",
+      "S2_0": "Notes : 15, 11, 9<br />Moyenne : 11.67<br />Meilleure : 15",
+      "S2_1": "Notes : 10, 20<br />Moyenne : 15<br />Meilleure : 20",
+      "S2_2": "Notes : 7<br />Moyenne : 7<br />Meilleure : 7"
+     },
+     {
+      "CSV": "15,16,9,17",
+      "LISTE": "15, 16, 9, 17",
+      "N": "4",
+      "SOMME": "57",
+      "MOY": "14.25",
+      "MAX": "17",
+      "S2_0": "Notes : 15, 16, 9, 17<br />Moyenne : 14.25<br />Meilleure : 17",
+      "S2_1": "Notes : 10, 20<br />Moyenne : 15<br />Meilleure : 20",
+      "S2_2": "Notes : 7<br />Moyenne : 7<br />Meilleure : 7"
+     },
+     {
+      "CSV": "13,17,14",
+      "LISTE": "13, 17, 14",
+      "N": "3",
+      "SOMME": "44",
+      "MOY": "14.67",
+      "MAX": "17",
+      "S2_0": "Notes : 13, 17, 14<br />Moyenne : 14.67<br />Meilleure : 17",
+      "S2_1": "Notes : 10, 20<br />Moyenne : 15<br />Meilleure : 20",
+      "S2_2": "Notes : 7<br />Moyenne : 7<br />Meilleure : 7"
+     },
+     {
+      "CSV": "17,18,11",
+      "LISTE": "17, 18, 11",
+      "N": "3",
+      "SOMME": "46",
+      "MOY": "15.33",
+      "MAX": "18",
+      "S2_0": "Notes : 17, 18, 11<br />Moyenne : 15.33<br />Meilleure : 18",
+      "S2_1": "Notes : 10, 20<br />Moyenne : 15<br />Meilleure : 20",
+      "S2_2": "Notes : 7<br />Moyenne : 7<br />Meilleure : 7"
+     },
+     {
+      "CSV": "14,13,8,11,18,9",
+      "LISTE": "14, 13, 8, 11, 18, 9",
+      "N": "6",
+      "SOMME": "73",
+      "MOY": "12.17",
+      "MAX": "18",
+      "S2_0": "Notes : 14, 13, 8, 11, 18, 9<br />Moyenne : 12.17<br />Meilleure : 18",
+      "S2_1": "Notes : 10, 20<br />Moyenne : 15<br />Meilleure : 20",
+      "S2_2": "Notes : 7<br />Moyenne : 7<br />Meilleure : 7"
+     },
+     {
+      "CSV": "13,11,17",
+      "LISTE": "13, 11, 17",
+      "N": "3",
+      "SOMME": "41",
+      "MOY": "13.67",
+      "MAX": "17",
+      "S2_0": "Notes : 13, 11, 17<br />Moyenne : 13.67<br />Meilleure : 17",
+      "S2_1": "Notes : 10, 20<br />Moyenne : 15<br />Meilleure : 20",
+      "S2_2": "Notes : 7<br />Moyenne : 7<br />Meilleure : 7"
+     }
+    ]
+   },
+   "guidage": "**Plan** : `explode` → `implode` pour l'affichage → `array_sum` / `count` → `round(…, 2)` → `max`.",
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "consigne": "Écris l'instruction qui range dans `$notes` le tableau des notes reçues.",
+     "question": "Instruction ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\$notes\\s*=\\s*explode\\s*\\(\\s*([\"']),\\1\\s*,\\s*\\$_GET\\[\\s*([\"'])notes\\2\\s*\\]\\s*\\)\\s*;?",
+      "exemple": "$notes = explode(\",\", $_GET['notes']);",
+      "flags": ""
+     },
+     "indices": [
+      "`explode(séparateur, chaîne)`."
+     ],
+     "corrige": "`$notes = explode(\",\", $_GET['notes']);` : séparateur d'abord, chaîne ensuite.",
+     "guide": true,
+     "duree": 0.8
+    },
+    {
+     "notions": [
+      "6.3"
+     ],
+     "consigne": "Avec les notes de l'exemple, que vaut la moyenne arrondie à 2 décimales ?",
+     "question": "Moyenne ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[MOY]]",
+      "tol": 0.01
+     },
+     "indices": [
+      "Additionne puis divise par le nombre de notes."
+     ],
+     "corrige": "Somme [[SOMME]] / [[N]] notes = **[[MOY]]**.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "6.3"
+     ],
+     "consigne": "Écris le script :\n1. `$notes = explode(…);` ;\n2. `echo \"Notes : \" . implode(\", \", $notes) . \"<br />\";` ;\n3. `$moy = round(array_sum($notes) / count($notes), 2);` et la ligne `Moyenne : …` ;\n4. la ligne `Meilleure : ` avec `max($notes)`.",
+     "question": "Écris le script complet.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "notes": "[[CSV]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "get": {
+         "notes": "10,20"
+        }
+       },
+       {
+        "sortie": "[[S2_2]]",
+        "get": {
+         "notes": "7"
+        }
+       }
+      ],
+      "exemple": "<?php\n$notes = explode(\",\", $_GET['notes']);\necho \"Notes : \" . implode(\", \", $notes) . \"<br />\";\n$moy = round(array_sum($notes) / count($notes), 2);\necho \"Moyenne : \" . $moy . \"<br />\";\necho \"Meilleure : \" . max($notes);",
+      "exige": [
+       {
+        "motif": "explode\\s*\\(",
+        "msg": "Découpe la liste avec explode."
+       }
+      ]
+     },
+     "indices": [
+      "Trois `echo`, les deux premiers terminés par `<br />`.",
+      "`round(array_sum($notes) / count($notes), 2)`"
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\n$notes = explode(\",\", $_GET['notes']);\necho \"Notes : \" . implode(\", \", $notes) . \"<br />\";\n$moy = round(array_sum($notes) / count($notes), 2);\necho \"Moyenne : \" . $moy . \"<br />\";\necho \"Meilleure : \" . max($notes);\n```",
+     "duree": 5
+    }
+   ]
+  },
+  {
+   "id": "php6-102",
+   "notion": "6.5",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Statistiques d'un tirage aléatoire",
+   "forme": "exo",
+   "enonce": "Le but : remplir un tableau d'entiers aléatoires, puis en calculer le minimum, le maximum et la moyenne **à la main**. (Cours, exercice slide 38)\n\n**Données reçues** :\n- `$_GET['n']` : le nombre de valeurs à tirer\n- `$_GET['graine']` : la graine du tirage (pour obtenir toujours les mêmes nombres)\n\n**Ce qu'il fait** :\n1. appelle `mt_srand(graine)` puis remplit un tableau de `n` entiers `mt_rand(0, 1000)` ;\n2. affiche le tableau (valeurs séparées par une espace) ;\n3. cherche le minimum et le maximum **avec une boucle** (sans `min` ni `max`) ;\n4. calcule la moyenne arrondie à 2 décimales.\n\n**Ce qu'il affiche** : 4 lignes : les valeurs, `Min : …`, `Max : …`, `Moyenne : …`.\n\n**Exemple**\n```text\nDonnées : n=5, graine=[[G]]\nPage :\n[[PAGE]]\n```",
+   "duree": 10.5,
+   "variantes": {
+    "liste": [
+     {
+      "G": "368",
+      "G2": "1723",
+      "PAGE": "363 654 138 505 465\nMin : 138\nMax : 654\nMoyenne : 425",
+      "S0_0": "363 654 138 505 465",
+      "S0_1": "539 542 445",
+      "S2_0": "363 654 138 505 465<br />Min : 138<br />Max : 654<br />Moyenne : 425",
+      "S2_1": "731 158 804 258 213 472 727 775 988 401 966 204 77 581 334 126 365 792 871 550 442 769 265 692 772 582 24 633 15 404 428 453 989 810 40 567 156 435 31 641 406 749 11 744 271 944 692 810 471 407 151 577 948 173 366 905 16 586 626 620 606 969 938 843 669 527 908 755 865 811 42 22 722 495 809 626 128 515 920 777 26 941 952 673 280 609 497 721 19 710 905 417 68 752 321 217 363 137 142 516<br />Min : 11<br />Max : 989<br />Moyenne : 522.27",
+      "S2_2": "158<br />Min : 158<br />Max : 158<br />Moyenne : 158"
+     },
+     {
+      "G": "355",
+      "G2": "5227",
+      "PAGE": "940 511 78 107 237\nMin : 78\nMax : 940\nMoyenne : 374.6",
+      "S0_0": "940 511 78 107 237",
+      "S0_1": "539 542 445",
+      "S2_0": "940 511 78 107 237<br />Min : 78<br />Max : 940<br />Moyenne : 374.6",
+      "S2_1": "509 812 979 561 677 480 810 108 170 798 611 689 73 795 449 209 962 497 327 256 170 292 857 342 146 523 486 198 722 966 109 119 100 625 773 669 896 119 201 435 21 262 894 719 533 983 166 966 990 309 144 861 882 527 715 976 385 155 64 473 232 800 69 433 854 359 34 412 454 862 185 638 682 944 524 907 364 373 132 569 961 451 847 196 365 308 332 817 313 246 180 773 14 260 354 798 628 351 645 588<br />Min : 14<br />Max : 990<br />Moyenne : 497.99",
+      "S2_2": "158<br />Min : 158<br />Max : 158<br />Moyenne : 158"
+     },
+     {
+      "G": "969",
+      "G2": "7160",
+      "PAGE": "810 674 775 927 151\nMin : 151\nMax : 927\nMoyenne : 667.4",
+      "S0_0": "810 674 775 927 151",
+      "S0_1": "539 542 445",
+      "S2_0": "810 674 775 927 151<br />Min : 151<br />Max : 927<br />Moyenne : 667.4",
+      "S2_1": "127 970 287 176 156 13 724 918 233 604 243 158 19 244 688 208 369 115 312 388 84 230 213 302 813 843 722 124 674 960 763 300 200 961 487 656 7 85 399 380 400 442 301 409 197 442 704 692 386 115 946 321 269 526 724 105 910 702 223 449 966 669 486 79 881 673 20 912 499 301 404 952 673 410 144 824 976 408 330 288 106 821 581 41 436 811 290 884 276 929 449 661 569 354 0 561 191 306 384 245<br />Min : 0<br />Max : 976<br />Moyenne : 452.08",
+      "S2_2": "158<br />Min : 158<br />Max : 158<br />Moyenne : 158"
+     },
+     {
+      "G": "187",
+      "G2": "8532",
+      "PAGE": "55 970 119 330 528\nMin : 55\nMax : 970\nMoyenne : 400.4",
+      "S0_0": "55 970 119 330 528",
+      "S0_1": "539 542 445",
+      "S2_0": "55 970 119 330 528<br />Min : 55<br />Max : 970<br />Moyenne : 400.4",
+      "S2_1": "369 988 681 233 702 308 984 479 808 338 787 406 536 549 919 446 768 648 201 131 962 954 281 498 574 763 74 455 29 306 628 128 39 25 262 789 679 529 662 766 387 954 706 851 187 482 148 892 610 619 598 68 194 673 387 806 988 707 428 199 218 128 64 18 561 179 858 2 972 645 301 684 350 356 0 739 375 159 844 546 186 25 779 285 506 185 759 97 842 151 811 276 583 407 413 967 615 906 459 952<br />Min : 0<br />Max : 988<br />Moyenne : 497.71",
+      "S2_2": "158<br />Min : 158<br />Max : 158<br />Moyenne : 158"
+     },
+     {
+      "G": "679",
+      "G2": "5368",
+      "PAGE": "823 45 585 294 612\nMin : 45\nMax : 823\nMoyenne : 471.8",
+      "S0_0": "823 45 585 294 612",
+      "S0_1": "539 542 445",
+      "S2_0": "823 45 585 294 612<br />Min : 45<br />Max : 823<br />Moyenne : 471.8",
+      "S2_1": "78 374 109 852 821 75 751 25 101 723 288 303 610 643 242 878 615 400 877 465 745 522 797 700 963 897 234 583 854 449 63 657 765 321 535 190 673 563 272 386 598 81 201 631 838 15 341 22 672 20 229 295 650 451 419 879 567 589 479 68 645 713 8 27 968 567 767 283 543 668 519 639 886 395 841 340 270 877 634 176 340 276 885 518 205 506 215 848 426 777 12 279 5 522 180 181 561 900 175 720<br />Min : 5<br />Max : 968<br />Moyenne : 477.41",
+      "S2_2": "158<br />Min : 158<br />Max : 158<br />Moyenne : 158"
+     },
+     {
+      "G": "660",
+      "G2": "6754",
+      "PAGE": "446 801 276 514 181\nMin : 181\nMax : 801\nMoyenne : 443.6",
+      "S0_0": "446 801 276 514 181",
+      "S0_1": "539 542 445",
+      "S2_0": "446 801 276 514 181<br />Min : 181<br />Max : 801<br />Moyenne : 443.6",
+      "S2_1": "130 363 259 153 145 888 654 377 672 614 998 445 998 441 657 187 323 447 448 600 643 630 763 851 215 225 818 853 390 822 875 278 408 52 124 258 864 975 658 473 187 465 514 828 208 110 449 159 504 890 93 557 795 47 97 13 28 522 875 780 312 627 548 205 551 476 382 596 658 256 643 481 313 778 902 820 948 60 843 671 495 811 618 80 137 419 188 544 732 162 307 12 315 770 70 327 770 599 312 230<br />Min : 12<br />Max : 998<br />Moyenne : 480.63",
+      "S2_2": "158<br />Min : 158<br />Max : 158<br />Moyenne : 158"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `mt_srand` + boucle de remplissage → 2. `implode` → 3. `$min = $max = $t[0];` puis une boucle de comparaison → 4. `array_sum` / `count`.\n\n**Piège** : la graine doit être fixée **avant** le premier `mt_rand`.",
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Jalon : remplis le tableau et affiche-le.\n1. `$n = (int) $_GET['n'];` et `mt_srand((int) $_GET['graine']);` ;\n2. `$t = [];` puis une boucle de `n` tours avec `$t[] = mt_rand(0, 1000);` ;\n3. `echo implode(\" \", $t);`.",
+     "question": "Jalon : remplir et afficher.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S0_0]]",
+        "get": {
+         "n": "5",
+         "graine": "[[G]]"
+        }
+       },
+       {
+        "sortie": "[[S0_1]]",
+        "get": {
+         "n": "3",
+         "graine": "1"
+        }
+       }
+      ],
+      "exemple": "<?php\n$n = (int) $_GET['n'];\nmt_srand((int) $_GET['graine']);\n$t = [];\nfor ($i = 0; $i < $n; $i++) {\n    $t[] = mt_rand(0, 1000);\n}\necho implode(\" \", $t);"
+     },
+     "indices": [
+      "Une boucle `for` de 0 à `$n - 1`."
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\n$n = (int) $_GET['n'];\nmt_srand((int) $_GET['graine']);\n$t = [];\nfor ($i = 0; $i < $n; $i++) {\n    $t[] = mt_rand(0, 1000);\n}\necho implode(\" \", $t);\n```",
+     "guide": true,
+     "duree": 3
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Pour chercher le minimum, quelle valeur donne-t-on à `$min` avant la boucle ?",
+     "question": "Valeur initiale de $min ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\$t\\[\\s*0\\s*\\]",
+      "exemple": "$t[0]"
+     },
+     "indices": [
+      "La première case du tableau."
+     ],
+     "corrige": "`$t[0]` : une vraie valeur du tableau (jamais 0 ni 1000 « au hasard »).",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Complète le script : après l'affichage (`<br />` à la fin de la ligne des valeurs), cherche `$min` et `$max` avec une boucle (sans `min` ni `max`), puis affiche `Min : …`, `Max : …` et `Moyenne : …` (arrondie à 2 décimales).",
+     "question": "Écris le script complet.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "n": "5",
+         "graine": "[[G]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "get": {
+         "n": "100",
+         "graine": "[[G2]]"
+        }
+       },
+       {
+        "sortie": "[[S2_2]]",
+        "get": {
+         "n": "1",
+         "graine": "9"
+        }
+       }
+      ],
+      "exemple": "<?php\n$n = (int) $_GET['n'];\nmt_srand((int) $_GET['graine']);\n$t = [];\nfor ($i = 0; $i < $n; $i++) {\n    $t[] = mt_rand(0, 1000);\n}\necho implode(\" \", $t) . \"<br />\";\n$min = $t[0];\n$max = $t[0];\nforeach ($t as $v) {\n    if ($v < $min) {\n        $min = $v;\n    }\n    if ($v > $max) {\n        $max = $v;\n    }\n}\necho \"Min : \" . $min . \"<br />\";\necho \"Max : \" . $max . \"<br />\";\necho \"Moyenne : \" . round(array_sum($t) / count($t), 2);",
+      "interdit": [
+       {
+        "motif": "\\b(min|max)\\s*\\(",
+        "msg": "Cherche le minimum et le maximum avec une boucle, sans les fonctions min et max."
+       }
+      ]
+     },
+     "indices": [
+      "`$min = $t[0]; $max = $t[0];` puis `foreach ($t as $v)` avec deux `if`.",
+      "N'oublie pas d'ajouter `<br />` après la ligne des valeurs."
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\n$n = (int) $_GET['n'];\nmt_srand((int) $_GET['graine']);\n$t = [];\nfor ($i = 0; $i < $n; $i++) {\n    $t[] = mt_rand(0, 1000);\n}\necho implode(\" \", $t) . \"<br />\";\n$min = $t[0];\n$max = $t[0];\nforeach ($t as $v) {\n    if ($v < $min) {\n        $min = $v;\n    }\n    if ($v > $max) {\n        $max = $v;\n    }\n}\necho \"Min : \" . $min . \"<br />\";\necho \"Max : \" . $max . \"<br />\";\necho \"Moyenne : \" . round(array_sum($t) / count($t), 2);\n```",
+     "depart": "<?php\n$n = (int) $_GET['n'];\nmt_srand((int) $_GET['graine']);\n$t = [];\nfor ($i = 0; $i < $n; $i++) {\n    $t[] = mt_rand(0, 1000);\n}\necho implode(\" \", $t);",
+     "duree": 7
+    }
+   ]
+  },
+  {
+   "id": "php6-103",
+   "notion": "6.5",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Tri décroissant sans sort",
+   "forme": "exo",
+   "enonce": "Le but : trier un tableau par ordre décroissant **sans** `sort` ni `rsort`, avec le tri à bulles. (Cours, exercice slide 48)\n\n**Données reçues** :\n- `$_GET['t']` : des entiers séparés par des virgules\n\n**Ce qu'il fait** :\n1. découpe la liste en tableau d'entiers ;\n2. trie le tableau du plus grand au plus petit en échangeant des voisins.\n\n**Ce qu'il affiche** : les valeurs triées séparées par une espace.\n\n**Exemple**\n```text\nDonnées : t=[[CSV]]\nPage :\n[[TRI]]\n```",
+   "duree": 9,
+   "variantes": {
+    "liste": [
+     {
+      "CSV": "26,9,18,3,7,41",
+      "TRI": "41 26 18 9 7 3",
+      "P1": "26, 18, 9, 7, 41, 3",
+      "P1M": "26\\s*,\\s*18\\s*,\\s*9\\s*,\\s*7\\s*,\\s*41\\s*,\\s*3",
+      "S2_0": "41 26 18 9 7 3",
+      "S2_1": "5 4 3 2 1",
+      "S2_2": "100 25 9 3"
+     },
+     {
+      "CSV": "7,18,12,9,41",
+      "TRI": "41 18 12 9 7",
+      "P1": "18, 12, 9, 41, 7",
+      "P1M": "18\\s*,\\s*12\\s*,\\s*9\\s*,\\s*41\\s*,\\s*7",
+      "S2_0": "41 18 12 9 7",
+      "S2_1": "5 4 3 2 1",
+      "S2_2": "100 25 9 3"
+     },
+     {
+      "CSV": "12,18,3,26,7,5",
+      "TRI": "26 18 12 7 5 3",
+      "P1": "18, 12, 26, 7, 5, 3",
+      "P1M": "18\\s*,\\s*12\\s*,\\s*26\\s*,\\s*7\\s*,\\s*5\\s*,\\s*3",
+      "S2_0": "26 18 12 7 5 3",
+      "S2_1": "5 4 3 2 1",
+      "S2_2": "100 25 9 3"
+     },
+     {
+      "CSV": "12,26,9,33",
+      "TRI": "33 26 12 9",
+      "P1": "26, 12, 33, 9",
+      "P1M": "26\\s*,\\s*12\\s*,\\s*33\\s*,\\s*9",
+      "S2_0": "33 26 12 9",
+      "S2_1": "5 4 3 2 1",
+      "S2_2": "100 25 9 3"
+     },
+     {
+      "CSV": "9,3,7,33,41",
+      "TRI": "41 33 9 7 3",
+      "P1": "9, 7, 33, 41, 3",
+      "P1M": "9\\s*,\\s*7\\s*,\\s*33\\s*,\\s*41\\s*,\\s*3",
+      "S2_0": "41 33 9 7 3",
+      "S2_1": "5 4 3 2 1",
+      "S2_2": "100 25 9 3"
+     },
+     {
+      "CSV": "9,12,41,7,3",
+      "TRI": "41 12 9 7 3",
+      "P1": "12, 41, 9, 7, 3",
+      "P1M": "12\\s*,\\s*41\\s*,\\s*9\\s*,\\s*7\\s*,\\s*3",
+      "S2_0": "41 12 9 7 3",
+      "S2_1": "5 4 3 2 1",
+      "S2_2": "100 25 9 3"
+     }
+    ]
+   },
+   "guidage": "**Plan** : `explode` → deux boucles imbriquées → comparer `$t[$j]` et `$t[$j + 1]` → échange en 3 temps → `implode`.",
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Écris l'échange de `$t[$j]` et `$t[$j + 1]` en trois instructions (sur une ligne, séparées par des espaces).",
+     "question": "Échange ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\$tmp\\s*=\\s*\\$t\\[\\s*\\$j\\s*\\]\\s*;\\s*\\$t\\[\\s*\\$j\\s*\\]\\s*=\\s*\\$t\\[\\s*\\$j\\s*\\+\\s*1\\s*\\]\\s*;\\s*\\$t\\[\\s*\\$j\\s*\\+\\s*1\\s*\\]\\s*=\\s*\\$tmp\\s*;?",
+      "exemple": "$tmp = $t[$j]; $t[$j] = $t[$j + 1]; $t[$j + 1] = $tmp;",
+      "flags": ""
+     },
+     "indices": [
+      "Sauvegarde d'abord `$t[$j]` dans `$tmp`."
+     ],
+     "corrige": "`$tmp = $t[$j]; $t[$j] = $t[$j + 1]; $t[$j + 1] = $tmp;`",
+     "guide": true,
+     "duree": 1
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Sur `[[[CSV]]]`, à quoi ressemble le tableau après le **1er passage** (voisins de gauche à droite, échange si le premier est plus petit) ?",
+     "question": "Après le 1er passage ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\[?\\s*[[P1M]]\\s*\\]?",
+      "exemple": "[[P1]]"
+     },
+     "indices": [
+      "Avance de gauche à droite en comparant chaque paire de voisins."
+     ],
+     "corrige": "Après un passage : **[[P1]]** (la plus petite valeur est au bout).",
+     "guide": true,
+     "duree": 1
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Écris le script :\n1. `$t = explode(\",\", $_GET['t']);` ;\n2. `$n = count($t);` ;\n3. `for ($i = 0; $i < $n - 1; $i++)` puis `for ($j = 0; $j < $n - 1 - $i; $j++)` ;\n4. si `$t[$j] < $t[$j + 1]`, échange ;\n5. `echo implode(\" \", $t);`.",
+     "question": "Écris le script complet.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "t": "[[CSV]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "get": {
+         "t": "1,2,3,4,5"
+        }
+       },
+       {
+        "sortie": "[[S2_2]]",
+        "get": {
+         "t": "9,25,100,3"
+        }
+       }
+      ],
+      "exemple": "<?php\n$t = explode(\",\", $_GET['t']);\n$n = count($t);\nfor ($i = 0; $i < $n - 1; $i++) {\n    for ($j = 0; $j < $n - 1 - $i; $j++) {\n        if ((int) $t[$j] < (int) $t[$j + 1]) {\n            $tmp = $t[$j];\n            $t[$j] = $t[$j + 1];\n            $t[$j + 1] = $tmp;\n        }\n    }\n}\necho implode(\" \", $t);",
+      "interdit": [
+       {
+        "motif": "\\b(r?sort|usort|uasort|arsort|asort|krsort|ksort)\\s*\\(",
+        "msg": "Trie sans les fonctions de tri de PHP (c'est le but de l'exercice)."
+       }
+      ]
+     },
+     "indices": [
+      "La boucle intérieure compare les voisins ; la boucle extérieure répète les passages.",
+      "Les valeurs de `explode` sont des chaînes : `\"9\" < \"25\"` compare bien des nombres ici (chaînes numériques), mais `(int)` rend l'intention claire."
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\n$t = explode(\",\", $_GET['t']);\n$n = count($t);\nfor ($i = 0; $i < $n - 1; $i++) {\n    for ($j = 0; $j < $n - 1 - $i; $j++) {\n        if ((int) $t[$j] < (int) $t[$j + 1]) {\n            $tmp = $t[$j];\n            $t[$j] = $t[$j + 1];\n            $t[$j + 1] = $tmp;\n        }\n    }\n}\necho implode(\" \", $t);\n```",
+     "duree": 7
+    }
+   ]
+  },
+  {
+   "id": "php6-104",
+   "notion": "6.6",
+   "brique": "php-6-tableaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Matrice des pairs",
+   "forme": "exo",
+   "enonce": "Le but : remplir une matrice d'entiers aléatoires et l'afficher en remplaçant les impairs par `X`. (Cours, exercice slide 39)\n\n**Données reçues** :\n- `$_GET['l']`, `$_GET['c']` : nombre de lignes et de colonnes\n- `$_GET['graine']` : la graine du tirage\n\n**Ce qu'il fait** :\n1. après `mt_srand(graine)`, remplit la matrice ligne par ligne avec `mt_rand(-100, 100)` ;\n2. calcule la moyenne de tous les éléments (arrondie à 2 décimales) ;\n3. affiche la matrice dans un tableau HTML (`<table>`, `<tr>`, `<td>`), chaque nombre impair remplacé par `X`.\n\n**Ce qu'il affiche** : le tableau, puis `Moyenne : …`. Écris les cellules collées (`<td>…</td><td>…</td>`), sans espace entre elles : la page est comparée case par case.",
+   "duree": 11.5,
+   "variantes": {
+    "liste": [
+     {
+      "G": "869",
+      "G2": "9389",
+      "S1_0": "<table><tr><td>-55</td><td>89</td><td>39</td></tr><tr><td>-12</td><td>-68</td><td>-18</td></tr></table>",
+      "S2_0": "<table><tr><td>X</td><td>X</td><td>X</td></tr><tr><td>-12</td><td>-68</td><td>-18</td></tr></table>Moyenne : -4.17",
+      "S2_1": "<table><tr><td>X</td><td>76</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>-38</td><td>X</td><td>-16</td><td>34</td></tr><tr><td>-50</td><td>X</td><td>X</td><td>24</td><td>92</td><td>88</td><td>X</td><td>-24</td><td>X</td><td>X</td><td>X</td><td>X</td><td>-16</td><td>X</td><td>X</td></tr><tr><td>X</td><td>-26</td><td>X</td><td>X</td><td>34</td><td>X</td><td>18</td><td>28</td><td>X</td><td>0</td><td>X</td><td>14</td><td>X</td><td>X</td><td>X</td></tr><tr><td>X</td><td>X</td><td>X</td><td>X</td><td>24</td><td>-4</td><td>-62</td><td>-12</td><td>-20</td><td>74</td><td>-64</td><td>86</td><td>78</td><td>X</td><td>X</td></tr><tr><td>92</td><td>X</td><td>-12</td><td>X</td><td>94</td><td>68</td><td>X</td><td>-80</td><td>-14</td><td>X</td><td>96</td><td>-62</td><td>X</td><td>X</td><td>X</td></tr><tr><td>-86</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>-98</td><td>X</td><td>-38</td><td>2</td><td>X</td><td>-90</td><td>X</td><td>-18</td><td>X</td></tr><tr><td>94</td><td>32</td><td>X</td><td>86</td><td>-46</td><td>X</td><td>X</td><td>-90</td><td>48</td><td>X</td><td>70</td><td>X</td><td>X</td><td>X</td><td>88</td></tr><tr><td>16</td><td>98</td><td>X</td><td>X</td><td>X</td><td>74</td><td>X</td><td>X</td><td>-86</td><td>X</td><td>62</td><td>X</td><td>76</td><td>22</td><td>-74</td></tr><tr><td>X</td><td>98</td><td>X</td><td>-40</td><td>X</td><td>12</td><td>66</td><td>X</td><td>X</td><td>-36</td><td>-88</td><td>8</td><td>X</td><td>12</td><td>X</td></tr><tr><td>X</td><td>20</td><td>50</td><td>X</td><td>X</td><td>X</td><td>X</td><td>-66</td><td>-72</td><td>50</td><td>X</td><td>X</td><td>34</td><td>X</td><td>-12</td></tr></table>Moyenne : 2.76"
+     },
+     {
+      "G": "85",
+      "G2": "6471",
+      "S1_0": "<table><tr><td>-19</td><td>-87</td><td>-26</td></tr><tr><td>-95</td><td>65</td><td>44</td></tr></table>",
+      "S2_0": "<table><tr><td>X</td><td>X</td><td>-26</td></tr><tr><td>X</td><td>X</td><td>44</td></tr></table>Moyenne : -19.67",
+      "S2_1": "<table><tr><td>78</td><td>X</td><td>X</td><td>-54</td><td>X</td><td>X</td><td>6</td><td>X</td><td>6</td><td>16</td><td>X</td><td>-36</td><td>X</td><td>X</td><td>14</td></tr><tr><td>14</td><td>X</td><td>X</td><td>-10</td><td>X</td><td>X</td><td>42</td><td>X</td><td>X</td><td>70</td><td>X</td><td>-18</td><td>X</td><td>X</td><td>-18</td></tr><tr><td>X</td><td>X</td><td>X</td><td>90</td><td>X</td><td>X</td><td>X</td><td>X</td><td>-88</td><td>X</td><td>X</td><td>X</td><td>4</td><td>X</td><td>98</td></tr><tr><td>X</td><td>X</td><td>80</td><td>X</td><td>66</td><td>78</td><td>X</td><td>-38</td><td>-24</td><td>X</td><td>-94</td><td>X</td><td>X</td><td>14</td><td>X</td></tr><tr><td>X</td><td>X</td><td>-22</td><td>X</td><td>X</td><td>X</td><td>-94</td><td>X</td><td>-40</td><td>42</td><td>X</td><td>-54</td><td>X</td><td>42</td><td>58</td></tr><tr><td>X</td><td>76</td><td>-72</td><td>X</td><td>X</td><td>-98</td><td>36</td><td>X</td><td>X</td><td>X</td><td>-40</td><td>-84</td><td>X</td><td>2</td><td>12</td></tr><tr><td>-46</td><td>-96</td><td>48</td><td>-34</td><td>X</td><td>X</td><td>X</td><td>18</td><td>X</td><td>X</td><td>22</td><td>X</td><td>X</td><td>X</td><td>X</td></tr><tr><td>12</td><td>X</td><td>98</td><td>-78</td><td>18</td><td>30</td><td>X</td><td>78</td><td>-22</td><td>X</td><td>-10</td><td>22</td><td>X</td><td>-64</td><td>-58</td></tr><tr><td>-28</td><td>48</td><td>X</td><td>-24</td><td>X</td><td>X</td><td>-8</td><td>-56</td><td>-42</td><td>18</td><td>X</td><td>-56</td><td>-82</td><td>X</td><td>-76</td></tr><tr><td>X</td><td>72</td><td>52</td><td>X</td><td>48</td><td>16</td><td>X</td><td>-82</td><td>-8</td><td>X</td><td>X</td><td>44</td><td>-14</td><td>X</td><td>-56</td></tr></table>Moyenne : -3.98"
+     },
+     {
+      "G": "589",
+      "G2": "5568",
+      "S1_0": "<table><tr><td>10</td><td>-48</td><td>4</td></tr><tr><td>53</td><td>95</td><td>-50</td></tr></table>",
+      "S2_0": "<table><tr><td>10</td><td>-48</td><td>4</td></tr><tr><td>X</td><td>X</td><td>-50</td></tr></table>Moyenne : 10.67",
+      "S2_1": "<table><tr><td>X</td><td>X</td><td>18</td><td>-24</td><td>84</td><td>-42</td><td>64</td><td>40</td><td>X</td><td>X</td><td>-18</td><td>-78</td><td>54</td><td>-64</td><td>-32</td></tr><tr><td>-72</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>34</td><td>X</td><td>X</td><td>-84</td><td>74</td><td>2</td><td>98</td><td>80</td><td>86</td></tr><tr><td>-42</td><td>84</td><td>X</td><td>-64</td><td>84</td><td>X</td><td>X</td><td>X</td><td>X</td><td>-100</td><td>X</td><td>14</td><td>-96</td><td>34</td><td>X</td></tr><tr><td>X</td><td>X</td><td>X</td><td>X</td><td>80</td><td>X</td><td>X</td><td>X</td><td>-30</td><td>X</td><td>X</td><td>X</td><td>X</td><td>-84</td><td>X</td></tr><tr><td>X</td><td>-44</td><td>X</td><td>X</td><td>24</td><td>X</td><td>-78</td><td>X</td><td>X</td><td>58</td><td>X</td><td>X</td><td>6</td><td>X</td><td>X</td></tr><tr><td>90</td><td>X</td><td>X</td><td>X</td><td>4</td><td>8</td><td>68</td><td>X</td><td>22</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td></tr><tr><td>X</td><td>X</td><td>-82</td><td>-30</td><td>X</td><td>X</td><td>X</td><td>X</td><td>-90</td><td>X</td><td>-30</td><td>X</td><td>X</td><td>X</td><td>48</td></tr><tr><td>X</td><td>X</td><td>70</td><td>-66</td><td>-44</td><td>28</td><td>X</td><td>X</td><td>32</td><td>-78</td><td>X</td><td>32</td><td>-24</td><td>X</td><td>-22</td></tr><tr><td>X</td><td>4</td><td>X</td><td>X</td><td>X</td><td>-8</td><td>-8</td><td>-46</td><td>X</td><td>98</td><td>34</td><td>X</td><td>64</td><td>-58</td><td>94</td></tr><tr><td>X</td><td>18</td><td>X</td><td>-20</td><td>X</td><td>X</td><td>X</td><td>84</td><td>-24</td><td>-20</td><td>X</td><td>X</td><td>36</td><td>X</td><td>74</td></tr></table>Moyenne : 1.25"
+     },
+     {
+      "G": "57",
+      "G2": "6826",
+      "S1_0": "<table><tr><td>69</td><td>76</td><td>56</td></tr><tr><td>-79</td><td>-12</td><td>66</td></tr></table>",
+      "S2_0": "<table><tr><td>X</td><td>76</td><td>56</td></tr><tr><td>X</td><td>-12</td><td>66</td></tr></table>Moyenne : 29.33",
+      "S2_1": "<table><tr><td>X</td><td>X</td><td>68</td><td>X</td><td>-100</td><td>-34</td><td>-12</td><td>-4</td><td>-64</td><td>38</td><td>X</td><td>-12</td><td>-2</td><td>X</td><td>X</td></tr><tr><td>18</td><td>18</td><td>56</td><td>X</td><td>34</td><td>62</td><td>-94</td><td>32</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>94</td></tr><tr><td>38</td><td>X</td><td>54</td><td>-44</td><td>X</td><td>90</td><td>10</td><td>X</td><td>X</td><td>98</td><td>X</td><td>X</td><td>46</td><td>X</td><td>X</td></tr><tr><td>X</td><td>-64</td><td>X</td><td>X</td><td>-32</td><td>X</td><td>78</td><td>X</td><td>X</td><td>X</td><td>68</td><td>50</td><td>X</td><td>40</td><td>-22</td></tr><tr><td>10</td><td>38</td><td>X</td><td>X</td><td>6</td><td>X</td><td>X</td><td>-82</td><td>8</td><td>4</td><td>X</td><td>X</td><td>-24</td><td>-84</td><td>X</td></tr><tr><td>X</td><td>X</td><td>X</td><td>-32</td><td>X</td><td>X</td><td>-4</td><td>36</td><td>X</td><td>-38</td><td>86</td><td>14</td><td>-98</td><td>X</td><td>-94</td></tr><tr><td>X</td><td>-78</td><td>76</td><td>58</td><td>X</td><td>44</td><td>X</td><td>-96</td><td>54</td><td>X</td><td>-44</td><td>X</td><td>X</td><td>X</td><td>X</td></tr><tr><td>90</td><td>50</td><td>-16</td><td>X</td><td>X</td><td>X</td><td>X</td><td>74</td><td>X</td><td>84</td><td>X</td><td>X</td><td>-24</td><td>72</td><td>X</td></tr><tr><td>-54</td><td>-8</td><td>X</td><td>X</td><td>X</td><td>52</td><td>X</td><td>-42</td><td>76</td><td>50</td><td>46</td><td>X</td><td>X</td><td>X</td><td>10</td></tr><tr><td>14</td><td>14</td><td>42</td><td>-12</td><td>X</td><td>-46</td><td>X</td><td>92</td><td>X</td><td>X</td><td>72</td><td>-24</td><td>X</td><td>28</td><td>18</td></tr></table>Moyenne : 4.21"
+     },
+     {
+      "G": "824",
+      "G2": "6909",
+      "S1_0": "<table><tr><td>9</td><td>25</td><td>69</td></tr><tr><td>14</td><td>-3</td><td>-14</td></tr></table>",
+      "S2_0": "<table><tr><td>X</td><td>X</td><td>X</td></tr><tr><td>14</td><td>X</td><td>-14</td></tr></table>Moyenne : 16.67",
+      "S2_1": "<table><tr><td>-30</td><td>54</td><td>-44</td><td>68</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>96</td><td>X</td><td>-4</td><td>X</td><td>X</td><td>X</td></tr><tr><td>X</td><td>X</td><td>68</td><td>X</td><td>X</td><td>36</td><td>8</td><td>-84</td><td>X</td><td>X</td><td>24</td><td>X</td><td>76</td><td>-8</td><td>X</td></tr><tr><td>X</td><td>100</td><td>X</td><td>54</td><td>88</td><td>X</td><td>X</td><td>-68</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td></tr><tr><td>78</td><td>-86</td><td>20</td><td>-28</td><td>-86</td><td>56</td><td>X</td><td>-30</td><td>76</td><td>16</td><td>X</td><td>X</td><td>24</td><td>-78</td><td>X</td></tr><tr><td>42</td><td>X</td><td>-80</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>82</td><td>X</td><td>X</td><td>68</td></tr><tr><td>X</td><td>92</td><td>X</td><td>-94</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>-70</td><td>20</td><td>-54</td><td>X</td></tr><tr><td>X</td><td>X</td><td>40</td><td>94</td><td>X</td><td>-38</td><td>98</td><td>X</td><td>8</td><td>0</td><td>72</td><td>78</td><td>62</td><td>X</td><td>X</td></tr><tr><td>68</td><td>-2</td><td>-12</td><td>14</td><td>-40</td><td>X</td><td>X</td><td>X</td><td>X</td><td>36</td><td>X</td><td>64</td><td>X</td><td>X</td><td>22</td></tr><tr><td>34</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>-48</td><td>X</td><td>-36</td><td>X</td><td>-16</td><td>X</td><td>38</td><td>68</td><td>X</td></tr><tr><td>X</td><td>X</td><td>X</td><td>78</td><td>X</td><td>-40</td><td>34</td><td>84</td><td>6</td><td>X</td><td>94</td><td>-46</td><td>X</td><td>X</td><td>-52</td></tr></table>Moyenne : 10.64"
+     },
+     {
+      "G": "774",
+      "G2": "2849",
+      "S1_0": "<table><tr><td>-27</td><td>29</td><td>9</td></tr><tr><td>1</td><td>97</td><td>26</td></tr></table>",
+      "S2_0": "<table><tr><td>X</td><td>X</td><td>X</td></tr><tr><td>X</td><td>X</td><td>26</td></tr></table>Moyenne : 22.5",
+      "S2_1": "<table><tr><td>-14</td><td>-66</td><td>72</td><td>72</td><td>X</td><td>X</td><td>2</td><td>-16</td><td>X</td><td>-66</td><td>84</td><td>X</td><td>-76</td><td>X</td><td>X</td></tr><tr><td>X</td><td>X</td><td>-16</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>-26</td><td>10</td><td>68</td><td>20</td><td>-28</td><td>62</td></tr><tr><td>44</td><td>-30</td><td>X</td><td>X</td><td>-68</td><td>34</td><td>100</td><td>14</td><td>8</td><td>X</td><td>78</td><td>32</td><td>8</td><td>-84</td><td>76</td></tr><tr><td>-68</td><td>42</td><td>X</td><td>-80</td><td>-64</td><td>X</td><td>X</td><td>X</td><td>-26</td><td>72</td><td>X</td><td>-52</td><td>X</td><td>X</td><td>62</td></tr><tr><td>X</td><td>X</td><td>56</td><td>-40</td><td>100</td><td>36</td><td>4</td><td>2</td><td>-34</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>-46</td></tr><tr><td>32</td><td>X</td><td>X</td><td>36</td><td>X</td><td>X</td><td>X</td><td>42</td><td>24</td><td>X</td><td>-36</td><td>X</td><td>68</td><td>72</td><td>X</td></tr><tr><td>-14</td><td>X</td><td>X</td><td>X</td><td>-10</td><td>X</td><td>X</td><td>X</td><td>X</td><td>X</td><td>-32</td><td>-28</td><td>X</td><td>20</td><td>28</td></tr><tr><td>X</td><td>74</td><td>X</td><td>-78</td><td>X</td><td>-12</td><td>48</td><td>X</td><td>-56</td><td>-96</td><td>X</td><td>X</td><td>X</td><td>12</td><td>X</td></tr><tr><td>22</td><td>-82</td><td>-98</td><td>24</td><td>X</td><td>X</td><td>-68</td><td>80</td><td>52</td><td>X</td><td>86</td><td>-34</td><td>X</td><td>34</td><td>X</td></tr><tr><td>34</td><td>-58</td><td>X</td><td>-90</td><td>X</td><td>X</td><td>X</td><td>-4</td><td>X</td><td>56</td><td>-60</td><td>-8</td><td>X</td><td>X</td><td>-52</td></tr></table>Moyenne : -0.44"
+     }
+    ]
+   },
+   "guidage": "**Plan** : boucles imbriquées pour remplir (`$m[$i][$j]`) → une somme et un compteur → boucles imbriquées pour afficher, avec `$v % 2 == 0`.\n\n**Piège** : `-7 % 2` vaut `-1` (pas 1) : teste la parité avec `== 0`.",
+   "etapes": [
+    {
+     "notions": [
+      "6.6"
+     ],
+     "consigne": "Écris la condition « `$v` est pair » qui marche aussi pour les nombres négatifs.",
+     "question": "Condition ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\$v\\s*%\\s*2\\s*(==|===)\\s*0",
+      "exemple": "$v % 2 == 0",
+      "flags": ""
+     },
+     "indices": [
+      "Compare le reste à 0."
+     ],
+     "corrige": "`$v % 2 == 0` : pour un négatif impair, le reste vaut -1, donc on compare à 0, pas à 1.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "6.6"
+     ],
+     "consigne": "Jalon : remplis la matrice et affiche-la en tableau HTML **sans** remplacer les impairs.\n1. lis `l`, `c`, appelle `mt_srand(...)` ;\n2. `for ($i…) for ($j…) $m[$i][$j] = mt_rand(-100, 100);` ;\n3. `echo \"<table>\";` puis, pour chaque ligne, `<tr>` et une `<td>` par valeur ; `</table>`.",
+     "question": "Jalon : remplir et afficher.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S1_0]]",
+        "get": {
+         "l": "2",
+         "c": "3",
+         "graine": "[[G]]"
+        }
+       }
+      ],
+      "exemple": "<?php\n$l = (int) $_GET['l'];\n$c = (int) $_GET['c'];\nmt_srand((int) $_GET['graine']);\n$m = [];\nfor ($i = 0; $i < $l; $i++) {\n    for ($j = 0; $j < $c; $j++) {\n        $m[$i][$j] = mt_rand(-100, 100);\n    }\n}\necho \"<table>\";\nforeach ($m as $ligne) {\n    echo \"<tr>\";\n    foreach ($ligne as $v) {\n        echo \"<td>\" . $v . \"</td>\";\n    }\n    echo \"</tr>\";\n}\necho \"</table>\";"
+     },
+     "indices": [
+      "Deux boucles pour remplir, deux boucles pour afficher."
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\n$l = (int) $_GET['l'];\n$c = (int) $_GET['c'];\nmt_srand((int) $_GET['graine']);\n$m = [];\nfor ($i = 0; $i < $l; $i++) {\n    for ($j = 0; $j < $c; $j++) {\n        $m[$i][$j] = mt_rand(-100, 100);\n    }\n}\necho \"<table>\";\nforeach ($m as $ligne) {\n    echo \"<tr>\";\n    foreach ($ligne as $v) {\n        echo \"<td>\" . $v . \"</td>\";\n    }\n    echo \"</tr>\";\n}\necho \"</table>\";\n```",
+     "guide": true,
+     "duree": 4
+    },
+    {
+     "notions": [
+      "6.6"
+     ],
+     "consigne": "Complète : chaque impair est affiché `X`, et après le tableau affiche `Moyenne : …` (moyenne de **tous** les nombres, arrondie à 2 décimales).",
+     "question": "Écris le script complet.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "l": "2",
+         "c": "3",
+         "graine": "[[G]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "get": {
+         "l": "10",
+         "c": "15",
+         "graine": "[[G2]]"
+        }
+       }
+      ],
+      "exemple": "<?php\n$l = (int) $_GET['l'];\n$c = (int) $_GET['c'];\nmt_srand((int) $_GET['graine']);\n$m = [];\nfor ($i = 0; $i < $l; $i++) {\n    for ($j = 0; $j < $c; $j++) {\n        $m[$i][$j] = mt_rand(-100, 100);\n    }\n}\n$somme = 0;\necho \"<table>\";\nforeach ($m as $ligne) {\n    echo \"<tr>\";\n    foreach ($ligne as $v) {\n        $somme += $v;\n        if ($v % 2 == 0) {\n            echo \"<td>\" . $v . \"</td>\";\n        } else {\n            echo \"<td>X</td>\";\n        }\n    }\n    echo \"</tr>\";\n}\necho \"</table>\";\necho \"Moyenne : \" . round($somme / ($l * $c), 2);"
+     },
+     "indices": [
+      "Dans la boucle intérieure : additionne `$v` à `$somme`, puis un `if ($v % 2 == 0)` choisit entre `$v` et `X`.",
+      "Il y a `$l * $c` nombres en tout."
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\n$l = (int) $_GET['l'];\n$c = (int) $_GET['c'];\nmt_srand((int) $_GET['graine']);\n$m = [];\nfor ($i = 0; $i < $l; $i++) {\n    for ($j = 0; $j < $c; $j++) {\n        $m[$i][$j] = mt_rand(-100, 100);\n    }\n}\n$somme = 0;\necho \"<table>\";\nforeach ($m as $ligne) {\n    echo \"<tr>\";\n    foreach ($ligne as $v) {\n        $somme += $v;\n        if ($v % 2 == 0) {\n            echo \"<td>\" . $v . \"</td>\";\n        } else {\n            echo \"<td>X</td>\";\n        }\n    }\n    echo \"</tr>\";\n}\necho \"</table>\";\necho \"Moyenne : \" . round($somme / ($l * $c), 2);\n```",
+     "depart": "<?php\n$l = (int) $_GET['l'];\n$c = (int) $_GET['c'];\nmt_srand((int) $_GET['graine']);\n$m = [];\nfor ($i = 0; $i < $l; $i++) {\n    for ($j = 0; $j < $c; $j++) {\n        $m[$i][$j] = mt_rand(-100, 100);\n    }\n}\necho \"<table>\";\nforeach ($m as $ligne) {\n    echo \"<tr>\";\n    foreach ($ligne as $v) {\n        echo \"<td>\" . $v . \"</td>\";\n    }\n    echo \"</tr>\";\n}\necho \"</table>\";",
+     "duree": 7
+    }
+   ]
+  }
+ ]
+}

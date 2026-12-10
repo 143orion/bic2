@@ -1,0 +1,2529 @@
+{
+ "id": "c-3-entrees-sorties",
+ "module": "langage-c",
+ "titre": "Entrées / sorties",
+ "ordre": 3,
+ "sources": [
+  "CM1 (Langage C)",
+  "TD Premiers pas ex. 2, 3"
+ ],
+ "tldr": [
+  "`printf(\"…%d…\\n\", valeur);` · un format par valeur, dans l'ordre.",
+  "Formats : `%d` int · `%f` float · `%lf` double (lecture) · `%c` char · `%s` chaîne · `%x` hexadécimal · `%5d` largeur · `%.2f` précision.",
+  "`scanf(\"%d\", &x);` — le `&` est obligatoire pour les variables simples, pas pour un tableau. `scanf(\" %c\", &c);` : l'espace ignore le retour à la ligne."
+ ],
+ "notions": [
+  {
+   "id": "3.1",
+   "titre": "Afficher avec printf",
+   "pre": [
+    "1.2",
+    "2.1"
+   ],
+   "corps": "`printf` (déclarée dans `stdio.h`) affiche un **texte formaté** : un texte modèle, puis les valeurs à y insérer.\n\n```c\nint age = 19;\ndouble moyenne = 13.75;\nprintf(\"Bonjour !\\n\");                          // texte seul\nprintf(\"Age : %d ans\\n\", age);                  // %d ← age\nprintf(\"%d ans, moyenne %.2f\\n\", age, moyenne); // 2 trous, 2 valeurs, dans l'ordre\n```\nSortie :\n```text\nBonjour !\nAge : 19 ans\n19 ans, moyenne 13.75\n```\n\n### Les séquences d'échappement\n| Séquence | Effet |\n|---|---|\n| `\\n` | retour à la ligne |\n| `\\t` | tabulation |\n| `\\\"` | un guillemet dans le texte |\n| `\\\\` | une barre oblique inversée |\n| `%%` | un signe `%` |\n\n> **Piège** : le retour à la ligne n'est **jamais automatique**. Sans `\\n`, l'affichage suivant se colle à la suite.\n\n> **À retenir** : un caractère seul s'écrit entre apostrophes (`'A'`), une chaîne entre guillemets (`\"A\"`).",
+   "bloques": {
+    "rappel": "`printf` remplace chaque `%…` du modèle par la valeur correspondante, dans l'ordre. Le nombre de `%` doit être égal au nombre de valeurs.",
+    "autre": "`printf` est un texte à trous : les `%d`, `%f`… sont les trous, et les valeurs après la virgule viennent les boucher, de gauche à droite."
+   },
+   "pasapas": [
+    {
+     "titre": "Afficher du texte",
+     "texte": "`printf` (déclarée dans `stdio.h`) affiche du texte à l'écran. Le cas le plus simple : un texte entre guillemets.\n\n```c\nprintf(\"Bonjour !\\n\");\n```\n\nLe `\\n` à la fin est un **retour à la ligne**. Il n'est **jamais automatique** : sans lui, l'affichage suivant se colle juste après."
+    },
+    {
+     "titre": "Insérer des valeurs : les trous",
+     "texte": "`printf` prend un **texte modèle** avec des « trous » (`%d`, `%f`…), puis les valeurs qui viennent les remplir, **dans l'ordre** :\n\n```c\nint age = 19;\nprintf(\"Age : %d ans\\n\", age);\n```\n\nLe `%d` est remplacé par la valeur de `age`. Sortie : `Age : 19 ans`."
+    },
+    {
+     "titre": "Plusieurs trous, plusieurs valeurs",
+     "texte": "```c\nint age = 19;\ndouble moyenne = 13.75;\nprintf(\"%d ans, moyenne %.2f\\n\", age, moyenne);\n```\n\nLe 1er trou (`%d`) prend la 1re valeur (`age`), le 2e trou (`%.2f`) prend la 2e (`moyenne`). **Autant de valeurs que de trous**, dans le même ordre.\n\nSortie : `19 ans, moyenne 13.75`."
+    },
+    {
+     "titre": "Les séquences d'échappement",
+     "texte": "Certains caractères ne peuvent pas être tapés tels quels dans un texte. On les écrit avec une barre oblique inversée :\n\n| Séquence | Effet |\n|---|---|\n| `\\n` | retour à la ligne |\n| `\\t` | tabulation |\n| `\\\"` | un guillemet dans le texte |\n| `\\\\` | une barre oblique inversée |\n| `%%` | un signe `%` (sinon `%` annonce un trou) |"
+    },
+    {
+     "titre": "Caractère ou chaîne ?",
+     "texte": "Deux écritures qui se ressemblent mais sont différentes :\n\n```c\n'A'    // un caractère (apostrophes)  → type char\n\"A\"    // une chaîne (guillemets)     → texte\n```\n\nUn caractère seul va entre **apostrophes**, un texte entre **guillemets**. On les affiche avec `%c` et `%s`.\n\n**À retenir** : modèle + valeurs dans l'ordre, `\\n` pour passer à la ligne, `%%` pour afficher un pour-cent."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-3-entrees-sorties-ctl-0",
+      "question": "Quel caractère produit un retour à la ligne dans `printf` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "\\n",
+       "pieges": [
+        {
+         "t": "/n"
+        },
+        {
+         "t": "\\r seulement"
+        },
+        {
+         "t": "<br>"
+        }
+       ]
+      },
+      "corrige": "`\\n` insère un retour à la ligne."
+     }
+    }
+   ]
+  },
+  {
+   "id": "3.2",
+   "titre": "Les formats d'affichage",
+   "pre": [
+    "3.1",
+    "2.3"
+   ],
+   "corps": "### Un format par type\n| Format | Type | Exemple | Affiche |\n|---|---|---|---|\n| `%d` | `int` | `printf(\"%d\", 42)` | `42` |\n| `%ld` | `long` | `printf(\"%ld\", 5L)` | `5` |\n| `%f` | `float` / `double` | `printf(\"%f\", 3.14)` | `3.140000` |\n| `%c` | `char` | `printf(\"%c\", 'A')` | `A` |\n| `%s` | chaîne | `printf(\"%s\", \"Bonjour\")` | `Bonjour` |\n| `%x` | entier en hexadécimal | `printf(\"%x\", 42)` | `2a` |\n\n### Largeur et précision\n```c\nprintf(\"[%5d]\\n\", 42);        // [   42]   au moins 5 caractères, aligné à droite\nprintf(\"[%-5d]\\n\", 42);       // [42   ]   aligné à gauche\nprintf(\"[%.2f]\\n\", 3.14159);  // [3.14]    2 chiffres après la virgule\nprintf(\"[%8.2f]\\n\", 3.14159); // [    3.14] largeur 8, 2 décimales\n```\n\n> **À retenir** : `%.2f` **arrondit à l'affichage** ; la variable garde toute sa précision.\n\n> **Piège** : le format doit **correspondre au type**. `printf(\"%d\", 3.5)` affiche n'importe quoi, sans erreur de compilation.\n\n> **Astuce** : un `char` est un petit entier. `printf(\"%c %d\", 'A', 'A')` affiche `A 65` : le caractère, puis son code ASCII.",
+   "bloques": {
+    "rappel": "`%.2f` arrondit l'affichage à 2 décimales, sans toucher à la valeur stockée. La largeur (`%5d`) ajoute des espaces pour aligner des colonnes.",
+    "autre": "Le format est le gabarit de la case : la largeur est la taille de la case, la précision le nombre de chiffres après la virgule qu'on y écrit."
+   },
+   "pasapas": [
+    {
+     "titre": "Un format par type",
+     "texte": "Le caractère qui suit le `%` dit à `printf` **comment interpréter** la valeur :\n\n| Format | Type | Affiche |\n|---|---|---|\n| `%d` | `int` | `42` |\n| `%ld` | `long` | `5` |\n| `%f` | `float` / `double` | `3.140000` |\n| `%c` | `char` | `A` |\n| `%s` | chaîne | `Bonjour` |\n| `%x` | entier en hexadécimal | `2a` pour 42 |\n\nRetiens surtout `%d`, `%f`, `%c`, `%s`."
+    },
+    {
+     "titre": "Le format doit correspondre au type",
+     "texte": "```c\nprintf(\"%d\", 3.5);   // ✗ affiche n'importe quoi\n```\n\nLe compilateur ne bloque pas, mais la valeur est lue de travers, et le résultat est faux. Avant d'écrire un `printf`, demande-toi : **de quel type est ma variable ?** Puis choisis le format correspondant."
+    },
+    {
+     "titre": "Contrôler le nombre de décimales",
+     "texte": "Par défaut, `%f` affiche 6 décimales : `3.140000`. Pour en choisir le nombre, on ajoute `.N` :\n\n```c\nprintf(\"[%.2f]\\n\", 3.14159);   // [3.14]\nprintf(\"[%.0f]\\n\", 2.7);       // [3]\n```\n\n`%.2f` **arrondit à l'affichage seulement** : la variable, elle, garde toute sa précision."
+    },
+    {
+     "titre": "La largeur d'affichage",
+     "texte": "Un nombre avant la lettre fixe une **largeur minimale** : utile pour aligner des colonnes.\n\n```c\nprintf(\"[%5d]\\n\", 42);        // [   42]   aligné à droite\nprintf(\"[%-5d]\\n\", 42);       // [42   ]   le - aligne à gauche\nprintf(\"[%8.2f]\\n\", 3.14159); // [    3.14] largeur 8, 2 décimales\n```\n\nLes crochets ne servent qu'à voir où commence et finit le champ."
+    },
+    {
+     "titre": "Un char est un petit entier",
+     "texte": "Un `char` est stocké comme un nombre : son code **ASCII**. On peut donc l'afficher de deux façons :\n\n```c\nprintf(\"%c %d\\n\", 'A', 'A');   // A 65\n```\n\n`%c` affiche le caractère, `%d` affiche son code. Pratique pour comprendre `'A' + 1` (qui vaut 66, soit `'B'`)."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-3-entrees-sorties-ctl-1",
+      "question": "Que fait `printf(\"%.2f\", 3.14159)` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "affiche 3.14",
+       "pieges": [
+        {
+         "t": "affiche 3.14159"
+        },
+        {
+         "t": "affiche 3"
+        },
+        {
+         "t": "provoque une erreur"
+        }
+       ]
+      },
+      "corrige": "`%.2f` affiche deux chiffres après la virgule : 3.14."
+     }
+    }
+   ]
+  },
+  {
+   "id": "3.3",
+   "titre": "Saisir avec scanf",
+   "pre": [
+    "3.2",
+    "2.1"
+   ],
+   "corps": "`scanf` lit ce que tape l'utilisateur et le **range dans une variable**. Elle a besoin de **l'adresse** de la variable : on la donne avec `&`.\n\n```c\nint age;\ndouble taille;\nchar lettre;\nchar mot[20];               // 19 caractères + le '\\0' final\n\nscanf(\"%d\", &age);          // entier\nscanf(\"%lf\", &taille);      // double : %lf (et pas %f) dans scanf\nscanf(\" %c\", &lettre);      // l'espace avant %c saute le retour à la ligne précédent\nscanf(\"%19s\", mot);         // tableau : pas de & ; 19 = taille - 1\nscanf(\"%d %d\", &a, &b);     // plusieurs valeurs en une fois\n```\n\n| À lire | Format `scanf` | Variable passée |\n|---|---|---|\n| `int` | `%d` | `&n` |\n| `double` | `%lf` | `&x` |\n| `float` | `%f` | `&x` |\n| `char` | `\" %c\"` | `&c` |\n| mot (chaîne) | `%19s` | `mot` (sans `&`) |\n\n> **Piège** : sans `&`, `scanf` reçoit la **valeur** de la variable au lieu de son adresse : le programme plante ou ne lit rien. Dans l'éditeur du module, tu verras « il manque le & devant la variable ».\n\n> **Piège** : `%s` s'arrête au **premier espace** : « Jean Luc » ne donne que `Jean`.",
+   "bloques": {
+    "rappel": "`scanf` doit savoir **où** ranger ce qu'elle lit : `&age` signifie « l'adresse de la case `age` ». Un tableau (`mot`) est déjà une adresse, d'où l'absence de `&`.",
+    "autre": "`scanf` est un livreur : `&age` est l'adresse de livraison. Sans adresse, le colis n'arrive nulle part."
+   },
+   "pasapas": [
+    {
+     "titre": "Lire ce que tape l'utilisateur",
+     "texte": "`printf` affiche, `scanf` fait l'inverse : elle **lit** ce que l'utilisateur tape au clavier et le range dans une variable.\n\n```c\nint age;\nprintf(\"Ton âge : \");\nscanf(\"%d\", &age);\n```\n\nLe format (`%d`) dit quel type lire, et il faut donner **où ranger** la valeur : `&age`."
+    },
+    {
+     "titre": "Pourquoi le &",
+     "texte": "`scanf` doit **modifier** ta variable. Or si tu lui donnais `age`, elle recevrait seulement une copie de la valeur. Elle a donc besoin de **l'adresse** de la case mémoire : c'est ce que donne `&age`.\n\n```c\nscanf(\"%d\", &age);   // ✓ adresse de age\nscanf(\"%d\", age);    // ✗ le programme plante ou ne lit rien\n```\n\nSi tu oublies le `&`, l'éditeur du module te le signale."
+    },
+    {
+     "titre": "Un format par type de variable",
+     "texte": "| À lire | Format | On passe |\n|---|---|---|\n| `int` | `%d` | `&n` |\n| `double` | `%lf` | `&x` |\n| `float` | `%f` | `&x` |\n| `char` | `\" %c\"` | `&c` |\n\nLe piège classique : un `double` se lit avec **`%lf`** dans `scanf`, alors que `printf` utilise `%f`. Ne confonds pas les deux."
+    },
+    {
+     "titre": "Lire plusieurs valeurs",
+     "texte": "```c\nint a, b;\nscanf(\"%d %d\", &a, &b);\n```\n\nUn format par valeur, et une adresse par format, dans l'ordre. L'utilisateur sépare les valeurs par un espace ou un retour à la ligne."
+    },
+    {
+     "titre": "Lire un caractère",
+     "texte": "```c\nchar lettre;\nscanf(\" %c\", &lettre);   // l'espace avant %c est voulu\n```\n\nQuand tu valides une saisie, le retour à la ligne (`Entrée`) reste dans le tampon. Sans l'espace, `%c` le lirait comme le caractère demandé. L'espace avant `%c` dit à `scanf` d'ignorer les espaces et retours à la ligne en attente."
+    },
+    {
+     "titre": "Lire un mot",
+     "texte": "```c\nchar mot[20];            // 19 caractères + le '\\0' final\nscanf(\"%19s\", mot);      // pas de & : le nom d'un tableau est déjà une adresse\n```\n\nDeux points : **pas de `&`** pour un tableau, et le `19` limite la lecture à la taille du tableau moins 1 (on garde la place du `'\\0'`).\n\nPiège : `%s` s'arrête au **premier espace**. « Jean Luc » ne donne que `Jean`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-3-entrees-sorties-ctl-2",
+      "question": "Quelle ligne lit correctement un entier dans `age` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "scanf(\"%d\", &age);",
+       "pieges": [
+        {
+         "t": "scanf(\"%d\", age);"
+        },
+        {
+         "t": "scanf(age, \"%d\");"
+        },
+        {
+         "t": "scanf(\"%f\", &age);"
+        }
+       ]
+      },
+      "corrige": "Il faut le bon format (`%d`) et l'adresse de la variable (`&age`)."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "c-3-entrees-sorties-b-01",
+   "titre": "Entrées / sorties",
+   "notions": [
+    "3.1",
+    "3.2",
+    "3.3"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "c3-001",
+   "notion": "3.1",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "3.1"
+     ],
+     "question": "Quelle bibliothèque faut-il inclure pour `printf` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "stdio.h",
+      "pieges": [
+       {
+        "t": "math.h"
+       },
+       {
+        "t": "string.h"
+       },
+       {
+        "t": "stdlib.h"
+       }
+      ]
+     },
+     "corrige": "`printf` et `scanf` viennent de `stdio.h`."
+    }
+   ]
+  },
+  {
+   "id": "c3-002",
+   "notion": "3.1",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "3.1"
+     ],
+     "question": "Que fait `printf(\"Salut\");` sans `\\n` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "affiche Salut et reste sur la même ligne",
+      "pieges": [
+       {
+        "t": "affiche Salut puis un retour à la ligne"
+       },
+       {
+        "t": "ne compile pas"
+       },
+       {
+        "t": "n'affiche rien"
+       }
+      ]
+     },
+     "corrige": "Sans `\\n`, le curseur reste sur la ligne."
+    }
+   ]
+  },
+  {
+   "id": "c3-003",
+   "notion": "3.1",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "3.1"
+     ],
+     "question": "Quelle séquence d'échappement insère une tabulation ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "\\t"
+      ]
+     },
+     "corrige": "`\\t` insère une tabulation."
+    }
+   ]
+  },
+  {
+   "id": "c3-004",
+   "notion": "3.1",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "variantes": {
+    "liste": [
+     {
+      "K": "4",
+      "K1": "5",
+      "FMT": "%d et %d et %d et %d",
+      "ARGS": "a, b, c, d"
+     },
+     {
+      "K": "3",
+      "K1": "4",
+      "FMT": "%d, %d, %d",
+      "ARGS": "a, b, c"
+     },
+     {
+      "K": "3",
+      "K1": "4",
+      "FMT": "%d - %d - %d",
+      "ARGS": "a, b, c"
+     },
+     {
+      "K": "2",
+      "K1": "3",
+      "FMT": "%d, %d",
+      "ARGS": "a, b"
+     },
+     {
+      "K": "2",
+      "K1": "3",
+      "FMT": "%d - %d",
+      "ARGS": "a, b"
+     },
+     {
+      "K": "4",
+      "K1": "5",
+      "FMT": "%d, %d, %d, %d",
+      "ARGS": "a, b, c, d"
+     },
+     {
+      "K": "3",
+      "K1": "4",
+      "FMT": "%d et %d et %d",
+      "ARGS": "a, b, c"
+     },
+     {
+      "K": "2",
+      "K1": "3",
+      "FMT": "%d et %d",
+      "ARGS": "a, b"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.1"
+     ],
+     "question": "Combien de valeurs `printf(\"[[FMT]]\", [[ARGS]])` attend-elle après le texte ?",
+     "rep": {
+      "type": "choix",
+      "bon": "[[K]]",
+      "pieges": [
+       {
+        "t": "1"
+       },
+       {
+        "t": "[[K1]]"
+       },
+       {
+        "t": "0"
+       }
+      ]
+     },
+     "corrige": "Chaque format (`%d`, `%c`…) est remplacé par une valeur, dans l'ordre : [[K]] formats, donc **[[K]]** valeurs."
+    }
+   ]
+  },
+  {
+   "id": "c3-005",
+   "notion": "3.2",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "question": "Quel format affiche un entier ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "%d"
+      ]
+     },
+     "corrige": "`%d` est le format des `int`."
+    }
+   ]
+  },
+  {
+   "id": "c3-006",
+   "notion": "3.2",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "question": "Quel format affiche une chaîne de caractères ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "%s"
+      ]
+     },
+     "corrige": "`%s` est le format des chaînes."
+    }
+   ]
+  },
+  {
+   "id": "c3-007",
+   "notion": "3.2",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Quel nombre affiche `printf(\"%.2f\", [[X]])` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "X": "15.9436",
+      "R": "15.94"
+     },
+     {
+      "X": "25.8462",
+      "R": "25.85"
+     },
+     {
+      "X": "10.2225",
+      "R": "10.22"
+     },
+     {
+      "X": "29.0331",
+      "R": "29.03"
+     },
+     {
+      "X": "26.3931",
+      "R": "26.39"
+     },
+     {
+      "X": "49.9503",
+      "R": "49.95"
+     },
+     {
+      "X": "43.5178",
+      "R": "43.52"
+     },
+     {
+      "X": "3.3616",
+      "R": "3.36"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "question": "Quel nombre affiche `printf(\"%.2f\", [[X]])` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "`%.2f` garde 2 chiffres après la virgule (en arrondissant) : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c3-008",
+   "notion": "3.2",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "N": "197",
+      "H": "12",
+      "L": "5",
+      "R": "c5"
+     },
+     {
+      "N": "113",
+      "H": "7",
+      "L": "1",
+      "R": "71"
+     },
+     {
+      "N": "187",
+      "H": "11",
+      "L": "11",
+      "R": "bb"
+     },
+     {
+      "N": "49",
+      "H": "3",
+      "L": "1",
+      "R": "31"
+     },
+     {
+      "N": "137",
+      "H": "8",
+      "L": "9",
+      "R": "89"
+     },
+     {
+      "N": "120",
+      "H": "7",
+      "L": "8",
+      "R": "78"
+     },
+     {
+      "N": "126",
+      "H": "7",
+      "L": "14",
+      "R": "7e"
+     },
+     {
+      "N": "54",
+      "H": "3",
+      "L": "6",
+      "R": "36"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "question": "Que s'affiche avec `printf(\"%x\", [[N]])` ? (en minuscules)",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[R]]"
+      ]
+     },
+     "corrige": "`%x` affiche en hexadécimal : [[N]] = [[H]] × 16 + [[L]], soit **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c3-009",
+   "notion": "3.2",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "question": "Que fait `%5d` avec la valeur 42 ?",
+     "rep": {
+      "type": "choix",
+      "bon": "affiche 42 sur au moins 5 caractères (alignement à droite)",
+      "pieges": [
+       {
+        "t": "affiche 42 cinq fois"
+       },
+       {
+        "t": "affiche 5 chiffres après la virgule"
+       },
+       {
+        "t": "affiche 42 en hexadécimal"
+       }
+      ]
+     },
+     "corrige": "`%5d` réserve une largeur minimale de 5 caractères."
+    }
+   ]
+  },
+  {
+   "id": "c3-010",
+   "notion": "3.2",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "question": "printf(\"Pi = [_]\\n\", 3.14159);   // affiche 3.14\nprintf(\"Lettre = [_]\\n\", 'A');",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       ".2f",
+       "%d",
+       "%c",
+       "%s",
+       "%.2f"
+      ],
+      "attendu": [
+       "%.2f",
+       "%c"
+      ]
+     },
+     "corrige": "`%.2f` pour deux décimales, `%c` pour un caractère."
+    }
+   ]
+  },
+  {
+   "id": "c3-011",
+   "notion": "3.3",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "3.3"
+     ],
+     "question": "Pourquoi `scanf(\"%d\", age);` est-il incorrect ?",
+     "rep": {
+      "type": "choix",
+      "bon": "il manque le & devant age",
+      "pieges": [
+       {
+        "t": "%d est faux"
+       },
+       {
+        "t": "il faut un ;"
+       },
+       {
+        "t": "age doit être un double"
+       }
+      ]
+     },
+     "corrige": "`scanf` a besoin de l'adresse : `&age`."
+    }
+   ]
+  },
+  {
+   "id": "c3-012",
+   "notion": "3.3",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "3.3"
+     ],
+     "question": "Quel format utilises-tu dans `scanf` pour lire un `double` ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "%lf"
+      ]
+     },
+     "corrige": "On lit un `double` avec `%lf`."
+    }
+   ]
+  },
+  {
+   "id": "c3-013",
+   "notion": "3.3",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "3.3"
+     ],
+     "question": "char mot[20];\nscanf(\"[_]\", mot);   // lit au plus 19 caractères",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "%19s",
+       "%20s",
+       "%d",
+       "%c"
+      ],
+      "attendu": [
+       "%19s"
+      ]
+     },
+     "corrige": "`%19s` limite la saisie pour garder la place du `'\\0'`."
+    }
+   ]
+  },
+  {
+   "id": "c3-014",
+   "notion": "3.3",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "3.3"
+     ],
+     "question": "Pourquoi écrit-on `scanf(\" %c\", &lettre);` avec une espace avant `%c` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "pour ignorer le retour à la ligne laissé par la saisie précédente",
+      "pieges": [
+       {
+        "t": "pour lire deux caractères"
+       },
+       {
+        "t": "pour passer en majuscules"
+       },
+       {
+        "t": "c'est obligatoire pour tous les formats"
+       }
+      ]
+     },
+     "corrige": "L'espace consomme les blancs et retours à la ligne restants."
+    }
+   ]
+  },
+  {
+   "id": "c3-015",
+   "notion": "3.3",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "3.3"
+     ],
+     "question": "Que fait `scanf(\"%s\", mot)` si l'utilisateur tape « Jean Luc » ?",
+     "rep": {
+      "type": "choix",
+      "bon": "lit seulement Jean (s'arrête à l'espace)",
+      "pieges": [
+       {
+        "t": "lit Jean Luc"
+       },
+       {
+        "t": "provoque toujours une erreur"
+       },
+       {
+        "t": "lit Luc"
+       }
+      ]
+     },
+     "corrige": "`%s` s'arrête au premier espace."
+    }
+   ]
+  },
+  {
+   "id": "c3-101",
+   "notion": "3.3",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Bonjour X",
+   "forme": "exo",
+   "enonce": "Le but : lire un mot au clavier et le réutiliser dans l'affichage. (TD Premiers pas, exercice 2)\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un prénom (un seul mot).\n\n**Ce qu'il affiche** : `Bonjour`, une espace, puis le prénom.\n\n**Exemple**\n```text\nEntrée :\n[[P0]]\nSortie :\nBonjour [[P0]]\n```",
+   "duree": 6.9,
+   "variantes": {
+    "liste": [
+     {
+      "P0": "Maya",
+      "P1": "Noah",
+      "S3_0": "Bonjour Maya",
+      "S3_1": "Bonjour Noah"
+     },
+     {
+      "P0": "Hugo",
+      "P1": "Lea",
+      "S3_0": "Bonjour Hugo",
+      "S3_1": "Bonjour Lea"
+     },
+     {
+      "P0": "Noah",
+      "P1": "Rayan",
+      "S3_0": "Bonjour Noah",
+      "S3_1": "Bonjour Rayan"
+     },
+     {
+      "P0": "Noah",
+      "P1": "Lina",
+      "S3_0": "Bonjour Noah",
+      "S3_1": "Bonjour Lina"
+     },
+     {
+      "P0": "Lina",
+      "P1": "Noah",
+      "S3_0": "Bonjour Lina",
+      "S3_1": "Bonjour Noah"
+     },
+     {
+      "P0": "Rayan",
+      "P1": "Maya",
+      "S3_0": "Bonjour Rayan",
+      "S3_1": "Bonjour Maya"
+     },
+     {
+      "P0": "Adam",
+      "P1": "Lina",
+      "S3_0": "Bonjour Adam",
+      "S3_1": "Bonjour Lina"
+     },
+     {
+      "P0": "Hugo",
+      "P1": "Jade",
+      "S3_0": "Bonjour Hugo",
+      "S3_1": "Bonjour Jade"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. un tableau de `char` pour ranger le prénom → 2. le lire avec `scanf` → 3. l'afficher avec `%s`.\n\n**Piège** : pas de `&` devant un tableau, et on limite le nombre de caractères lus.",
+   "etapes": [
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "Un prénom est une suite de caractères : on le range dans un **tableau** de `char`. Déclare un tableau `prenom` de 20 caractères.",
+     "question": "Écris la déclaration.",
+     "rep": {
+      "type": "texte",
+      "motif": "char\\s+prenom\\s*\\[\\s*20\\s*\\]\\s*;",
+      "exemple": "char prenom[20];"
+     },
+     "indices": [
+      "Un `char` par lettre, entre crochets la taille.",
+      "Syntaxe : `char nom[taille];`"
+     ],
+     "corrige": "`char prenom[20];` réserve 20 caractères (19 + le `'\\0'`).",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "Lis le prénom avec `scanf`. Deux détails : le format d'un mot est `%s`, avec un nombre devant pour ne jamais lire plus de 19 caractères (la 20e case est réservée à la fin de chaîne) ; et **pas de `&`** devant un tableau.",
+     "question": "Écris l'instruction de lecture.",
+     "rep": {
+      "type": "texte",
+      "motif": "scanf\\(\\s*\"%19s\"\\s*,\\s*prenom\\s*\\)\\s*;",
+      "exemple": "scanf(\"%19s\", prenom);"
+     },
+     "indices": [
+      "Format d'une chaîne : `%s`, avec la limite : `%19s`.",
+      "Pas de `&` pour un tableau."
+     ],
+     "corrige": "Un tableau est déjà une adresse : pas de `&`.",
+     "guide": true,
+     "duree": 0.7
+    },
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "Affiche `Bonjour`, une espace, le prénom (format `%s`), puis un retour à la ligne.",
+     "question": "Écris l'instruction d'affichage.",
+     "rep": {
+      "type": "texte",
+      "motif": "printf\\(\\s*\"Bonjour\\s+%s\\\\n\"\\s*,\\s*prenom\\s*\\)\\s*;",
+      "exemple": "printf(\"Bonjour %s\\n\", prenom);"
+     },
+     "indices": [
+      "Le format d'une chaîne est `%s`.",
+      "N'oublie pas `\\n` et le `;`."
+     ],
+     "corrige": "`%s` est remplacé par le contenu de `prenom`.",
+     "guide": true,
+     "duree": 0.7
+    },
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "Assemble le tout dans `main` :\n1. déclare `char prenom[20];` ;\n2. lis-le avec `scanf(\"%19s\", prenom);` (pas de `&` devant un tableau) ;\n3. affiche `printf(\"Bonjour %s\\n\", prenom);`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[P1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char prenom[20];\n    scanf(\"%19s\", prenom);\n    printf(\"Bonjour %s\\n\", prenom);\n    return 0;\n}"
+     },
+     "indices": [
+      "Trois lignes dans `main` : `char prenom[20];`, `scanf(\"%19s\", prenom);`, puis le `printf`.",
+      "`printf(\"Bonjour %s\\n\", prenom);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char prenom[20];\n    scanf(\"%19s\", prenom);\n    printf(\"Bonjour %s\\n\", prenom);\n    return 0;\n}\n```",
+     "duree": 5
+    }
+   ]
+  },
+  {
+   "id": "c3-102",
+   "notion": "3.2",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Quatre opérations sur deux entiers",
+   "forme": "exo",
+   "enonce": "Le but : afficher plusieurs résultats avec un seul `printf`, dont un quotient **réel**. (TD Premiers pas, exercice 3)\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un entier `a` ;\n2. un entier `b`.\n\n**Ce qu'il affiche** : sur une ligne : la somme, la différence, le produit, puis le quotient réel de `a` par `b` avec 2 décimales.\n\n**Exemple**\n```text\nEntrée :\n[[A]] [[B]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 8,
+   "variantes": {
+    "liste": [
+     {
+      "A": "42",
+      "B": "8",
+      "E1": "97 4",
+      "Q": "5",
+      "RE": "2",
+      "QR": "5.25",
+      "S3_0": "50 34 336 5.25",
+      "S3_1": "101 93 388 24.25",
+      "S3_2": "9 5 14 3.50"
+     },
+     {
+      "A": "21",
+      "B": "5",
+      "E1": "80 7",
+      "Q": "4",
+      "RE": "1",
+      "QR": "4.20",
+      "S3_0": "26 16 105 4.20",
+      "S3_1": "87 73 560 11.43",
+      "S3_2": "9 5 14 3.50"
+     },
+     {
+      "A": "23",
+      "B": "2",
+      "E1": "68 7",
+      "Q": "11",
+      "RE": "1",
+      "QR": "11.50",
+      "S3_0": "25 21 46 11.50",
+      "S3_1": "75 61 476 9.71",
+      "S3_2": "9 5 14 3.50"
+     },
+     {
+      "A": "45",
+      "B": "8",
+      "E1": "10 3",
+      "Q": "5",
+      "RE": "5",
+      "QR": "5.63",
+      "S3_0": "53 37 360 5.62",
+      "S3_1": "13 7 30 3.33",
+      "S3_2": "9 5 14 3.50"
+     },
+     {
+      "A": "12",
+      "B": "8",
+      "E1": "12 4",
+      "Q": "1",
+      "RE": "4",
+      "QR": "1.50",
+      "S3_0": "20 4 96 1.50",
+      "S3_1": "16 8 48 3.00",
+      "S3_2": "9 5 14 3.50"
+     },
+     {
+      "A": "20",
+      "B": "8",
+      "E1": "73 4",
+      "Q": "2",
+      "RE": "4",
+      "QR": "2.50",
+      "S3_0": "28 12 160 2.50",
+      "S3_1": "77 69 292 18.25",
+      "S3_2": "9 5 14 3.50"
+     },
+     {
+      "A": "5",
+      "B": "2",
+      "E1": "95 7",
+      "Q": "2",
+      "RE": "1",
+      "QR": "2.50",
+      "S3_0": "7 3 10 2.50",
+      "S3_1": "102 88 665 13.57",
+      "S3_2": "9 5 14 3.50"
+     },
+     {
+      "A": "23",
+      "B": "2",
+      "E1": "58 3",
+      "Q": "11",
+      "RE": "1",
+      "QR": "11.50",
+      "S3_0": "25 21 46 11.50",
+      "S3_1": "61 55 174 19.33",
+      "S3_2": "9 5 14 3.50"
+     }
+    ]
+   },
+   "guidage": "**Plan** : une lecture avec deux `%d`, puis un seul `printf` pour les quatre résultats.\n\n**Piège** : `a / b` entre deux `int` est une division entière ; pour obtenir [[QR]], il faut convertir un opérande en réel.",
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "consigne": "Lis les deux entiers `a` et `b` avec **un seul** `scanf` : un `%d` par variable, et un `&` devant chaque nom de variable.",
+     "question": "Écris le `scanf` (variables `a` et `b`).",
+     "rep": {
+      "type": "texte",
+      "motif": "scanf\\(\\s*\"%d\\s*%d\"\\s*,\\s*&a\\s*,\\s*&b\\s*\\)\\s*;",
+      "exemple": "scanf(\"%d %d\", &a, &b);"
+     },
+     "indices": [
+      "Deux entiers = deux `%d`.",
+      "Chaque variable est précédée de `&`."
+     ],
+     "corrige": "Un `%d` par variable, avec `&` devant chacune.",
+     "guide": true,
+     "duree": 0.8
+    },
+    {
+     "notions": [
+      "3.2"
+     ],
+     "consigne": "Avec `a = [[A]]` et `b = [[B]]`, quel nombre affiche `printf(\"%d\", a / b)` ? Rappel : deux `int` donnent une division entière.",
+     "question": "Quel nombre s'affiche ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[Q]]"
+     },
+     "indices": [
+      "Combien de fois [[B]] rentre-t-il dans [[A]] ?"
+     ],
+     "corrige": "Division entière : [[A]] / [[B]] = **[[Q]]** (le reste [[RE]] est perdu).",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "3.2"
+     ],
+     "consigne": "Et `printf(\"%.2f\", (double)a / b)` ? Le `(double)` convertit `a` **avant** la division, qui devient réelle.",
+     "question": "Quel nombre s'affiche ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[QR]]"
+     },
+     "indices": [
+      "Le cast agit sur `a` avant la division.",
+      "[[A]] / [[B]] ≈ [[QR]]."
+     ],
+     "corrige": "(double)[[A]] / [[B]] = [[QR]].",
+     "guide": true,
+     "duree": 0.7
+    },
+    {
+     "notions": [
+      "3.2"
+     ],
+     "consigne": "Écris le programme :\n1. déclare `int a, b;` et lis-les avec un seul `scanf` ;\n2. affiche avec le format `\"%d %d %d %.2f\\n\"` ;\n3. les quatre valeurs : `a + b`, `a - b`, `a * b`, `(double)a / b`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]] [[B]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "7 2",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    printf(\"%d %d %d %.2f\\n\", a + b, a - b, a * b, (double)a / b);\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "Format : `\"%d %d %d %.2f\\n\"`.",
+      "Le quatrième argument est `(double)a / b`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    printf(\"%d %d %d %.2f\\n\", a + b, a - b, a * b, (double)a / b);\n    return 0;\n}\n```",
+     "duree": 6
+    }
+   ]
+  },
+  {
+   "id": "c3-016",
+   "notion": "3.2",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "A": "40",
+      "B": "4",
+      "Q": "10",
+      "R": "0"
+     },
+     {
+      "A": "9",
+      "B": "5",
+      "Q": "1",
+      "R": "4"
+     },
+     {
+      "A": "7",
+      "B": "2",
+      "Q": "3",
+      "R": "1"
+     },
+     {
+      "A": "32",
+      "B": "7",
+      "Q": "4",
+      "R": "4"
+     },
+     {
+      "A": "25",
+      "B": "5",
+      "Q": "5",
+      "R": "0"
+     },
+     {
+      "A": "20",
+      "B": "2",
+      "Q": "10",
+      "R": "0"
+     },
+     {
+      "A": "25",
+      "B": "2",
+      "Q": "12",
+      "R": "1"
+     },
+     {
+      "A": "9",
+      "B": "6",
+      "Q": "1",
+      "R": "3"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "question": "Qu'affiche ce code ?\n```c\nprintf(\"%d %d\\n\", [[A]] / [[B]], [[A]] % [[B]]);\n```",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[Q]] [[R]]"
+      ]
+     },
+     "corrige": "[[A]] = [[Q]] × [[B]] + [[R]] : la division entière donne [[Q]] et le reste vaut [[R]]."
+    }
+   ]
+  },
+  {
+   "id": "c3-017",
+   "notion": "3.1",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "X": "N",
+      "Y": "G"
+     },
+     {
+      "X": "A",
+      "Y": "I"
+     },
+     {
+      "X": "E",
+      "Y": "E"
+     },
+     {
+      "X": "V",
+      "Y": "P"
+     },
+     {
+      "X": "H",
+      "Y": "Q"
+     },
+     {
+      "X": "J",
+      "Y": "K"
+     },
+     {
+      "X": "X",
+      "Y": "W"
+     },
+     {
+      "X": "W",
+      "Y": "E"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.1"
+     ],
+     "question": "Qu'affiche `printf(\"[%c%c]\", '[[X]]', '[[Y]]');` ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[[X]][[Y]]]"
+      ]
+     },
+     "corrige": "Les deux `%c` sont remplacés, dans l'ordre, par `[[X]]` puis `[[Y]]` ; les crochets sont du texte ordinaire."
+    }
+   ]
+  },
+  {
+   "id": "c3-018",
+   "notion": "3.2",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Quel nombre affiche `printf(\"%d\", '[[C]]');` ? (code ASCII)",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "C": "P",
+      "R": "80"
+     },
+     {
+      "C": "e",
+      "R": "101"
+     },
+     {
+      "C": "E",
+      "R": "69"
+     },
+     {
+      "C": "X",
+      "R": "88"
+     },
+     {
+      "C": "H",
+      "R": "72"
+     },
+     {
+      "C": "M",
+      "R": "77"
+     },
+     {
+      "C": "F",
+      "R": "70"
+     },
+     {
+      "C": "B",
+      "R": "66"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "question": "Quel nombre affiche `printf(\"%d\", '[[C]]');` ? (code ASCII)",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "Un `char` est un petit entier : 'A' vaut 65, 'a' vaut 97, et les lettres se suivent. '[[C]]' vaut donc **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c3-019",
+   "notion": "3.3",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "3.3"
+     ],
+     "question": "Quelle ligne lit correctement un `double prix` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "scanf(\"%lf\", &prix);",
+      "pieges": [
+       {
+        "t": "scanf(\"%f\", prix);"
+       },
+       {
+        "t": "scanf(\"%d\", &prix);"
+       },
+       {
+        "t": "scanf(\"%lf\", prix);"
+       }
+      ]
+     },
+     "corrige": "Un `double` se lit avec `%lf`, et il faut son adresse : `&prix`."
+    }
+   ]
+  },
+  {
+   "id": "c3-103",
+   "notion": "3.2",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Ticket de caisse",
+   "forme": "exo",
+   "enonce": "Le but : lire un réel et un entier, et afficher des montants avec 2 décimales.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le prix unitaire d'un article (un réel) ;\n2. la quantité achetée (un entier).\n\n**Ce qu'il affiche** : sur une ligne, séparés par des espaces : le **total HT** (prix × quantité), la **TVA à 20 %** (HT × 0,2) et le **total TTC** (HT + TVA), chacun avec 2 décimales.\n\n**Exemple**\n```text\nEntrée :\n[[P]] [[Q]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "P": "15",
+      "Q": "2",
+      "E1": "38.13 6",
+      "HT": "30.00",
+      "TVA": "6.00",
+      "S2_0": "30.00",
+      "S2_1": "228.78",
+      "S2_2": "100.00",
+      "S3_0": "30.00 6.00 36.00",
+      "S3_1": "228.78 45.76 274.54",
+      "S3_2": "100.00 20.00 120.00"
+     },
+     {
+      "P": "7.5",
+      "Q": "2",
+      "E1": "4.79 4",
+      "HT": "15.00",
+      "TVA": "3.00",
+      "S2_0": "15.00",
+      "S2_1": "19.16",
+      "S2_2": "100.00",
+      "S3_0": "15.00 3.00 18.00",
+      "S3_1": "19.16 3.83 22.99",
+      "S3_2": "100.00 20.00 120.00"
+     },
+     {
+      "P": "20",
+      "Q": "8",
+      "E1": "45.47 5",
+      "HT": "160.00",
+      "TVA": "32.00",
+      "S2_0": "160.00",
+      "S2_1": "227.35",
+      "S2_2": "100.00",
+      "S3_0": "160.00 32.00 192.00",
+      "S3_1": "227.35 45.47 272.82",
+      "S3_2": "100.00 20.00 120.00"
+     },
+     {
+      "P": "4",
+      "Q": "4",
+      "E1": "4.57 1",
+      "HT": "16.00",
+      "TVA": "3.20",
+      "S2_0": "16.00",
+      "S2_1": "4.57",
+      "S2_2": "100.00",
+      "S3_0": "16.00 3.20 19.20",
+      "S3_1": "4.57 0.91 5.48",
+      "S3_2": "100.00 20.00 120.00"
+     },
+     {
+      "P": "12.5",
+      "Q": "7",
+      "E1": "19.82 6",
+      "HT": "87.50",
+      "TVA": "17.50",
+      "S2_0": "87.50",
+      "S2_1": "118.92",
+      "S2_2": "100.00",
+      "S3_0": "87.50 17.50 105.00",
+      "S3_1": "118.92 23.78 142.70",
+      "S3_2": "100.00 20.00 120.00"
+     },
+     {
+      "P": "20",
+      "Q": "8",
+      "E1": "36.65 2",
+      "HT": "160.00",
+      "TVA": "32.00",
+      "S2_0": "160.00",
+      "S2_1": "73.30",
+      "S2_2": "100.00",
+      "S3_0": "160.00 32.00 192.00",
+      "S3_1": "73.30 14.66 87.96",
+      "S3_2": "100.00 20.00 120.00"
+     },
+     {
+      "P": "15",
+      "Q": "2",
+      "E1": "16.56 2",
+      "HT": "30.00",
+      "TVA": "6.00",
+      "S2_0": "30.00",
+      "S2_1": "33.12",
+      "S2_2": "100.00",
+      "S3_0": "30.00 6.00 36.00",
+      "S3_1": "33.12 6.62 39.74",
+      "S3_2": "100.00 20.00 120.00"
+     },
+     {
+      "P": "15",
+      "Q": "4",
+      "E1": "32.22 5",
+      "HT": "60.00",
+      "TVA": "12.00",
+      "S2_0": "60.00",
+      "S2_1": "161.10",
+      "S2_2": "100.00",
+      "S3_0": "60.00 12.00 72.00",
+      "S3_1": "161.10 32.22 193.32",
+      "S3_2": "100.00 20.00 120.00"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. lire le prix (`%lf`) et la quantité (`%d`) → 2. HT = prix × quantité → 3. TVA = HT × 0,2 → 4. TTC = HT + TVA → 5. afficher avec `%.2f`.",
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "consigne": "Pour un prix de [[P]] € et une quantité de [[Q]], quel est le total HT (prix × quantité) ?",
+     "question": "Total HT ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[HT]]"
+     },
+     "indices": [
+      "Prix × quantité.",
+      "[[HT]]"
+     ],
+     "corrige": "[[P]] × [[Q]] = [[HT]].",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "3.2"
+     ],
+     "consigne": "La TVA à 20 % représente 20 % du HT, soit HT × 0,2. Pour un total HT de [[HT]], combien vaut la TVA ?",
+     "question": "Montant de la TVA ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[TVA]]"
+     },
+     "indices": [
+      "20 % = 0,2.",
+      "[[TVA]]"
+     ],
+     "corrige": "[[HT]] × 0,2 = [[TVA]].",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "3.2"
+     ],
+     "consigne": "Premier jalon, le HT seul :\n1. déclare `double prix;` et `int q;` ;\n2. lis-les avec `scanf(\"%lf %d\", &prix, &q);` ;\n3. affiche `prix * q` avec `%.2f`.",
+     "question": "Affiche le total HT.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P]] [[Q]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "100 1",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    double prix;\n    int qte;\n    scanf(\"%lf %d\", &prix, &qte);\n    double ht = prix * qte;\n    printf(\"%.2f\\n\", ht);\n    return 0;\n}"
+     },
+     "indices": [
+      "`double prix; int qte;` puis un seul `scanf(\"%lf %d\", &prix, &qte);`",
+      "`double ht = prix * qte;` puis `printf(\"%.2f\\n\", ht);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    double prix;\n    int qte;\n    scanf(\"%lf %d\", &prix, &qte);\n    double ht = prix * qte;\n    printf(\"%.2f\\n\", ht);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.5
+    },
+    {
+     "notions": [
+      "3.2"
+     ],
+     "consigne": "Complète :\n1. calcule `double ht = prix * q;`, `double tva = ht * 0.2;` et `double ttc = ht + tva;` ;\n2. affiche les trois sur une ligne, chacun avec `%.2f`, séparés par une espace.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P]] [[Q]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "100 1",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    double prix;\n    int qte;\n    scanf(\"%lf %d\", &prix, &qte);\n    double ht = prix * qte;\n    double tva = ht * 0.2;\n    printf(\"%.2f %.2f %.2f\\n\", ht, tva, ht + tva);\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "`double tva = ht * 0.2;` puis le TTC vaut `ht + tva`.",
+      "`printf(\"%.2f %.2f %.2f\\n\", ht, tva, ht + tva);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    double prix;\n    int qte;\n    scanf(\"%lf %d\", &prix, &qte);\n    double ht = prix * qte;\n    double tva = ht * 0.2;\n    printf(\"%.2f %.2f %.2f\\n\", ht, tva, ht + tva);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    double prix;\n    int qte;\n    scanf(\"%lf %d\", &prix, &qte);\n    double ht = prix * qte;\n    printf(\"%.2f\\n\", ht);\n    return 0;\n}",
+     "duree": 2.7
+    }
+   ]
+  },
+  {
+   "id": "c3-104",
+   "notion": "3.3",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Le scanf qui ne lit rien",
+   "forme": "exo",
+   "enonce": "Ce programme doit lire un âge (entier) et une taille en mètres (réel), puis les afficher. Les deux `scanf` contiennent chacun une erreur.\n```c\n#include <stdio.h>\n\nint main(void) {\n    int age;\n    double taille;\n    scanf(\"%d\", age);\n    scanf(\"%f\", &taille);\n    printf(\"%d %.2f\\n\", age, taille);\n    return 0;\n}\n```\n\n**À corriger** : les deux lignes `scanf`, sans toucher au reste.\n\n**Exemple**\n```text\nEntrée :\n[[A]] [[T]]\nSortie :\n[[S2_0]]\n```",
+   "duree": 3,
+   "variantes": {
+    "liste": [
+     {
+      "A": "30",
+      "T": "1.66",
+      "E1": "59 1.70",
+      "S2_0": "30 1.66",
+      "S2_1": "59 1.70"
+     },
+     {
+      "A": "21",
+      "T": "1.86",
+      "E1": "65 1.83",
+      "S2_0": "21 1.86",
+      "S2_1": "65 1.83"
+     },
+     {
+      "A": "29",
+      "T": "1.93",
+      "E1": "44 1.98",
+      "S2_0": "29 1.93",
+      "S2_1": "44 1.98"
+     },
+     {
+      "A": "21",
+      "T": "1.66",
+      "E1": "71 1.82",
+      "S2_0": "21 1.66",
+      "S2_1": "71 1.82"
+     },
+     {
+      "A": "29",
+      "T": "1.61",
+      "E1": "45 1.88",
+      "S2_0": "29 1.61",
+      "S2_1": "45 1.88"
+     },
+     {
+      "A": "22",
+      "T": "1.69",
+      "E1": "80 1.95",
+      "S2_0": "22 1.69",
+      "S2_1": "80 1.95"
+     },
+     {
+      "A": "17",
+      "T": "1.66",
+      "E1": "38 1.60",
+      "S2_0": "17 1.66",
+      "S2_1": "38 1.60"
+     },
+     {
+      "A": "26",
+      "T": "1.92",
+      "E1": "39 1.57",
+      "S2_0": "26 1.92",
+      "S2_1": "39 1.57"
+     }
+    ]
+   },
+   "guidage": "**Diagnostic** : 1. que reçoit `scanf` pour une variable ? → 2. quel format pour un `double` ? → 3. corriger les deux lignes.\n\n**À retenir** : `scanf` écrit dans la variable, il lui faut donc son **adresse** (`&`).",
+   "etapes": [
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "`scanf` doit **écrire** dans la variable : on ne lui donne donc pas sa valeur, mais l'endroit où elle se trouve. Dans `scanf(\"%d\", age);`, que manque-t-il devant `age` ?",
+     "question": "Que manque-t-il devant `age` ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*(&|esperluette|adresse).*",
+      "exemple": "&"
+     },
+     "indices": [
+      "Le caractère qui donne l'adresse d'une variable.",
+      "`&`"
+     ],
+     "corrige": "`scanf` doit écrire dans `age` : il lui faut son adresse, donc `&age`.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "Dans `scanf`, `%f` lit un `float`. Quel format faut-il pour lire un `double` ?",
+     "question": "Format `scanf` d'un `double` ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "%lf"
+      ]
+     },
+     "indices": [
+      "Un `l` s'ajoute à `%f`.",
+      "%lf"
+     ],
+     "corrige": "`%lf` dans `scanf` (`%f` lit un `float`).",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "**À faire** :\n1. premier `scanf` : ajoute le `&` qui manque devant `age` ;\n2. second `scanf` : remplace `%f` par `%lf` (le format d'un `double`) ;\n3. ne change rien d'autre.",
+     "question": "Corrige le programme.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]] [[T]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int age;\n    double taille;\n    scanf(\"%d\", &age);\n    scanf(\"%lf\", &taille);\n    printf(\"%d %.2f\\n\", age, taille);\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "%lf",
+        "brut": true,
+        "msg": "Un double se lit avec %lf dans scanf."
+       }
+      ]
+     },
+     "indices": [
+      "Le premier `scanf` oublie le `&` ; le second utilise le mauvais format.",
+      "`scanf(\"%d\", &age);` et `scanf(\"%lf\", &taille);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int age;\n    double taille;\n    scanf(\"%d\", &age);\n    scanf(\"%lf\", &taille);\n    printf(\"%d %.2f\\n\", age, taille);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int age;\n    double taille;\n    scanf(\"%d\", age);\n    scanf(\"%f\", &taille);\n    printf(\"%d %.2f\\n\", age, taille);\n    return 0;\n}",
+     "duree": 2.1
+    }
+   ]
+  },
+  {
+   "id": "c3-105",
+   "notion": "3.2",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Caractère et code ASCII",
+   "forme": "exo",
+   "enonce": "Le but : voir qu'un caractère est aussi un nombre (son code ASCII).\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un caractère.\n\n**Ce qu'il affiche** : ce caractère, une espace, puis son code ASCII.\n\n**Exemple**\n```text\nEntrée :\n[[C]]\nSortie :\n[[C]] [[CODE]]\n```",
+   "duree": 3,
+   "variantes": {
+    "liste": [
+     {
+      "C": "T",
+      "D": "U",
+      "CODE": "84",
+      "BASE": "`'A'` = 65",
+      "S2_0": "T",
+      "S2_1": "U",
+      "S2_2": "0",
+      "S3_0": "T 84",
+      "S3_1": "U 85",
+      "S3_2": "0 48"
+     },
+     {
+      "C": "B",
+      "D": "L",
+      "CODE": "66",
+      "BASE": "`'A'` = 65",
+      "S2_0": "B",
+      "S2_1": "L",
+      "S2_2": "0",
+      "S3_0": "B 66",
+      "S3_1": "L 76",
+      "S3_2": "0 48"
+     },
+     {
+      "C": "g",
+      "D": "u",
+      "CODE": "103",
+      "BASE": "`'a'` = 97",
+      "S2_0": "g",
+      "S2_1": "u",
+      "S2_2": "0",
+      "S3_0": "g 103",
+      "S3_1": "u 117",
+      "S3_2": "0 48"
+     },
+     {
+      "C": "K",
+      "D": "l",
+      "CODE": "75",
+      "BASE": "`'A'` = 65",
+      "S2_0": "K",
+      "S2_1": "l",
+      "S2_2": "0",
+      "S3_0": "K 75",
+      "S3_1": "l 108",
+      "S3_2": "0 48"
+     },
+     {
+      "C": "M",
+      "D": "L",
+      "CODE": "77",
+      "BASE": "`'A'` = 65",
+      "S2_0": "M",
+      "S2_1": "L",
+      "S2_2": "0",
+      "S3_0": "M 77",
+      "S3_1": "L 76",
+      "S3_2": "0 48"
+     },
+     {
+      "C": "W",
+      "D": "z",
+      "CODE": "87",
+      "BASE": "`'A'` = 65",
+      "S2_0": "W",
+      "S2_1": "z",
+      "S2_2": "0",
+      "S3_0": "W 87",
+      "S3_1": "z 122",
+      "S3_2": "0 48"
+     },
+     {
+      "C": "G",
+      "D": "L",
+      "CODE": "71",
+      "BASE": "`'A'` = 65",
+      "S2_0": "G",
+      "S2_1": "L",
+      "S2_2": "0",
+      "S3_0": "G 71",
+      "S3_1": "L 76",
+      "S3_2": "0 48"
+     },
+     {
+      "C": "b",
+      "D": "U",
+      "CODE": "98",
+      "BASE": "`'a'` = 97",
+      "S2_0": "b",
+      "S2_1": "U",
+      "S2_2": "0",
+      "S3_0": "b 98",
+      "S3_1": "U 85",
+      "S3_2": "0 48"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. lire un `char` avec `%c` → 2. l'afficher deux fois : en caractère (`%c`) puis en nombre (`%d`).\n\n**À retenir** : un `char` est un petit entier, son code ASCII.",
+   "etapes": [
+    {
+     "notions": [
+      "3.2"
+     ],
+     "consigne": "Les codes ASCII des lettres se suivent : `'A'` vaut 65, `'B'` vaut 66… et `'a'` vaut 97. Quel est le code de `[[C]]` ?",
+     "question": "Code ASCII de `[[C]]` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[CODE]]"
+     },
+     "indices": [
+      "[[BASE]], puis compte les lettres.",
+      "[[CODE]]"
+     ],
+     "corrige": "`'[[C]]'` vaut **[[CODE]]**.",
+     "guide": true,
+     "duree": 0.33
+    },
+    {
+     "notions": [
+      "3.2"
+     ],
+     "consigne": "Un `char` est en fait un petit entier. Quel format `printf` l'affiche sous forme de **nombre** (son code) plutôt que de lettre ?",
+     "question": "Format du code ASCII ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "%d"
+      ]
+     },
+     "indices": [
+      "Le même format que pour un entier.",
+      "%d"
+     ],
+     "corrige": "Avec `%d`, le `char` est affiché comme un entier ; avec `%c`, comme un caractère.",
+     "guide": true,
+     "duree": 0.33
+    },
+    {
+     "notions": [
+      "3.2"
+     ],
+     "consigne": "Premier jalon :\n1. déclare `char c;` ;\n2. lis-le avec `scanf(\" %c\", &c);` (l'espace avant `%c` saute les blancs) ;\n3. affiche-le avec `%c`.",
+     "question": "Lis et affiche le caractère.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[C]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[D]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char c;\n    scanf(\" %c\", &c);\n    printf(\"%c\\n\", c);\n    return 0;\n}"
+     },
+     "indices": [
+      "`char c;` puis `scanf(\" %c\", &c);`",
+      "`printf(\"%c\\n\", c);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char c;\n    scanf(\" %c\", &c);\n    printf(\"%c\\n\", c);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 0.83
+    },
+    {
+     "notions": [
+      "3.2"
+     ],
+     "consigne": "Complète l'affichage :\n1. affiche la même variable deux fois dans un seul `printf` : une fois avec `%c`, une fois avec `%d` ;\n2. sépare-les par une espace : `printf(\"%c %d\\n\", c, c);`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[C]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[D]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char c;\n    scanf(\" %c\", &c);\n    printf(\"%c %d\\n\", c, c);\n    return 0;\n}"
+     },
+     "indices": [
+      "Deux formats dans le `printf` : `%c` puis `%d`, avec la même variable.",
+      "`printf(\"%c %d\\n\", c, c);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char c;\n    scanf(\" %c\", &c);\n    printf(\"%c %d\\n\", c, c);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    char c;\n    scanf(\" %c\", &c);\n    printf(\"%c\\n\", c);\n    return 0;\n}",
+     "duree": 1.51
+    }
+   ]
+  },
+  {
+   "id": "c3-106",
+   "notion": "3.3",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Fiche d'identité",
+   "forme": "exo",
+   "enonce": "Le but : lire un mot et un nombre, puis les afficher dans un texte mis en forme.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un prénom (un mot) ;\n2. un âge (un entier).\n\n**Ce qu'il affiche** : exactement deux lignes : `Prenom : <prénom>` puis `Age : <âge> ans`.\n\n**Exemple**\n```text\nEntrée :\n[[P0]] [[A0]]\nSortie :\nPrenom : [[P0]]\nAge : [[A0]] ans\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "P0": "Jade",
+      "P1": "Lea",
+      "A0": "20",
+      "A1": "37",
+      "S1_0": "Prenom : Jade",
+      "S1_1": "Prenom : Lea",
+      "S2_0": "Prenom : Jade\nAge : 20 ans",
+      "S2_1": "Prenom : Lea\nAge : 37 ans"
+     },
+     {
+      "P0": "Rayan",
+      "P1": "Jade",
+      "A0": "21",
+      "A1": "47",
+      "S1_0": "Prenom : Rayan",
+      "S1_1": "Prenom : Jade",
+      "S2_0": "Prenom : Rayan\nAge : 21 ans",
+      "S2_1": "Prenom : Jade\nAge : 47 ans"
+     },
+     {
+      "P0": "Jade",
+      "P1": "Ines",
+      "A0": "17",
+      "A1": "29",
+      "S1_0": "Prenom : Jade",
+      "S1_1": "Prenom : Ines",
+      "S2_0": "Prenom : Jade\nAge : 17 ans",
+      "S2_1": "Prenom : Ines\nAge : 29 ans"
+     },
+     {
+      "P0": "Rayan",
+      "P1": "Lina",
+      "A0": "22",
+      "A1": "55",
+      "S1_0": "Prenom : Rayan",
+      "S1_1": "Prenom : Lina",
+      "S2_0": "Prenom : Rayan\nAge : 22 ans",
+      "S2_1": "Prenom : Lina\nAge : 55 ans"
+     },
+     {
+      "P0": "Maya",
+      "P1": "Adam",
+      "A0": "24",
+      "A1": "29",
+      "S1_0": "Prenom : Maya",
+      "S1_1": "Prenom : Adam",
+      "S2_0": "Prenom : Maya\nAge : 24 ans",
+      "S2_1": "Prenom : Adam\nAge : 29 ans"
+     },
+     {
+      "P0": "Lea",
+      "P1": "Jade",
+      "A0": "18",
+      "A1": "39",
+      "S1_0": "Prenom : Lea",
+      "S1_1": "Prenom : Jade",
+      "S2_0": "Prenom : Lea\nAge : 18 ans",
+      "S2_1": "Prenom : Jade\nAge : 39 ans"
+     },
+     {
+      "P0": "Sami",
+      "P1": "Rayan",
+      "A0": "24",
+      "A1": "60",
+      "S1_0": "Prenom : Sami",
+      "S1_1": "Prenom : Rayan",
+      "S2_0": "Prenom : Sami\nAge : 24 ans",
+      "S2_1": "Prenom : Rayan\nAge : 60 ans"
+     },
+     {
+      "P0": "Adam",
+      "P1": "Yanis",
+      "A0": "18",
+      "A1": "38",
+      "S1_0": "Prenom : Adam",
+      "S1_1": "Prenom : Yanis",
+      "S2_0": "Prenom : Adam\nAge : 18 ans",
+      "S2_1": "Prenom : Yanis\nAge : 38 ans"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. un tableau `char prenom[20]` et un `int age` → 2. un seul `scanf` (`%19s %d`) → 3. deux `printf`.\n\n**À retenir** : pas de `&` devant `prenom` ; `%19s` limite la saisie à 19 caractères.",
+   "etapes": [
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "Pour lire un mot dans `char prenom[20]` sans risquer de déborder, on indique dans le format le nombre maximum de caractères (une case est réservée à la fin de chaîne). Quel format ?",
+     "question": "Format de lecture d'un mot ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "%19s"
+      ]
+     },
+     "indices": [
+      "Le format d'une chaîne est `%s`, avec une limite en nombre.",
+      "%19s"
+     ],
+     "corrige": "`%19s` : 19 caractères au plus, la 20e case reçoit le `'\\0'`.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "Premier jalon, la première ligne :\n1. déclare `char prenom[20];` et `int age;` ;\n2. lis-les avec un seul `scanf(\"%19s %d\", prenom, &age);` (`prenom` sans `&`, `age` avec) ;\n3. affiche `Prenom : ` suivi du prénom.",
+     "question": "Affiche la ligne du prénom.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P0]] [[A0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[P1]] [[A1]]",
+        "sortie": "[[S1_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char prenom[20];\n    int age;\n    scanf(\"%19s %d\", prenom, &age);\n    printf(\"Prenom : %s\\n\", prenom);\n    return 0;\n}"
+     },
+     "indices": [
+      "`char prenom[20]; int age;` puis `scanf(\"%19s %d\", prenom, &age);`",
+      "`printf(\"Prenom : %s\\n\", prenom);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char prenom[20];\n    int age;\n    scanf(\"%19s %d\", prenom, &age);\n    printf(\"Prenom : %s\\n\", prenom);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.5
+    },
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "Ajoute la deuxième ligne :\n1. un second `printf` affiche `Age : `, l'âge, puis ` ans` ;\n2. n'oublie pas le `\\n` à la fin de chaque ligne.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P0]] [[A0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[P1]] [[A1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char prenom[20];\n    int age;\n    scanf(\"%19s %d\", prenom, &age);\n    printf(\"Prenom : %s\\n\", prenom);\n    printf(\"Age : %d ans\\n\", age);\n    return 0;\n}"
+     },
+     "indices": [
+      "Un second `printf` avec `%d`.",
+      "`printf(\"Age : %d ans\\n\", age);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char prenom[20];\n    int age;\n    scanf(\"%19s %d\", prenom, &age);\n    printf(\"Prenom : %s\\n\", prenom);\n    printf(\"Age : %d ans\\n\", age);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    char prenom[20];\n    int age;\n    scanf(\"%19s %d\", prenom, &age);\n    printf(\"Prenom : %s\\n\", prenom);\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "c3-107",
+   "notion": "3.3",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Somme de trois réels",
+   "forme": "exo",
+   "enonce": "Le but : lire des réels et choisir le nombre de décimales affichées.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. trois nombres réels.\n\n**Ce qu'il affiche** : leur somme, avec **une** décimale.\n\n**Exemple**\n```text\nEntrée :\n[[X]] [[Y]] [[Z]]\nSortie :\n[[SOM]]\n```",
+   "duree": 3,
+   "variantes": {
+    "liste": [
+     {
+      "X": "6.4",
+      "Y": "5.2",
+      "Z": "7",
+      "E1": "-3 -5.5 14",
+      "SOM": "18.6",
+      "S2_0": "18.600000",
+      "S2_1": "0.600000",
+      "S2_2": "5.500000",
+      "S3_0": "18.6",
+      "S3_1": "0.6",
+      "S3_2": "5.5"
+     },
+     {
+      "X": "9.4",
+      "Y": "8.3",
+      "Z": "6",
+      "E1": "-3 -2.5 10",
+      "SOM": "23.7",
+      "S2_0": "23.700000",
+      "S2_1": "0.600000",
+      "S2_2": "4.500000",
+      "S3_0": "23.7",
+      "S3_1": "0.6",
+      "S3_2": "4.5"
+     },
+     {
+      "X": "5.8",
+      "Y": "4.9",
+      "Z": "2",
+      "E1": "-1 -3.5 12",
+      "SOM": "12.7",
+      "S2_0": "12.700000",
+      "S2_1": "0.600000",
+      "S2_2": "7.500000",
+      "S3_0": "12.7",
+      "S3_1": "0.6",
+      "S3_2": "7.5"
+     },
+     {
+      "X": "0.9",
+      "Y": "4.7",
+      "Z": "6",
+      "E1": "-4 -4.5 15",
+      "SOM": "11.6",
+      "S2_0": "11.600000",
+      "S2_1": "0.600000",
+      "S2_2": "6.500000",
+      "S3_0": "11.6",
+      "S3_1": "0.6",
+      "S3_2": "6.5"
+     },
+     {
+      "X": "6.7",
+      "Y": "6.4",
+      "Z": "1",
+      "E1": "-1 -2.5 20",
+      "SOM": "14.1",
+      "S2_0": "14.100000",
+      "S2_1": "0.600000",
+      "S2_2": "16.500000",
+      "S3_0": "14.1",
+      "S3_1": "0.6",
+      "S3_2": "16.5"
+     },
+     {
+      "X": "4.2",
+      "Y": "4.2",
+      "Z": "1",
+      "E1": "-1 -5.5 7",
+      "SOM": "9.4",
+      "S2_0": "9.400000",
+      "S2_1": "0.600000",
+      "S2_2": "0.500000",
+      "S3_0": "9.4",
+      "S3_1": "0.6",
+      "S3_2": "0.5"
+     },
+     {
+      "X": "9.1",
+      "Y": "0.6",
+      "Z": "8",
+      "E1": "-5 -1.5 13",
+      "SOM": "17.7",
+      "S2_0": "17.700000",
+      "S2_1": "0.600000",
+      "S2_2": "6.500000",
+      "S3_0": "17.7",
+      "S3_1": "0.6",
+      "S3_2": "6.5"
+     },
+     {
+      "X": "2.2",
+      "Y": "7.9",
+      "Z": "4",
+      "E1": "-3 -3.5 20",
+      "SOM": "14.1",
+      "S2_0": "14.100000",
+      "S2_1": "0.600000",
+      "S2_2": "13.500000",
+      "S3_0": "14.1",
+      "S3_1": "0.6",
+      "S3_2": "13.5"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. trois `double` → 2. un seul `scanf` avec trois `%lf` → 3. additionner → 4. afficher avec `%.1f`.",
+   "etapes": [
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "Écris le **format** (avec ses guillemets) d'un `scanf` qui lit trois `double` séparés par des espaces.",
+     "question": "Format de lecture ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\\"?\\s*%lf\\s*%lf\\s*%lf\\s*\\\"?",
+      "exemple": "\"%lf %lf %lf\""
+     },
+     "indices": [
+      "Un `%lf` par variable.",
+      "`\"%lf %lf %lf\"`"
+     ],
+     "corrige": "Trois fois `%lf`, séparés par des espaces.",
+     "guide": true,
+     "duree": 0.39
+    },
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "Quel format `printf` affiche un réel avec **une seule** décimale ?",
+     "question": "Format 1 décimale ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "%.1f"
+      ]
+     },
+     "indices": [
+      "`%f` précédé de `.1`.",
+      "%.1f"
+     ],
+     "corrige": "`%.1f` : un chiffre après la virgule.",
+     "guide": true,
+     "duree": 0.32
+    },
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "Premier jalon :\n1. déclare trois `double` et lis-les avec un seul `scanf(\"%lf %lf %lf\", …);` ;\n2. affiche leur somme avec `%f` (6 décimales par défaut).",
+     "question": "Somme avec `%f`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[X]] [[Y]] [[Z]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "0.1 0.2 0.3",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    double a, b, c;\n    scanf(\"%lf %lf %lf\", &a, &b, &c);\n    printf(\"%f\\n\", a + b + c);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "%lf",
+        "brut": true,
+        "msg": "Lis des double avec %lf."
+       }
+      ]
+     },
+     "indices": [
+      "Trois `double`, un seul `scanf` avec trois `%lf`.",
+      "`printf(\"%f\\n\", a + b + c);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    double a, b, c;\n    scanf(\"%lf %lf %lf\", &a, &b, &c);\n    printf(\"%f\\n\", a + b + c);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 0.79
+    },
+    {
+     "notions": [
+      "3.3"
+     ],
+     "consigne": "Change seulement le format d'affichage :\n1. remplace `%f` par `%.1f` pour n'afficher qu'**une** décimale.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[X]] [[Y]] [[Z]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "0.1 0.2 0.3",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    double a, b, c;\n    scanf(\"%lf %lf %lf\", &a, &b, &c);\n    printf(\"%.1f\\n\", a + b + c);\n    return 0;\n}",
+      "nombres": true,
+      "tol": 0.05,
+      "exige": [
+       {
+        "motif": "%lf",
+        "brut": true,
+        "msg": "Lis des double avec %lf."
+       },
+       {
+        "motif": "%\\.1l?f",
+        "brut": true,
+        "msg": "Affiche la somme avec une seule décimale : %.1f."
+       }
+      ]
+     },
+     "indices": [
+      "Remplace `%f` par un format à une décimale.",
+      "`printf(\"%.1f\\n\", a + b + c);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    double a, b, c;\n    scanf(\"%lf %lf %lf\", &a, &b, &c);\n    printf(\"%.1f\\n\", a + b + c);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    double a, b, c;\n    scanf(\"%lf %lf %lf\", &a, &b, &c);\n    printf(\"%f\\n\", a + b + c);\n    return 0;\n}",
+     "duree": 1.5
+    }
+   ]
+  },
+  {
+   "id": "c3-108",
+   "notion": "3.1",
+   "brique": "c-3-entrees-sorties-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Fiche d'identité",
+   "forme": "exo",
+   "enonce": "Le but : afficher des guillemets et le signe `%` dans un `printf`, et des valeurs prises dans des variables.\n\n**Au clavier** : rien, le programme ne lit aucune donnée.\n\n**Ce qu'il fait** :\n1. déclare `int age = [[AGE]];` et `int progression = [[P]];` ;\n2. affiche les trois lignes ci-dessous, en prenant les nombres **dans les variables** (avec `%d`), pas en les écrivant en dur.\n\n**Sortie attendue**\n```text\n[[SORTIE]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "NOM": "Yanis",
+      "AGE": "18",
+      "P": "50",
+      "SORTIE": "Fiche \"Yanis\"\nAge : 18 ans\nProgression : 50%",
+      "S2_0": "Fiche \"Yanis\"",
+      "S3_0": "Fiche \"Yanis\"\nAge : 18 ans\nProgression : 50%"
+     },
+     {
+      "NOM": "Yanis",
+      "AGE": "23",
+      "P": "10",
+      "SORTIE": "Fiche \"Yanis\"\nAge : 23 ans\nProgression : 10%",
+      "S2_0": "Fiche \"Yanis\"",
+      "S3_0": "Fiche \"Yanis\"\nAge : 23 ans\nProgression : 10%"
+     },
+     {
+      "NOM": "Hugo",
+      "AGE": "17",
+      "P": "14",
+      "SORTIE": "Fiche \"Hugo\"\nAge : 17 ans\nProgression : 14%",
+      "S2_0": "Fiche \"Hugo\"",
+      "S3_0": "Fiche \"Hugo\"\nAge : 17 ans\nProgression : 14%"
+     },
+     {
+      "NOM": "Sami",
+      "AGE": "25",
+      "P": "81",
+      "SORTIE": "Fiche \"Sami\"\nAge : 25 ans\nProgression : 81%",
+      "S2_0": "Fiche \"Sami\"",
+      "S3_0": "Fiche \"Sami\"\nAge : 25 ans\nProgression : 81%"
+     },
+     {
+      "NOM": "Ines",
+      "AGE": "17",
+      "P": "35",
+      "SORTIE": "Fiche \"Ines\"\nAge : 17 ans\nProgression : 35%",
+      "S2_0": "Fiche \"Ines\"",
+      "S3_0": "Fiche \"Ines\"\nAge : 17 ans\nProgression : 35%"
+     },
+     {
+      "NOM": "Lina",
+      "AGE": "18",
+      "P": "17",
+      "SORTIE": "Fiche \"Lina\"\nAge : 18 ans\nProgression : 17%",
+      "S2_0": "Fiche \"Lina\"",
+      "S3_0": "Fiche \"Lina\"\nAge : 18 ans\nProgression : 17%"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. savoir écrire un guillemet dans un texte → 2. savoir écrire le signe `%` → 3. un `printf` par ligne, avec `%d` pour chaque variable.\n\n**Piège** : le retour à la ligne n'est jamais automatique, chaque ligne finit par `\\n`.",
+   "etapes": [
+    {
+     "notions": [
+      "3.1"
+     ],
+     "consigne": "Dans `printf(\"…\")`, le texte est entouré de guillemets. Pour **afficher** un guillemet sans fermer le texte, on le précède d'un caractère spécial. Écris cette séquence (deux caractères).",
+     "question": "Séquence pour afficher un guillemet ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\\\\"",
+      "exemple": "\\\""
+     },
+     "indices": [
+      "C'est la même barre que dans `\\n`.",
+      "`\\\"`"
+     ],
+     "corrige": "`\\\"` : la barre oblique inversée annonce un caractère spécial, ici le guillemet.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "3.1"
+     ],
+     "consigne": "Dans un `printf`, `%` annonce un emplacement pour une valeur (`%d`…). Comment écrire un vrai signe `%` dans le texte affiché ?",
+     "question": "Comment afficher `%` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "%%",
+      "exemple": "%%"
+     },
+     "indices": [
+      "On double le caractère.",
+      "`%%`"
+     ],
+     "corrige": "`%%` affiche un seul `%`.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "3.1"
+     ],
+     "consigne": "Premier jalon, la première ligne seulement :\n1. écris `printf(\"Fiche \\\"[[NOM]]\\\"\\n\");` : chaque guillemet à afficher s'écrit `\\\"`.",
+     "question": "Affiche la première ligne.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Fiche \\\"[[NOM]]\\\"\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Les guillemets à afficher s'écrivent `\\\"` dans le texte.",
+      "`printf(\"Fiche \\\"[[NOM]]\\\"\\n\");`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    printf(\"Fiche \\\"[[NOM]]\\\"\\n\");\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.2
+    },
+    {
+     "notions": [
+      "3.1"
+     ],
+     "consigne": "Ajoute le reste :\n1. déclare `int age = [[AGE]];` et `int progression = [[P]];` ;\n2. deuxième ligne : `printf(\"Age : %d ans\\n\", age);` ;\n3. troisième ligne : `Progression : ` puis la variable, puis le signe `%`, qui s'écrit `%%` dans le texte.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S3_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int age = [[AGE]];\n    int progression = [[P]];\n    printf(\"Fiche \\\"[[NOM]]\\\"\\n\");\n    printf(\"Age : %d ans\\n\", age);\n    printf(\"Progression : %d%%\\n\", progression);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "%d[^\"]*\"\\s*,\\s*age",
+        "brut": true,
+        "msg": "Affiche l'âge avec %d et la variable age."
+       },
+       {
+        "motif": "%%",
+        "brut": true,
+        "msg": "Pour afficher le signe %, écris %% dans le texte."
+       }
+      ]
+     },
+     "indices": [
+      "Un `printf` par ligne : `printf(\"Age : %d ans\\n\", age);`.",
+      "Pour la dernière ligne : `printf(\"Progression : %d%%\\n\", progression);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int age = [[AGE]];\n    int progression = [[P]];\n    printf(\"Fiche \\\"[[NOM]]\\\"\\n\");\n    printf(\"Age : %d ans\\n\", age);\n    printf(\"Progression : %d%%\\n\", progression);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Fiche \\\"[[NOM]]\\\"\\n\");\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,986 @@
+{
+ "id": "elec-4-thevenin-norton",
+ "module": "electronique",
+ "titre": "Thévenin & Norton",
+ "ordre": 4,
+ "sources": [
+  "CMO2",
+  "TD2 ex. 4-5"
+ ],
+ "tldr": {
+  "intro": "Deux façons de remplacer tout un circuit vu entre deux bornes A et B par un modèle simple.",
+  "titres": [
+   "Thévenin",
+   "Norton"
+  ],
+  "schemas": [
+   {
+    "modele": "thev-eq",
+    "vals": {
+     "Eth": "",
+     "Rth": ""
+    },
+    "surligne": [
+     "Eth",
+     "Rth"
+    ]
+   },
+   {
+    "modele": "norton-eq",
+    "vals": {
+     "IN": "",
+     "RN": ""
+    },
+    "surligne": [
+     "IN",
+     "RN"
+    ]
+   }
+  ],
+  "lignes": [
+   {
+    "k": "Modèle",
+    "v": [
+     "Source de **tension** $E_{th}$ **en série** avec $R_{th}$",
+     "Source de **courant** $I_N$ **en parallèle** avec $R_N$"
+    ]
+   },
+   {
+    "k": "La source",
+    "v": [
+     "$E_{th} = U_{AB}$ **à vide**\n\ncharge débranchée",
+     "$I_N$ = courant **de court-circuit**\n\ncharge remplacée par un fil"
+    ]
+   },
+   {
+    "k": "La résistance",
+    "v": "$R_{th} = R_N$ : résistance vue de A-B, **sources éteintes**\n\ntension → fil · courant → circuit ouvert"
+   },
+   {
+    "k": "Passer de l'un à l'autre",
+    "v": "$$I_N = \\frac{E_{th}}{R_{th}} \\qquad E_{th} = R_N\\,I_N$$"
+   }
+  ],
+  "pieges": "On débranche la charge avant tout · on n'éteint que les sources **indépendantes**."
+ },
+ "notions": [
+  {
+   "id": "4.1",
+   "titre": "Le modèle de Thévenin",
+   "pre": [
+    "1.6",
+    "3.3"
+   ],
+   "corps": "Tout dipôle actif linéaire vu entre deux bornes A et B se remplace par **une source $E_{th}$ en série avec une résistance $R_{th}$**.\n$$U_{AB} = E_{th} - R_{th}\\,I$$\n\nLabo ci-dessous : fais varier $E_{th}$, $R_{th}$ et la charge $R$ : courant et tension se mettent à jour.",
+   "figure": {
+    "type": "modele",
+    "modele": "thev-eq",
+    "vals": {
+     "Eth": "",
+     "Rth": ""
+    },
+    "surligne": [
+     "Eth",
+     "Rth"
+    ]
+   },
+   "bloques": {
+    "rappel": "Le modèle de Thévenin ressemble au générateur réel ({{1.6}}) : une source idéale en série avec une résistance. Avec une charge, on retrouve un diviseur de tension ({{3.3}}).",
+    "autre": "Peu importe ce qu'il y a dans la boîte : vu de l'extérieur, on ne voit qu'une pile ($E_{th}$) avec sa résistance interne ($R_{th}$)."
+   },
+   "pasapas": [
+    {
+     "titre": "Labo",
+     "texte": "Manipule le montage interactif.",
+     "figure": {
+      "type": "labo",
+      "id": "thev-charge"
+     }
+    },
+    {
+     "titre": "L'idée",
+     "texte": "Vu de ses deux bornes A et B, un circuit compliqué (sources + résistances) se comporte comme un circuit très simple."
+    },
+    {
+     "titre": "Le modèle",
+     "texte": "Une source $E_{th}$ **en série** avec une résistance $R_{th}$ : $U_{AB} = E_{th} - R_{th}\\,I$.",
+     "figure": {
+      "surligne": [
+       "Eth",
+       "Rth"
+      ]
+     }
+    },
+    {
+     "titre": "Avec une charge",
+     "texte": "On branche une charge $R$ entre A et B : $I = \\frac{E_{th}}{R_{th} + R}$ et la charge reçoit $E_{th}\\,\\frac{R}{R_{th} + R}$."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "elec-4-thevenin-norton-ctl-3",
+      "question": "Un modèle $E_{th} = 10\\ \\text{V}$, $R_{th} = 1\\ \\text{k}\\Omega$ alimente une charge $R = 1\\ \\text{k}\\Omega$. La tension aux bornes de la charge vaut…",
+      "rep": {
+       "type": "choix",
+       "bon": "$5\\ \\text{V}$",
+       "pieges": [
+        {
+         "t": "$10\\ \\text{V}$"
+        },
+        {
+         "t": "$0\\ \\text{V}$"
+        },
+        {
+         "t": "$20\\ \\text{V}$"
+        }
+       ]
+      },
+      "corrige": "Diviseur de tension : $10 \\times \\frac{1}{1 + 1} = 5\\ \\text{V}$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "4.2",
+   "titre": "Trouver $E_{th}$ et $R_{th}$",
+   "pre": [
+    "4.1",
+    "3.3",
+    "3.2"
+   ],
+   "corps": "- $E_{th}$ = tension $U_{AB}$ **à vide** (charge débranchée).\n- $R_{th}$ = résistance vue entre A et B, **sources indépendantes éteintes**.\n\nSource de tension éteinte → **fil** · source de courant éteinte → **circuit ouvert**.\n\n**Piège classique** : oublier de débrancher la charge avant de calculer $E_{th}$.",
+   "figure": {
+    "type": "modele",
+    "modele": "thev-L",
+    "vals": {
+     "E": "10 V",
+     "R1": "500 Ω",
+     "R2": "500 Ω",
+     "R3": "250 Ω",
+     "R": "1 kΩ"
+    }
+   },
+   "bloques": {
+    "rappel": "Il faut savoir calculer une tension à vide (diviseur de tension {{3.3}}) et une résistance équivalente série / parallèle ({{3.1}}, {{3.2}}).",
+    "autre": "Deux mesures suffisent : un voltmètre entre A et B sans rien brancher donne $E_{th}$ ; en coupant les sources et en mesurant la résistance entre A et B, on obtient $R_{th}$."
+   },
+   "pasapas": [
+    {
+     "titre": "Le problème",
+     "texte": "On veut la tension aux bornes de $R$. Plutôt que de résoudre tout le circuit, on remplace tout ce qui est **à gauche de B-M** par un modèle simple.",
+     "figure": {
+      "surligne": [
+       "R"
+      ]
+     }
+    },
+    {
+     "titre": "1 · Débrancher la charge",
+     "texte": "On retire $R$. À vide, **aucun courant** ne passe dans $R_3$ : $U_{BM}$ est la tension aux bornes de $R_2$. C'est un diviseur de tension. $$E_{th} = E\\,\\frac{R_2}{R_1+R_2} = 10 \\times \\frac{500}{1000} = 5\\ \\text{V}$$",
+     "figure": {
+      "surligne": [
+       "R1",
+       "R2"
+      ],
+      "eteint": [
+       "R"
+      ]
+     }
+    },
+    {
+     "titre": "2 · Éteindre les sources",
+     "texte": "Source de tension éteinte = **fil**. Vues depuis B-M, $R_1$ et $R_2$ sont en parallèle, puis en série avec $R_3$. $$R_{th} = (R_1 \\parallel R_2) + R_3 = 250 + 250 = 500\\ \\Omega$$",
+     "figure": {
+      "surligne": [
+       "R1",
+       "R2",
+       "R3"
+      ],
+      "eteint": [
+       "R"
+      ],
+      "court": [
+       "E"
+      ]
+     }
+    },
+    {
+     "titre": "3 · Le modèle équivalent",
+     "texte": "On rebranche $R$ sur $E_{th}$ + $R_{th}$ : c'est un simple diviseur de tension. $$U = E_{th}\\,\\frac{R}{R_{th}+R} = 5 \\times \\frac{1000}{1500} \\approx 3{,}33\\ \\text{V}$$",
+     "figure": {
+      "type": "modele",
+      "modele": "thev-eq",
+      "vals": {
+       "Eth": "5 V",
+       "Rth": "500 Ω",
+       "R": "1 kΩ",
+       "A": "B",
+       "B": "M"
+      },
+      "surligne": [
+       "Eth",
+       "Rth"
+      ]
+     }
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "elec-4-thevenin-norton-ctl-0",
+      "question": "$E_{th}$ se calcule…",
+      "rep": {
+       "type": "choix",
+       "bon": "charge débranchée (à vide)",
+       "pieges": [
+        {
+         "t": "charge en court-circuit"
+        },
+        {
+         "t": "avec la charge branchée"
+        },
+        {
+         "t": "sources éteintes"
+        }
+       ]
+      },
+      "corrige": "$E_{th}$ = tension à vide. Les sources éteintes, c'est pour $R_{th}$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "4.3",
+   "titre": "Le modèle de Norton",
+   "pre": [
+    "4.1",
+    "1.6",
+    "3.4"
+   ],
+   "corps": "Norton = **source de courant $I_N$ en parallèle avec $R_N$**.\n- $I_N$ = courant de **court-circuit** entre A et B ;\n- $R_N = R_{th}$, la résistance vue entre A et B, sources éteintes.",
+   "figure": {
+    "type": "modele",
+    "modele": "thev-L",
+    "vals": {
+     "E": "20 mA",
+     "src": "I",
+     "R1": "1 kΩ",
+     "R2": "500 Ω",
+     "R3": "500 Ω",
+     "R": "1 kΩ"
+    }
+   },
+   "bloques": {
+    "rappel": "Le modèle de Norton repose sur la source de courant réelle ({{1.6}}) et sur le diviseur de courant ({{3.4}}).",
+    "autre": "Thévenin et Norton décrivent la même boîte, l'un avec une source de tension, l'autre avec une source de courant : deux façons de dire la même chose."
+   },
+   "pasapas": [
+    {
+     "titre": "Le montage",
+     "texte": "Une source de **courant** $I = 20\\ \\text{mA}$ alimente le réseau. On cherche le modèle de Norton vu par $R$ (entre B et M)."
+    },
+    {
+     "titre": "1 · Court-circuiter la charge",
+     "texte": "On remplace $R$ par un **fil**. Le courant de la source se partage entre $R_2$ et $R_3$ (diviseur de courant). $R_1$, en série avec la source de courant, ne change rien. $$I_N = I\\,\\frac{R_2}{R_2+R_3} = 20 \\times \\frac{500}{1000} = 10\\ \\text{mA}$$",
+     "figure": {
+      "surligne": [
+       "R2",
+       "R3"
+      ],
+      "eteint": [
+       "R"
+      ]
+     }
+    },
+    {
+     "titre": "2 · Éteindre la source",
+     "texte": "Source de **courant** éteinte = **circuit ouvert** : $R_1$ ne sert plus à rien. Vue de B-M : $$R_N = R_2 + R_3 = 1\\ \\text{k}\\Omega$$",
+     "figure": {
+      "surligne": [
+       "R2",
+       "R3"
+      ],
+      "eteint": [
+       "E",
+       "R1",
+       "R"
+      ]
+     }
+    },
+    {
+     "titre": "3 · Le modèle équivalent",
+     "texte": "$I_N$ en parallèle avec $R_N$, puis on rebranche $R$ : $$U_{BM} = I_N\\,(R_N \\parallel R) = 10\\ \\text{mA} \\times 500\\ \\Omega = 5\\ \\text{V}$$",
+     "figure": {
+      "type": "modele",
+      "modele": "norton-eq",
+      "vals": {
+       "IN": "10 mA",
+       "RN": "1 kΩ",
+       "R": "1 kΩ",
+       "A": "B",
+       "B": "M"
+      },
+      "surligne": [
+       "IN",
+       "RN"
+      ]
+     }
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "elec-4-thevenin-norton-ctl-1",
+      "question": "Pour trouver $I_N$, on remplace la charge par…",
+      "rep": {
+       "type": "choix",
+       "bon": "un fil (court-circuit)",
+       "pieges": [
+        {
+         "t": "un circuit ouvert"
+        },
+        {
+         "t": "une source de tension"
+        },
+        {
+         "t": "rien, on la garde"
+        }
+       ]
+      },
+      "corrige": "$I_N$ = courant de court-circuit entre les bornes."
+     }
+    }
+   ]
+  },
+  {
+   "id": "4.4",
+   "titre": "Passer de l'un à l'autre",
+   "pre": [
+    "4.2",
+    "4.3",
+    "1.5"
+   ],
+   "corps": "Les deux modèles décrivent le même dipôle :\n$$I_N = \\frac{E_{th}}{R_{th}} \\qquad E_{th} = R_N\\,I_N \\qquad R_N = R_{th}$$",
+   "figure": {
+    "type": "modele",
+    "modele": "thev-eq",
+    "vals": {
+     "Eth": "5 V",
+     "Rth": "500 Ω"
+    }
+   },
+   "bloques": {
+    "rappel": "Il suffit de la loi d'Ohm ({{1.5}}) appliquée au modèle de Thévenin mis en court-circuit ({{4.2}}, {{4.3}}).",
+    "autre": "En court-circuit, le modèle de Thévenin débite $E_{th}/R_{th}$ : c'est exactement le courant de Norton."
+   },
+   "pasapas": [
+    {
+     "titre": "Même dipôle, deux modèles",
+     "texte": "Thévenin et Norton décrivent **le même** dipôle : ils doivent donner la même tension à vide et le même courant de court-circuit."
+    },
+    {
+     "titre": "Court-circuit du modèle de Thévenin",
+     "texte": "En reliant A et B par un fil : $I_{cc} = E_{th}/R_{th}$. C'est par définition $I_N$. $$I_N = \\frac{E_{th}}{R_{th}} = \\frac{5}{500} = 10\\ \\text{mA}$$",
+     "figure": {
+      "surligne": [
+       "Eth",
+       "Rth"
+      ]
+     }
+    },
+    {
+     "titre": "Même résistance",
+     "texte": "Sources éteintes, les deux modèles se réduisent à la même résistance : $R_N = R_{th}$.",
+     "figure": {
+      "type": "modele",
+      "modele": "norton-eq",
+      "vals": {
+       "IN": "10 mA",
+       "RN": "500 Ω"
+      },
+      "surligne": [
+       "RN"
+      ]
+     }
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "elec-4-thevenin-norton-ctl-2",
+      "question": "$E_{th} = 12\\ \\text{V}$ et $R_{th} = 4\\ \\text{k}\\Omega$. Que vaut $I_N$ ?",
+      "rep": {
+       "type": "choix",
+       "bon": "$3\\ \\text{mA}$",
+       "pieges": [
+        {
+         "t": "$48\\ \\text{mA}$"
+        },
+        {
+         "t": "$0{,}33\\ \\text{mA}$"
+        },
+        {
+         "t": "$12\\ \\text{mA}$"
+        }
+       ]
+      },
+      "corrige": "$I_N = E_{th}/R_{th} = 12/4000 = 3\\ \\text{mA}$."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "elec-4-thevenin-norton-b-01",
+   "titre": "Thévenin & Norton",
+   "notions": [
+    "4.1",
+    "4.2",
+    "4.3",
+    "4.4"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "e4-001",
+   "notion": "4.2",
+   "brique": "elec-4-thevenin-norton-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "4.2"
+     ],
+     "question": "Une source de **courant** idéale éteinte devient…",
+     "rep": {
+      "type": "choix",
+      "bon": "un circuit ouvert",
+      "pieges": [
+       {
+        "t": "un fil"
+       },
+       {
+        "t": "une résistance de 1 Ω"
+       },
+       {
+        "t": "elle reste branchée"
+       }
+      ]
+     },
+     "corrige": "Courant nul imposé : plus rien ne passe."
+    }
+   ]
+  },
+  {
+   "id": "e4-002",
+   "notion": "4.2",
+   "brique": "elec-4-thevenin-norton-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "4.2"
+     ],
+     "question": "Une source de **tension** idéale éteinte devient…",
+     "rep": {
+      "type": "choix",
+      "bon": "un fil (court-circuit)",
+      "pieges": [
+       {
+        "t": "un circuit ouvert"
+       },
+       {
+        "t": "une source de courant"
+       },
+       {
+        "t": "une résistance infinie"
+       }
+      ]
+     },
+     "corrige": "Tension nulle imposée entre ses bornes : c'est un fil."
+    }
+   ]
+  },
+  {
+   "id": "e4-003",
+   "notion": "4.4",
+   "brique": "elec-4-thevenin-norton-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "$E_{th} = 12\\ \\text{V}$ et $R_{th} = 4\\ \\text{k}\\Omega$. Que vaut $I_N$ (A) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "4.4"
+     ],
+     "question": "$E_{th} = 12\\ \\text{V}$ et $R_{th} = 4\\ \\text{k}\\Omega$. Que vaut $I_N$ (A) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.003,
+      "unite": "A"
+     },
+     "corrige": "$I_N = E_{th}/R_{th} = 3\\ \\text{mA}$."
+    }
+   ]
+  },
+  {
+   "id": "e4-004",
+   "notion": "4.4",
+   "brique": "elec-4-thevenin-norton-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "4.4"
+     ],
+     "question": "Par rapport à $R_{th}$, la résistance de Norton $R_N$ est…",
+     "rep": {
+      "type": "choix",
+      "bon": "égale",
+      "pieges": [
+       {
+        "t": "deux fois plus grande"
+       },
+       {
+        "t": "son inverse"
+       },
+       {
+        "t": "sans rapport"
+       }
+      ]
+     },
+     "corrige": "Même calcul, sources éteintes."
+    }
+   ]
+  },
+  {
+   "id": "e4-005",
+   "notion": "4.4",
+   "brique": "elec-4-thevenin-norton-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "$I_N = 2\\ \\text{mA}$ et $R_N = 5\\ \\text{k}\\Omega$. Que vaut $E_{th}$ (V) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "4.4"
+     ],
+     "question": "$I_N = 2\\ \\text{mA}$ et $R_N = 5\\ \\text{k}\\Omega$. Que vaut $E_{th}$ (V) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 10,
+      "unite": "V"
+     },
+     "corrige": "$E_{th} = R_N I_N = 10\\ \\text{V}$."
+    }
+   ]
+  },
+  {
+   "id": "e4-006",
+   "notion": "4.3",
+   "brique": "elec-4-thevenin-norton-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "4.3"
+     ],
+     "question": "Pour obtenir $I_N$, on remplace la charge par…",
+     "rep": {
+      "type": "choix",
+      "bon": "un fil (court-circuit)",
+      "pieges": [
+       {
+        "t": "un circuit ouvert"
+       },
+       {
+        "t": "une source de tension"
+       },
+       {
+        "t": "rien, on la garde"
+       }
+      ]
+     },
+     "corrige": "$I_N$ = courant de court-circuit."
+    }
+   ]
+  },
+  {
+   "id": "e4-007",
+   "notion": "4.2",
+   "brique": "elec-4-thevenin-norton-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "4.2"
+     ],
+     "question": "$E_{th}$ se mesure…",
+     "rep": {
+      "type": "choix",
+      "bon": "à vide, charge débranchée",
+      "pieges": [
+       {
+        "t": "en court-circuit"
+       },
+       {
+        "t": "avec la charge"
+       },
+       {
+        "t": "sources éteintes"
+       }
+      ]
+     },
+     "corrige": "Tension à vide entre A et B."
+    }
+   ]
+  },
+  {
+   "id": "e4-008",
+   "notion": "4.1",
+   "brique": "elec-4-thevenin-norton-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Modèle $E_{th} = 6\\ \\text{V}$, $R_{th} = 1\\ \\text{k}\\Omega$ branché sur $R = 2\\ \\text{k}\\Omega$. Tension aux bornes de $R$ (V) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "4.1"
+     ],
+     "question": "Modèle $E_{th} = 6\\ \\text{V}$, $R_{th} = 1\\ \\text{k}\\Omega$ branché sur $R = 2\\ \\text{k}\\Omega$. Tension aux bornes de $R$ (V) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 4,
+      "unite": "V"
+     },
+     "corrige": "Diviseur : $6 \\times \\frac{2}{3} = 4\\ \\text{V}$."
+    }
+   ]
+  },
+  {
+   "id": "e4-009",
+   "notion": "4.1",
+   "brique": "elec-4-thevenin-norton-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "4.1"
+     ],
+     "question": "Avec une charge $R = R_{th}$, la tension aux bornes de la charge vaut…",
+     "rep": {
+      "type": "choix",
+      "bon": "$E_{th}/2$",
+      "pieges": [
+       {
+        "t": "$E_{th}$"
+       },
+       {
+        "t": "$0$"
+       },
+       {
+        "t": "$2E_{th}$"
+       }
+      ]
+     },
+     "corrige": "Diviseur avec deux résistances égales."
+    }
+   ]
+  },
+  {
+   "id": "e4-010",
+   "notion": "4.2",
+   "brique": "elec-4-thevenin-norton-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "4.2"
+     ],
+     "question": "Quand on éteint les sources pour calculer $R_{th}$, on éteint…",
+     "rep": {
+      "type": "choix",
+      "bon": "seulement les sources indépendantes",
+      "pieges": [
+       {
+        "t": "toutes les sources, même commandées"
+       },
+       {
+        "t": "seulement les sources de tension"
+       },
+       {
+        "t": "seulement les sources de courant"
+       }
+      ]
+     },
+     "corrige": "Les sources commandées restent en place."
+    }
+   ]
+  },
+  {
+   "id": "e4-101",
+   "notion": "4.2",
+   "brique": "elec-4-thevenin-norton-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "TD2 · Exercice 4 — Modèle de Thévenin",
+   "forme": "exo",
+   "enonce": "Détermine le modèle équivalent de Thévenin qui alimente $R$, puis la tension aux bornes de $R$. $E$ = [[E]], $R_1$ = [[R1]], $R_2$ = [[R2]], $R_3$ = [[R3]], $R$ = [[R]].",
+   "figure": {
+    "type": "modele",
+    "modele": "thev-L",
+    "vals": {
+     "E": "[[E]]",
+     "R1": "[[R1]]",
+     "R2": "[[R2]]",
+     "R3": "[[R3]]",
+     "R": "[[R]]"
+    }
+   },
+   "duree": 9,
+   "variantes": {
+    "gen": "thev-L",
+    "liste": [
+     {
+      "E": "10 V",
+      "R1": "500 Ω",
+      "R2": "500 Ω",
+      "R3": "250 Ω",
+      "R": "1 kΩ",
+      "R12": "1 kΩ",
+      "RP": "250 Ω",
+      "ETH": "5 V",
+      "RTR": "1,5 kΩ"
+     }
+    ]
+   },
+   "guidage": "**Théorème de Thévenin** : vu depuis B et M, tout le circuit à gauche de $R$ se remplace par **une source $E_{th}$ en série avec $R_{th}$**.\n\n**Plan** :\n- $E_{th}$ = tension **à vide** entre B et M ($R$ débranchée) ;\n- $R_{th}$ = résistance vue entre B et M **sources éteintes** (source de tension éteinte = un fil) ;\n- on rebranche $R$ sur ce modèle simple et on calcule $U_R$.\n\n**Intérêt** : si on change $R$, seule la dernière étape est à refaire.",
+   "etapes": [
+    {
+     "notions": [
+      "4.2"
+     ],
+     "consigne": "Débranche $R$ (grisée). Plus rien ne sort par B : calcule la tension à vide $E_{th} = U_{BM}$.",
+     "question": "$E_{th} = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 5,
+      "unite": "V"
+     },
+     "indices": [
+      "À vide, B n'est relié à rien : aucun courant ne traverse $R_3$, donc sa tension vaut $R_3 \\times 0 = 0$. $U_{BM}$ est alors égale à la tension aux bornes de $R_2$.",
+      "$R_1$ et $R_2$ sont parcourues par le même courant (rien ne part par $R_3$) : c'est un diviseur de tension, $U_{R_2} = E\\,\\dfrac{R_2}{R_1 + R_2}$, soit [[E]] × [[R2]] / [[R12]]."
+     ],
+     "corrige": "$E_{th} = 10 \\times \\dfrac{500}{1000} = \\mathbf{5\\ \\text{V}}$",
+     "figure": {
+      "surligne": [
+       "R1",
+       "R2"
+      ],
+      "eteint": [
+       "R"
+      ]
+     }
+    },
+    {
+     "notions": [
+      "4.2"
+     ],
+     "consigne": "Éteins $E$ : une source de tension éteinte impose 0 V, elle devient un **fil**. Calcule la résistance vue depuis B et M.",
+     "question": "$R_{th} = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 500,
+      "unite": "Ω"
+     },
+     "indices": [
+      "Avec $E$ remplacée par un fil, $R_1$ va du nœud du haut jusqu'au fil du bas, exactement comme $R_2$ : mêmes deux nœuds, donc parallèle. $R_1 \\parallel R_2$ = [[RP]].",
+      "Depuis B, on traverse d'abord $R_3$ puis ce bloc : un seul chemin, donc série. $R_{th} = R_3 + R_1 \\parallel R_2$."
+     ],
+     "corrige": "$R_1 \\parallel R_2 = 250\\ \\Omega$, $+ R_3$ : $\\mathbf{500\\ \\Omega}$",
+     "figure": {
+      "surligne": [
+       "R1",
+       "R2",
+       "R3"
+      ],
+      "eteint": [
+       "R"
+      ],
+      "court": [
+       "E"
+      ]
+     }
+    },
+    {
+     "notions": [
+      "4.2"
+     ],
+     "consigne": "Rebranche $R$ sur le modèle équivalent ($E_{th}$ en série avec $R_{th}$) et calcule la tension à ses bornes.",
+     "question": "$U_R = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 3.3333,
+      "unite": "V"
+     },
+     "indices": [
+      "Le modèle équivalent est une seule maille : $E_{th}$, $R_{th}$ et $R$ en série. C'est donc un diviseur de tension.",
+      "$U_R = E_{th}\\,\\dfrac{R}{R_{th} + R}$, soit [[ETH]] × [[R]] / [[RTR]]."
+     ],
+     "corrige": "$U_R = 5 \\times \\dfrac{1000}{1500} = \\mathbf{3{,}33\\ \\text{V}}$",
+     "figure": {
+      "surligne": [
+       "R"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "e4-102",
+   "notion": "4.3",
+   "brique": "elec-4-thevenin-norton-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "TD2 · Exercice 5 — Modèle de Norton",
+   "forme": "exo",
+   "enonce": "Détermine le modèle équivalent de Norton qui alimente $R$, puis la tension $U_{BM}$ (en valeur absolue). $I$ = [[E]], $R_1$ = [[R1]], $R_2$ = [[R2]], $R_3$ = [[R3]], $R$ = [[R]].",
+   "figure": {
+    "type": "modele",
+    "modele": "thev-L",
+    "vals": {
+     "E": "[[E]]",
+     "src": "I",
+     "R1": "[[R1]]",
+     "R2": "[[R2]]",
+     "R3": "[[R3]]",
+     "R": "[[R]]"
+    }
+   },
+   "duree": 9,
+   "variantes": {
+    "gen": "norton-L",
+    "liste": [
+     {
+      "E": "20 mA",
+      "R1": "1 kΩ",
+      "R2": "500 Ω",
+      "R3": "500 Ω",
+      "R": "1 kΩ",
+      "R23": "1 kΩ",
+      "RNR": "500 Ω"
+     }
+    ]
+   },
+   "guidage": "**Théorème de Norton** : vu depuis B et M, le circuit se remplace par une **source de courant $I_N$ en parallèle avec $R_N$**.\n\n**Plan** :\n- $I_N$ = courant de **court-circuit** entre B et M ;\n- $R_N$ = résistance vue entre B et M sources éteintes (source de **courant** éteinte = **circuit ouvert** : on l'enlève) ;\n- on rebranche $R$ : $I_N$ se partage entre $R_N$ et $R$.\n\n$R_N$ se calcule exactement comme $R_{th}$ : c'est la même résistance.",
+   "etapes": [
+    {
+     "notions": [
+      "4.3"
+     ],
+     "consigne": "Remplace $R$ par un fil entre B et M. Le courant de la source peut passer par $R_2$ ou par $R_3$ (puis le court-circuit) : calcule le courant de court-circuit $I_N$.",
+     "question": "$I_N = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.01,
+      "unite": "A"
+     },
+     "indices": [
+      "$R_1$ est en série avec la source de courant : celle-ci impose $I$ quoi qu'il y ait sur sa branche, donc $R_1$ ne change rien. Au nœud du haut, $I$ arrive et se partage entre $R_2$ et la branche $R_3$ + court-circuit.",
+      "Ces deux branches relient les mêmes nœuds : diviseur de courant, chacune prend une part proportionnelle à la résistance de l'**autre**. $I_N = I\\,\\dfrac{R_2}{R_2 + R_3}$, soit [[E]] × [[R2]] / [[R23]]."
+     ],
+     "corrige": "$I_N = 20 \\times \\dfrac{500}{1000} = \\mathbf{10\\ \\text{mA}}$",
+     "figure": {
+      "surligne": [
+       "R2",
+       "R3"
+      ],
+      "eteint": [
+       "R"
+      ]
+     }
+    },
+    {
+     "notions": [
+      "4.3"
+     ],
+     "consigne": "Éteins la source de courant : elle impose 0 A, c'est donc un **circuit ouvert**. Calcule la résistance vue depuis B et M.",
+     "question": "$R_N = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 1000,
+      "unite": "Ω"
+     },
+     "indices": [
+      "Source ouverte : la branche de $R_1$ ne mène plus nulle part, aucun courant ne peut la traverser. Elle disparaît du calcul.",
+      "Depuis B : on traverse $R_3$, puis $R_2$ pour revenir à M. Un seul chemin, donc série : $R_N = R_2 + R_3$."
+     ],
+     "corrige": "$R_N = 500 + 500 = \\mathbf{1\\ \\text{k}\\Omega}$",
+     "figure": {
+      "surligne": [
+       "R2",
+       "R3"
+      ],
+      "eteint": [
+       "E",
+       "R1",
+       "R"
+      ]
+     }
+    },
+    {
+     "notions": [
+      "4.3"
+     ],
+     "consigne": "Rebranche $R$ entre B et M : $I_N$ se partage entre $R_N$ et $R$, qui sont en parallèle. Calcule $U_{BM}$.",
+     "question": "$U_{BM} = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 5,
+      "unite": "V"
+     },
+     "indices": [
+      "Dans le modèle de Norton, la source $I_N$, $R_N$ et $R$ sont tous branchés entre B et M : $R_N \\parallel R$ = [[RNR]].",
+      "Tout $I_N$ traverse ce bloc : loi d'Ohm, $U_{BM} = I_N\\,(R_N \\parallel R)$."
+     ],
+     "corrige": "$U_{BM} = 0{,}01 \\times 500 = \\mathbf{5\\ \\text{V}}$",
+     "figure": {
+      "surligne": [
+       "R"
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

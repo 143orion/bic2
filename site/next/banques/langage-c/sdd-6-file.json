@@ -1,0 +1,1251 @@
+{
+ "id": "sdd-6-file",
+ "module": "langage-c",
+ "titre": "File (FIFO)",
+ "ordre": 17,
+ "sources": [
+  "TD applicatif (S. Chendeb), partie 4 : flux de capteur"
+ ],
+ "tldr": [
+  "**FIFO** : on ajoute en fin (`enqueue`), on retire au début (`dequeue`), `peek` regarde · jamais `dequeue` / `peek` sur une file vide.",
+  "File chaînée = liste head / tail : `enqueue` = `push_back`, `dequeue` = `remove_head` qui renvoie la valeur + `if (head == NULL) tail = NULL;` · tout en $O(1)$.",
+  "Fenêtre glissante : `enqueue(temp); sum += temp; if (size > N) sum -= dequeue();` · moyenne = `sum / size`, $O(1)$ par mesure.",
+  "Anomalie : fenêtre pleine **et** `fabs(temp - mean) > seuil` → alerte, `continue` **sans insérer** (sinon la moyenne est faussée)."
+ ],
+ "notions": [
+  {
+   "id": "17.1",
+   "titre": "La file : premier entré, premier sorti",
+   "pre": [
+    "16.1"
+   ],
+   "corps": "Une **file** (*queue*) fonctionne comme une file d'attente : on **ajoute à la fin** et on **retire au début**. Le premier arrivé est le premier servi : **FIFO** (*First In, First Out*).\n\n| Fonction (TD) | Rôle |\n|---|---|\n| `queue_init(&q)` | initialise une file vide |\n| `queue_is_empty(&q)` | 1 si la file est vide |\n| `queue_enqueue(&q, v)` | ajoute `v` **en fin** |\n| `queue_dequeue(&q)` | retire et renvoie la valeur **la plus ancienne** |\n| `queue_peek(&q)` | renvoie la plus ancienne **sans** la retirer |\n| `queue_free(&q)` | vide la file et libère la mémoire |\n\n```text\nenqueue(4), enqueue(9), enqueue(1)   →   tête [4, 9, 1] fin\ndequeue() renvoie 4                  →   tête [9, 1] fin\n```\n\nOn s'en sert dès que l'ordre d'arrivée compte : tâches à traiter, messages d'un flux (Kafka, Spark Streaming), parcours « en largeur »…\n\n> **Piège** : `queue_dequeue` et `queue_peek` ne doivent **jamais** être appelées sur une file vide : on teste `queue_is_empty` avant.",
+   "figure": {
+    "type": "labo",
+    "id": "pile-file"
+   },
+   "bloques": {
+    "rappel": "Un ajout en fin en $O(1)$ grâce à `tail` : {{16.1}}.",
+    "autre": "La file de la cantine : on rentre par la fin, on est servi au début. Personne ne double."
+   },
+   "pasapas": [
+    {
+     "titre": "FIFO",
+     "texte": "Premier entré, premier sorti : l'ordre d'arrivée est respecté."
+    },
+    {
+     "titre": "Ajouter",
+     "texte": "`queue_enqueue(&q, v)` place `v` **à la fin** de la file."
+    },
+    {
+     "titre": "Retirer",
+     "texte": "`queue_dequeue(&q)` enlève et renvoie la valeur **la plus ancienne**, au début."
+    },
+    {
+     "titre": "Regarder",
+     "texte": "`queue_peek(&q)` lit la plus ancienne sans la retirer. Jamais sur une file vide."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-6-file-ctl-0",
+      "question": "On fait `enqueue(3)`, `enqueue(8)`, `enqueue(5)`, puis `dequeue()`. Que renvoie `dequeue` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "3",
+       "pieges": [
+        {
+         "t": "5"
+        },
+        {
+         "t": "8"
+        },
+        {
+         "t": "16"
+        }
+       ]
+      },
+      "corrige": "FIFO : la valeur la plus ancienne, 3, sort la première."
+     }
+    }
+   ]
+  },
+  {
+   "id": "17.2",
+   "titre": "Implémenter une file chaînée",
+   "pre": [
+    "17.1",
+    "15.1"
+   ],
+   "corps": "Une file, c'est une liste **head / tail** ({{16.1}}) dont on n'utilise que deux opérations : ajout en fin (par `tail`) et retrait en tête (par `head`). Les deux sont en $O(1)$.\n\n```c\ntypedef struct QueueNode {\n    float value;\n    struct QueueNode *next;\n} QueueNode;\n\ntypedef struct {\n    QueueNode *head;    /* on retire ici (dequeue) */\n    QueueNode *tail;    /* on ajoute ici (enqueue) */\n    int size;\n} Queue;\n\nvoid queue_enqueue(Queue *q, float value) {\n    QueueNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = NULL;\n    if (q->tail == NULL) q->head = node;   /* file vide */\n    else q->tail->next = node;\n    q->tail = node;\n    q->size++;\n}\n\nfloat queue_dequeue(Queue *q) {\n    QueueNode *node = q->head;\n    float value = node->value;\n    q->head = node->next;\n    if (q->head == NULL) q->tail = NULL;   /* la file devient vide */\n    free(node);\n    q->size--;\n    return value;\n}\n```\n\n> **Pourquoi pas l'inverse ?** Retirer en **fin** demanderait l'avant-dernier maillon : $O(n)$ ({{15.2}}). En ajoutant par `tail` et en retirant par `head`, tout reste en $O(1)$.\n\n> **Piège** : après avoir retiré le **dernier** élément, `head` vaut `NULL` mais `tail` pointe encore sur le maillon libéré. D'où `if (q->head == NULL) q->tail = NULL;`.",
+   "bloques": {
+    "rappel": "Ajout par `tail` : {{16.1}}. Retrait en tête avec sauvegarde avant `free` : {{15.1}}.",
+    "autre": "Un tapis roulant : on pose les colis à un bout (`tail`), on les ramasse à l'autre (`head`). Personne n'a besoin de marcher le long du tapis."
+   },
+   "pasapas": [
+    {
+     "titre": "Deux bouts",
+     "texte": "`head` : on retire. `tail` : on ajoute. Deux opérations en $O(1)$."
+    },
+    {
+     "titre": "enqueue",
+     "texte": "C'est `list_push_back` : vide → `head` et `tail` ; sinon `tail->next = node` ; puis `tail = node`."
+    },
+    {
+     "titre": "dequeue",
+     "texte": "C'est `remove_head` qui renvoie la valeur : sauvegarder, avancer `head`, libérer."
+    },
+    {
+     "titre": "File vidée",
+     "texte": "```c\nif (q->head == NULL) q->tail = NULL;\n```\nSinon `tail` pointerait sur un maillon libéré."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-6-file-ctl-1",
+      "question": "Dans `queue_dequeue`, pourquoi remettre `tail` à `NULL` quand `head` devient `NULL` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "sinon tail pointe sur le maillon qu'on vient de libérer",
+       "pieges": [
+        {
+         "t": "pour gagner de la mémoire"
+        },
+        {
+         "t": "parce que size vaut 0"
+        },
+        {
+         "t": "ce n'est pas nécessaire"
+        }
+       ]
+      },
+      "corrige": "Le maillon retiré était aussi le dernier : sans cette ligne, le prochain `enqueue` ferait `tail->next = node` dans une zone rendue."
+     }
+    }
+   ]
+  },
+  {
+   "id": "17.3",
+   "titre": "Fenêtre glissante et somme courante",
+   "pre": [
+    "17.2"
+   ],
+   "corps": "Sur un **flux** (un capteur qui envoie une mesure par minute), on ne peut pas tout garder en mémoire. On travaille sur une **fenêtre glissante** : seules les $N$ dernières valeurs comptent. La file est idéale : la plus ancienne sort toujours la première.\n\nPour la **moyenne mobile**, plutôt que de reparcourir la fenêtre à chaque mesure ($O(N)$), on tient une variable `sum` à jour : on **ajoute** la valeur qui entre, on **soustrait** celle qui sort. Chaque mesure coûte $O(1)$.\n\n```c\nqueue_enqueue(&window, temp);\nsum += temp;\nif (window.size > window_size)          /* une valeur de trop */\n    sum -= queue_dequeue(&window);      /* la plus ancienne sort */\nfloat mean = sum / window.size;\n```\n\n| Minute | Entre | Sort (fenêtre de 3) | Fenêtre | `sum` | Moyenne |\n|---|---|---|---|---|---|\n| 1 | 20 | — | 20 | 20 | 20 |\n| 2 | 22 | — | 20 22 | 42 | 21 |\n| 3 | 21 | — | 20 22 21 | 63 | 21 |\n| 4 | 25 | 20 | 22 21 25 | 68 | 22,67 |\n\n> **Astuce** : c'est ce que font `rolling().mean()` en pandas ou les outils de streaming, en interne.",
+   "bloques": {
+    "rappel": "`queue_dequeue` renvoie la valeur retirée ({{17.2}}) : on peut l'utiliser directement dans `sum -= ...`.",
+    "autre": "Ta moyenne sur les 3 derniers contrôles : à chaque nouvelle note, tu ajoutes la nouvelle et tu retires la plus vieille de ton calcul, sans tout recompter."
+   },
+   "pasapas": [
+    {
+     "titre": "Fenêtre",
+     "texte": "Seules les $N$ dernières mesures comptent. La plus ancienne sort quand une nouvelle entre : une file."
+    },
+    {
+     "titre": "Entrer",
+     "texte": "```c\nqueue_enqueue(&window, temp);\nsum += temp;\n```"
+    },
+    {
+     "titre": "Sortir",
+     "texte": "```c\nif (window.size > window_size)\n    sum -= queue_dequeue(&window);\n```"
+    },
+    {
+     "titre": "O(1)",
+     "texte": "Moyenne = `sum / window.size`, sans reparcourir la fenêtre, quelle que soit sa taille."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-6-file-ctl-2",
+      "question": "Fenêtre de 3 : `[20, 22, 21]`, `sum = 63`. La mesure 25 arrive. Que vaut `sum` ensuite ?",
+      "rep": {
+       "type": "choix",
+       "bon": "68",
+       "pieges": [
+        {
+         "t": "88"
+        },
+        {
+         "t": "63"
+        },
+        {
+         "t": "46"
+        }
+       ]
+      },
+      "corrige": "On ajoute 25 (88), la fenêtre a 4 valeurs, on retire la plus ancienne, 20 : 68."
+     }
+    }
+   ]
+  },
+  {
+   "id": "17.4",
+   "titre": "Détecter les anomalies",
+   "pre": [
+    "17.3"
+   ],
+   "corps": "Un capteur défaillant envoie parfois des valeurs **aberrantes** (pic parasite, −40 °C). On les repère par rapport à la moyenne de la fenêtre, **avant** de les insérer :\n\n```c\nif (window.size == window_size) {                 /* fenêtre pleine */\n    float mean = sum / window.size;\n    if (fabs(temp - mean) > threshold) {\n        printf(\"  ALERTE minute %3d : %5.1f C (moyenne %5.2f C)\\n\", minute, temp, mean);\n        nb_anomalies++;\n        continue;                                 /* on n'insère PAS */\n    }\n}\n/* ... insertion normale (6.3) ... */\n```\n\n| Choix | Pourquoi |\n|---|---|\n| attendre la fenêtre pleine | une moyenne sur 2 valeurs n'est pas fiable |\n| `fabs(temp - mean) > threshold` | écart trop grand, dans un sens ou dans l'autre |\n| `continue` **sans insérer** | une valeur aberrante fausserait la moyenne des mesures suivantes |\n\nExemple du TD : −40 °C dans une fenêtre de 10 valeurs autour de 18,6 °C ferait baisser la moyenne de $\\frac{18{,}6 - (-40)}{10} \\approx 5{,}9$ °C, et déclencherait de fausses alertes sur les mesures normales qui suivent. Deux alertes consécutives affichent d'ailleurs **la même moyenne** : la fenêtre n'a pas bougé entre les deux.\n\n> **Remarque** : `fabs` (valeur absolue d'un réel) est dans `math.h`.",
+   "bloques": {
+    "rappel": "Moyenne mobile et `sum` : {{17.3}}. `continue` passe directement au tour de boucle suivant.",
+    "autre": "Si un élève a 0 parce qu'il était absent, on ne le compte pas dans la moyenne de la classe : sinon la moyenne baisse et tout le monde paraît « au-dessus »."
+   },
+   "pasapas": [
+    {
+     "titre": "Fenêtre pleine",
+     "texte": "On ne juge une mesure que quand la fenêtre contient `window_size` valeurs."
+    },
+    {
+     "titre": "Trop loin",
+     "texte": "```c\nif (fabs(temp - mean) > threshold)\n```\nTrop haut **ou** trop bas."
+    },
+    {
+     "titre": "Ne pas insérer",
+     "texte": "```c\nnb_anomalies++;\ncontinue;\n```\nLa valeur aberrante n'entre pas dans la fenêtre."
+    },
+    {
+     "titre": "Même moyenne",
+     "texte": "Deux alertes de suite affichent la même moyenne : rien n'est entré entre les deux."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-6-file-ctl-3",
+      "question": "Pourquoi ne pas insérer une valeur aberrante dans la fenêtre ?",
+      "rep": {
+       "type": "choix",
+       "bon": "elle fausserait la moyenne des mesures suivantes",
+       "pieges": [
+        {
+         "t": "la file serait pleine"
+        },
+        {
+         "t": "fabs ne marche pas sur une valeur négative"
+        },
+        {
+         "t": "pour économiser un malloc"
+        }
+       ]
+      },
+      "corrige": "La moyenne servirait de référence aux mesures suivantes : une valeur aberrante la décalerait et créerait de fausses alertes."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "sdd-6-file-b-01",
+   "titre": "File (FIFO)",
+   "notions": [
+    "17.1",
+    "17.2",
+    "17.3",
+    "17.4"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "s6-001",
+   "notion": "17.1",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "17.1"
+     ],
+     "question": "Que signifie FIFO ?",
+     "rep": {
+      "type": "choix",
+      "bon": "premier entré, premier sorti",
+      "pieges": [
+       {
+        "t": "premier entré, dernier sorti"
+       },
+       {
+        "t": "file indexée par ordre"
+       },
+       {
+        "t": "flux en entrée, flux en sortie"
+       }
+      ]
+     },
+     "corrige": "*First In, First Out* : l'ordre d'arrivée est respecté."
+    }
+   ]
+  },
+  {
+   "id": "s6-002",
+   "notion": "17.1",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "File vide. On exécute : [[OPS]]. Quelle valeur renvoie le **dernier** `dequeue` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "OPS": "enqueue(30), enqueue(18), dequeue(), enqueue(10), enqueue(25), dequeue()",
+      "R": "18"
+     },
+     {
+      "OPS": "enqueue(43), enqueue(29), dequeue(), enqueue(24), enqueue(45), dequeue()",
+      "R": "29"
+     },
+     {
+      "OPS": "enqueue(41), enqueue(45), dequeue(), enqueue(12), enqueue(43), dequeue()",
+      "R": "45"
+     },
+     {
+      "OPS": "enqueue(47), enqueue(23), dequeue(), enqueue(22), enqueue(38), dequeue()",
+      "R": "23"
+     },
+     {
+      "OPS": "enqueue(4), enqueue(6), dequeue(), enqueue(22), enqueue(29), dequeue()",
+      "R": "6"
+     },
+     {
+      "OPS": "enqueue(8), enqueue(41), dequeue(), enqueue(3), enqueue(31), dequeue()",
+      "R": "41"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "17.1"
+     ],
+     "question": "File vide. On exécute : [[OPS]]. Quelle valeur renvoie le **dernier** `dequeue` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "La file sert dans l'ordre d'arrivée : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "s6-003",
+   "notion": "17.1",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "17.1"
+     ],
+     "question": "Lesquelles de ces situations sont naturellement des **files** ?",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "des impressions envoyées à une imprimante",
+       "les messages d'un capteur traités dans l'ordre d'arrivée",
+       "les clients d'un guichet"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "le bouton « annuler » d'un éditeur"
+       },
+       {
+        "t": "vérifier les parenthèses d'une expression"
+       }
+      ]
+     },
+     "corrige": "« Annuler » et les parenthèses reprennent **le dernier** élément : ce sont des piles ({{ch18}})."
+    }
+   ]
+  },
+  {
+   "id": "s6-004",
+   "notion": "17.2",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "17.2"
+     ],
+     "question": "Pourquoi ajoute-t-on par `tail` et retire-t-on par `head` (et pas l'inverse) ?",
+     "rep": {
+      "type": "choix",
+      "bon": "retirer en fin demanderait l'avant-dernier maillon, en O(n)",
+      "pieges": [
+       {
+        "t": "c'est une convention sans importance"
+       },
+       {
+        "t": "head ne peut pas recevoir d'ajout"
+       },
+       {
+        "t": "pour trier la file"
+       }
+      ]
+     },
+     "corrige": "Ajout par `tail` et retrait par `head` sont tous deux en $O(1)$ ; retirer en fin coûterait $O(n)$ ({{15.2}})."
+    }
+   ]
+  },
+  {
+   "id": "s6-005",
+   "notion": "17.2",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "17.2"
+     ],
+     "question": "float queue_dequeue(Queue *q) {\n    QueueNode *node = q->head;\n    float value = node->value;\n    q->head = [_];\n    if (q->head == NULL) q->tail = [_];\n    free([_]);\n    q->size--;\n    return value;\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "node->next",
+       "NULL",
+       "node",
+       "q->tail",
+       "value"
+      ],
+      "attendu": [
+       "node->next",
+       "NULL",
+       "node"
+      ]
+     },
+     "corrige": "Avancer `head`, remettre `tail` à `NULL` si la file est vidée, libérer le maillon retiré."
+    }
+   ]
+  },
+  {
+   "id": "s6-006",
+   "notion": "17.2",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "17.2"
+     ],
+     "question": "Que se passe-t-il si on appelle `queue_dequeue` sur une file vide ?",
+     "rep": {
+      "type": "choix",
+      "bon": "node vaut NULL : node->value plante",
+      "pieges": [
+       {
+        "t": "renvoie 0"
+       },
+       {
+        "t": "renvoie la dernière valeur retirée"
+       },
+       {
+        "t": "rien"
+       }
+      ]
+     },
+     "corrige": "`q->head` vaut `NULL` : lire `node->value` déréférence `NULL`. On teste `queue_is_empty` avant."
+    }
+   ]
+  },
+  {
+   "id": "s6-007",
+   "notion": "17.3",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Fenêtre de **3** valeurs. Les mesures arrivent : [[V]]. Quelle est la moyenne mobile après la **dernière** ? (2 décimales)",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "V": "18.9, 24.6, 22.7, 17.8, 24.3",
+      "L3": "22.7, 17.8, 24.3",
+      "M": "21.60"
+     },
+     {
+      "V": "18.3, 17.3, 19.4, 19.8, 21.6",
+      "L3": "19.4, 19.8, 21.6",
+      "M": "20.27"
+     },
+     {
+      "V": "17.6, 18.2, 18.7, 15.8, 19.2",
+      "L3": "18.7, 15.8, 19.2",
+      "M": "17.90"
+     },
+     {
+      "V": "18.6, 19.2, 24.7, 24.2, 16.4",
+      "L3": "24.7, 24.2, 16.4",
+      "M": "21.77"
+     },
+     {
+      "V": "17.5, 24.1, 17.2, 24.2, 17.9",
+      "L3": "17.2, 24.2, 17.9",
+      "M": "19.77"
+     },
+     {
+      "V": "18.7, 20.8, 24.7, 24.4, 22.2",
+      "L3": "24.7, 24.4, 22.2",
+      "M": "23.77"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "17.3"
+     ],
+     "question": "Fenêtre de **3** valeurs. Les mesures arrivent : [[V]]. Quelle est la moyenne mobile après la **dernière** ? (2 décimales)",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[M]]",
+      "tol": 0.01
+     },
+     "corrige": "Il ne reste que les 3 dernières : [[L3]], moyenne **[[M]]**."
+    }
+   ]
+  },
+  {
+   "id": "s6-008",
+   "notion": "17.3",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "17.3"
+     ],
+     "question": "Pourquoi tenir une variable `sum` à jour plutôt que reparcourir la fenêtre ?",
+     "rep": {
+      "type": "choix",
+      "bon": "chaque mesure coûte O(1) au lieu de O(N)",
+      "pieges": [
+       {
+        "t": "pour éviter les float"
+       },
+       {
+        "t": "la file ne permet pas de parcours"
+       },
+       {
+        "t": "pour économiser un malloc"
+       }
+      ]
+     },
+     "corrige": "On ajoute l'entrante, on soustrait la sortante : une opération par mesure, quelle que soit la taille de la fenêtre."
+    }
+   ]
+  },
+  {
+   "id": "s6-009",
+   "notion": "17.3",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "17.3"
+     ],
+     "question": "queue_enqueue(&window, temp);\nsum [_] temp;\nif (window.size > window_size)\n    sum [_] queue_dequeue(&window);",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "+=",
+       "-=",
+       "=",
+       "*="
+      ],
+      "attendu": [
+       "+=",
+       "-="
+      ]
+     },
+     "corrige": "On ajoute la valeur qui entre, on soustrait celle qui sort (renvoyée par `queue_dequeue`)."
+    }
+   ]
+  },
+  {
+   "id": "s6-010",
+   "notion": "17.4",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "TD Q4.3 : de combien la valeur **[[X]]** °C ferait-elle baisser la moyenne d'une fenêtre de **[[N]]** valeurs autour de **[[M]]** °C ? (en °C, 2 décimales)",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "X": "-30",
+      "N": "10",
+      "M": "21.5",
+      "R": "5.15"
+     },
+     {
+      "X": "-40",
+      "N": "5",
+      "M": "18.6",
+      "R": "11.72"
+     },
+     {
+      "X": "-30",
+      "N": "8",
+      "M": "19",
+      "R": "6.13"
+     },
+     {
+      "X": "-20",
+      "N": "8",
+      "M": "19",
+      "R": "4.88"
+     },
+     {
+      "X": "-40",
+      "N": "8",
+      "M": "20",
+      "R": "7.50"
+     },
+     {
+      "X": "-20",
+      "N": "5",
+      "M": "19",
+      "R": "7.80"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "17.4"
+     ],
+     "question": "TD Q4.3 : de combien la valeur **[[X]]** °C ferait-elle baisser la moyenne d'une fenêtre de **[[N]]** valeurs autour de **[[M]]** °C ? (en °C, 2 décimales)",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]",
+      "tol": 0.01
+     },
+     "indices": [
+      "La nouvelle valeur prend la place d'une valeur proche de la moyenne.",
+      "$\\frac{m - x}{N}$"
+     ],
+     "corrige": "Elle remplace une valeur ≈ [[M]] : la somme baisse de [[M]] − ([[X]]), la moyenne de $\\frac{[[M]] - ([[X]])}{[[N]]} \\approx$ **[[R]]** °C."
+    }
+   ]
+  },
+  {
+   "id": "s6-011",
+   "notion": "17.4",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "17.4"
+     ],
+     "question": "TD Q4.4 : pourquoi les alertes des minutes 102 et 103 affichent-elles **la même** moyenne ?",
+     "rep": {
+      "type": "choix",
+      "bon": "la valeur de 102 n'a pas été insérée : la fenêtre n'a pas changé",
+      "pieges": [
+       {
+        "t": "le capteur a renvoyé deux fois la même valeur"
+       },
+       {
+        "t": "la moyenne n'est recalculée que toutes les 30 minutes"
+       },
+       {
+        "t": "c'est un bug du TD"
+       }
+      ]
+     },
+     "corrige": "Une valeur aberrante fait `continue` sans entrer dans la fenêtre : `sum` et `window.size` sont les mêmes à la mesure suivante."
+    }
+   ]
+  },
+  {
+   "id": "s6-012",
+   "notion": "17.4",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "17.4"
+     ],
+     "question": "Pourquoi n'émet-on pas d'alerte tant que la fenêtre n'est pas pleine ?",
+     "rep": {
+      "type": "choix",
+      "bon": "une moyenne sur trop peu de valeurs n'est pas fiable",
+      "pieges": [
+       {
+        "t": "la file plante si elle n'est pas pleine"
+       },
+       {
+        "t": "fabs ne marche qu'avec N valeurs"
+       },
+       {
+        "t": "pour aller plus vite"
+       }
+      ]
+     },
+     "corrige": "Avec une ou deux mesures, la moyenne est trop instable pour juger qu'une valeur est aberrante."
+    }
+   ]
+  },
+  {
+   "id": "s6-101",
+   "notion": "17.2",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Écrire queue_enqueue et queue_dequeue",
+   "forme": "exo",
+   "enonce": "Le but : écrire les deux opérations d'une file chaînée, en $O(1)$, en gardant `head`, `tail` et `size` justes.\n\n**La fonction** à écrire :\n```c\nvoid  queue_enqueue(Queue *q, float value);   /* ajoute en fin */\nfloat queue_dequeue(Queue *q);                /* retire et renvoie la plus ancienne (file non vide) */\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre `n` de commandes ;\n2. `n` lignes : `E v` (ajouter `v`), `D` (retirer) ou `P` (regarder).\n\n**Ce qu'il fait** :\n1. exécute les commandes (le `main` teste `queue_is_empty` avant `D` et `P`) ;\n2. à la fin, ajoute 99 et affiche la tête : la file doit marcher même après avoir été vidée.\n\n**Ce qu'il affiche** : `sort v`, `en tete v` ou `file vide`, puis `reste k` et le contrôle final.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "duree": 8,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "9\nE 33\nP\nD\nE 53\nE 38\nP\nD\nD\nD",
+      "E1": "4\nE 6\nD\nD\nP",
+      "E2": "9\nD\nP\nE 43\nE 53\nE 2\nD\nE 32\nE 3\nD",
+      "S2_0": "en tete 33\nsort 33\nen tete 53\nsort 53\nsort 38\nfile vide\nreste 0\napres ajout : en tete 99, taille 1",
+      "S2_1": "sort 6\nfile vide\nfile vide\nreste 0\napres ajout : en tete 99, taille 1",
+      "S2_2": "file vide\nfile vide\nsort 43\nsort 53\nreste 3\napres ajout : en tete 2, taille 4"
+     },
+     {
+      "E0": "9\nE 39\nE 3\nD\nE 51\nE 24\nE 44\nE 49\nD\nP",
+      "E1": "4\nE 6\nD\nD\nP",
+      "E2": "9\nE 16\nD\nP\nE 39\nE 53\nD\nE 54\nE 32\nD",
+      "S2_0": "sort 39\nsort 3\nen tete 51\nreste 4\napres ajout : en tete 51, taille 5",
+      "S2_1": "sort 6\nfile vide\nfile vide\nreste 0\napres ajout : en tete 99, taille 1",
+      "S2_2": "sort 16\nfile vide\nsort 39\nsort 53\nreste 2\napres ajout : en tete 54, taille 3"
+     },
+     {
+      "E0": "9\nE 20\nP\nE 48\nE 23\nD\nE 50\nP\nP\nE 55",
+      "E1": "4\nE 6\nD\nD\nP",
+      "E2": "9\nD\nE 30\nE 48\nP\nE 26\nE 31\nE 53\nE 14\nE 54",
+      "S2_0": "en tete 20\nsort 20\nen tete 48\nen tete 48\nreste 4\napres ajout : en tete 48, taille 5",
+      "S2_1": "sort 6\nfile vide\nfile vide\nreste 0\napres ajout : en tete 99, taille 1",
+      "S2_2": "file vide\nen tete 30\nreste 7\napres ajout : en tete 30, taille 8"
+     },
+     {
+      "E0": "9\nD\nE 13\nP\nD\nP\nE 19\nD\nE 24\nD",
+      "E1": "4\nE 4\nD\nD\nP",
+      "E2": "9\nE 47\nD\nE 31\nE 42\nE 46\nD\nE 35\nE 39\nE 2",
+      "S2_0": "file vide\nen tete 13\nsort 13\nfile vide\nsort 19\nsort 24\nreste 0\napres ajout : en tete 99, taille 1",
+      "S2_1": "sort 4\nfile vide\nfile vide\nreste 0\napres ajout : en tete 99, taille 1",
+      "S2_2": "sort 47\nsort 31\nreste 5\napres ajout : en tete 42, taille 6"
+     },
+     {
+      "E0": "9\nD\nP\nP\nE 34\nP\nP\nD\nE 50\nE 4",
+      "E1": "4\nE 6\nD\nD\nP",
+      "E2": "9\nE 13\nE 47\nD\nE 33\nD\nD\nE 41\nP\nP",
+      "S2_0": "file vide\nfile vide\nfile vide\nen tete 34\nen tete 34\nsort 34\nreste 2\napres ajout : en tete 50, taille 3",
+      "S2_1": "sort 6\nfile vide\nfile vide\nreste 0\napres ajout : en tete 99, taille 1",
+      "S2_2": "sort 13\nsort 47\nsort 33\nen tete 41\nen tete 41\nreste 1\napres ajout : en tete 41, taille 2"
+     },
+     {
+      "E0": "9\nP\nE 26\nE 13\nE 6\nE 8\nD\nE 52\nD\nE 30",
+      "E1": "4\nE 6\nD\nD\nP",
+      "E2": "9\nP\nE 55\nD\nP\nE 2\nD\nE 28\nE 1\nD",
+      "S2_0": "file vide\nsort 26\nsort 13\nreste 4\napres ajout : en tete 6, taille 5",
+      "S2_1": "sort 6\nfile vide\nfile vide\nreste 0\napres ajout : en tete 99, taille 1",
+      "S2_2": "file vide\nsort 55\nfile vide\nsort 2\nsort 28\nreste 1\napres ajout : en tete 1, taille 2"
+     }
+    ]
+   },
+   "guidage": "**Plan** : `queue_enqueue` = `list_push_back` ({{16.1}}) ; `queue_dequeue` = `remove_head` ({{15.1}}) qui renvoie la valeur, sans oublier `if (q->head == NULL) q->tail = NULL;`.",
+   "etapes": [
+    {
+     "notions": [
+      "17.2"
+     ],
+     "consigne": "Dans `queue_enqueue`, file non vide : écris l'instruction qui accroche `node` derrière le dernier.",
+     "question": "Accrocher ?",
+     "rep": {
+      "type": "texte",
+      "motif": "q\\s*->\\s*tail\\s*->\\s*next\\s*=\\s*node\\s*;",
+      "exemple": "q->tail->next = node;"
+     },
+     "indices": [
+      "Comme `list_push_back`.",
+      "`q->tail->next = node;`"
+     ],
+     "corrige": "`q->tail->next = node;` puis `q->tail = node;`.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "17.2"
+     ],
+     "consigne": "Dans `queue_dequeue`, écris l'instruction (un `if` sur une ligne) qui évite que `tail` pointe sur un maillon libéré.",
+     "question": "File vidée ?",
+     "rep": {
+      "type": "texte",
+      "motif": "if\\s*\\(\\s*(q\\s*->\\s*head\\s*==\\s*NULL|!\\s*q\\s*->\\s*head)\\s*\\)\\s*\\{?\\s*q\\s*->\\s*tail\\s*=\\s*NULL\\s*;\\s*\\}?",
+      "exemple": "if (q->head == NULL) q->tail = NULL;"
+     },
+     "indices": [
+      "Quand `head` devient `NULL`, la file est vide.",
+      "`if (q->head == NULL) q->tail = NULL;`"
+     ],
+     "corrige": "`if (q->head == NULL) q->tail = NULL;`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "17.2"
+     ],
+     "consigne": "Écris `queue_enqueue` et `queue_dequeue` (`size` à jour, `free` du maillon retiré, valeur renvoyée).",
+     "question": "Écris les deux fonctions.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\ntypedef struct QueueNode {\n    float value;\n    struct QueueNode *next;\n} QueueNode;\n\ntypedef struct {\n    QueueNode *head;    /* on retire ici (dequeue) */\n    QueueNode *tail;    /* on ajoute ici (enqueue) */\n    int size;\n} Queue;\n\n/* ---------- fourni ---------- */\nvoid queue_init(Queue *q) {\n    q->head = NULL;\n    q->tail = NULL;\n    q->size = 0;\n}\n\nint queue_is_empty(Queue *q) {\n    return q->head == NULL;\n}\n\n/* ---------- à écrire ---------- */\nvoid queue_enqueue(Queue *q, float value) {\n    QueueNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = NULL;\n    if (q->tail == NULL) q->head = node;\n    else q->tail->next = node;\n    q->tail = node;\n    q->size++;\n}\n\nfloat queue_dequeue(Queue *q) {\n    QueueNode *node = q->head;\n    float value = node->value;\n    q->head = node->next;\n    if (q->head == NULL) q->tail = NULL;\n    free(node);\n    q->size--;\n    return value;\n}\n\n/* fourni (utilise tes fonctions) */\nfloat queue_peek(Queue *q) {\n    return q->head->value;\n}\n\nvoid queue_free(Queue *q) {\n    while (!queue_is_empty(q)) queue_dequeue(q);\n}\n\nint main() {\n    Queue q;\n    queue_init(&q);\n    int n;\n    char op;\n    float v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\" %c\", &op);\n        if (op == 'E') {\n            scanf(\"%f\", &v);\n            queue_enqueue(&q, v);\n        } else if (queue_is_empty(&q)) {\n            printf(\"file vide\\n\");\n        } else if (op == 'D') {\n            printf(\"sort %.0f\\n\", queue_dequeue(&q));\n        } else {\n            printf(\"en tete %.0f\\n\", queue_peek(&q));\n        }\n    }\n    printf(\"reste %d\\n\", q.size);\n    /* la file doit rester utilisable apres avoir ete videe */\n    queue_enqueue(&q, 99);\n    printf(\"apres ajout : en tete %.0f, taille %d\\n\", queue_peek(&q), q.size);\n    queue_free(&q);\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "\\bfree\\s*\\(",
+        "msg": "Libère le maillon retiré dans queue_dequeue."
+       }
+      ]
+     },
+     "indices": [
+      "`queue_dequeue` : sauvegarde le maillon et sa valeur **avant** le `free`.",
+      "Si « apres ajout » est faux, regarde `tail` quand la file se vide."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\ntypedef struct QueueNode {\n    float value;\n    struct QueueNode *next;\n} QueueNode;\n\ntypedef struct {\n    QueueNode *head;    /* on retire ici (dequeue) */\n    QueueNode *tail;    /* on ajoute ici (enqueue) */\n    int size;\n} Queue;\n\n/* ---------- fourni ---------- */\nvoid queue_init(Queue *q) {\n    q->head = NULL;\n    q->tail = NULL;\n    q->size = 0;\n}\n\nint queue_is_empty(Queue *q) {\n    return q->head == NULL;\n}\n\n/* ---------- à écrire ---------- */\nvoid queue_enqueue(Queue *q, float value) {\n    QueueNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = NULL;\n    if (q->tail == NULL) q->head = node;\n    else q->tail->next = node;\n    q->tail = node;\n    q->size++;\n}\n\nfloat queue_dequeue(Queue *q) {\n    QueueNode *node = q->head;\n    float value = node->value;\n    q->head = node->next;\n    if (q->head == NULL) q->tail = NULL;\n    free(node);\n    q->size--;\n    return value;\n}\n\n/* fourni (utilise tes fonctions) */\nfloat queue_peek(Queue *q) {\n    return q->head->value;\n}\n\nvoid queue_free(Queue *q) {\n    while (!queue_is_empty(q)) queue_dequeue(q);\n}\n\nint main() {\n    Queue q;\n    queue_init(&q);\n    int n;\n    char op;\n    float v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\" %c\", &op);\n        if (op == 'E') {\n            scanf(\"%f\", &v);\n            queue_enqueue(&q, v);\n        } else if (queue_is_empty(&q)) {\n            printf(\"file vide\\n\");\n        } else if (op == 'D') {\n            printf(\"sort %.0f\\n\", queue_dequeue(&q));\n        } else {\n            printf(\"en tete %.0f\\n\", queue_peek(&q));\n        }\n    }\n    printf(\"reste %d\\n\", q.size);\n    /* la file doit rester utilisable apres avoir ete videe */\n    queue_enqueue(&q, 99);\n    printf(\"apres ajout : en tete %.0f, taille %d\\n\", queue_peek(&q), q.size);\n    queue_free(&q);\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\ntypedef struct QueueNode {\n    float value;\n    struct QueueNode *next;\n} QueueNode;\n\ntypedef struct {\n    QueueNode *head;    /* on retire ici (dequeue) */\n    QueueNode *tail;    /* on ajoute ici (enqueue) */\n    int size;\n} Queue;\n\n/* ---------- fourni ---------- */\nvoid queue_init(Queue *q) {\n    q->head = NULL;\n    q->tail = NULL;\n    q->size = 0;\n}\n\nint queue_is_empty(Queue *q) {\n    return q->head == NULL;\n}\n\n/* ---------- à écrire ---------- */\nvoid queue_enqueue(Queue *q, float value) {\n    // à compléter\n}\n\nfloat queue_dequeue(Queue *q) {\n    // à compléter\n    return 0;\n}\n\n/* fourni (utilise tes fonctions) */\nfloat queue_peek(Queue *q) {\n    return q->head->value;\n}\n\nvoid queue_free(Queue *q) {\n    while (!queue_is_empty(q)) queue_dequeue(q);\n}\n\nint main() {\n    Queue q;\n    queue_init(&q);\n    int n;\n    char op;\n    float v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\" %c\", &op);\n        if (op == 'E') {\n            scanf(\"%f\", &v);\n            queue_enqueue(&q, v);\n        } else if (queue_is_empty(&q)) {\n            printf(\"file vide\\n\");\n        } else if (op == 'D') {\n            printf(\"sort %.0f\\n\", queue_dequeue(&q));\n        } else {\n            printf(\"en tete %.0f\\n\", queue_peek(&q));\n        }\n    }\n    printf(\"reste %d\\n\", q.size);\n    /* la file doit rester utilisable apres avoir ete videe */\n    queue_enqueue(&q, 99);\n    printf(\"apres ajout : en tete %.0f, taille %d\\n\", queue_peek(&q), q.size);\n    queue_free(&q);\n    return 0;\n}\n",
+     "duree": 5
+    }
+   ]
+  },
+  {
+   "id": "s6-102",
+   "notion": "17.1",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Utiliser une file",
+   "forme": "exo",
+   "enonce": "Le but : se servir d'une file **déjà écrite** en respectant la règle : jamais de `dequeue` ni de `peek` sur une file vide.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre `n` de commandes ;\n2. `n` lignes : `E v` (ajouter `v`), `D` (retirer) ou `P` (regarder la tête).\n\n**Ce qu'il fait** :\n1. exécute chaque commande avec les fonctions fournies ;\n2. pour `D` et `P` sur une file vide, affiche `file vide` au lieu d'appeler la fonction.\n\n**Ce qu'il affiche** : `sort v`, `en tete v` ou `file vide`, puis `reste k` (la taille finale).\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S1_0]]\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "9\nE 33\nP\nP\nE 38\nP\nE 57\nD\nD\nE 3",
+      "E1": "4\nE 3\nD\nD\nP",
+      "E2": "9\nP\nE 7\nP\nD\nP\nE 54\nE 53\nD\nD",
+      "S1_0": "en tete 33\nen tete 33\nen tete 33\nsort 33\nsort 38\nreste 2",
+      "S1_1": "sort 3\nfile vide\nfile vide\nreste 0",
+      "S1_2": "file vide\nen tete 7\nsort 7\nfile vide\nsort 54\nsort 53\nreste 0"
+     },
+     {
+      "E0": "9\nP\nE 27\nD\nE 27\nP\nP\nD\nE 24\nP",
+      "E1": "4\nE 3\nD\nD\nP",
+      "E2": "9\nE 15\nP\nE 5\nE 49\nE 3\nP\nE 60\nE 27\nP",
+      "S1_0": "file vide\nsort 27\nen tete 27\nen tete 27\nsort 27\nen tete 24\nreste 1",
+      "S1_1": "sort 3\nfile vide\nfile vide\nreste 0",
+      "S1_2": "en tete 15\nen tete 15\nen tete 15\nreste 6"
+     },
+     {
+      "E0": "9\nE 24\nD\nE 29\nE 43\nE 42\nD\nD\nP\nP",
+      "E1": "4\nE 6\nD\nD\nP",
+      "E2": "9\nE 31\nP\nE 1\nE 23\nD\nD\nE 58\nD\nE 23",
+      "S1_0": "sort 24\nsort 29\nsort 43\nen tete 42\nen tete 42\nreste 1",
+      "S1_1": "sort 6\nfile vide\nfile vide\nreste 0",
+      "S1_2": "en tete 31\nsort 31\nsort 1\nsort 23\nreste 2"
+     },
+     {
+      "E0": "9\nD\nE 8\nE 50\nD\nD\nE 54\nD\nE 9\nP",
+      "E1": "4\nE 7\nD\nD\nP",
+      "E2": "9\nE 18\nD\nE 44\nE 10\nD\nE 43\nE 47\nP\nE 59",
+      "S1_0": "file vide\nsort 8\nsort 50\nsort 54\nen tete 9\nreste 1",
+      "S1_1": "sort 7\nfile vide\nfile vide\nreste 0",
+      "S1_2": "sort 18\nsort 44\nen tete 10\nreste 4"
+     },
+     {
+      "E0": "9\nE 11\nE 12\nE 54\nE 37\nD\nP\nE 46\nP\nE 47",
+      "E1": "4\nE 4\nD\nD\nP",
+      "E2": "9\nP\nP\nE 24\nE 53\nE 57\nP\nP\nE 5\nD",
+      "S1_0": "sort 11\nen tete 12\nen tete 12\nreste 5",
+      "S1_1": "sort 4\nfile vide\nfile vide\nreste 0",
+      "S1_2": "file vide\nfile vide\nen tete 24\nen tete 24\nsort 24\nreste 3"
+     },
+     {
+      "E0": "9\nE 30\nE 12\nD\nE 59\nE 25\nE 18\nE 2\nD\nD",
+      "E1": "4\nE 5\nD\nD\nP",
+      "E2": "9\nD\nE 40\nE 56\nE 31\nD\nE 8\nD\nE 23\nE 53",
+      "S1_0": "sort 30\nsort 12\nsort 59\nreste 3",
+      "S1_1": "sort 5\nfile vide\nfile vide\nreste 0",
+      "S1_2": "file vide\nsort 40\nsort 56\nreste 4"
+     }
+    ]
+   },
+   "guidage": "**Plan** : lire le caractère de commande avec `scanf(\" %c\", &op)` (l'espace saute le retour à la ligne) ; `E` → `scanf(\"%f\", &v)` puis `queue_enqueue` ; `D` / `P` → tester `queue_is_empty` d'abord.",
+   "etapes": [
+    {
+     "notions": [
+      "17.1"
+     ],
+     "consigne": "Écris l'appel `scanf` qui lit une commande (un caractère) dans `op`, en sautant les espaces et retours à la ligne avant.",
+     "question": "Lire la commande ?",
+     "rep": {
+      "type": "texte",
+      "motif": "scanf\\s*\\(\\s*\" %c\"\\s*,\\s*&\\s*op\\s*\\)\\s*;",
+      "exemple": "scanf(\" %c\", &op);",
+      "flags": ""
+     },
+     "indices": [
+      "Un espace avant `%c`.",
+      "`scanf(\" %c\", &op);`"
+     ],
+     "corrige": "`scanf(\" %c\", &op);` : l'espace avant `%c` saute le `\\n` de la ligne précédente.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "17.1"
+     ],
+     "consigne": "Écris le `main` :\n1. `Queue q; queue_init(&q);` puis lis `n` ;\n2. pour chaque commande : `E` → lis `v`, `queue_enqueue(&q, v);` ; `D` → si vide `file vide`, sinon `printf(\"sort %.0f\\n\", queue_dequeue(&q));` ; `P` → pareil avec `en tete` et `queue_peek` ;\n3. `printf(\"reste %d\\n\", q.size);` puis `queue_free(&q);`.",
+     "question": "Écris le programme.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S1_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S1_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\ntypedef struct QueueNode {\n    float value;\n    struct QueueNode *next;\n} QueueNode;\n\ntypedef struct {\n    QueueNode *head;    /* on retire ici (dequeue) */\n    QueueNode *tail;    /* on ajoute ici (enqueue) */\n    int size;\n} Queue;\n\n/* ---------- fourni ---------- */\nvoid queue_init(Queue *q) {\n    q->head = NULL;\n    q->tail = NULL;\n    q->size = 0;\n}\n\nint queue_is_empty(Queue *q) {\n    return q->head == NULL;\n}\n\nvoid queue_enqueue(Queue *q, float value) {\n    QueueNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = NULL;\n    if (q->tail == NULL) q->head = node;\n    else q->tail->next = node;\n    q->tail = node;\n    q->size++;\n}\n\nfloat queue_dequeue(Queue *q) {\n    QueueNode *node = q->head;\n    float value = node->value;\n    q->head = node->next;\n    if (q->head == NULL) q->tail = NULL;\n    free(node);\n    q->size--;\n    return value;\n}\n\nfloat queue_peek(Queue *q) {\n    return q->head->value;\n}\n\nvoid queue_free(Queue *q) {\n    while (!queue_is_empty(q)) queue_dequeue(q);\n}\n\nint main() {\n    Queue q;\n    queue_init(&q);\n    int n;\n    char op;\n    float v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\" %c\", &op);\n        if (op == 'E') {\n            scanf(\"%f\", &v);\n            queue_enqueue(&q, v);\n        } else if (op == 'D') {\n            if (queue_is_empty(&q)) printf(\"file vide\\n\");\n            else printf(\"sort %.0f\\n\", queue_dequeue(&q));\n        } else {\n            if (queue_is_empty(&q)) printf(\"file vide\\n\");\n            else printf(\"en tete %.0f\\n\", queue_peek(&q));\n        }\n    }\n    printf(\"reste %d\\n\", q.size);\n    queue_free(&q);\n    return 0;\n}\n"
+     },
+     "indices": [
+      "Une boucle `for` sur les `n` commandes, un `if` par commande.",
+      "Toujours `if (queue_is_empty(&q))` avant `queue_dequeue` / `queue_peek`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\ntypedef struct QueueNode {\n    float value;\n    struct QueueNode *next;\n} QueueNode;\n\ntypedef struct {\n    QueueNode *head;    /* on retire ici (dequeue) */\n    QueueNode *tail;    /* on ajoute ici (enqueue) */\n    int size;\n} Queue;\n\n/* ---------- fourni ---------- */\nvoid queue_init(Queue *q) {\n    q->head = NULL;\n    q->tail = NULL;\n    q->size = 0;\n}\n\nint queue_is_empty(Queue *q) {\n    return q->head == NULL;\n}\n\nvoid queue_enqueue(Queue *q, float value) {\n    QueueNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = NULL;\n    if (q->tail == NULL) q->head = node;\n    else q->tail->next = node;\n    q->tail = node;\n    q->size++;\n}\n\nfloat queue_dequeue(Queue *q) {\n    QueueNode *node = q->head;\n    float value = node->value;\n    q->head = node->next;\n    if (q->head == NULL) q->tail = NULL;\n    free(node);\n    q->size--;\n    return value;\n}\n\nfloat queue_peek(Queue *q) {\n    return q->head->value;\n}\n\nvoid queue_free(Queue *q) {\n    while (!queue_is_empty(q)) queue_dequeue(q);\n}\n\nint main() {\n    Queue q;\n    queue_init(&q);\n    int n;\n    char op;\n    float v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\" %c\", &op);\n        if (op == 'E') {\n            scanf(\"%f\", &v);\n            queue_enqueue(&q, v);\n        } else if (op == 'D') {\n            if (queue_is_empty(&q)) printf(\"file vide\\n\");\n            else printf(\"sort %.0f\\n\", queue_dequeue(&q));\n        } else {\n            if (queue_is_empty(&q)) printf(\"file vide\\n\");\n            else printf(\"en tete %.0f\\n\", queue_peek(&q));\n        }\n    }\n    printf(\"reste %d\\n\", q.size);\n    queue_free(&q);\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\ntypedef struct QueueNode {\n    float value;\n    struct QueueNode *next;\n} QueueNode;\n\ntypedef struct {\n    QueueNode *head;    /* on retire ici (dequeue) */\n    QueueNode *tail;    /* on ajoute ici (enqueue) */\n    int size;\n} Queue;\n\n/* ---------- fourni ---------- */\nvoid queue_init(Queue *q) {\n    q->head = NULL;\n    q->tail = NULL;\n    q->size = 0;\n}\n\nint queue_is_empty(Queue *q) {\n    return q->head == NULL;\n}\n\nvoid queue_enqueue(Queue *q, float value) {\n    QueueNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = NULL;\n    if (q->tail == NULL) q->head = node;\n    else q->tail->next = node;\n    q->tail = node;\n    q->size++;\n}\n\nfloat queue_dequeue(Queue *q) {\n    QueueNode *node = q->head;\n    float value = node->value;\n    q->head = node->next;\n    if (q->head == NULL) q->tail = NULL;\n    free(node);\n    q->size--;\n    return value;\n}\n\nfloat queue_peek(Queue *q) {\n    return q->head->value;\n}\n\nvoid queue_free(Queue *q) {\n    while (!queue_is_empty(q)) queue_dequeue(q);\n}\n\nint main() {\n    // à compléter\n    return 0;\n}\n",
+     "duree": 4
+    }
+   ]
+  },
+  {
+   "id": "s6-103",
+   "notion": "17.3",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "TD Q4.1 : moyenne mobile",
+   "forme": "exo",
+   "enonce": "Le but : calculer la moyenne mobile d'un flux de températures sur une fenêtre glissante, en $O(1)$ par mesure grâce à une somme courante.\n\n**La fonction** à écrire :\n```c\nint sensor_monitor(int window_size, float threshold);   /* ici : bloc TODO 4.1 seulement */\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. la taille de la fenêtre et un seuil (non utilisé ici) ;\n2. le nombre de mesures `n` ;\n3. `n` lignes : la minute et la température.\n\n**Ce qu'il fait** :\n1. ajoute chaque mesure à la file `window` et à `sum` ;\n2. si la fenêtre dépasse `window_size` valeurs, retire la plus ancienne et la soustrait de `sum`.\n\n**Ce qu'il affiche** : la moyenne mobile après chaque mesure (déjà écrit), puis le nombre d'anomalies (0 ici).\n\n**Exemple**\n```text\nEntrée :\n[[E1]]\nSortie :\n[[S2_0]]\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "W": "3",
+      "E0": "3 4\n12\n1 22.4\n2 22.8\n3 22.9\n4 22.5\n5 22.7\n6 22.8\n7 29.8\n8 22.5\n9 22.3\n10 29.8\n11 8.2\n12 21.8",
+      "E1": "3 4\n8\n1 24.4\n2 24.1\n3 24.4\n4 24.4\n5 24.0\n6 23.7\n7 23.8\n8 23.9",
+      "S2_0": "  minute   1 : moyenne mobile = 24.40 C\n  minute   2 : moyenne mobile = 24.25 C\n  minute   3 : moyenne mobile = 24.30 C\n  minute   4 : moyenne mobile = 24.30 C\n  minute   5 : moyenne mobile = 24.27 C\n  minute   6 : moyenne mobile = 24.03 C\n  minute   7 : moyenne mobile = 23.83 C\n  minute   8 : moyenne mobile = 23.80 C\n  -> 0 anomalie(s) detectee(s)",
+      "S2_1": "  minute   1 : moyenne mobile = 22.40 C\n  minute   2 : moyenne mobile = 22.60 C\n  minute   3 : moyenne mobile = 22.70 C\n  minute   4 : moyenne mobile = 22.73 C\n  minute   5 : moyenne mobile = 22.70 C\n  minute   6 : moyenne mobile = 22.67 C\n  minute   7 : moyenne mobile = 25.10 C\n  minute   8 : moyenne mobile = 25.03 C\n  minute   9 : moyenne mobile = 24.87 C\n  minute  10 : moyenne mobile = 24.87 C\n  minute  11 : moyenne mobile = 20.10 C\n  minute  12 : moyenne mobile = 19.93 C\n  -> 0 anomalie(s) detectee(s)"
+     },
+     {
+      "W": "4",
+      "E0": "4 4\n12\n1 18.7\n2 18.7\n3 18.5\n4 18.5\n5 18.0\n6 18.0\n7 31.5\n8 18.2\n9 18.7\n10 -40.0\n11 8.2\n12 18.6",
+      "E1": "4 4\n8\n1 21.4\n2 21.5\n3 21.1\n4 20.8\n5 21.1\n6 21.1\n7 21.5\n8 21.6",
+      "S2_0": "  minute   1 : moyenne mobile = 21.40 C\n  minute   2 : moyenne mobile = 21.45 C\n  minute   3 : moyenne mobile = 21.33 C\n  minute   4 : moyenne mobile = 21.20 C\n  minute   5 : moyenne mobile = 21.12 C\n  minute   6 : moyenne mobile = 21.02 C\n  minute   7 : moyenne mobile = 21.12 C\n  minute   8 : moyenne mobile = 21.32 C\n  -> 0 anomalie(s) detectee(s)",
+      "S2_1": "  minute   1 : moyenne mobile = 18.70 C\n  minute   2 : moyenne mobile = 18.70 C\n  minute   3 : moyenne mobile = 18.63 C\n  minute   4 : moyenne mobile = 18.60 C\n  minute   5 : moyenne mobile = 18.43 C\n  minute   6 : moyenne mobile = 18.25 C\n  minute   7 : moyenne mobile = 21.50 C\n  minute   8 : moyenne mobile = 21.43 C\n  minute   9 : moyenne mobile = 21.60 C\n  minute  10 : moyenne mobile =  7.10 C\n  minute  11 : moyenne mobile =  1.28 C\n  minute  12 : moyenne mobile =  1.38 C\n  -> 0 anomalie(s) detectee(s)"
+     },
+     {
+      "W": "3",
+      "E0": "3 4\n12\n1 19.6\n2 19.4\n3 19.2\n4 19.5\n5 19.5\n6 20.0\n7 31.5\n8 19.7\n9 20.0\n10 8.2\n11 29.8\n12 19.8",
+      "E1": "3 4\n8\n1 23.1\n2 23.3\n3 22.8\n4 23.2\n5 23.1\n6 22.7\n7 22.8\n8 23.0",
+      "S2_0": "  minute   1 : moyenne mobile = 23.10 C\n  minute   2 : moyenne mobile = 23.20 C\n  minute   3 : moyenne mobile = 23.07 C\n  minute   4 : moyenne mobile = 23.10 C\n  minute   5 : moyenne mobile = 23.03 C\n  minute   6 : moyenne mobile = 23.00 C\n  minute   7 : moyenne mobile = 22.87 C\n  minute   8 : moyenne mobile = 22.83 C\n  -> 0 anomalie(s) detectee(s)",
+      "S2_1": "  minute   1 : moyenne mobile = 19.60 C\n  minute   2 : moyenne mobile = 19.50 C\n  minute   3 : moyenne mobile = 19.40 C\n  minute   4 : moyenne mobile = 19.37 C\n  minute   5 : moyenne mobile = 19.40 C\n  minute   6 : moyenne mobile = 19.67 C\n  minute   7 : moyenne mobile = 23.67 C\n  minute   8 : moyenne mobile = 23.73 C\n  minute   9 : moyenne mobile = 23.73 C\n  minute  10 : moyenne mobile = 15.97 C\n  minute  11 : moyenne mobile = 19.33 C\n  minute  12 : moyenne mobile = 19.27 C\n  -> 0 anomalie(s) detectee(s)"
+     },
+     {
+      "W": "4",
+      "E0": "4 4\n12\n1 20.4\n2 20.6\n3 20.5\n4 20.4\n5 20.8\n6 20.9\n7 29.8\n8 20.5\n9 20.2\n10 8.2\n11 31.5\n12 20.3",
+      "E1": "4 4\n8\n1 20.6\n2 21.0\n3 20.9\n4 21.4\n5 21.4\n6 21.4\n7 21.4\n8 21.0",
+      "S2_0": "  minute   1 : moyenne mobile = 20.60 C\n  minute   2 : moyenne mobile = 20.80 C\n  minute   3 : moyenne mobile = 20.83 C\n  minute   4 : moyenne mobile = 20.98 C\n  minute   5 : moyenne mobile = 21.18 C\n  minute   6 : moyenne mobile = 21.28 C\n  minute   7 : moyenne mobile = 21.40 C\n  minute   8 : moyenne mobile = 21.30 C\n  -> 0 anomalie(s) detectee(s)",
+      "S2_1": "  minute   1 : moyenne mobile = 20.40 C\n  minute   2 : moyenne mobile = 20.50 C\n  minute   3 : moyenne mobile = 20.50 C\n  minute   4 : moyenne mobile = 20.48 C\n  minute   5 : moyenne mobile = 20.58 C\n  minute   6 : moyenne mobile = 20.65 C\n  minute   7 : moyenne mobile = 22.98 C\n  minute   8 : moyenne mobile = 23.00 C\n  minute   9 : moyenne mobile = 22.85 C\n  minute  10 : moyenne mobile = 19.68 C\n  minute  11 : moyenne mobile = 20.10 C\n  minute  12 : moyenne mobile = 20.05 C\n  -> 0 anomalie(s) detectee(s)"
+     },
+     {
+      "W": "4",
+      "E0": "4 4\n12\n1 22.1\n2 22.2\n3 22.0\n4 22.5\n5 22.0\n6 22.5\n7 31.5\n8 21.7\n9 21.6\n10 -40.0\n11 -40.0\n12 20.9",
+      "E1": "4 4\n8\n1 17.1\n2 17.1\n3 17.4\n4 17.6\n5 17.5\n6 17.4\n7 17.3\n8 17.2",
+      "S2_0": "  minute   1 : moyenne mobile = 17.10 C\n  minute   2 : moyenne mobile = 17.10 C\n  minute   3 : moyenne mobile = 17.20 C\n  minute   4 : moyenne mobile = 17.30 C\n  minute   5 : moyenne mobile = 17.40 C\n  minute   6 : moyenne mobile = 17.48 C\n  minute   7 : moyenne mobile = 17.45 C\n  minute   8 : moyenne mobile = 17.35 C\n  -> 0 anomalie(s) detectee(s)",
+      "S2_1": "  minute   1 : moyenne mobile = 22.10 C\n  minute   2 : moyenne mobile = 22.15 C\n  minute   3 : moyenne mobile = 22.10 C\n  minute   4 : moyenne mobile = 22.20 C\n  minute   5 : moyenne mobile = 22.17 C\n  minute   6 : moyenne mobile = 22.25 C\n  minute   7 : moyenne mobile = 24.62 C\n  minute   8 : moyenne mobile = 24.42 C\n  minute   9 : moyenne mobile = 24.32 C\n  minute  10 : moyenne mobile =  8.70 C\n  minute  11 : moyenne mobile = -9.18 C\n  minute  12 : moyenne mobile = -9.38 C\n  -> 0 anomalie(s) detectee(s)"
+     },
+     {
+      "W": "3",
+      "E0": "3 4\n12\n1 19.3\n2 19.0\n3 19.0\n4 18.6\n5 18.7\n6 18.7\n7 31.5\n8 18.6\n9 19.0\n10 8.2\n11 -40.0\n12 19.1",
+      "E1": "3 4\n8\n1 20.4\n2 20.6\n3 21.1\n4 21.0\n5 20.9\n6 20.8\n7 20.7\n8 20.4",
+      "S2_0": "  minute   1 : moyenne mobile = 20.40 C\n  minute   2 : moyenne mobile = 20.50 C\n  minute   3 : moyenne mobile = 20.70 C\n  minute   4 : moyenne mobile = 20.90 C\n  minute   5 : moyenne mobile = 21.00 C\n  minute   6 : moyenne mobile = 20.90 C\n  minute   7 : moyenne mobile = 20.80 C\n  minute   8 : moyenne mobile = 20.63 C\n  -> 0 anomalie(s) detectee(s)",
+      "S2_1": "  minute   1 : moyenne mobile = 19.30 C\n  minute   2 : moyenne mobile = 19.15 C\n  minute   3 : moyenne mobile = 19.10 C\n  minute   4 : moyenne mobile = 18.87 C\n  minute   5 : moyenne mobile = 18.77 C\n  minute   6 : moyenne mobile = 18.67 C\n  minute   7 : moyenne mobile = 22.97 C\n  minute   8 : moyenne mobile = 22.93 C\n  minute   9 : moyenne mobile = 23.03 C\n  minute  10 : moyenne mobile = 15.27 C\n  minute  11 : moyenne mobile = -4.27 C\n  minute  12 : moyenne mobile = -4.23 C\n  -> 0 anomalie(s) detectee(s)"
+     }
+    ]
+   },
+   "guidage": "Le bloc TODO 4.1 fait 4 lignes : `queue_enqueue(&window, temp);` → `sum += temp;` → `if (window.size > window_size)` → `sum -= queue_dequeue(&window);`.",
+   "etapes": [
+    {
+     "notions": [
+      "17.3"
+     ],
+     "consigne": "Écris la condition (sans `if`) qui détecte une valeur de trop dans la fenêtre.",
+     "question": "Une de trop ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*window\\s*\\.\\s*size\\s*>\\s*window_size\\s*\\)?",
+      "exemple": "window.size > window_size"
+     },
+     "indices": [
+      "`window` est une variable (pas un pointeur) : un point.",
+      "`window.size > window_size`"
+     ],
+     "corrige": "`window.size > window_size`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "17.3"
+     ],
+     "consigne": "Écris l'instruction qui retire la plus ancienne valeur **et** la soustrait de `sum`, en une ligne.",
+     "question": "Sortir la plus ancienne ?",
+     "rep": {
+      "type": "texte",
+      "motif": "sum\\s*-=\\s*queue_dequeue\\s*\\(\\s*&\\s*window\\s*\\)\\s*;",
+      "exemple": "sum -= queue_dequeue(&window);"
+     },
+     "indices": [
+      "`queue_dequeue` renvoie la valeur.",
+      "`sum -= queue_dequeue(&window);`"
+     ],
+     "corrige": "`sum -= queue_dequeue(&window);` : `queue_dequeue` renvoie la valeur retirée.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "17.3"
+     ],
+     "consigne": "Remplace le commentaire TODO 4.1 par les 4 lignes, et retire le `if (!queue_is_empty(&window))` devenu inutile si tu veux (la fenêtre n'est jamais vide après l'ajout).",
+     "question": "Complète le bloc TODO 4.1.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\ntypedef struct QueueNode {\n    float value;\n    struct QueueNode *next;\n} QueueNode;\n\ntypedef struct {\n    QueueNode *head;    /* on retire ici (dequeue) */\n    QueueNode *tail;    /* on ajoute ici (enqueue) */\n    int size;\n} Queue;\n\n/* ---------- fourni ---------- */\nvoid queue_init(Queue *q) {\n    q->head = NULL;\n    q->tail = NULL;\n    q->size = 0;\n}\n\nint queue_is_empty(Queue *q) {\n    return q->head == NULL;\n}\n\nvoid queue_enqueue(Queue *q, float value) {\n    QueueNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = NULL;\n    if (q->tail == NULL) q->head = node;\n    else q->tail->next = node;\n    q->tail = node;\n    q->size++;\n}\n\nfloat queue_dequeue(Queue *q) {\n    QueueNode *node = q->head;\n    float value = node->value;\n    q->head = node->next;\n    if (q->head == NULL) q->tail = NULL;\n    free(node);\n    q->size--;\n    return value;\n}\n\nfloat queue_peek(Queue *q) {\n    return q->head->value;\n}\n\nvoid queue_free(Queue *q) {\n    while (!queue_is_empty(q)) queue_dequeue(q);\n}\n\n/* ---------- à écrire ---------- */\nint sensor_monitor(int window_size, float threshold) {\n    Queue window;\n    queue_init(&window);\n    float sum = 0;\n    int nb_anomalies = 0;\n    int n, minute;\n    float temp;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d %f\", &minute, &temp);\n        queue_enqueue(&window, temp);\n        sum += temp;\n        if (window.size > window_size)\n            sum -= queue_dequeue(&window);\n        printf(\"  minute %3d : moyenne mobile = %5.2f C\\n\", minute, sum / window.size);\n    }\n    queue_free(&window);\n    return nb_anomalies;\n}\n\nint main() {\n    int window_size;\n    float threshold;\n    scanf(\"%d %f\", &window_size, &threshold);\n    int a = sensor_monitor(window_size, threshold);\n    printf(\"  -> %d anomalie(s) detectee(s)\\n\", a);\n    return 0;\n}\n",
+      "nombres": true
+     },
+     "indices": [
+      "Ajouter d'abord, retirer ensuite (si une de trop).",
+      "`queue_enqueue(&window, temp); sum += temp; if (window.size > window_size) sum -= queue_dequeue(&window);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\ntypedef struct QueueNode {\n    float value;\n    struct QueueNode *next;\n} QueueNode;\n\ntypedef struct {\n    QueueNode *head;    /* on retire ici (dequeue) */\n    QueueNode *tail;    /* on ajoute ici (enqueue) */\n    int size;\n} Queue;\n\n/* ---------- fourni ---------- */\nvoid queue_init(Queue *q) {\n    q->head = NULL;\n    q->tail = NULL;\n    q->size = 0;\n}\n\nint queue_is_empty(Queue *q) {\n    return q->head == NULL;\n}\n\nvoid queue_enqueue(Queue *q, float value) {\n    QueueNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = NULL;\n    if (q->tail == NULL) q->head = node;\n    else q->tail->next = node;\n    q->tail = node;\n    q->size++;\n}\n\nfloat queue_dequeue(Queue *q) {\n    QueueNode *node = q->head;\n    float value = node->value;\n    q->head = node->next;\n    if (q->head == NULL) q->tail = NULL;\n    free(node);\n    q->size--;\n    return value;\n}\n\nfloat queue_peek(Queue *q) {\n    return q->head->value;\n}\n\nvoid queue_free(Queue *q) {\n    while (!queue_is_empty(q)) queue_dequeue(q);\n}\n\n/* ---------- à écrire ---------- */\nint sensor_monitor(int window_size, float threshold) {\n    Queue window;\n    queue_init(&window);\n    float sum = 0;\n    int nb_anomalies = 0;\n    int n, minute;\n    float temp;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d %f\", &minute, &temp);\n        queue_enqueue(&window, temp);\n        sum += temp;\n        if (window.size > window_size)\n            sum -= queue_dequeue(&window);\n        printf(\"  minute %3d : moyenne mobile = %5.2f C\\n\", minute, sum / window.size);\n    }\n    queue_free(&window);\n    return nb_anomalies;\n}\n\nint main() {\n    int window_size;\n    float threshold;\n    scanf(\"%d %f\", &window_size, &threshold);\n    int a = sensor_monitor(window_size, threshold);\n    printf(\"  -> %d anomalie(s) detectee(s)\\n\", a);\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\ntypedef struct QueueNode {\n    float value;\n    struct QueueNode *next;\n} QueueNode;\n\ntypedef struct {\n    QueueNode *head;    /* on retire ici (dequeue) */\n    QueueNode *tail;    /* on ajoute ici (enqueue) */\n    int size;\n} Queue;\n\n/* ---------- fourni ---------- */\nvoid queue_init(Queue *q) {\n    q->head = NULL;\n    q->tail = NULL;\n    q->size = 0;\n}\n\nint queue_is_empty(Queue *q) {\n    return q->head == NULL;\n}\n\nvoid queue_enqueue(Queue *q, float value) {\n    QueueNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = NULL;\n    if (q->tail == NULL) q->head = node;\n    else q->tail->next = node;\n    q->tail = node;\n    q->size++;\n}\n\nfloat queue_dequeue(Queue *q) {\n    QueueNode *node = q->head;\n    float value = node->value;\n    q->head = node->next;\n    if (q->head == NULL) q->tail = NULL;\n    free(node);\n    q->size--;\n    return value;\n}\n\nfloat queue_peek(Queue *q) {\n    return q->head->value;\n}\n\nvoid queue_free(Queue *q) {\n    while (!queue_is_empty(q)) queue_dequeue(q);\n}\n\n/* ---------- à écrire ---------- */\nint sensor_monitor(int window_size, float threshold) {\n    Queue window;\n    queue_init(&window);\n    float sum = 0;\n    int nb_anomalies = 0;\n    int n, minute;\n    float temp;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d %f\", &minute, &temp);\n        /* TODO 4.1 : ajouter temp a la fenetre et a sum ; si plus de window_size valeurs, retirer la plus ancienne */\n        if (!queue_is_empty(&window))\n            printf(\"  minute %3d : moyenne mobile = %5.2f C\\n\", minute, sum / window.size);\n    }\n    queue_free(&window);\n    return nb_anomalies;\n}\n\nint main() {\n    int window_size;\n    float threshold;\n    scanf(\"%d %f\", &window_size, &threshold);\n    int a = sensor_monitor(window_size, threshold);\n    printf(\"  -> %d anomalie(s) detectee(s)\\n\", a);\n    return 0;\n}\n",
+     "duree": 3.5
+    }
+   ]
+  },
+  {
+   "id": "s6-104",
+   "notion": "17.4",
+   "brique": "sdd-6-file-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "TD Q4.2 : détecter les anomalies",
+   "forme": "exo",
+   "enonce": "Le but : signaler les températures aberrantes d'un flux **sans les insérer** dans la fenêtre, pour ne pas fausser la moyenne.\n\n**La fonction** à écrire :\n```c\nint sensor_monitor(int window_size, float threshold);   /* renvoie le nombre d'anomalies */\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. la taille de la fenêtre et le seuil (en °C) ;\n2. le nombre de mesures `n` ;\n3. `n` lignes : la minute et la température.\n\n**Ce qu'il fait** :\n1. si la fenêtre est **pleine** et que `fabs(temp - mean) > threshold` : affiche l'alerte, compte l'anomalie, passe à la mesure suivante (`continue`) **sans insérer** ;\n2. sinon : moyenne mobile comme en {{17.3}}.\n\n**Ce qu'il affiche** : une ligne par mesure (alerte ou moyenne mobile), puis le nombre d'anomalies.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "duree": 8,
+   "variantes": {
+    "liste": [
+     {
+      "W": "3",
+      "E0": "3 4\n12\n1 18.5\n2 18.0\n3 18.5\n4 18.9\n5 19.4\n6 19.2\n7 8.2\n8 19.5\n9 19.9\n10 8.2\n11 -40.0\n12 19.2",
+      "E1": "3 4\n8\n1 16.6\n2 16.2\n3 16.0\n4 15.8\n5 16.2\n6 16.3\n7 16.6\n8 16.5",
+      "S2_0": "  minute   1 : moyenne mobile = 18.50 C\n  minute   2 : moyenne mobile = 18.25 C\n  minute   3 : moyenne mobile = 18.33 C\n  minute   4 : moyenne mobile = 18.47 C\n  minute   5 : moyenne mobile = 18.93 C\n  minute   6 : moyenne mobile = 19.17 C\n  ALERTE minute   7 :   8.2 C (moyenne 19.17 C)\n  minute   8 : moyenne mobile = 19.37 C\n  minute   9 : moyenne mobile = 19.53 C\n  ALERTE minute  10 :   8.2 C (moyenne 19.53 C)\n  ALERTE minute  11 : -40.0 C (moyenne 19.53 C)\n  minute  12 : moyenne mobile = 19.53 C\n  -> 3 anomalie(s) detectee(s)",
+      "S2_1": "  minute   1 : moyenne mobile = 16.60 C\n  minute   2 : moyenne mobile = 16.40 C\n  minute   3 : moyenne mobile = 16.27 C\n  minute   4 : moyenne mobile = 16.00 C\n  minute   5 : moyenne mobile = 16.00 C\n  minute   6 : moyenne mobile = 16.10 C\n  minute   7 : moyenne mobile = 16.37 C\n  minute   8 : moyenne mobile = 16.47 C\n  -> 0 anomalie(s) detectee(s)"
+     },
+     {
+      "W": "3",
+      "E0": "3 4\n12\n1 18.9\n2 18.6\n3 18.7\n4 18.9\n5 19.1\n6 19.2\n7 31.5\n8 19.9\n9 20.0\n10 29.8\n11 29.8\n12 20.6",
+      "E1": "3 4\n8\n1 20.3\n2 20.4\n3 20.1\n4 19.7\n5 20.0\n6 20.5\n7 20.5\n8 20.2",
+      "S2_0": "  minute   1 : moyenne mobile = 18.90 C\n  minute   2 : moyenne mobile = 18.75 C\n  minute   3 : moyenne mobile = 18.73 C\n  minute   4 : moyenne mobile = 18.73 C\n  minute   5 : moyenne mobile = 18.90 C\n  minute   6 : moyenne mobile = 19.07 C\n  ALERTE minute   7 :  31.5 C (moyenne 19.07 C)\n  minute   8 : moyenne mobile = 19.40 C\n  minute   9 : moyenne mobile = 19.70 C\n  ALERTE minute  10 :  29.8 C (moyenne 19.70 C)\n  ALERTE minute  11 :  29.8 C (moyenne 19.70 C)\n  minute  12 : moyenne mobile = 20.17 C\n  -> 3 anomalie(s) detectee(s)",
+      "S2_1": "  minute   1 : moyenne mobile = 20.30 C\n  minute   2 : moyenne mobile = 20.35 C\n  minute   3 : moyenne mobile = 20.27 C\n  minute   4 : moyenne mobile = 20.07 C\n  minute   5 : moyenne mobile = 19.93 C\n  minute   6 : moyenne mobile = 20.07 C\n  minute   7 : moyenne mobile = 20.33 C\n  minute   8 : moyenne mobile = 20.40 C\n  -> 0 anomalie(s) detectee(s)"
+     },
+     {
+      "W": "4",
+      "E0": "4 4\n12\n1 19.4\n2 19.8\n3 19.5\n4 19.3\n5 19.3\n6 19.0\n7 31.5\n8 19.1\n9 19.1\n10 31.5\n11 31.5\n12 19.3",
+      "E1": "4 4\n8\n1 20.4\n2 20.6\n3 20.6\n4 21.0\n5 21.5\n6 21.5\n7 21.4\n8 21.9",
+      "S2_0": "  minute   1 : moyenne mobile = 19.40 C\n  minute   2 : moyenne mobile = 19.60 C\n  minute   3 : moyenne mobile = 19.57 C\n  minute   4 : moyenne mobile = 19.50 C\n  minute   5 : moyenne mobile = 19.48 C\n  minute   6 : moyenne mobile = 19.28 C\n  ALERTE minute   7 :  31.5 C (moyenne 19.28 C)\n  minute   8 : moyenne mobile = 19.18 C\n  minute   9 : moyenne mobile = 19.13 C\n  ALERTE minute  10 :  31.5 C (moyenne 19.13 C)\n  ALERTE minute  11 :  31.5 C (moyenne 19.13 C)\n  minute  12 : moyenne mobile = 19.13 C\n  -> 3 anomalie(s) detectee(s)",
+      "S2_1": "  minute   1 : moyenne mobile = 20.40 C\n  minute   2 : moyenne mobile = 20.50 C\n  minute   3 : moyenne mobile = 20.53 C\n  minute   4 : moyenne mobile = 20.65 C\n  minute   5 : moyenne mobile = 20.92 C\n  minute   6 : moyenne mobile = 21.15 C\n  minute   7 : moyenne mobile = 21.35 C\n  minute   8 : moyenne mobile = 21.58 C\n  -> 0 anomalie(s) detectee(s)"
+     },
+     {
+      "W": "4",
+      "E0": "4 4\n12\n1 19.6\n2 19.8\n3 20.0\n4 20.1\n5 20.6\n6 20.5\n7 29.8\n8 20.3\n9 20.7\n10 29.8\n11 -40.0\n12 20.1",
+      "E1": "4 4\n8\n1 15.2\n2 15.0\n3 14.6\n4 14.1\n5 14.6\n6 14.9\n7 15.3\n8 15.4",
+      "S2_0": "  minute   1 : moyenne mobile = 19.60 C\n  minute   2 : moyenne mobile = 19.70 C\n  minute   3 : moyenne mobile = 19.80 C\n  minute   4 : moyenne mobile = 19.88 C\n  minute   5 : moyenne mobile = 20.12 C\n  minute   6 : moyenne mobile = 20.30 C\n  ALERTE minute   7 :  29.8 C (moyenne 20.30 C)\n  minute   8 : moyenne mobile = 20.38 C\n  minute   9 : moyenne mobile = 20.52 C\n  ALERTE minute  10 :  29.8 C (moyenne 20.52 C)\n  ALERTE minute  11 : -40.0 C (moyenne 20.52 C)\n  minute  12 : moyenne mobile = 20.40 C\n  -> 3 anomalie(s) detectee(s)",
+      "S2_1": "  minute   1 : moyenne mobile = 15.20 C\n  minute   2 : moyenne mobile = 15.10 C\n  minute   3 : moyenne mobile = 14.93 C\n  minute   4 : moyenne mobile = 14.72 C\n  minute   5 : moyenne mobile = 14.57 C\n  minute   6 : moyenne mobile = 14.55 C\n  minute   7 : moyenne mobile = 14.72 C\n  minute   8 : moyenne mobile = 15.05 C\n  -> 0 anomalie(s) detectee(s)"
+     },
+     {
+      "W": "3",
+      "E0": "3 4\n12\n1 19.0\n2 19.1\n3 19.4\n4 19.1\n5 19.3\n6 19.3\n7 29.8\n8 18.6\n9 18.1\n10 8.2\n11 31.5\n12 17.2",
+      "E1": "3 4\n8\n1 16.2\n2 16.5\n3 16.3\n4 16.2\n5 15.8\n6 15.7\n7 15.2\n8 15.2",
+      "S2_0": "  minute   1 : moyenne mobile = 19.00 C\n  minute   2 : moyenne mobile = 19.05 C\n  minute   3 : moyenne mobile = 19.17 C\n  minute   4 : moyenne mobile = 19.20 C\n  minute   5 : moyenne mobile = 19.27 C\n  minute   6 : moyenne mobile = 19.23 C\n  ALERTE minute   7 :  29.8 C (moyenne 19.23 C)\n  minute   8 : moyenne mobile = 19.07 C\n  minute   9 : moyenne mobile = 18.67 C\n  ALERTE minute  10 :   8.2 C (moyenne 18.67 C)\n  ALERTE minute  11 :  31.5 C (moyenne 18.67 C)\n  minute  12 : moyenne mobile = 17.97 C\n  -> 3 anomalie(s) detectee(s)",
+      "S2_1": "  minute   1 : moyenne mobile = 16.20 C\n  minute   2 : moyenne mobile = 16.35 C\n  minute   3 : moyenne mobile = 16.33 C\n  minute   4 : moyenne mobile = 16.33 C\n  minute   5 : moyenne mobile = 16.10 C\n  minute   6 : moyenne mobile = 15.90 C\n  minute   7 : moyenne mobile = 15.57 C\n  minute   8 : moyenne mobile = 15.37 C\n  -> 0 anomalie(s) detectee(s)"
+     },
+     {
+      "W": "3",
+      "E0": "3 4\n12\n1 18.9\n2 18.5\n3 18.8\n4 18.4\n5 18.1\n6 18.4\n7 29.8\n8 17.6\n9 18.0\n10 29.8\n11 -40.0\n12 18.3",
+      "E1": "3 4\n8\n1 15.9\n2 16.1\n3 16.3\n4 16.0\n5 15.9\n6 16.3\n7 16.3\n8 15.8",
+      "S2_0": "  minute   1 : moyenne mobile = 18.90 C\n  minute   2 : moyenne mobile = 18.70 C\n  minute   3 : moyenne mobile = 18.73 C\n  minute   4 : moyenne mobile = 18.57 C\n  minute   5 : moyenne mobile = 18.43 C\n  minute   6 : moyenne mobile = 18.30 C\n  ALERTE minute   7 :  29.8 C (moyenne 18.30 C)\n  minute   8 : moyenne mobile = 18.03 C\n  minute   9 : moyenne mobile = 18.00 C\n  ALERTE minute  10 :  29.8 C (moyenne 18.00 C)\n  ALERTE minute  11 : -40.0 C (moyenne 18.00 C)\n  minute  12 : moyenne mobile = 17.97 C\n  -> 3 anomalie(s) detectee(s)",
+      "S2_1": "  minute   1 : moyenne mobile = 15.90 C\n  minute   2 : moyenne mobile = 16.00 C\n  minute   3 : moyenne mobile = 16.10 C\n  minute   4 : moyenne mobile = 16.13 C\n  minute   5 : moyenne mobile = 16.07 C\n  minute   6 : moyenne mobile = 16.07 C\n  minute   7 : moyenne mobile = 16.17 C\n  minute   8 : moyenne mobile = 16.13 C\n  -> 0 anomalie(s) detectee(s)"
+     }
+    ]
+   },
+   "guidage": "**Plan** : avant l'insertion, `if (window.size == window_size)` → `float mean = sum / window.size;` → `if (fabs(temp - mean) > threshold)` → `printf(...)`, `nb_anomalies++`, `continue;`.",
+   "etapes": [
+    {
+     "notions": [
+      "17.4"
+     ],
+     "consigne": "Écris la condition (sans `if`) d'une valeur aberrante, avec `fabs`.",
+     "question": "Aberrante ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*fabs\\s*\\(\\s*temp\\s*-\\s*mean\\s*\\)\\s*>\\s*threshold\\s*\\)?|\\(?\\s*fabs\\s*\\(\\s*mean\\s*-\\s*temp\\s*\\)\\s*>\\s*threshold\\s*\\)?",
+      "exemple": "fabs(temp - mean) > threshold"
+     },
+     "indices": [
+      "Valeur absolue de l'écart.",
+      "`fabs(temp - mean) > threshold`"
+     ],
+     "corrige": "`fabs(temp - mean) > threshold` : trop haut **ou** trop bas.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "17.4"
+     ],
+     "consigne": "Quel mot-clé passe directement à la mesure suivante, sans exécuter la fin du tour de boucle ?",
+     "question": "Mot-clé ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "continue",
+       "continue;"
+      ]
+     },
+     "indices": [
+      "Ce n'est pas `break` (qui sortirait de la boucle).",
+      "continue"
+     ],
+     "corrige": "`continue;` : la valeur n'est pas insérée.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "17.4"
+     ],
+     "consigne": "Complète les deux blocs : TODO 4.2 (alerte, avant l'insertion, format exact `\"  ALERTE minute %3d : %5.1f C (moyenne %5.2f C)\\n\"`) et TODO 4.1 (insertion).",
+     "question": "Complète `sensor_monitor`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\ntypedef struct QueueNode {\n    float value;\n    struct QueueNode *next;\n} QueueNode;\n\ntypedef struct {\n    QueueNode *head;    /* on retire ici (dequeue) */\n    QueueNode *tail;    /* on ajoute ici (enqueue) */\n    int size;\n} Queue;\n\n/* ---------- fourni ---------- */\nvoid queue_init(Queue *q) {\n    q->head = NULL;\n    q->tail = NULL;\n    q->size = 0;\n}\n\nint queue_is_empty(Queue *q) {\n    return q->head == NULL;\n}\n\nvoid queue_enqueue(Queue *q, float value) {\n    QueueNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = NULL;\n    if (q->tail == NULL) q->head = node;\n    else q->tail->next = node;\n    q->tail = node;\n    q->size++;\n}\n\nfloat queue_dequeue(Queue *q) {\n    QueueNode *node = q->head;\n    float value = node->value;\n    q->head = node->next;\n    if (q->head == NULL) q->tail = NULL;\n    free(node);\n    q->size--;\n    return value;\n}\n\nfloat queue_peek(Queue *q) {\n    return q->head->value;\n}\n\nvoid queue_free(Queue *q) {\n    while (!queue_is_empty(q)) queue_dequeue(q);\n}\n\n/* ---------- à écrire ---------- */\nint sensor_monitor(int window_size, float threshold) {\n    Queue window;\n    queue_init(&window);\n    float sum = 0;\n    int nb_anomalies = 0;\n    int n, minute;\n    float temp;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d %f\", &minute, &temp);\n        if (window.size == window_size) {\n            float mean = sum / window.size;\n            if (fabs(temp - mean) > threshold) {\n                printf(\"  ALERTE minute %3d : %5.1f C (moyenne %5.2f C)\\n\", minute, temp, mean);\n                nb_anomalies++;\n                continue;\n            }\n        }\n        queue_enqueue(&window, temp);\n        sum += temp;\n        if (window.size > window_size)\n            sum -= queue_dequeue(&window);\n        printf(\"  minute %3d : moyenne mobile = %5.2f C\\n\", minute, sum / window.size);\n    }\n    queue_free(&window);\n    return nb_anomalies;\n}\n\nint main() {\n    int window_size;\n    float threshold;\n    scanf(\"%d %f\", &window_size, &threshold);\n    int a = sensor_monitor(window_size, threshold);\n    printf(\"  -> %d anomalie(s) detectee(s)\\n\", a);\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "\\bfabs\\s*\\(",
+        "msg": "Compare l'écart en valeur absolue avec fabs."
+       },
+       {
+        "motif": "\\bcontinue\\s*;",
+        "msg": "Une valeur aberrante ne doit pas être insérée : continue."
+       }
+      ]
+     },
+     "indices": [
+      "Le test d'anomalie se fait **avant** `queue_enqueue`.",
+      "`if (window.size == window_size) { float mean = sum / window.size; if (fabs(temp - mean) > threshold) { ...; nb_anomalies++; continue; } }`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\ntypedef struct QueueNode {\n    float value;\n    struct QueueNode *next;\n} QueueNode;\n\ntypedef struct {\n    QueueNode *head;    /* on retire ici (dequeue) */\n    QueueNode *tail;    /* on ajoute ici (enqueue) */\n    int size;\n} Queue;\n\n/* ---------- fourni ---------- */\nvoid queue_init(Queue *q) {\n    q->head = NULL;\n    q->tail = NULL;\n    q->size = 0;\n}\n\nint queue_is_empty(Queue *q) {\n    return q->head == NULL;\n}\n\nvoid queue_enqueue(Queue *q, float value) {\n    QueueNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = NULL;\n    if (q->tail == NULL) q->head = node;\n    else q->tail->next = node;\n    q->tail = node;\n    q->size++;\n}\n\nfloat queue_dequeue(Queue *q) {\n    QueueNode *node = q->head;\n    float value = node->value;\n    q->head = node->next;\n    if (q->head == NULL) q->tail = NULL;\n    free(node);\n    q->size--;\n    return value;\n}\n\nfloat queue_peek(Queue *q) {\n    return q->head->value;\n}\n\nvoid queue_free(Queue *q) {\n    while (!queue_is_empty(q)) queue_dequeue(q);\n}\n\n/* ---------- à écrire ---------- */\nint sensor_monitor(int window_size, float threshold) {\n    Queue window;\n    queue_init(&window);\n    float sum = 0;\n    int nb_anomalies = 0;\n    int n, minute;\n    float temp;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d %f\", &minute, &temp);\n        if (window.size == window_size) {\n            float mean = sum / window.size;\n            if (fabs(temp - mean) > threshold) {\n                printf(\"  ALERTE minute %3d : %5.1f C (moyenne %5.2f C)\\n\", minute, temp, mean);\n                nb_anomalies++;\n                continue;\n            }\n        }\n        queue_enqueue(&window, temp);\n        sum += temp;\n        if (window.size > window_size)\n            sum -= queue_dequeue(&window);\n        printf(\"  minute %3d : moyenne mobile = %5.2f C\\n\", minute, sum / window.size);\n    }\n    queue_free(&window);\n    return nb_anomalies;\n}\n\nint main() {\n    int window_size;\n    float threshold;\n    scanf(\"%d %f\", &window_size, &threshold);\n    int a = sensor_monitor(window_size, threshold);\n    printf(\"  -> %d anomalie(s) detectee(s)\\n\", a);\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n#include <math.h>\n\ntypedef struct QueueNode {\n    float value;\n    struct QueueNode *next;\n} QueueNode;\n\ntypedef struct {\n    QueueNode *head;    /* on retire ici (dequeue) */\n    QueueNode *tail;    /* on ajoute ici (enqueue) */\n    int size;\n} Queue;\n\n/* ---------- fourni ---------- */\nvoid queue_init(Queue *q) {\n    q->head = NULL;\n    q->tail = NULL;\n    q->size = 0;\n}\n\nint queue_is_empty(Queue *q) {\n    return q->head == NULL;\n}\n\nvoid queue_enqueue(Queue *q, float value) {\n    QueueNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = NULL;\n    if (q->tail == NULL) q->head = node;\n    else q->tail->next = node;\n    q->tail = node;\n    q->size++;\n}\n\nfloat queue_dequeue(Queue *q) {\n    QueueNode *node = q->head;\n    float value = node->value;\n    q->head = node->next;\n    if (q->head == NULL) q->tail = NULL;\n    free(node);\n    q->size--;\n    return value;\n}\n\nfloat queue_peek(Queue *q) {\n    return q->head->value;\n}\n\nvoid queue_free(Queue *q) {\n    while (!queue_is_empty(q)) queue_dequeue(q);\n}\n\n/* ---------- à écrire ---------- */\nint sensor_monitor(int window_size, float threshold) {\n    Queue window;\n    queue_init(&window);\n    float sum = 0;\n    int nb_anomalies = 0;\n    int n, minute;\n    float temp;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d %f\", &minute, &temp);\n        /* TODO 4.2 : fenetre pleine et ecart > threshold -> alerte, compter, continue */\n        /* TODO 4.1 : ajouter temp a la fenetre et a sum ; si plus de window_size valeurs, retirer la plus ancienne */\n        if (!queue_is_empty(&window))\n            printf(\"  minute %3d : moyenne mobile = %5.2f C\\n\", minute, sum / window.size);\n    }\n    queue_free(&window);\n    return nb_anomalies;\n}\n\nint main() {\n    int window_size;\n    float threshold;\n    scanf(\"%d %f\", &window_size, &threshold);\n    int a = sensor_monitor(window_size, threshold);\n    printf(\"  -> %d anomalie(s) detectee(s)\\n\", a);\n    return 0;\n}\n",
+     "duree": 4.5
+    }
+   ]
+  }
+ ]
+}

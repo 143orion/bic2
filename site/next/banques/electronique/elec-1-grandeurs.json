@@ -1,0 +1,922 @@
+{
+ "id": "elec-1-grandeurs",
+ "module": "electronique",
+ "titre": "Grandeurs, Ohm, générateurs",
+ "ordre": 1,
+ "sources": [
+  "CMO1"
+ ],
+ "tldr": [
+  "Signal **analogique** = variation continue · **numérique** = niveaux discrets · **périodique** : $F = 1/T$.",
+  "Courant : $i = \\dfrac{dq}{dt}$ (A = C/s) · à l'échelle micro : $i = nqSv$.",
+  "Tension : $U_{AB} = V_A - V_B = \\dfrac{W}{q}$ (V = J/C).",
+  "Puissance reçue par un dipôle : $P = U \\times I$ (W).",
+  "**Loi d'Ohm** : $U = RI$ · $P = RI^2 = \\dfrac{U^2}{R}$ · conductance $G = 1/R$ (S).",
+  "Source de tension idéale : $U = E$ quel que soit $I$ · réelle : $U = E - R_G\\,I$.",
+  "Source de courant idéale : $I = I_0$ quel que soit $U$ · réelle : $R_G$ **en parallèle**."
+ ],
+ "notions": [
+  {
+   "id": "1.1",
+   "titre": "Signaux",
+   "pre": [
+    "0.1"
+   ],
+   "corps": "- **Analogique** : varie de façon continue dans le temps.\n- **Numérique** : prend des niveaux discrets (souvent codés en binaire).\n- **Périodique** : se répète toutes les $T$ secondes, fréquence $F = 1/T$ (Hz).\n\nUn signal peut transporter de l'information (électronique) ou juste de l'énergie (électrocinétique : alimentation).",
+   "bloques": {
+    "rappel": "Pour passer d'une période en ms à des secondes, on utilise les préfixes ({{0.1}}) : $2\\ \\text{ms} = 0{,}002\\ \\text{s}$. La fréquence est l'inverse de la période.",
+    "autre": "Analogique = une rampe (toutes les hauteurs possibles) ; numérique = un escalier (quelques marches). Périodique = un motif qui se répète, comme les battements d'un cœur."
+   },
+   "pasapas": [
+    {
+     "titre": "Analogique ou numérique",
+     "texte": "Un signal **analogique** varie continûment ; un signal **numérique** ne prend que quelques niveaux (souvent 0 et 1)."
+    },
+    {
+     "titre": "Périodique",
+     "texte": "Un signal **périodique** se répète toutes les $T$ secondes. Sa fréquence est $F = \\frac{1}{T}$, en hertz (Hz)."
+    },
+    {
+     "titre": "Exemple",
+     "texte": "$T = 2\\ \\text{ms} = 0{,}002\\ \\text{s}$ donne $F = \\frac{1}{0{,}002} = 500\\ \\text{Hz}$."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "elec-1-grandeurs-ctl-1",
+      "question": "Un signal se répète toutes les $T = 10\\ \\text{ms}$. Sa fréquence vaut…",
+      "rep": {
+       "type": "choix",
+       "bon": "$100\\ \\text{Hz}$",
+       "pieges": [
+        {
+         "t": "$10\\ \\text{Hz}$"
+        },
+        {
+         "t": "$0{,}1\\ \\text{Hz}$"
+        },
+        {
+         "t": "$1000\\ \\text{Hz}$"
+        }
+       ]
+      },
+      "corrige": "$F = 1/T = 1/0{,}01 = 100\\ \\text{Hz}$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1.2",
+   "titre": "Matériaux",
+   "pre": [
+    "0.2"
+   ],
+   "corps": "Trois familles : **conducteurs** (argent $1{,}6 \\times 10^{-8}\\ \\Omega\\cdot\\text{m}$, cuivre $1{,}7 \\times 10^{-8}$…), **isolants** (air, bois, verre) et **semi-conducteurs** (électronique).\n\nPlus la **résistivité** $\\rho$ est faible, mieux le matériau conduit.",
+   "bloques": {
+    "rappel": "La résistivité $\\rho$ s'exprime en $\\Omega\\cdot\\text{m}$ et s'écrit en notation scientifique ({{0.2}}) : $1{,}7 \\times 10^{-8}$ est un très petit nombre.",
+    "autre": "Un conducteur, c'est une autoroute pour les charges ; un isolant, un mur. Plus $\\rho$ est petit, plus l'autoroute est large."
+   },
+   "pasapas": [
+    {
+     "titre": "Trois familles",
+     "texte": "**Conducteurs** (métaux), **isolants** (air, verre, bois) et **semi-conducteurs** (silicium, la base de l'électronique)."
+    },
+    {
+     "titre": "La résistivité",
+     "texte": "$\\rho$ mesure à quel point un matériau s'oppose au courant. Plus $\\rho$ est **faible**, mieux il conduit."
+    },
+    {
+     "titre": "Comparer",
+     "texte": "Argent $1{,}6 \\times 10^{-8}$ contre cuivre $1{,}7 \\times 10^{-8}\\ \\Omega\\cdot\\text{m}$ : l'argent conduit un peu mieux."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "elec-1-grandeurs-ctl-2",
+      "question": "Entre deux matériaux, le meilleur conducteur est celui qui a…",
+      "rep": {
+       "type": "choix",
+       "bon": "la plus petite résistivité",
+       "pieges": [
+        {
+         "t": "la plus grande résistivité"
+        },
+        {
+         "t": "la plus grande masse"
+        },
+        {
+         "t": "la couleur la plus claire"
+        }
+       ]
+      },
+      "corrige": "Plus $\\rho$ est faible, moins le matériau s'oppose au courant."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1.3",
+   "titre": "Courant électrique",
+   "pre": [],
+   "corps": "$$i = \\frac{dq}{dt}$$\nC'est la quantité de charge qui traverse une section par seconde : $1\\ \\text{A} = 1\\ \\text{C/s}$.\n\nÀ l'échelle microscopique : $i = n\\,q\\,S\\,v$ ($n$ porteurs par m³, charge $q$, section $S$, vitesse moyenne $v$).",
+   "bloques": {
+    "rappel": "Le courant compte des charges par seconde : il suffit d'une division. Charge en coulombs (C), temps en secondes (s).",
+    "autre": "Des voitures qui passent un péage : le courant, c'est le nombre de voitures par seconde. $6\\ \\text{C}$ en $3\\ \\text{s}$, c'est $2\\ \\text{C}$ chaque seconde, donc $2\\ \\text{A}$."
+   },
+   "pasapas": [
+    {
+     "titre": "Des charges qui bougent",
+     "texte": "Le courant est un déplacement de charges électriques dans un conducteur."
+    },
+    {
+     "titre": "La définition",
+     "texte": "$i = \\frac{dq}{dt}$ : la charge qui traverse une section, divisée par le temps. $1\\ \\text{A} = 1\\ \\text{C/s}$."
+    },
+    {
+     "titre": "À l'échelle des porteurs",
+     "texte": "$i = n\\,q\\,S\\,v$ : nombre de porteurs par m³, charge de chacun, section du fil, vitesse moyenne."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "elec-1-grandeurs-ctl-3",
+      "question": "$10\\ \\text{C}$ traversent un fil en $5\\ \\text{s}$. Le courant vaut…",
+      "rep": {
+       "type": "choix",
+       "bon": "$2\\ \\text{A}$",
+       "pieges": [
+        {
+         "t": "$50\\ \\text{A}$"
+        },
+        {
+         "t": "$0{,}5\\ \\text{A}$"
+        },
+        {
+         "t": "$15\\ \\text{A}$"
+        }
+       ]
+      },
+      "corrige": "$I = q/t = 10/5 = 2\\ \\text{A}$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1.4",
+   "titre": "Tension et puissance",
+   "pre": [
+    "0.6",
+    "1.3"
+   ],
+   "corps": "$$U_{AB} = V_A - V_B = \\frac{W}{q}$$\nC'est le travail par unité de charge pour aller de A à B (V = J/C).\n\nPuissance reçue par une branche : $$P = U_{AB} \\times I$$",
+   "bloques": {
+    "rappel": "La tension $U_{AB}$ compare deux points A et B, et sa flèche pointe vers A ({{0.6}}). La puissance combine cette tension et le courant ({{1.3}}).",
+    "autre": "La tension, c'est la « pression » qui pousse les charges ; le courant, le débit. La puissance, c'est pression × débit, comme pour un tuyau d'arrosage."
+   },
+   "pasapas": [
+    {
+     "titre": "Une différence de potentiels",
+     "texte": "$U_{AB} = V_A - V_B$ : la tension se mesure **entre** deux points."
+    },
+    {
+     "titre": "Énergie par charge",
+     "texte": "$U_{AB} = \\frac{W}{q}$ : $12\\ \\text{J}$ pour $3\\ \\text{C}$ donnent $4\\ \\text{V}$ ($1\\ \\text{V} = 1\\ \\text{J/C}$)."
+    },
+    {
+     "titre": "La puissance",
+     "texte": "Puissance reçue par un dipôle : $P = U \\times I$, en watts. $12\\ \\text{V} \\times 0{,}5\\ \\text{A} = 6\\ \\text{W}$."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "elec-1-grandeurs-ctl-4",
+      "question": "Un dipôle reçoit $U = 5\\ \\text{V}$ et $I = 2\\ \\text{A}$. Sa puissance vaut…",
+      "rep": {
+       "type": "choix",
+       "bon": "$10\\ \\text{W}$",
+       "pieges": [
+        {
+         "t": "$2{,}5\\ \\text{W}$"
+        },
+        {
+         "t": "$7\\ \\text{W}$"
+        },
+        {
+         "t": "$0{,}4\\ \\text{W}$"
+        }
+       ]
+      },
+      "corrige": "$P = UI = 5 \\times 2 = 10\\ \\text{W}$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1.5",
+   "titre": "Résistance et loi d'Ohm",
+   "pre": [
+    "1.4",
+    "0.6",
+    "0.1"
+   ],
+   "corps": "La résistance transforme toute l'énergie reçue en chaleur (**effet Joule**).\n$$U = R\\,I \\qquad P = R\\,I^2 = \\frac{U^2}{R} \\qquad G = \\frac{1}{R}$$\n**Piège** : $U = RI$ suppose la convention récepteur (flèches de $U$ et $I$ opposées).",
+   "bloques": {
+    "rappel": "Il faut la tension et le courant ({{1.4}}), et la convention récepteur : flèches de $U$ et $I$ opposées ({{0.6}}). Attention aux préfixes ({{0.1}}).",
+    "autre": "Une résistance freine le courant : sous une même tension, plus $R$ est grande, plus le courant est petit. $U = RI$ se lit « $R$ volts par ampère qui passe »."
+   },
+   "pasapas": [
+    {
+     "titre": "La loi d'Ohm",
+     "texte": "Pour une résistance (convention récepteur) : $U = R\\,I$."
+    },
+    {
+     "titre": "Les trois écritures",
+     "texte": "$U = RI$, $I = \\frac{U}{R}$, $R = \\frac{U}{I}$ : on isole ce qu'on cherche."
+    },
+    {
+     "titre": "La puissance dissipée",
+     "texte": "Effet Joule : $P = UI = RI^2 = \\frac{U^2}{R}$, toute l'énergie part en chaleur."
+    },
+    {
+     "titre": "La conductance",
+     "texte": "$G = \\frac{1}{R}$, en siemens (S). $R = 50\\ \\Omega$ donne $G = 0{,}02\\ \\text{S}$."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "elec-1-grandeurs-ctl-5",
+      "question": "$R = 2\\ \\text{k}\\Omega$ et $I = 3\\ \\text{mA}$. La tension $U$ vaut…",
+      "rep": {
+       "type": "choix",
+       "bon": "$6\\ \\text{V}$",
+       "pieges": [
+        {
+         "t": "$6\\ \\text{mV}$"
+        },
+        {
+         "t": "$0{,}67\\ \\text{V}$"
+        },
+        {
+         "t": "$6000\\ \\text{V}$"
+        }
+       ]
+      },
+      "corrige": "$U = RI = 2000 \\times 0{,}003 = 6\\ \\text{V}$ (raccourci : kΩ × mA = V)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1.6",
+   "titre": "Générateurs réels",
+   "pre": [
+    "1.5",
+    "1.4"
+   ],
+   "corps": "- **Source de tension réelle** = $E$ idéale **en série** avec $R_G$ : $U = E - R_G\\,I$ (la tension baisse quand on tire du courant).\n- **Source de courant réelle** = $I_0$ idéale **en parallèle** avec $R_G$.\n- Idéales : tension constante quel que soit $I$ / courant constant quel que soit $U$.",
+   "figure": {
+    "type": "modele",
+    "modele": "gen-reel",
+    "vals": {
+     "E": "",
+     "RG": "",
+     "R": ""
+    }
+   },
+   "bloques": {
+    "rappel": "Le générateur réel combine une source idéale et une résistance : il faut la loi d'Ohm ({{1.5}}) et la tension aux bornes d'un dipôle ({{1.4}}).",
+    "autre": "Une pile neuve affiche $9\\ \\text{V}$ à vide, mais sa tension baisse quand on lui demande beaucoup de courant : une partie se perd dans sa résistance interne, comme un souffle qui faiblit quand on court."
+   },
+   "pasapas": [
+    {
+     "titre": "Le montage",
+     "texte": "Une source $E$ alimente une **charge** $R$. Dans la vraie vie, la source a des pertes : on les modélise par une **résistance interne** $R_G$."
+    },
+    {
+     "titre": "Le générateur réel",
+     "texte": "Générateur réel = source idéale $E$ **en série** avec $R_G$. Le bloc $E + R_G$ est ce qu'on branche à la charge.",
+     "figure": {
+      "surligne": [
+       "E",
+       "RG"
+      ]
+     }
+    },
+    {
+     "titre": "Une seule maille",
+     "texte": "Tout est en série : un seul courant $$I = \\frac{E}{R_G + R}$$",
+     "figure": {
+      "surligne": [
+       "E",
+       "RG",
+       "R"
+      ]
+     }
+    },
+    {
+     "titre": "La tension aux bornes",
+     "texte": "Aux bornes de la charge : $$U = E - R_G\\,I = R\\,I$$ Plus on tire de courant, plus la chute $R_G I$ est grande : la tension baisse.",
+     "figure": {
+      "surligne": [
+       "R"
+      ]
+     }
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "elec-1-grandeurs-ctl-0",
+      "question": "Pour une source de tension réelle, quand le courant débité augmente, la tension à ses bornes…",
+      "rep": {
+       "type": "choix",
+       "bon": "diminue",
+       "pieges": [
+        {
+         "t": "augmente"
+        },
+        {
+         "t": "reste égale à $E$"
+        },
+        {
+         "t": "devient nulle"
+        }
+       ]
+      },
+      "corrige": "$U = E - R_G I$ : la chute dans $R_G$ grandit avec $I$."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "elec-1-grandeurs-b-01",
+   "titre": "Grandeurs, Ohm, générateurs",
+   "notions": [
+    "1.1",
+    "1.2",
+    "1.3",
+    "1.4",
+    "1.5",
+    "1.6"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "e1-001",
+   "notion": "1.1",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.1"
+     ],
+     "question": "Un signal qui ne prend que quelques niveaux discrets est…",
+     "rep": {
+      "type": "choix",
+      "bon": "numérique",
+      "pieges": [
+       {
+        "t": "analogique"
+       },
+       {
+        "t": "sinusoïdal"
+       },
+       {
+        "t": "continu"
+       }
+      ]
+     },
+     "corrige": "Niveaux discrets = numérique ; variation continue = analogique."
+    }
+   ]
+  },
+  {
+   "id": "e1-002",
+   "notion": "1.1",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Un signal périodique a une période $T = 2\\ \\text{ms}$. Sa fréquence (en Hz) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.1"
+     ],
+     "question": "Un signal périodique a une période $T = 2\\ \\text{ms}$. Sa fréquence (en Hz) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 500,
+      "unite": "Hz"
+     },
+     "corrige": "$F = 1/T = 1/0{,}002 = 500\\ \\text{Hz}$."
+    }
+   ]
+  },
+  {
+   "id": "e1-003",
+   "notion": "1.2",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.2"
+     ],
+     "question": "Lequel est le meilleur conducteur ?",
+     "rep": {
+      "type": "choix",
+      "bon": "l'argent",
+      "pieges": [
+       {
+        "t": "le carbone"
+       },
+       {
+        "t": "le fer"
+       },
+       {
+        "t": "le verre"
+       }
+      ]
+     },
+     "corrige": "Plus faible résistivité : argent ($1{,}6 \\times 10^{-8}\\ \\Omega\\cdot\\text{m}$)."
+    }
+   ]
+  },
+  {
+   "id": "e1-004",
+   "notion": "1.3",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Une charge de $6\\ \\text{C}$ traverse un fil en $3\\ \\text{s}$. Courant (A) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.3"
+     ],
+     "question": "Une charge de $6\\ \\text{C}$ traverse un fil en $3\\ \\text{s}$. Courant (A) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 2,
+      "unite": "A"
+     },
+     "corrige": "$I = q/t = 6/3 = 2\\ \\text{A}$."
+    }
+   ]
+  },
+  {
+   "id": "e1-005",
+   "notion": "1.4",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.4"
+     ],
+     "question": "$U_{AB}$ vaut…",
+     "rep": {
+      "type": "choix",
+      "bon": "$V_A - V_B$",
+      "pieges": [
+       {
+        "t": "$V_B - V_A$"
+       },
+       {
+        "t": "$V_A + V_B$"
+       },
+       {
+        "t": "$V_A \\times V_B$"
+       }
+      ]
+     },
+     "corrige": "Par définition $U_{AB} = V_A - V_B$."
+    }
+   ]
+  },
+  {
+   "id": "e1-006",
+   "notion": "1.4",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Il faut $12\\ \\text{J}$ pour amener $3\\ \\text{C}$ de A à B. $U_{AB}$ (V) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.4"
+     ],
+     "question": "Il faut $12\\ \\text{J}$ pour amener $3\\ \\text{C}$ de A à B. $U_{AB}$ (V) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 4,
+      "unite": "V"
+     },
+     "corrige": "$U = W/q = 12/3 = 4\\ \\text{V}$."
+    }
+   ]
+  },
+  {
+   "id": "e1-007",
+   "notion": "1.4",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Un dipôle reçoit $U = 12\\ \\text{V}$ et $I = 0{,}5\\ \\text{A}$. Puissance (W) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.4"
+     ],
+     "question": "Un dipôle reçoit $U = 12\\ \\text{V}$ et $I = 0{,}5\\ \\text{A}$. Puissance (W) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 6,
+      "unite": "W"
+     },
+     "corrige": "$P = UI = 6\\ \\text{W}$."
+    }
+   ]
+  },
+  {
+   "id": "e1-008",
+   "notion": "1.5",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "$R = 470\\ \\Omega$, $I = 10\\ \\text{mA}$. Tension $U$ (V) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.5"
+     ],
+     "question": "$R = 470\\ \\Omega$, $I = 10\\ \\text{mA}$. Tension $U$ (V) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 4.7,
+      "unite": "V"
+     },
+     "corrige": "$U = RI = 470 \\times 0{,}01 = 4{,}7\\ \\text{V}$."
+    }
+   ]
+  },
+  {
+   "id": "e1-009",
+   "notion": "1.5",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "$U = 9\\ \\text{V}$ aux bornes de $R = 3\\ \\text{k}\\Omega$. Courant (en mA) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.5"
+     ],
+     "question": "$U = 9\\ \\text{V}$ aux bornes de $R = 3\\ \\text{k}\\Omega$. Courant (en mA) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 3
+     },
+     "corrige": "$I = U/R = 9/3000 = 3\\ \\text{mA}$ (ou $\\text{V}/\\text{k}\\Omega = \\text{mA}$)."
+    }
+   ]
+  },
+  {
+   "id": "e1-010",
+   "notion": "1.5",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Puissance dissipée par $R = 100\\ \\Omega$ sous $U = 10\\ \\text{V}$ (W) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.5"
+     ],
+     "question": "Puissance dissipée par $R = 100\\ \\Omega$ sous $U = 10\\ \\text{V}$ (W) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 1,
+      "unite": "W"
+     },
+     "corrige": "$P = U^2/R = 100/100 = 1\\ \\text{W}$."
+    }
+   ]
+  },
+  {
+   "id": "e1-011",
+   "notion": "1.5",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Conductance d'une résistance de $50\\ \\Omega$ (en S) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.5"
+     ],
+     "question": "Conductance d'une résistance de $50\\ \\Omega$ (en S) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.02,
+      "unite": "S"
+     },
+     "corrige": "$G = 1/R = 0{,}02\\ \\text{S}$."
+    }
+   ]
+  },
+  {
+   "id": "e1-012",
+   "notion": "1.6",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.6"
+     ],
+     "question": "Une source de tension **réelle** se modélise par…",
+     "rep": {
+      "type": "choix",
+      "bon": "$E$ en série avec $R_G$",
+      "pieges": [
+       {
+        "t": "$E$ en parallèle avec $R_G$"
+       },
+       {
+        "t": "$I_0$ en série avec $R_G$"
+       },
+       {
+        "t": "$E$ seule"
+       }
+      ]
+     },
+     "corrige": "Tension réelle : série ; courant réel : parallèle."
+    }
+   ]
+  },
+  {
+   "id": "e1-013",
+   "notion": "1.6",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.6"
+     ],
+     "question": "Une source de courant **idéale** impose…",
+     "rep": {
+      "type": "choix",
+      "bon": "le courant, quelle que soit la tension",
+      "pieges": [
+       {
+        "t": "la tension, quel que soit le courant"
+       },
+       {
+        "t": "une puissance constante"
+       },
+       {
+        "t": "une résistance constante"
+       }
+      ]
+     },
+     "corrige": "$I = I_0$ quelle que soit la charge."
+    }
+   ]
+  },
+  {
+   "id": "e1-014",
+   "notion": "1.6",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "1.6"
+     ],
+     "question": "Quelles affirmations sont vraies ?",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "Une résistance reçoit toujours de l'énergie",
+       "Un générateur est un dipôle actif",
+       "Un générateur réel a des pertes par effet Joule"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "Une résistance est un dipôle actif"
+       }
+      ]
+     },
+     "corrige": "Résistance = dipôle passif ; générateurs = actifs, les réels perdent de l'énergie dans $R_G$."
+    }
+   ]
+  },
+  {
+   "id": "e1-101",
+   "notion": "1.6",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Générateur réel qui alimente une charge",
+   "forme": "exo",
+   "enonce": "Un générateur de f.é.m. $E$ = [[E]] et de résistance interne $R_G$ = [[RG]] alimente une charge $R$ = [[R]].",
+   "figure": {
+    "type": "modele",
+    "modele": "gen-reel",
+    "vals": {
+     "E": "[[E]]",
+     "RG": "[[RG]]",
+     "R": "[[R]]"
+    }
+   },
+   "duree": 5,
+   "variantes": {
+    "gen": "gen-reel",
+    "liste": [
+     {
+      "E": "12 V",
+      "RG": "1 Ω",
+      "R": "5 Ω",
+      "RT": "6 Ω",
+      "UG": "2 V"
+     }
+    ]
+   },
+   "guidage": "**Montage** : un générateur réel = une source idéale $E$ en série avec sa résistance interne $R_G$. Ici tout est en série : **une seule maille**, donc un seul courant $I$ partout.\n\n**Plan** :\n- loi des mailles → $I$ ;\n- loi d'Ohm sur la charge → $U$ ;\n- $P = UI$ → puissance reçue par la charge.\n\n**Piège** : $U$ n'est pas égale à $E$ : une partie de $E$ « se perd » dans $R_G$.",
+   "etapes": [
+    {
+     "notions": [
+      "1.6"
+     ],
+     "consigne": "Parcours la maille : la f.é.m. $E$ fournit la tension, qui se répartit entre $R_G$ et $R$. Écris la loi des mailles et isole $I$.",
+     "question": "$I = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 2,
+      "unite": "A"
+     },
+     "indices": [
+      "Loi des mailles : la f.é.m. est égale à la somme des tensions des résistances. Comme il n'y a qu'une maille, $R_G$ et $R$ sont traversées par le même $I$ : $E = R_G I + R I = (R_G + R)\\,I$.",
+      "Des résistances en série s'additionnent : $R_G + R$ = [[RT]]. Donc $I = \\dfrac{E}{R_G + R}$, soit [[E]] divisé par [[RT]]."
+     ],
+     "corrige": "$I = \\dfrac{E}{R_G+R} = \\dfrac{12}{1+5} = \\mathbf{2\\ \\text{A}}$",
+     "figure": {
+      "surligne": [
+       "E",
+       "RG",
+       "R"
+      ]
+     }
+    },
+    {
+     "notions": [
+      "1.6"
+     ],
+     "consigne": "Applique la loi d'Ohm à la charge seule : tu connais sa résistance et le courant qui la traverse (le même que dans toute la maille).",
+     "question": "$U = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 10,
+      "unite": "V"
+     },
+     "indices": [
+      "Loi d'Ohm aux bornes de $R$ : $U = R\\,I$, avec le $I$ de l'étape 1.",
+      "Autre chemin pour vérifier : $U = E - R_G I$. La tension perdue dans le générateur vaut $R_G I$ = [[UG]]."
+     ],
+     "corrige": "$U = RI = 5 \\times 2 = \\mathbf{10\\ \\text{V}}$",
+     "figure": {
+      "surligne": [
+       "R"
+      ]
+     }
+    },
+    {
+     "notions": [
+      "1.6"
+     ],
+     "consigne": "La puissance reçue par un dipôle est le produit de la tension à ses bornes par le courant qui le traverse.",
+     "question": "$P = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 20,
+      "unite": "W"
+     },
+     "indices": [
+      "$P = U\\,I$ (W = V × A) : prends $U$ de l'étape 2 et $I$ de l'étape 1.",
+      "Variante : $P = R\\,I^2$, qui donne la même chose puisque $U = RI$."
+     ],
+     "corrige": "$P = UI = 10 \\times 2 = \\mathbf{20\\ \\text{W}}$",
+     "figure": {
+      "surligne": [
+       "R"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "e1-102",
+   "notion": "1.5",
+   "brique": "elec-1-grandeurs-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Résistance chauffante",
+   "forme": "exo",
+   "enonce": "Une résistance $R$ = [[R]] est parcourue par $I$ = [[I]].",
+   "duree": 3,
+   "variantes": {
+    "gen": "ohm-P",
+    "liste": [
+     {
+      "R": "220 Ω",
+      "I": "50 mA",
+      "IA": "0,05"
+     }
+    ]
+   },
+   "guidage": "**Outils** : loi d'Ohm $U = RI$ et puissance $P = UI$.\n\n**Unités** : les formules marchent en unités de base (Ω, A, V, W). Convertis les mA en A avant de calculer (ou associe kΩ avec mA, qui donnent directement des V).\n\n**Plan** : $U$ par la loi d'Ohm, puis la puissance dissipée par effet Joule.",
+   "etapes": [
+    {
+     "notions": [
+      "1.5"
+     ],
+     "consigne": "Utilise la loi d'Ohm. Attention à l'unité du courant.",
+     "question": "$U = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 11,
+      "unite": "V"
+     },
+     "indices": [
+      "La loi d'Ohm relie la tension aux bornes d'une résistance au courant qui la traverse : $U = R\\,I$. Elle demande des unités cohérentes (Ω × A = V).",
+      "Conversion : $1\\ \\text{mA} = 10^{-3}\\ \\text{A}$, donc $I$ = [[I]] = [[IA]] A. Puis $U$ = [[R]] × [[IA]] A."
+     ],
+     "corrige": "$U = 220 \\times 0{,}05 = \\mathbf{11\\ \\text{V}}$"
+    },
+    {
+     "notions": [
+      "1.5"
+     ],
+     "consigne": "Toute l'énergie reçue par une résistance est transformée en chaleur (effet Joule). Calcule cette puissance.",
+     "question": "$P = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.55,
+      "unite": "W"
+     },
+     "indices": [
+      "Puissance reçue par un dipôle : $P = U\\,I$. Pour une résistance, en remplaçant $U$ par $RI$, on obtient aussi $P = R\\,I^2$.",
+      "Avec ton $U$ de l'étape 1 : $P = U \\times$ [[IA]] A."
+     ],
+     "corrige": "$P = UI = 11 \\times 0{,}05 = \\mathbf{0{,}55\\ \\text{W}}$"
+    }
+   ]
+  }
+ ]
+}

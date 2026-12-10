@@ -1,0 +1,1904 @@
+{
+ "id": "php-11-heritage",
+ "module": "php",
+ "titre": "Héritage et polymorphisme",
+ "ordre": 11,
+ "sources": [
+  "Partie 2 - Découverte du PHP orienté objet (slides 83 à 122)"
+ ],
+ "tldr": [
+  "`class Student extends Person` : la fille hérite des attributs et méthodes de la mère. Relation « est un ».",
+  "`private` : invisible dans les filles · `protected` (`#`) : visible dans la classe et ses filles · `public` : partout.",
+  "Constructeur de la fille : `parent::__construct($name, $year);` puis ses propres attributs. Redéfinir une méthode : même nom ; `parent::display();` réutilise celle de la mère.",
+  "Polymorphisme : une fonction qui attend un `Animal` accepte un `Bird`, et `$a->display()` appelle la version du **type réel** (Bird). `$x instanceof Animal` teste le type.",
+  "`abstract class` : non instanciable, au moins une méthode `abstract` (sans corps) que **chaque fille doit implémenter**.",
+  "Pas d'héritage multiple en PHP (problème du diamant) : on utilise des **traits** (`trait FlyingObject { … }` puis `use FlyingObject;` dans la classe)."
+ ],
+ "notions": [
+  {
+   "id": "11.1",
+   "titre": "extends : classe mère, classe fille",
+   "pre": [
+    "10.3",
+    "9.6"
+   ],
+   "corps": "L'héritage (vu au chapitre 9.6) se code avec **`extends`** :\n\n```php\n<?php\nclass Person {\n    private int $m_age;              // NE PEUT PAS être modifié dans les classes filles\n    protected string $m_name;        // peut être modifié dans les classes filles\n    protected int $m_birthdayYear;\n\n    public function __construct(string $name, int $birthdayYear) {\n        $this->m_name = $name;\n        $this->m_birthdayYear = $birthdayYear;\n        $this->m_age = 2025 - $birthdayYear;\n    }\n\n    public function display(): void {\n        echo \"Name = \" . $this->getName() . \" <br />\";\n        echo \"Age = \" . $this->getAge() . \" <br />\";\n    }\n\n    public function getName(): string { return $this->m_name; }\n    public function getAge(): int { return $this->m_age; }\n}\n\nclass Student extends Person {\n    private int $m_promotion;\n    private array $m_grades = [];\n    // … ses propres méthodes\n}\n```\n\n- `Student` **hérite** de tout ce qui est dans `Person` : ses méthodes publiques (`display`, `getName`…) s'appellent directement sur un étudiant.\n- La fille **ajoute** ce qui lui est propre (`m_promotion`, `m_grades`, `addGrade`).\n- **Classe mère** = classe de base (super-classe) ; **classe fille** = classe dérivée, spécialisée.\n\n```php\n<?php\n$s = new Student(\"Paul\", 1988, 2013);\necho $s->getName();     // Paul : méthode héritée de Person\n```\n\nAvantages : **factorisation** du code (nom et âge écrits une seule fois), **réutilisabilité**, **modularité**.\n\n> **À retenir** : une classe ne peut avoir **qu'une seule** classe mère en PHP (`extends` une seule fois).",
+   "figure": {
+    "type": "modele",
+    "modele": "uml",
+    "vals": {
+     "classes": [
+      {
+       "id": "person",
+       "nom": "Person",
+       "x": 150,
+       "y": 10,
+       "w": 230,
+       "attrs": [
+        "- m_age : int",
+        "# m_name : string"
+       ],
+       "meths": [
+        "+ display() : void",
+        "+ getName() : string"
+       ]
+      },
+      {
+       "id": "student",
+       "nom": "Student",
+       "x": 10,
+       "y": 200,
+       "w": 220,
+       "attrs": [
+        "- m_promotion : int",
+        "- m_grades : array"
+       ],
+       "meths": [
+        "+ display() : void",
+        "+ addGrade(float g) : bool"
+       ]
+      },
+      {
+       "id": "employee",
+       "nom": "Employee",
+       "x": 300,
+       "y": 200,
+       "w": 220,
+       "attrs": [
+        "- m_salary : int",
+        "- m_skills : array"
+       ],
+       "meths": [
+        "+ display() : void",
+        "+ addSkill(string s) : void"
+       ]
+      }
+     ],
+     "liens": [
+      {
+       "de": "student",
+       "a": "person",
+       "type": "herite"
+      },
+      {
+       "de": "employee",
+       "a": "person",
+       "type": "herite"
+      }
+     ]
+    }
+   },
+   "bloques": {
+    "rappel": "Héritage, relation « est un » (9.6) ; déclaration d'une classe, constructeur (10.1, 10.3).",
+    "autre": "La classe fille reçoit l'héritage de sa mère (la maison, les meubles), puis ajoute ses propres affaires. Elle peut utiliser tout ce qu'elle a reçu sans le racheter."
+   },
+   "pasapas": [
+    {
+     "titre": "extends",
+     "texte": "```php\n<?php\nclass Student extends Person {\n}\n```\n`Student` est une `Person`.",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "person",
+         "nom": "Person",
+         "x": 150,
+         "y": 10,
+         "w": 230,
+         "attrs": [
+          "- m_age : int",
+          "# m_name : string"
+         ],
+         "meths": [
+          "+ display() : void",
+          "+ getName() : string"
+         ]
+        },
+        {
+         "id": "student",
+         "nom": "Student",
+         "x": 10,
+         "y": 200,
+         "w": 220,
+         "attrs": [
+          "- m_promotion : int",
+          "- m_grades : array"
+         ],
+         "meths": [
+          "+ display() : void",
+          "+ addGrade(float g) : bool"
+         ]
+        },
+        {
+         "id": "employee",
+         "nom": "Employee",
+         "x": 300,
+         "y": 200,
+         "w": 220,
+         "attrs": [
+          "- m_salary : int",
+          "- m_skills : array"
+         ],
+         "meths": [
+          "+ display() : void",
+          "+ addSkill(string s) : void"
+         ]
+        }
+       ],
+       "liens": [
+        {
+         "de": "student",
+         "a": "person",
+         "type": "herite"
+        },
+        {
+         "de": "employee",
+         "a": "person",
+         "type": "herite"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "Ce qui est hérité",
+     "texte": "Les méthodes de `Person` (`display`, `getName`) existent aussi pour un `Student`, sans les réécrire."
+    },
+    {
+     "titre": "Ce qui est ajouté",
+     "texte": "`Student` ajoute `m_promotion`, `m_grades` et `addGrade`.",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "person",
+         "nom": "Person",
+         "x": 150,
+         "y": 10,
+         "w": 230,
+         "attrs": [
+          "- m_age : int",
+          "# m_name : string"
+         ],
+         "meths": [
+          "+ display() : void",
+          "+ getName() : string"
+         ]
+        },
+        {
+         "id": "student",
+         "nom": "Student",
+         "x": 10,
+         "y": 200,
+         "w": 220,
+         "attrs": [
+          "- m_promotion : int",
+          "- m_grades : array"
+         ],
+         "meths": [
+          "+ display() : void",
+          "+ addGrade(float g) : bool"
+         ]
+        },
+        {
+         "id": "employee",
+         "nom": "Employee",
+         "x": 300,
+         "y": 200,
+         "w": 220,
+         "attrs": [
+          "- m_salary : int",
+          "- m_skills : array"
+         ],
+         "meths": [
+          "+ display() : void",
+          "+ addSkill(string s) : void"
+         ]
+        }
+       ],
+       "liens": [
+        {
+         "de": "student",
+         "a": "person",
+         "type": "herite"
+        },
+        {
+         "de": "employee",
+         "a": "person",
+         "type": "herite"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "Une seule mère",
+     "texte": "`class C extends A, B` est interdit en PHP. Pour partager du code entre classes sans lien de parenté : les traits (11.6)."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-11-heritage-ctl-0",
+      "question": "Quelle ligne déclare `Chien` comme fille d'`Animal` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "`class Chien extends Animal`",
+       "pieges": [
+        {
+         "t": "`class Chien : Animal`"
+        },
+        {
+         "t": "`class Chien inherits Animal`"
+        },
+        {
+         "t": "`class Animal extends Chien`"
+        }
+       ]
+      },
+      "corrige": "`extends` suivi du nom de la mère.\n- `:` est la syntaxe du C++.\n- `inherits` n'existe pas.\n- Le dernier choix inverse les rôles."
+     }
+    }
+   ]
+  },
+  {
+   "id": "11.2",
+   "titre": "protected et parent::__construct",
+   "pre": [
+    "11.1"
+   ],
+   "corps": "### Ce que la fille voit\n| Visibilité dans la mère | Visible dans la fille ? |\n|---|---|\n| `public` | oui (et partout) |\n| `protected` | **oui** |\n| `private` | **non** |\n\nDans `Person`, `m_name` est **protected** : `Student` peut écrire `$this->m_name`. `m_age` est **private** : `Student` ne peut **pas** l'atteindre directement (il passe par `getAge()`).\n\n### Le constructeur de la fille\nLa fille a souvent plus d'attributs que la mère : elle a **son propre constructeur**, qui commence par **appeler celui de la mère** avec `parent::__construct` :\n```php\n<?php\nclass Student extends Person {\n    private int $m_promotion;\n    private array $m_grades;\n\n    public function __construct(string $name, int $birthdayYear, int $promotion) {\n        parent::__construct($name, $birthdayYear);   // la mère initialise SES attributs\n        $this->m_promotion = $promotion;             // puis la fille les siens\n        $this->m_grades = [];\n    }\n}\n```\n\n> **Piège** : oublier `parent::__construct(...)` laisse les attributs de la mère **non initialisés** (erreur *must not be accessed before initialization* plus tard).\n\n> **Piège** : `$this->m_age` dans `Student` alors que `m_age` est privé dans `Person` → *Undefined property*.",
+   "bloques": {
+    "rappel": "Visibilités `+ - #` (9.3) ; le constructeur initialise les attributs (10.3).",
+    "autre": "`protected`, c'est un tiroir de famille : les enfants y ont accès, pas les voisins. `private`, c'est le journal intime du parent : même les enfants n'y touchent pas. `parent::__construct`, c'est demander d'abord au parent de ranger ses affaires avant de ranger les siennes."
+   },
+   "pasapas": [
+    {
+     "titre": "protected",
+     "texte": "Un attribut `protected` de la mère est lisible et modifiable dans la fille : `$this->m_name`."
+    },
+    {
+     "titre": "private",
+     "texte": "Un attribut `private` de la mère est invisible dans la fille : il faut passer par un getter (`$this->getAge()`)."
+    },
+    {
+     "titre": "Le constructeur de la fille",
+     "texte": "```php\n<?php\npublic function __construct(string $n, int $y, int $p) {\n    parent::__construct($n, $y);\n    $this->m_promotion = $p;\n}\n```"
+    },
+    {
+     "titre": "D'abord la mère",
+     "texte": "`parent::__construct` initialise nom et âge ; la fille complète avec ce qui lui est propre."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-11-heritage-ctl-1",
+      "question": "Dans `Student`, comment initialiser les attributs hérités de `Person` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "`parent::__construct($name, $birthdayYear);`",
+       "pieges": [
+        {
+         "t": "`Person($name, $birthdayYear);`"
+        },
+        {
+         "t": "`$this->__construct($name, $birthdayYear);`"
+        },
+        {
+         "t": "`super($name, $birthdayYear);`"
+        }
+       ]
+      },
+      "corrige": "`parent::__construct` appelle le constructeur de la mère.\n- `Person(...)` : appel d'une fonction inexistante.\n- `$this->__construct` rappelle le constructeur de la **fille** (boucle).\n- `super` : syntaxe Java."
+     }
+    }
+   ]
+  },
+  {
+   "id": "11.3",
+   "titre": "Redéfinir une méthode et appeler parent::",
+   "pre": [
+    "11.2",
+    "8.3"
+   ],
+   "corps": "Une fille peut **redéfinir** une méthode héritée : même nom, nouveau comportement. Pour **compléter** plutôt que tout réécrire, elle appelle d'abord la version de la mère avec `parent::` :\n\n```php\n<?php\nclass Student extends Person {\n    // …\n    public function display(): void {\n        parent::display();                                  // ce qu'affiche Person\n        echo \"Promotion = \" . $this->getPromotion() . \"<br />\";   // + ce qui est propre à Student\n        if (count($this->getGrades()) > 0) {\n            foreach ($this->getGrades() as $grade) {\n                echo \"Grade : \" . $grade . \" <br />\";\n            }\n        } else {\n            echo \"No grades <br />\";\n        }\n    }\n\n    public function addGrade(float $grade): bool {\n        if ($grade >= 0 && $grade <= 20) {\n            array_push($this->m_grades, $grade);   // array_push a besoin d'une référence :\n            return true;                           // on ne peut pas lui passer $this->getGrades()\n        }\n        return false;\n    }\n}\n```\n\n### Utilisation (exemple du cours)\n```php\n<?php\n$s = new Student(\"Paul\", 1988, 2013);\nif (!$s->addGrade(130)) {\n    echo \"Error adding grade... <br />\";   // 130 est refusé\n}\n$s->display();   // Name, Age (Person) puis Promotion, Grades (Student)\n```\n\n> **Piège** : `array_push($this->getGrades(), $g)` ne marche pas : le getter renvoie une **copie** du tableau (chapitre 8.3). Dans la classe, on modifie l'attribut directement : `$this->m_grades[] = $g;` (ou `array_push($this->m_grades, $g)`).",
+   "bloques": {
+    "rappel": "Le constructeur de la fille appelle déjà `parent::__construct` (11.2) : `parent::` marche pour toute méthode de la mère. Passage par valeur d'un tableau : 8.3.",
+    "autre": "Redéfinir, c'est reprendre la recette de sa mère et y ajouter son ingrédient : on commence par « fais comme maman » (`parent::display()`), puis on ajoute sa touche."
+   },
+   "pasapas": [
+    {
+     "titre": "Même nom",
+     "texte": "Si `Student` définit `display()`, c'est **sa** version qui s'exécute pour un étudiant."
+    },
+    {
+     "titre": "Réutiliser la mère",
+     "texte": "`parent::display();` exécute la version de `Person`, puis on continue avec la suite."
+    },
+    {
+     "titre": "Résultat",
+     "texte": "Pour un étudiant : `Name = …`, `Age = …` (Person), puis `Promotion = …` et les notes (Student)."
+    },
+    {
+     "titre": "Le piège des copies",
+     "texte": "Un getter de tableau renvoie une copie : pour ajouter une note, la méthode modifie `$this->m_grades` directement."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-11-heritage-ctl-2",
+      "question": "Dans `Student::display()`, que fait `parent::display();` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "Exécute la méthode display() de Person",
+       "pieges": [
+        {
+         "t": "Rappelle Student::display() (boucle infinie)"
+        },
+        {
+         "t": "Affiche le nom de la classe mère"
+        },
+        {
+         "t": "Crée un objet Person"
+        }
+       ]
+      },
+      "corrige": "`parent::` vise la classe mère.\n- Pas de boucle : on n'appelle pas la méthode de la fille.\n- Aucun objet n'est créé."
+     }
+    }
+   ]
+  },
+  {
+   "id": "11.4",
+   "titre": "Le polymorphisme et instanceof",
+   "pre": [
+    "11.3",
+    "8.4"
+   ],
+   "corps": "**Polymorphisme** : un même appel produit un comportement **différent selon le type réel** de l'objet. Exemple du cours :\n\n```php\n<?php\nclass Animal {\n    public function display(): void { echo \"I am an animal <br />\"; }\n}\nclass Bird extends Animal {\n    public function display(): void { echo \"I am a bird <br />\"; }\n}\nclass Lion extends Animal {\n    public function display(): void { echo \"I am a lion <br />\"; }\n}\n\nfunction displayAnimal(Animal $a): void {   // attend un Animal…\n    $a->display();\n}\ndisplayAnimal(new Animal());   // I am an animal\ndisplayAnimal(new Bird());     // I am a bird   ← un Bird EST un Animal\n```\n\n- La fonction accepte un `Bird` là où elle attend un `Animal` (car un oiseau **est un** animal).\n- `$a->display()` appelle la version de la classe **réelle** de l'objet : la nature de `$b` (Bird) **n'est pas perdue**. Ce n'est pas un bug : c'est l'héritage.\n\n### instanceof : tester le type\n```php\n<?php\n$b = new Bird();\nvar_dump($b instanceof Bird);     // bool(true)\nvar_dump($b instanceof Animal);   // bool(true)  : un Bird est un Animal\nvar_dump(new Animal() instanceof Bird);   // bool(false)\n```\n\nIntérêt : **flexibilité**, **extensibilité** (ajouter un `Cat` sans toucher à `displayAnimal`), **réutilisabilité**.\n\n> **Depuis le C** : le cours le note : en C++, le type réel peut être perdu (il faut `virtual`). En PHP, toutes les méthodes sont « virtuelles » : c'est toujours la version du type réel qui s'exécute.",
+   "bloques": {
+    "rappel": "Redéfinition d'une méthode (11.3) ; paramètres typés (8.4) : ici le type est une classe.",
+    "autre": "Le dresseur dit « Montre-toi ! » à chaque animal : le même ordre, mais l'oiseau chante et le lion rugit. Le dresseur n'a pas besoin de savoir qui est qui."
+   },
+   "pasapas": [
+    {
+     "titre": "Même ordre, réponses différentes",
+     "texte": "`$a->display()` affiche « I am a bird » si `$a` est un `Bird`, « I am a lion » si c'est un `Lion`."
+    },
+    {
+     "titre": "Paramètre de type mère",
+     "texte": "`function displayAnimal(Animal $a)` accepte un `Animal`, un `Bird`, un `Lion`… tout ce qui **est un** Animal."
+    },
+    {
+     "titre": "Le type réel",
+     "texte": "Même passé « en tant qu'Animal », un Bird reste un Bird : sa propre méthode est appelée."
+    },
+    {
+     "titre": "instanceof",
+     "texte": "`$x instanceof Animal` : vrai pour un Animal et pour toutes ses filles."
+    },
+    {
+     "titre": "Extensible",
+     "texte": "Ajouter `class Cat extends Animal` avec son `display()` : `displayAnimal` marche avec les chats sans changer une ligne."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-11-heritage-ctl-3",
+      "question": "Avec les classes du cours, qu'affiche `displayAnimal(new Lion());` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "I am a lion",
+       "pieges": [
+        {
+         "t": "I am an animal"
+        },
+        {
+         "t": "une TypeError"
+        },
+        {
+         "t": "rien"
+        }
+       ]
+      },
+      "corrige": "Un Lion est un Animal (accepté), et c'est sa propre `display()` qui s'exécute.\n- « animal » : le type réel n'est pas perdu en PHP.\n- Pas d'erreur : le type correspond par héritage."
+     }
+    }
+   ]
+  },
+  {
+   "id": "11.5",
+   "titre": "Les classes abstraites",
+   "pre": [
+    "11.4"
+   ],
+   "corps": "Une **classe abstraite** est une classe **incomplète, non instanciable**. Elle possède **au minimum une méthode abstraite** (déclarée sans corps) et **doit être héritée**.\n\n```php\n<?php\nabstract class AbstractAnimal {\n    public function __construct() { /* … */ }\n\n    // méthode abstraite : pas de corps, juste la signature\n    abstract public function type(): void;\n}\n\nclass NewBird extends AbstractAnimal {\n    // il faut implémenter TOUTES les méthodes abstraites\n    public function type(): void {\n        echo \"Type = NewBird <br />\";\n    }\n}\n\n// $animal = new AbstractAnimal();   // interdit : classe abstraite\n$animal = new NewBird();\n$animal->type();                     // Type = NewBird\n```\n\n- `abstract` devant `class` et devant chaque méthode sans corps (terminée par `;`).\n- Les classes dérivées **doivent redéfinir** les méthodes abstraites, sinon erreur fatale.\n- But : **définir les grandes lignes** du comportement d'une famille de classes (« tout animal a un `type()` »), et **factoriser** ce qui est commun.\n\n> **Piège** : `new AbstractAnimal()` → *Cannot instantiate abstract class*.",
+   "figure": {
+    "type": "modele",
+    "modele": "uml",
+    "vals": {
+     "classes": [
+      {
+       "id": "animal",
+       "nom": "AbstractAnimal",
+       "x": 140,
+       "y": 10,
+       "w": 250,
+       "stereo": "abstract",
+       "meths": [
+        "+ type() : void  (abstraite)"
+       ]
+      },
+      {
+       "id": "bird",
+       "nom": "NewBird",
+       "x": 30,
+       "y": 180,
+       "w": 200,
+       "meths": [
+        "+ type() : void"
+       ]
+      },
+      {
+       "id": "lion",
+       "nom": "Lion",
+       "x": 300,
+       "y": 180,
+       "w": 200,
+       "meths": [
+        "+ type() : void"
+       ]
+      }
+     ],
+     "liens": [
+      {
+       "de": "bird",
+       "a": "animal",
+       "type": "herite"
+      },
+      {
+       "de": "lion",
+       "a": "animal",
+       "type": "herite"
+      }
+     ]
+    }
+   },
+   "bloques": {
+    "rappel": "Polymorphisme (11.4) : la méthode du type réel s'exécute. Une classe abstraite garantit que chaque fille **a** cette méthode.",
+    "autre": "Une classe abstraite est un formulaire à trous : « Nom de l'animal : ____, Cri : ____ ». On ne peut pas l'envoyer tel quel ; chaque espèce doit remplir les trous (implémenter les méthodes abstraites)."
+   },
+   "pasapas": [
+    {
+     "titre": "Incomplète",
+     "texte": "```php\n<?php\nabstract class Forme {\n    abstract public function aire(): float;\n}\n```\n`aire` n'a pas de corps.",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "animal",
+         "nom": "AbstractAnimal",
+         "x": 140,
+         "y": 10,
+         "w": 250,
+         "stereo": "abstract",
+         "meths": [
+          "+ type() : void  (abstraite)"
+         ]
+        },
+        {
+         "id": "bird",
+         "nom": "NewBird",
+         "x": 30,
+         "y": 180,
+         "w": 200,
+         "meths": [
+          "+ type() : void"
+         ]
+        },
+        {
+         "id": "lion",
+         "nom": "Lion",
+         "x": 300,
+         "y": 180,
+         "w": 200,
+         "meths": [
+          "+ type() : void"
+         ]
+        }
+       ],
+       "liens": [
+        {
+         "de": "bird",
+         "a": "animal",
+         "type": "herite"
+        },
+        {
+         "de": "lion",
+         "a": "animal",
+         "type": "herite"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "Non instanciable",
+     "texte": "`new Forme()` → erreur fatale : on ne crée pas d'objet à partir d'un plan incomplet."
+    },
+    {
+     "titre": "Les filles complètent",
+     "texte": "```php\n<?php\nclass Carre extends Forme {\n    public function aire(): float { return 4.0; }\n}\n```"
+    },
+    {
+     "titre": "Oubli = erreur",
+     "texte": "Une fille qui n'implémente pas `aire()` → *Class Carre contains 1 abstract method…*"
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-11-heritage-ctl-4",
+      "question": "Qu'est-ce qui est **interdit** avec `abstract class Forme` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "`new Forme()`",
+       "pieges": [
+        {
+         "t": "`class Carre extends Forme`"
+        },
+        {
+         "t": "écrire une méthode non abstraite dans Forme"
+        },
+        {
+         "t": "un constructeur dans Forme"
+        }
+       ]
+      },
+      "corrige": "Une classe abstraite n'est pas instanciable.\n- L'hériter est justement son but.\n- Elle peut contenir des méthodes concrètes et un constructeur."
+     }
+    }
+   ]
+  },
+  {
+   "id": "11.6",
+   "titre": "Héritage multiple et traits",
+   "pre": [
+    "11.1"
+   ],
+   "corps": "L'**héritage multiple** (une fille avec **plusieurs** mères) existe dans quelques langages, mais pose des **problèmes majeurs** :\n- l'**héritage en diamant** (deux mères qui héritent d'une même grand-mère : on hérite deux fois de la même chose) ;\n- l'**ambiguïté sur le nom des méthodes** (les deux mères ont un `run()` : lequel garder ?) ;\n- les **constructeurs** (dans quel ordre les appeler ?).\n\nSolution de Java et PHP : **interdire l'héritage multiple**. PHP propose les **traits** pour partager du code entre classes :\n\n```php\n<?php\ntrait FlyingObject {\n    public function fly(): void { echo \"I can fly <br />\"; }\n}\ntrait MotorizedObject {\n    public function run(): void { echo \"I can run <br />\"; }\n}\n\nclass Plane {\n    use FlyingObject, MotorizedObject;   // on « colle » le code des deux traits\n\n    public function test(): void {\n        $this->fly();\n        $this->run();\n    }\n}\n(new Plane())->test();   // I can fly / I can run\n```\n\n- Un **trait** se déclare comme une classe, avec `trait`, et **ne s'instancie pas**.\n- `use NomDuTrait;` **dans** la classe copie ses méthodes dans la classe.\n- Une classe peut utiliser **plusieurs** traits **et** hériter d'une classe mère.\n\n> **À retenir** : le cours conseille d'utiliser des traits **seulement si vraiment nécessaire** : l'héritage multiple est difficile à mettre en place correctement et à maintenir.",
+   "figure": {
+    "type": "modele",
+    "modele": "uml",
+    "vals": {
+     "classes": [
+      {
+       "id": "fly",
+       "nom": "FlyingObject",
+       "x": 10,
+       "y": 10,
+       "w": 200,
+       "stereo": "trait",
+       "meths": [
+        "+ fly() : void"
+       ]
+      },
+      {
+       "id": "mot",
+       "nom": "MotorizedObject",
+       "x": 300,
+       "y": 10,
+       "w": 220,
+       "stereo": "trait",
+       "meths": [
+        "+ run() : void"
+       ]
+      },
+      {
+       "id": "plane",
+       "nom": "Plane",
+       "x": 170,
+       "y": 190,
+       "w": 170,
+       "meths": [
+        "+ test() : void"
+       ]
+      }
+     ],
+     "liens": [
+      {
+       "de": "plane",
+       "a": "fly",
+       "type": "use"
+      },
+      {
+       "de": "plane",
+       "a": "mot",
+       "type": "use"
+      }
+     ]
+    }
+   },
+   "bloques": {
+    "rappel": "`extends` n'accepte qu'une seule mère (11.1).",
+    "autre": "Un trait est une compétence qu'on ajoute à une classe, comme un badge « sait voler » ou « a un moteur ». L'avion n'est pas l'enfant d'un oiseau et d'une voiture ; il a simplement les deux badges."
+   },
+   "pasapas": [
+    {
+     "titre": "Deux mères ?",
+     "texte": "Un avion « vole » et « a un moteur ». Hériter à la fois de `FlyingObject` et de `MotorizedObject` est interdit en PHP."
+    },
+    {
+     "titre": "Le diamant",
+     "texte": "Si les deux mères héritent d'`Objet`, l'avion hériterait deux fois d'`Objet` : quel constructeur, quelles méthodes ?"
+    },
+    {
+     "titre": "Les traits",
+     "texte": "```php\n<?php\ntrait FlyingObject {\n    public function fly(): void { echo \"I can fly\"; }\n}\n```",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "fly",
+         "nom": "FlyingObject",
+         "x": 10,
+         "y": 10,
+         "w": 200,
+         "stereo": "trait",
+         "meths": [
+          "+ fly() : void"
+         ]
+        },
+        {
+         "id": "mot",
+         "nom": "MotorizedObject",
+         "x": 300,
+         "y": 10,
+         "w": 220,
+         "stereo": "trait",
+         "meths": [
+          "+ run() : void"
+         ]
+        },
+        {
+         "id": "plane",
+         "nom": "Plane",
+         "x": 170,
+         "y": 190,
+         "w": 170,
+         "meths": [
+          "+ test() : void"
+         ]
+        }
+       ],
+       "liens": [
+        {
+         "de": "plane",
+         "a": "fly",
+         "type": "use"
+        },
+        {
+         "de": "plane",
+         "a": "mot",
+         "type": "use"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "use",
+     "texte": "```php\n<?php\nclass Plane {\n    use FlyingObject, MotorizedObject;\n}\n```\nLes méthodes `fly()` et `run()` deviennent des méthodes de `Plane`.",
+     "figure": {
+      "type": "modele",
+      "modele": "uml",
+      "vals": {
+       "classes": [
+        {
+         "id": "fly",
+         "nom": "FlyingObject",
+         "x": 10,
+         "y": 10,
+         "w": 200,
+         "stereo": "trait",
+         "meths": [
+          "+ fly() : void"
+         ]
+        },
+        {
+         "id": "mot",
+         "nom": "MotorizedObject",
+         "x": 300,
+         "y": 10,
+         "w": 220,
+         "stereo": "trait",
+         "meths": [
+          "+ run() : void"
+         ]
+        },
+        {
+         "id": "plane",
+         "nom": "Plane",
+         "x": 170,
+         "y": 190,
+         "w": 170,
+         "meths": [
+          "+ test() : void"
+         ]
+        }
+       ],
+       "liens": [
+        {
+         "de": "plane",
+         "a": "fly",
+         "type": "use"
+        },
+        {
+         "de": "plane",
+         "a": "mot",
+         "type": "use"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "php-11-heritage-ctl-5",
+      "question": "Comment une classe utilise-t-elle le trait `FlyingObject` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "`use FlyingObject;` à l'intérieur de la classe",
+       "pieges": [
+        {
+         "t": "`class Plane extends FlyingObject`"
+        },
+        {
+         "t": "`new FlyingObject()`"
+        },
+        {
+         "t": "`include FlyingObject;`"
+        }
+       ]
+      },
+      "corrige": "`use` dans le corps de la classe.\n- `extends` est réservé aux classes.\n- Un trait ne s'instancie pas.\n- `include` charge un fichier, pas un trait."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "php-11-heritage-b-01",
+   "titre": "Héritage et polymorphisme",
+   "notions": [
+    "11.1",
+    "11.2",
+    "11.3",
+    "11.4",
+    "11.5",
+    "11.6"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "php11-001",
+   "notion": "11.1",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "11.1"
+     ],
+     "question": "Quelle relation se traduit par `extends` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "« est un »",
+      "pieges": [
+       {
+        "t": "« contient »"
+       },
+       {
+        "t": "« utilise »"
+       },
+       {
+        "t": "« possède plusieurs »"
+       }
+      ]
+     },
+     "corrige": "L'héritage est la relation « est un » : un étudiant est une personne."
+    }
+   ]
+  },
+  {
+   "id": "php11-002",
+   "notion": "11.1",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "11.1"
+     ],
+     "question": "Coche les avantages de l'héritage cités dans le cours.",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "Factorisation du code",
+       "Réutilisabilité",
+       "Modularité"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "Exécution plus rapide"
+       }
+      ]
+     },
+     "corrige": "Factorisation, réutilisabilité, modularité (et création d'interfaces). La vitesse n'est pas un argument."
+    }
+   ]
+  },
+  {
+   "id": "php11-003",
+   "notion": "11.1",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Combien de classes mères peut avoir une classe PHP avec `extends` ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "11.1"
+     ],
+     "question": "Combien de classes mères peut avoir une classe PHP avec `extends` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 1
+     },
+     "corrige": "Une seule : pas d'héritage multiple en PHP."
+    }
+   ]
+  },
+  {
+   "id": "php11-004",
+   "notion": "11.2",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "11.2"
+     ],
+     "question": "Un attribut `private` dans `Person`. La fille `Student` peut-elle écrire `$this->m_age` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Non : il faut passer par un getter",
+      "pieges": [
+       {
+        "t": "Oui"
+       },
+       {
+        "t": "Oui, mais seulement en lecture"
+       },
+       {
+        "t": "Seulement dans son constructeur"
+       }
+      ]
+     },
+     "corrige": "`private` est invisible dans les filles (le cours : « CANNOT be modified in derived classes »).\n- C'est `protected` qui serait visible."
+    }
+   ]
+  },
+  {
+   "id": "php11-005",
+   "notion": "11.2",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "11.2"
+     ],
+     "question": "<?php\nclass Employee extends Person {\n    private int $m_salary;\n    public function __construct(string $name, int $year, int $salary) {\n        [_]::__construct($name, $year);\n        [_]->m_salary = $salary;\n    }\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "parent",
+       "$this",
+       "self",
+       "Person"
+      ],
+      "attendu": [
+       "parent",
+       "$this"
+      ]
+     },
+     "corrige": "`parent::__construct` initialise la partie Person, puis `$this->m_salary` la partie Employee."
+    }
+   ]
+  },
+  {
+   "id": "php11-006",
+   "notion": "11.2",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "11.2"
+     ],
+     "question": "Quelle visibilité rend un attribut accessible dans la classe **et ses filles**, mais pas ailleurs ?",
+     "rep": {
+      "type": "choix",
+      "bon": "`protected`",
+      "pieges": [
+       {
+        "t": "`private`"
+       },
+       {
+        "t": "`public`"
+       },
+       {
+        "t": "`static`"
+       }
+      ]
+     },
+     "corrige": "`protected` (`#` dans le diagramme)."
+    }
+   ]
+  },
+  {
+   "id": "php11-007",
+   "notion": "11.3",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "X": "1",
+      "Y": "2"
+     },
+     {
+      "X": "Bon",
+      "Y": "jour"
+     },
+     {
+      "X": "A",
+      "Y": "B"
+     },
+     {
+      "X": "x",
+      "Y": "y"
+     },
+     {
+      "X": "mere",
+      "Y": "fille"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "11.3"
+     ],
+     "question": "Qu'affiche ce code ?\n```php\n<?php\nclass A {\n    public function f(): void { echo \"[[X]]\"; }\n}\nclass B extends A {\n    public function f(): void { parent::f(); echo \"[[Y]]\"; }\n}\n(new B())->f();\n```",
+     "rep": {
+      "type": "texte",
+      "motif": "[[X]][[Y]]",
+      "exemple": "[[X]][[Y]]",
+      "flags": ""
+     },
+     "corrige": "`B::f` appelle d'abord `A::f` ([[X]]) puis affiche [[Y]] : **[[X]][[Y]]**."
+    }
+   ]
+  },
+  {
+   "id": "php11-008",
+   "notion": "11.3",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "11.3"
+     ],
+     "question": "Pourquoi `array_push($this->getGrades(), $g)` ne marche-t-il pas ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Le getter renvoie une copie du tableau, pas l'attribut lui-même",
+      "pieges": [
+       {
+        "t": "`array_push` n'existe pas"
+       },
+       {
+        "t": "Les tableaux sont interdits dans les classes"
+       },
+       {
+        "t": "Il faut écrire `parent::getGrades()`"
+       }
+      ]
+     },
+     "corrige": "Le cours le signale : `array_push` a besoin d'une **référence** ; le getter renvoie une copie (passage par valeur)."
+    }
+   ]
+  },
+  {
+   "id": "php11-009",
+   "notion": "11.3",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Un étudiant reçoit `addGrade([[G1]])`, `addGrade([[G2]])`, `addGrade([[G3]])` (notes acceptées entre 0 et 20). Combien de notes sont enregistrées ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "G1": "17",
+      "G2": "21",
+      "G3": "10.5",
+      "R": "2"
+     },
+     {
+      "G1": "0",
+      "G2": "-2",
+      "G3": "30",
+      "R": "1"
+     },
+     {
+      "G1": "5",
+      "G2": "130",
+      "G3": "20",
+      "R": "2"
+     },
+     {
+      "G1": "13",
+      "G2": "21",
+      "G3": "-1",
+      "R": "1"
+     },
+     {
+      "G1": "9",
+      "G2": "130",
+      "G3": "12",
+      "R": "2"
+     },
+     {
+      "G1": "7",
+      "G2": "21",
+      "G3": "12",
+      "R": "2"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "11.3"
+     ],
+     "question": "Un étudiant reçoit `addGrade([[G1]])`, `addGrade([[G2]])`, `addGrade([[G3]])` (notes acceptées entre 0 et 20). Combien de notes sont enregistrées ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "Seules les notes de 0 à 20 passent : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "php11-010",
+   "notion": "11.4",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "C": "Bird",
+      "R": "I am a bird"
+     },
+     {
+      "C": "Lion",
+      "R": "I am a lion"
+     },
+     {
+      "C": "Animal",
+      "R": "I am an animal"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "11.4"
+     ],
+     "question": "Avec les classes `Animal`, `Bird`, `Lion` du cours, qu'affiche `displayAnimal(new [[C]]());` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\s*[[R]]\\s*!?\\s*",
+      "exemple": "[[R]]"
+     },
+     "corrige": "La méthode du type réel s'exécute : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "php11-011",
+   "notion": "11.4",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "11.4"
+     ],
+     "question": "Que vaut `(new Bird()) instanceof Animal` si `Bird extends Animal` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "`true`",
+      "pieges": [
+       {
+        "t": "`false`"
+       },
+       {
+        "t": "une erreur"
+       },
+       {
+        "t": "`\"Bird\"`"
+       }
+      ]
+     },
+     "corrige": "Un Bird est un Animal : `instanceof` est vrai pour la classe et toutes ses mères."
+    }
+   ]
+  },
+  {
+   "id": "php11-012",
+   "notion": "11.4",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "11.4"
+     ],
+     "question": "Coche ce que permet le polymorphisme selon le cours.",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "Flexibilité",
+       "Extensibilité",
+       "Réutilisabilité"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "Héritage multiple"
+       }
+      ]
+     },
+     "corrige": "Flexibilité, extensibilité, réutilisabilité. L'héritage multiple n'a rien à voir."
+    }
+   ]
+  },
+  {
+   "id": "php11-013",
+   "notion": "11.5",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "11.5"
+     ],
+     "question": "Qu'est-ce qu'une méthode abstraite ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Une méthode déclarée sans corps, que les filles doivent implémenter",
+      "pieges": [
+       {
+        "t": "Une méthode privée"
+       },
+       {
+        "t": "Une méthode vide `{ }`"
+       },
+       {
+        "t": "Une méthode statique"
+       }
+      ]
+     },
+     "corrige": "`abstract public function type(): void;` : signature seule, terminée par `;`.\n- Une méthode `{ }` vide a un corps (vide)."
+    }
+   ]
+  },
+  {
+   "id": "php11-014",
+   "notion": "11.5",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "11.5"
+     ],
+     "question": "<?php\n[_] class Forme {\n    [_] public function aire(): float;\n}\nclass Carre [_] Forme {\n    public function aire(): float { return 4.0; }\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "abstract",
+       "abstract",
+       "extends",
+       "static",
+       "use"
+      ],
+      "attendu": [
+       "abstract",
+       "abstract",
+       "extends"
+      ]
+     },
+     "corrige": "`abstract` devant la classe et devant la méthode sans corps ; la fille l'hérite avec `extends`."
+    }
+   ]
+  },
+  {
+   "id": "php11-015",
+   "notion": "11.5",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "11.5"
+     ],
+     "question": "Une fille d'une classe abstraite n'implémente pas sa méthode abstraite. Que se passe-t-il ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Erreur fatale, sauf si la fille est elle-même déclarée abstract",
+      "pieges": [
+       {
+        "t": "Rien, la méthode est ignorée"
+       },
+       {
+        "t": "La méthode renvoie null"
+       },
+       {
+        "t": "Un simple avertissement"
+       }
+      ]
+     },
+     "corrige": "PHP exige que toutes les méthodes abstraites soient implémentées (ou que la fille soit abstraite à son tour)."
+    }
+   ]
+  },
+  {
+   "id": "php11-016",
+   "notion": "11.6",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "11.6"
+     ],
+     "question": "Lequel n'est **pas** un problème de l'héritage multiple cité par le cours ?",
+     "rep": {
+      "type": "choix",
+      "bon": "La lenteur d'exécution",
+      "pieges": [
+       {
+        "t": "L'héritage en diamant"
+       },
+       {
+        "t": "L'ambiguïté sur le nom des méthodes"
+       },
+       {
+        "t": "Les constructeurs"
+       }
+      ]
+     },
+     "corrige": "Le cours cite : diamant, ambiguïté des noms, constructeurs."
+    }
+   ]
+  },
+  {
+   "id": "php11-017",
+   "notion": "11.6",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "11.6"
+     ],
+     "question": "Quel mot-clé déclare un trait ?",
+     "rep": {
+      "type": "texte",
+      "motif": "trait",
+      "exemple": "trait"
+     },
+     "corrige": "`trait NomDuTrait { … }`, puis `use NomDuTrait;` dans une classe."
+    }
+   ]
+  },
+  {
+   "id": "php11-101",
+   "notion": "11.3",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Person, Student, Employee",
+   "forme": "exo",
+   "enonce": "Le but : coder l'héritage simple du cours : une mère `Person` et deux filles.\n\n**La classe** : `Person` (`m_name` protected, `m_birthdayYear` protected, constructeur, getter `getName`, méthode `display()` qui affiche `Name = …`) ; `Student extends Person` (attribut `m_promotion`, constructeur `(name, year, promotion)`, `display()` qui appelle `parent::display()` puis affiche `Promotion = …`) ; `Employee extends Person` (attribut `m_salary`, `display()` qui ajoute `Salary = …`). Chaque ligne affichée finit par `<br />`.\n\n**Données reçues** :\n- `$_GET['type']` : `student` ou `employee`\n- `$_GET['nom']`, `$_GET['annee']`, `$_GET['info']` : nom, année de naissance, promotion (ou salaire)\n\n**Ce qu'il fait** :\n1. crée l'objet du bon type ;\n2. appelle `display()`.\n\n**Ce qu'il affiche** : 2 lignes : `Name = …` puis `Promotion = …` ou `Salary = …`.\n\n**Exemple**\n```text\nDonnées : type=[[TY]], nom=[[N]], annee=1990, info=[[I]]\nPage :\nName = [[N]]\n[[LIB]] = [[I]]\n```",
+   "duree": 10.5,
+   "variantes": {
+    "liste": [
+     {
+      "TY": "student",
+      "N": "Lea",
+      "I": "2028",
+      "LIB": "Promotion",
+      "S1_0": "Name = Lea<br />Promotion = 2028<br />",
+      "S1_1": "Name = Paul<br />Promotion = 2013<br />",
+      "S1_2": "Name = Lina<br />Salary = 12300<br />"
+     },
+     {
+      "TY": "student",
+      "N": "Lea",
+      "I": "2024",
+      "LIB": "Promotion",
+      "S1_0": "Name = Lea<br />Promotion = 2024<br />",
+      "S1_1": "Name = Paul<br />Promotion = 2013<br />",
+      "S1_2": "Name = Lina<br />Salary = 12300<br />"
+     },
+     {
+      "TY": "employee",
+      "N": "Pierre",
+      "I": "2867",
+      "LIB": "Salary",
+      "S1_0": "Name = Pierre<br />Salary = 2867<br />",
+      "S1_1": "Name = Paul<br />Promotion = 2013<br />",
+      "S1_2": "Name = Lina<br />Salary = 12300<br />"
+     },
+     {
+      "TY": "employee",
+      "N": "Ines",
+      "I": "3686",
+      "LIB": "Salary",
+      "S1_0": "Name = Ines<br />Salary = 3686<br />",
+      "S1_1": "Name = Paul<br />Promotion = 2013<br />",
+      "S1_2": "Name = Lina<br />Salary = 12300<br />"
+     },
+     {
+      "TY": "student",
+      "N": "Pierre",
+      "I": "2024",
+      "LIB": "Promotion",
+      "S1_0": "Name = Pierre<br />Promotion = 2024<br />",
+      "S1_1": "Name = Paul<br />Promotion = 2013<br />",
+      "S1_2": "Name = Lina<br />Salary = 12300<br />"
+     },
+     {
+      "TY": "employee",
+      "N": "Hugo",
+      "I": "2123",
+      "LIB": "Salary",
+      "S1_0": "Name = Hugo<br />Salary = 2123<br />",
+      "S1_1": "Name = Paul<br />Promotion = 2013<br />",
+      "S1_2": "Name = Lina<br />Salary = 12300<br />"
+     }
+    ]
+   },
+   "guidage": "**Plan** : la mère d'abord → les deux filles (`parent::__construct`, `parent::display()`) → un `if` sur `type` pour choisir la classe.",
+   "etapes": [
+    {
+     "notions": [
+      "11.3"
+     ],
+     "consigne": "Écris la première instruction du constructeur de `Student` (elle initialise la partie Person).",
+     "question": "1re instruction ?",
+     "rep": {
+      "type": "texte",
+      "motif": "parent::__construct\\s*\\(\\s*\\$name\\s*,\\s*\\$birthdayYear\\s*\\)\\s*;?",
+      "exemple": "parent::__construct($name, $birthdayYear);",
+      "flags": ""
+     },
+     "indices": [
+      "`parent::` puis le nom du constructeur."
+     ],
+     "corrige": "`parent::__construct($name, $birthdayYear);`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "11.3"
+     ],
+     "consigne": "Écris le script complet. Pour l'objet : `if ($_GET['type'] === 'student') { $p = new Student(…); } else { $p = new Employee(…); }` (convertis l'année et l'info avec `(int)`), puis `$p->display();`.",
+     "question": "Écris le script complet.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S1_0]]",
+        "get": {
+         "type": "[[TY]]",
+         "nom": "[[N]]",
+         "annee": "1990",
+         "info": "[[I]]"
+        }
+       },
+       {
+        "sortie": "[[S1_1]]",
+        "get": {
+         "type": "student",
+         "nom": "Paul",
+         "annee": "1988",
+         "info": "2013"
+        }
+       },
+       {
+        "sortie": "[[S1_2]]",
+        "get": {
+         "type": "employee",
+         "nom": "Lina",
+         "annee": "2000",
+         "info": "12300"
+        }
+       }
+      ],
+      "exemple": "<?php\nclass Person\n{\n    protected string $m_name;\n    protected int $m_birthdayYear;\n\n    public function __construct(string $name, int $birthdayYear) {\n        $this->m_name = $name;\n        $this->m_birthdayYear = $birthdayYear;\n    }\n\n    public function getName(): string { return $this->m_name; }\n\n    public function display(): void {\n        echo \"Name = \" . $this->getName() . \"<br />\";\n    }\n}\n\nclass Student extends Person\n{\n    private int $m_promotion;\n\n    public function __construct(string $name, int $birthdayYear, int $promotion) {\n        parent::__construct($name, $birthdayYear);\n        $this->m_promotion = $promotion;\n    }\n\n    public function display(): void {\n        parent::display();\n        echo \"Promotion = \" . $this->m_promotion . \"<br />\";\n    }\n}\n\nclass Employee extends Person\n{\n    private int $m_salary;\n\n    public function __construct(string $name, int $birthdayYear, int $salary) {\n        parent::__construct($name, $birthdayYear);\n        $this->m_salary = $salary;\n    }\n\n    public function display(): void {\n        parent::display();\n        echo \"Salary = \" . $this->m_salary . \"<br />\";\n    }\n}\n\nif ($_GET['type'] === 'student') {\n    $p = new Student($_GET['nom'], (int) $_GET['annee'], (int) $_GET['info']);\n} else {\n    $p = new Employee($_GET['nom'], (int) $_GET['annee'], (int) $_GET['info']);\n}\n$p->display();",
+      "exige": [
+       {
+        "motif": "class\\s+Student\\s+extends\\s+Person",
+        "msg": "Student doit hériter de Person (extends)."
+       },
+       {
+        "motif": "class\\s+Employee\\s+extends\\s+Person",
+        "msg": "Employee doit hériter de Person (extends)."
+       },
+       {
+        "motif": "parent::display\\s*\\(",
+        "msg": "Réutilise l'affichage de la mère avec parent::display()."
+       }
+      ]
+     },
+     "indices": [
+      "Chaque fille : un attribut, un constructeur qui commence par `parent::__construct`, un `display` qui commence par `parent::display()`.",
+      "Le nom est `protected` : la fille pourrait aussi le lire, mais `parent::display()` s'en charge."
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\nclass Person\n{\n    protected string $m_name;\n    protected int $m_birthdayYear;\n\n    public function __construct(string $name, int $birthdayYear) {\n        $this->m_name = $name;\n        $this->m_birthdayYear = $birthdayYear;\n    }\n\n    public function getName(): string { return $this->m_name; }\n\n    public function display(): void {\n        echo \"Name = \" . $this->getName() . \"<br />\";\n    }\n}\n\nclass Student extends Person\n{\n    private int $m_promotion;\n\n    public function __construct(string $name, int $birthdayYear, int $promotion) {\n        parent::__construct($name, $birthdayYear);\n        $this->m_promotion = $promotion;\n    }\n\n    public function display(): void {\n        parent::display();\n        echo \"Promotion = \" . $this->m_promotion . \"<br />\";\n    }\n}\n\nclass Employee extends Person\n{\n    private int $m_salary;\n\n    public function __construct(string $name, int $birthdayYear, int $salary) {\n        parent::__construct($name, $birthdayYear);\n        $this->m_salary = $salary;\n    }\n\n    public function display(): void {\n        parent::display();\n        echo \"Salary = \" . $this->m_salary . \"<br />\";\n    }\n}\n\nif ($_GET['type'] === 'student') {\n    $p = new Student($_GET['nom'], (int) $_GET['annee'], (int) $_GET['info']);\n} else {\n    $p = new Employee($_GET['nom'], (int) $_GET['annee'], (int) $_GET['info']);\n}\n$p->display();\n```",
+     "duree": 10
+    }
+   ]
+  },
+  {
+   "id": "php11-102",
+   "notion": "11.4",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Véhicules",
+   "forme": "exo",
+   "enonce": "Le but : utiliser l'héritage et la redéfinition sur une famille de véhicules. (Cours, exercice slides 101 à 103)\n\n**La classe** : `Vehicule` (attributs protected `m_plaque`, `m_vitesse` = 0, `m_passagers` = 0 ; méthodes `ajouterPassager(): void`, `rouler(int $v): void`, `getVitesse(): int`, `maxPassagers(): int` qui renvoie 4, `vitesseMax(): int` qui renvoie 130). `Moto` et `Camion` redéfinissent `maxPassagers()` (2). `Camion` a en plus une cargaison (`charger(string $c)`, `decharger()`) et redéfinit `vitesseMax()` : 70 chargé, 90 sinon.\n- `ajouterPassager` affiche `Trop de passagers` si le maximum est atteint ;\n- `rouler($v)` règle la vitesse à `min($v, vitesseMax())`.\n\n**Données reçues** :\n- `$_GET['type']` : `voiture`, `moto` ou `camion`\n- `$_GET['passagers']` : nombre de passagers à faire monter\n- `$_GET['vitesse']` : vitesse demandée\n- `$_GET['charge']` : `oui` pour charger le camion (facultatif)\n\n**Ce qu'il fait** :\n1. crée le véhicule (plaque `AB-123-CD`) ;\n2. fait monter les passagers un par un ;\n3. charge le camion si demandé ;\n4. le fait rouler à la vitesse demandée.\n\n**Ce qu'il affiche** : les éventuels `Trop de passagers`, puis `Vitesse : …`. Chaque ligne finit par `<br />`.\n\n**Exemple**\n```text\nDonnées : type=[[TY]], passagers=[[P]], vitesse=[[V]][[CH]]\nPage :\n[[PAGE]]\n```",
+   "duree": 13.5,
+   "variantes": {
+    "liste": [
+     {
+      "TY": "moto",
+      "P": "1",
+      "V": "150",
+      "CH": "",
+      "CHV": "non",
+      "PAGE": "Vitesse : 130",
+      "S2_0": "Vitesse : 130<br />",
+      "S2_1": "Vitesse : 70<br />",
+      "S2_2": "Vitesse : 90<br />",
+      "S2_3": "Vitesse : 130<br />",
+      "S2_4": "Trop de passagers<br />Vitesse : 90<br />"
+     },
+     {
+      "TY": "moto",
+      "P": "2",
+      "V": "80",
+      "CH": "",
+      "CHV": "non",
+      "PAGE": "Vitesse : 80",
+      "S2_0": "Vitesse : 80<br />",
+      "S2_1": "Vitesse : 70<br />",
+      "S2_2": "Vitesse : 90<br />",
+      "S2_3": "Vitesse : 130<br />",
+      "S2_4": "Trop de passagers<br />Vitesse : 90<br />"
+     },
+     {
+      "TY": "moto",
+      "P": "1",
+      "V": "80",
+      "CH": "",
+      "CHV": "non",
+      "PAGE": "Vitesse : 80",
+      "S2_0": "Vitesse : 80<br />",
+      "S2_1": "Vitesse : 70<br />",
+      "S2_2": "Vitesse : 90<br />",
+      "S2_3": "Vitesse : 130<br />",
+      "S2_4": "Trop de passagers<br />Vitesse : 90<br />"
+     },
+     {
+      "TY": "camion",
+      "P": "3",
+      "V": "120",
+      "CH": ", charge=oui",
+      "CHV": "oui",
+      "PAGE": "Trop de passagers\nVitesse : 70",
+      "S2_0": "Trop de passagers<br />Vitesse : 70<br />",
+      "S2_1": "Vitesse : 70<br />",
+      "S2_2": "Vitesse : 90<br />",
+      "S2_3": "Vitesse : 130<br />",
+      "S2_4": "Trop de passagers<br />Vitesse : 90<br />"
+     },
+     {
+      "TY": "voiture",
+      "P": "3",
+      "V": "150",
+      "CH": "",
+      "CHV": "non",
+      "PAGE": "Vitesse : 130",
+      "S2_0": "Vitesse : 130<br />",
+      "S2_1": "Vitesse : 70<br />",
+      "S2_2": "Vitesse : 90<br />",
+      "S2_3": "Vitesse : 130<br />",
+      "S2_4": "Trop de passagers<br />Vitesse : 90<br />"
+     },
+     {
+      "TY": "camion",
+      "P": "1",
+      "V": "120",
+      "CH": ", charge=oui",
+      "CHV": "oui",
+      "PAGE": "Vitesse : 70",
+      "S2_0": "Vitesse : 70<br />",
+      "S2_1": "Vitesse : 70<br />",
+      "S2_2": "Vitesse : 90<br />",
+      "S2_3": "Vitesse : 130<br />",
+      "S2_4": "Trop de passagers<br />Vitesse : 90<br />"
+     }
+    ]
+   },
+   "guidage": "**Plan** : une mère qui fait le travail commun → les filles ne redéfinissent que ce qui change (`maxPassagers`, `vitesseMax`) → `rouler` (dans la mère) appelle `$this->vitesseMax()` : polymorphisme.",
+   "etapes": [
+    {
+     "notions": [
+      "11.4"
+     ],
+     "consigne": "Dans `Vehicule::rouler(int $v)`, écris l'affectation de la vitesse (polymorphisme : `vitesseMax()` dépend du type réel).",
+     "question": "Affectation ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\$this->m_vitesse\\s*=\\s*min\\s*\\(\\s*\\$v\\s*,\\s*\\$this->vitesseMax\\(\\)\\s*\\)\\s*;?|\\$this->m_vitesse\\s*=\\s*min\\s*\\(\\s*\\$this->vitesseMax\\(\\)\\s*,\\s*\\$v\\s*\\)\\s*;?",
+      "exemple": "$this->m_vitesse = min($v, $this->vitesseMax());",
+      "flags": ""
+     },
+     "indices": [
+      "`min` de la vitesse demandée et de la vitesse max."
+     ],
+     "corrige": "`$this->m_vitesse = min($v, $this->vitesseMax());` : pour un camion, c'est `Camion::vitesseMax()` qui répond.",
+     "guide": true,
+     "duree": 1
+    },
+    {
+     "notions": [
+      "11.4"
+     ],
+     "consigne": "Un camion **chargé** roule à 120 demandés. Quelle vitesse ?",
+     "question": "Vitesse ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 70
+     },
+     "indices": [
+      "Relis la règle du camion."
+     ],
+     "corrige": "Chargé : vitesse max 70, donc **70**.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "11.4"
+     ],
+     "consigne": "Écris le script complet (les 4 classes, puis le programme).",
+     "question": "Écris le script complet.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "type": "[[TY]]",
+         "passagers": "[[P]]",
+         "vitesse": "[[V]]",
+         "charge": "[[CHV]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "get": {
+         "type": "camion",
+         "passagers": "2",
+         "vitesse": "120",
+         "charge": "oui"
+        }
+       },
+       {
+        "sortie": "[[S2_2]]",
+        "get": {
+         "type": "camion",
+         "passagers": "1",
+         "vitesse": "120"
+        }
+       },
+       {
+        "sortie": "[[S2_3]]",
+        "get": {
+         "type": "voiture",
+         "passagers": "3",
+         "vitesse": "150"
+        }
+       },
+       {
+        "sortie": "[[S2_4]]",
+        "get": {
+         "type": "moto",
+         "passagers": "3",
+         "vitesse": "90"
+        }
+       }
+      ],
+      "exemple": "<?php\nclass Vehicule\n{\n    protected string $m_plaque;\n    protected int $m_vitesse = 0;\n    protected int $m_passagers = 0;\n\n    public function __construct(string $plaque) {\n        $this->m_plaque = $plaque;\n    }\n\n    public function maxPassagers(): int { return 4; }\n    public function vitesseMax(): int { return 130; }\n    public function getVitesse(): int { return $this->m_vitesse; }\n\n    public function ajouterPassager(): void {\n        if ($this->m_passagers < $this->maxPassagers()) {\n            $this->m_passagers++;\n        } else {\n            echo \"Trop de passagers<br />\";\n        }\n    }\n\n    public function rouler(int $v): void {\n        $this->m_vitesse = min($v, $this->vitesseMax());\n    }\n}\n\nclass Voiture extends Vehicule\n{\n}\n\nclass Moto extends Vehicule\n{\n    public function maxPassagers(): int { return 2; }\n}\n\nclass Camion extends Vehicule\n{\n    private string $m_cargaison = \"\";\n\n    public function maxPassagers(): int { return 2; }\n    public function charger(string $c): void { $this->m_cargaison = $c; }\n    public function decharger(): void { $this->m_cargaison = \"\"; }\n    public function vitesseMax(): int {\n        return $this->m_cargaison !== \"\" ? 70 : 90;\n    }\n}\n\n$type = $_GET['type'];\nif ($type === 'moto') {\n    $v = new Moto(\"AB-123-CD\");\n} elseif ($type === 'camion') {\n    $v = new Camion(\"AB-123-CD\");\n} else {\n    $v = new Voiture(\"AB-123-CD\");\n}\nfor ($i = 0; $i < (int) $_GET['passagers']; $i++) {\n    $v->ajouterPassager();\n}\nif ($v instanceof Camion && ($_GET['charge'] ?? '') === 'oui') {\n    $v->charger(\"sable\");\n}\n$v->rouler((int) $_GET['vitesse']);\necho \"Vitesse : \" . $v->getVitesse() . \"<br />\";",
+      "exige": [
+       {
+        "motif": "class\\s+Moto\\s+extends\\s+Vehicule",
+        "msg": "Moto hérite de Vehicule."
+       },
+       {
+        "motif": "class\\s+Camion\\s+extends\\s+Vehicule",
+        "msg": "Camion hérite de Vehicule."
+       },
+       {
+        "motif": "class\\s+Voiture\\s+extends\\s+Vehicule",
+        "msg": "Voiture hérite de Vehicule."
+       },
+       {
+        "motif": "\\$this->vitesseMax\\s*\\(",
+        "msg": "rouler doit utiliser $this->vitesseMax() (polymorphisme)."
+       }
+      ]
+     },
+     "indices": [
+      "`Voiture` peut être vide : elle hérite de tout.",
+      "Pour la charge : `if ($v instanceof Camion && ($_GET['charge'] ?? '') === 'oui') { $v->charger(\"sable\"); }`"
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\nclass Vehicule\n{\n    protected string $m_plaque;\n    protected int $m_vitesse = 0;\n    protected int $m_passagers = 0;\n\n    public function __construct(string $plaque) {\n        $this->m_plaque = $plaque;\n    }\n\n    public function maxPassagers(): int { return 4; }\n    public function vitesseMax(): int { return 130; }\n    public function getVitesse(): int { return $this->m_vitesse; }\n\n    public function ajouterPassager(): void {\n        if ($this->m_passagers < $this->maxPassagers()) {\n            $this->m_passagers++;\n        } else {\n            echo \"Trop de passagers<br />\";\n        }\n    }\n\n    public function rouler(int $v): void {\n        $this->m_vitesse = min($v, $this->vitesseMax());\n    }\n}\n\nclass Voiture extends Vehicule\n{\n}\n\nclass Moto extends Vehicule\n{\n    public function maxPassagers(): int { return 2; }\n}\n\nclass Camion extends Vehicule\n{\n    private string $m_cargaison = \"\";\n\n    public function maxPassagers(): int { return 2; }\n    public function charger(string $c): void { $this->m_cargaison = $c; }\n    public function decharger(): void { $this->m_cargaison = \"\"; }\n    public function vitesseMax(): int {\n        return $this->m_cargaison !== \"\" ? 70 : 90;\n    }\n}\n\n$type = $_GET['type'];\nif ($type === 'moto') {\n    $v = new Moto(\"AB-123-CD\");\n} elseif ($type === 'camion') {\n    $v = new Camion(\"AB-123-CD\");\n} else {\n    $v = new Voiture(\"AB-123-CD\");\n}\nfor ($i = 0; $i < (int) $_GET['passagers']; $i++) {\n    $v->ajouterPassager();\n}\nif ($v instanceof Camion && ($_GET['charge'] ?? '') === 'oui') {\n    $v->charger(\"sable\");\n}\n$v->rouler((int) $_GET['vitesse']);\necho \"Vitesse : \" . $v->getVitesse() . \"<br />\";\n```",
+     "duree": 12
+    }
+   ]
+  },
+  {
+   "id": "php11-103",
+   "notion": "11.5",
+   "brique": "php-11-heritage-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Combat au tour par tour",
+   "forme": "exo",
+   "enonce": "Le but : utiliser une classe abstraite et le polymorphisme pour un mini RPG. (Cours, exercice slides 119 à 121)\n\n**La classe** : `Personnage` **abstraite** : attribut protected `m_vie` = 100, `getVie()`, `estVivant(): bool`, `recevoir(int $degats): void`, et une méthode **abstraite** `attaquer(): int` qui renvoie les dégâts infligés. Trois filles :\n- `Magicien` : 50 points de magie ; une attaque coûte 10 magie et fait **20** dégâts ; sans magie, 0 dégât ;\n- `Guerrier` : épée, **15** dégâts ;\n- `Elfe` : 20 flèches ; une attaque coûte 1 flèche et fait **10** dégâts ; sans flèche, 0 dégât.\nEt `Ennemi` (100 points de vie, inflige **13** dégâts, ne se défend pas).\n\n**Données reçues** :\n- `$_GET['perso']` : `magicien`, `guerrier` ou `elfe`\n\n**Ce qu'il fait** :\n1. crée le personnage et l'ennemi ;\n2. le joueur commence ; à chaque tour : le personnage attaque (l'ennemi perd ses dégâts), puis, si l'ennemi est encore vivant, il attaque (le personnage perd 13) ;\n3. on s'arrête dès que l'un des deux n'a plus de vie (≤ 0), ou après 30 tours.\n\n**Ce qu'il affiche** : `Vainqueur : joueur` ou `Vainqueur : ennemi` (ou `Match nul` après 30 tours), puis `Tours : …`.\n\n**Exemple**\n```text\nDonnées : perso=[[PE]]\nPage :\n[[PAGE]]\n```",
+   "duree": 15,
+   "variantes": {
+    "liste": [
+     {
+      "PE": "elfe",
+      "PAGE": "Vainqueur : ennemi\nTours : 8",
+      "S2_0": "Vainqueur : ennemi<br />Tours : 8",
+      "S2_1": "Vainqueur : joueur<br />Tours : 5",
+      "S2_2": "Vainqueur : joueur<br />Tours : 7",
+      "S2_3": "Vainqueur : ennemi<br />Tours : 8"
+     },
+     {
+      "PE": "magicien",
+      "PAGE": "Vainqueur : joueur\nTours : 5",
+      "S2_0": "Vainqueur : joueur<br />Tours : 5",
+      "S2_1": "Vainqueur : joueur<br />Tours : 5",
+      "S2_2": "Vainqueur : joueur<br />Tours : 7",
+      "S2_3": "Vainqueur : ennemi<br />Tours : 8"
+     },
+     {
+      "PE": "guerrier",
+      "PAGE": "Vainqueur : joueur\nTours : 7",
+      "S2_0": "Vainqueur : joueur<br />Tours : 7",
+      "S2_1": "Vainqueur : joueur<br />Tours : 5",
+      "S2_2": "Vainqueur : joueur<br />Tours : 7",
+      "S2_3": "Vainqueur : ennemi<br />Tours : 8"
+     }
+    ]
+   },
+   "guidage": "**Plan** : la classe abstraite → 3 filles qui implémentent `attaquer()` → l'ennemi → une boucle `while` avec un compteur de tours.\n\n**Polymorphisme** : la boucle appelle `$joueur->attaquer()` sans savoir si c'est un magicien, un guerrier ou un elfe.",
+   "etapes": [
+    {
+     "notions": [
+      "11.5"
+     ],
+     "consigne": "Écris la déclaration de la méthode abstraite `attaquer` dans `Personnage`.",
+     "question": "Déclaration ?",
+     "rep": {
+      "type": "texte",
+      "motif": "abstract\\s+public\\s+function\\s+attaquer\\s*\\(\\s*\\)\\s*:\\s*int\\s*;|public\\s+abstract\\s+function\\s+attaquer\\s*\\(\\s*\\)\\s*:\\s*int\\s*;",
+      "exemple": "abstract public function attaquer(): int;",
+      "flags": ""
+     },
+     "indices": [
+      "Mot-clé `abstract`, signature complète, pas d'accolades."
+     ],
+     "corrige": "`abstract public function attaquer(): int;` : pas de corps, un `;` final.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "11.5"
+     ],
+     "consigne": "Combien d'attaques au plus fait un magicien avant de tomber à court de magie ?",
+     "question": "Nombre d'attaques ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 5
+     },
+     "indices": [
+      "Magie de départ / coût d'une attaque."
+     ],
+     "corrige": "50 / 10 = **5** attaques (100 dégâts : juste assez pour vaincre un ennemi à 100).",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "11.5"
+     ],
+     "consigne": "Écris le script complet : la classe abstraite, les trois filles, l'ennemi, puis le combat.",
+     "question": "Écris le script complet.",
+     "rep": {
+      "type": "php",
+      "tests": [
+       {
+        "sortie": "[[S2_0]]",
+        "get": {
+         "perso": "[[PE]]"
+        }
+       },
+       {
+        "sortie": "[[S2_1]]",
+        "get": {
+         "perso": "magicien"
+        }
+       },
+       {
+        "sortie": "[[S2_2]]",
+        "get": {
+         "perso": "guerrier"
+        }
+       },
+       {
+        "sortie": "[[S2_3]]",
+        "get": {
+         "perso": "elfe"
+        }
+       }
+      ],
+      "exemple": "<?php\nabstract class Personnage\n{\n    protected int $m_vie = 100;\n\n    public function getVie(): int { return $this->m_vie; }\n    public function estVivant(): bool { return $this->m_vie > 0; }\n    public function recevoir(int $degats): void { $this->m_vie -= $degats; }\n\n    abstract public function attaquer(): int;\n}\n\nclass Magicien extends Personnage\n{\n    private int $m_magie = 50;\n\n    public function attaquer(): int {\n        if ($this->m_magie >= 10) {\n            $this->m_magie -= 10;\n            return 20;\n        }\n        return 0;\n    }\n}\n\nclass Guerrier extends Personnage\n{\n    public function attaquer(): int {\n        return 15;\n    }\n}\n\nclass Elfe extends Personnage\n{\n    private int $m_fleches = 20;\n\n    public function attaquer(): int {\n        if ($this->m_fleches > 0) {\n            $this->m_fleches--;\n            return 10;\n        }\n        return 0;\n    }\n}\n\nclass Ennemi\n{\n    private int $m_vie = 100;\n\n    public function estVivant(): bool { return $this->m_vie > 0; }\n    public function recevoir(int $degats): void { $this->m_vie -= $degats; }\n    public function attaquer(): int { return 13; }\n}\n\n$choix = $_GET['perso'];\nif ($choix === 'magicien') {\n    $joueur = new Magicien();\n} elseif ($choix === 'elfe') {\n    $joueur = new Elfe();\n} else {\n    $joueur = new Guerrier();\n}\n$ennemi = new Ennemi();\n$tours = 0;\nwhile ($joueur->estVivant() && $ennemi->estVivant() && $tours < 30) {\n    $tours++;\n    $ennemi->recevoir($joueur->attaquer());\n    if ($ennemi->estVivant()) {\n        $joueur->recevoir($ennemi->attaquer());\n    }\n}\nif (!$ennemi->estVivant()) {\n    echo \"Vainqueur : joueur<br />\";\n} elseif (!$joueur->estVivant()) {\n    echo \"Vainqueur : ennemi<br />\";\n} else {\n    echo \"Match nul<br />\";\n}\necho \"Tours : \" . $tours;",
+      "exige": [
+       {
+        "motif": "abstract\\s+class\\s+Personnage",
+        "msg": "Personnage doit être une classe abstraite."
+       },
+       {
+        "motif": "abstract\\s+(public\\s+)?function\\s+attaquer|public\\s+abstract\\s+function\\s+attaquer",
+        "msg": "attaquer doit être une méthode abstraite de Personnage."
+       },
+       {
+        "motif": "extends\\s+Personnage",
+        "msg": "Les personnages héritent de Personnage."
+       }
+      ]
+     },
+     "indices": [
+      "La boucle : `while ($joueur->estVivant() && $ennemi->estVivant() && $tours < 30)`.",
+      "Dans la boucle : le joueur frappe d'abord, l'ennemi riposte seulement s'il est encore vivant."
+     ],
+     "corrige": "Une solution possible :\n```php\n<?php\nabstract class Personnage\n{\n    protected int $m_vie = 100;\n\n    public function getVie(): int { return $this->m_vie; }\n    public function estVivant(): bool { return $this->m_vie > 0; }\n    public function recevoir(int $degats): void { $this->m_vie -= $degats; }\n\n    abstract public function attaquer(): int;\n}\n\nclass Magicien extends Personnage\n{\n    private int $m_magie = 50;\n\n    public function attaquer(): int {\n        if ($this->m_magie >= 10) {\n            $this->m_magie -= 10;\n            return 20;\n        }\n        return 0;\n    }\n}\n\nclass Guerrier extends Personnage\n{\n    public function attaquer(): int {\n        return 15;\n    }\n}\n\nclass Elfe extends Personnage\n{\n    private int $m_fleches = 20;\n\n    public function attaquer(): int {\n        if ($this->m_fleches > 0) {\n            $this->m_fleches--;\n            return 10;\n        }\n        return 0;\n    }\n}\n\nclass Ennemi\n{\n    private int $m_vie = 100;\n\n    public function estVivant(): bool { return $this->m_vie > 0; }\n    public function recevoir(int $degats): void { $this->m_vie -= $degats; }\n    public function attaquer(): int { return 13; }\n}\n\n$choix = $_GET['perso'];\nif ($choix === 'magicien') {\n    $joueur = new Magicien();\n} elseif ($choix === 'elfe') {\n    $joueur = new Elfe();\n} else {\n    $joueur = new Guerrier();\n}\n$ennemi = new Ennemi();\n$tours = 0;\nwhile ($joueur->estVivant() && $ennemi->estVivant() && $tours < 30) {\n    $tours++;\n    $ennemi->recevoir($joueur->attaquer());\n    if ($ennemi->estVivant()) {\n        $joueur->recevoir($ennemi->attaquer());\n    }\n}\nif (!$ennemi->estVivant()) {\n    echo \"Vainqueur : joueur<br />\";\n} elseif (!$joueur->estVivant()) {\n    echo \"Vainqueur : ennemi<br />\";\n} else {\n    echo \"Match nul<br />\";\n}\necho \"Tours : \" . $tours;\n```",
+     "duree": 14
+    }
+   ]
+  }
+ ]
+}

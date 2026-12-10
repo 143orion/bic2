@@ -1,0 +1,1708 @@
+{
+ "id": "ea-5-ordre1",
+ "module": "electronique",
+ "titre": "Filtres du premier ordre",
+ "ordre": 10,
+ "sources": [
+  "Cours 5 · Circuits du 1er ordre",
+  "TD filtre passe-haut 1er ordre",
+  "TP2 Filtres électroniques"
+ ],
+ "tldr": [
+  "**Méthode des fréquences extrêmes** : en BF, $C$ = interrupteur ouvert, $L$ = fil ; en HF, $C$ = fil, $L$ = ouvert. On en déduit le type de filtre sans calcul.",
+  "**RC** (sortie sur $C$) : $\\underline T = \\dfrac{1}{1 + j\\omega/\\omega_c}$, **passe-bas**. **CR** (sortie sur $R$) : $\\underline T = \\dfrac{j\\omega/\\omega_c}{1 + j\\omega/\\omega_c}$, **passe-haut**. Les deux : $\\omega_c = \\dfrac{1}{RC}$, $f_c = \\dfrac{1}{2\\pi RC}$.",
+  "Tout 1er ordre se met sous la forme canonique avec **une** pulsation propre $\\omega_0$ ; pentes de ±20 dB/décade, phase sur 90°.",
+  "**TD passe-haut** ($R_1 \\parallel C$ puis $R_2$) : $\\underline T = A_v\\dfrac{1 + j\\omega/\\omega_1}{1 + j\\omega/\\omega_2}$, $A_v = \\dfrac{R_2}{R_1 + R_2}$, $\\omega_1 = \\dfrac{1}{R_1C}$, $\\omega_2 = \\dfrac{R_1 + R_2}{R_1R_2C}$.",
+  "**Charge de C** sous $E$ : $u_C = E(1 - e^{-t/\\tau})$, **décharge** : $u_C = E\\,e^{-t/\\tau}$, avec $\\tau = RC$. 63 % en $\\tau$, ~100 % en $5\\tau$, temps de montée (10 → 90 %) ≈ $2{,}2\\tau$.",
+  "**Créneau rapide** ($T/2 \\ll \\tau$) : $u_C$ n'a pas le temps de se charger, il devient triangulaire : le RC **intègre**.",
+  "**TP** : $G = 20\\log\\frac{U_s}{U_e}$ mesuré à chaque fréquence, déphasage lu à l'oscillo, fréquences choisies en multiples de $f_c$ (0,1 ; 0,5 ; 1 ; 2 ; 10…)."
+ ],
+ "notions": [
+  {
+   "id": "10.1",
+   "titre": "Deviner un filtre : les fréquences extrêmes",
+   "pre": [
+    "7.5",
+    "9.1"
+   ],
+   "corps": "> **En bref** : pour savoir quel type de filtre on a, pas besoin de calcul. On remplace le condensateur (et la bobine) par un **fil** ou un **trou** selon la fréquence, et on regarde ce qui arrive en sortie.\n\n**Le réflexe** ({{7.5}}) :\n\n| | basse fréquence | haute fréquence |\n|---|---|---|\n| condensateur | **trou** (interrupteur ouvert) | **fil** |\n| bobine | **fil** | **trou** |\n\n**Méthode** :\n1. Redessine le circuit **en basse fréquence** et regarde la sortie.\n2. Redessine-le **en haute fréquence** et regarde la sortie.\n3. Conclus : sortie présente seulement en BF → **passe-bas** ; seulement en HF → **passe-haut**.\n\n**RC** (sortie sur le condensateur) :\n- BF : $C$ est un trou, aucun courant ne passe dans $R$, donc pas de chute de tension : $v_s = v_e$ ;\n- HF : $C$ est un fil entre la sortie et la masse : $v_s = 0$.\n→ **passe-bas**.\n\n**CR** (sortie sur la résistance) :\n- BF : $C$ est un trou, pas de courant, donc pas de tension sur $R$ : $v_s = 0$ ;\n- HF : $C$ est un fil : $v_s = v_e$.\n→ **passe-haut**.\n\n**Filtre du TD** ($R_1$ en parallèle avec $C$, puis $R_2$) :\n- BF : $C$ est un trou, il reste un diviseur de tension entre $R_1$ et $R_2$ : $v_s = \\frac{R_2}{R_1 + R_2}v_e$ (petit) ;\n- HF : $C$ court-circuite $R_1$ : $v_s = v_e$.\n→ le gain monte avec la fréquence : **passe-haut**.",
+   "figure": {
+    "type": "modele",
+    "modele": "cr",
+    "vals": {}
+   },
+   "bloques": {
+    "rappel": "Comportement de $L$ et $C$ selon la fréquence : {{7.5}}. Familles de filtres : {{9.1}}.",
+    "autre": "Le condensateur est une porte qui ne s'ouvre qu'aux signaux rapides. La bobine est une porte qui ne s'ouvre qu'aux signaux lents (et au continu)."
+   },
+   "pasapas": [
+    {
+     "titre": "Le principe",
+     "texte": "BF : condensateur = trou, bobine = fil. HF : c'est l'inverse. On redessine le circuit dans les deux cas."
+    },
+    {
+     "titre": "RC en basse fréquence",
+     "texte": "$C$ est un trou : pas de courant dans $R$, donc pas de chute de tension. $v_s = v_e$.",
+     "figure": {
+      "type": "modele",
+      "modele": "rc",
+      "vals": {},
+      "eteint": [
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "RC en haute fréquence",
+     "texte": "$C$ est un fil vers la masse : $v_s = 0$. Le RC est un **passe-bas**.",
+     "figure": {
+      "type": "modele",
+      "modele": "rc",
+      "vals": {},
+      "surligne": [
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "CR en basse fréquence",
+     "texte": "$C$ est un trou : pas de courant, donc pas de tension sur $R$. $v_s = 0$.",
+     "figure": {
+      "type": "modele",
+      "modele": "cr",
+      "vals": {},
+      "eteint": [
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "CR en haute fréquence",
+     "texte": "$C$ est un fil : $v_s = v_e$. Le CR est un **passe-haut**.",
+     "figure": {
+      "type": "modele",
+      "modele": "cr",
+      "vals": {},
+      "surligne": [
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "Le filtre du TD",
+     "texte": "BF : diviseur $\\frac{R_2}{R_1 + R_2}$ (petit). HF : $C$ court-circuite $R_1$, $v_s = v_e$. Le gain monte : **passe-haut**.",
+     "figure": {
+      "type": "modele",
+      "modele": "td-ph",
+      "vals": {
+       "R1": "19 kΩ",
+       "R2": "1 kΩ",
+       "C": "20 nF"
+      },
+      "surligne": [
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ea-5-ordre1-ctl-0",
+      "question": "Dans un circuit CR (sortie aux bornes de $R$), en très basse fréquence la sortie vaut…",
+      "rep": {
+       "type": "choix",
+       "bon": "0",
+       "pieges": [
+        {
+         "t": "$v_e$"
+        },
+        {
+         "t": "$v_e/2$"
+        },
+        {
+         "t": "$-v_e$"
+        }
+       ]
+      },
+      "corrige": "$C$ est ouvert : aucun courant, donc aucune tension aux bornes de $R$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.2",
+   "titre": "Le RC passe-bas",
+   "pre": [
+    "9.5",
+    "10.1"
+   ],
+   "corps": "> **En bref** : le RC (sortie sur $C$) est un **passe-bas**. Sa fonction de transfert est la brique n° 5 de Bode, avec une coupure en $f_c = \\dfrac{1}{2\\pi RC}$.\n\n**Mise en équation** :\n- loi des mailles : $\\underline V_e = R\\underline I + \\underline V_s$ ;\n- loi du condensateur : $\\underline I = jC\\omega\\,\\underline V_s$.\n\nEn remplaçant $\\underline I$ : $\\underline V_e = jRC\\omega\\,\\underline V_s + \\underline V_s$, d'où\n$$\\underline T = \\frac{1}{1 + jRC\\omega} = \\frac{1}{1 + j\\frac{\\omega}{\\omega_0}} \\qquad \\omega_0 = \\frac{1}{RC}$$\n\nC'est la brique n° 5 ({{9.5}}) : on connaît déjà son Bode.\n\n| | bien avant $\\omega_0$ | en $\\omega_0$ | bien après $\\omega_0$ |\n|---|---|---|---|\n| gain | 0 dB | −3 dB | descend de 20 dB/décade |\n| phase | 0° | −45° | −90° |\n\n**Fréquence de coupure** : $f_c = \\dfrac{\\omega_0}{2\\pi} = \\dfrac{1}{2\\pi RC}$.\n\n> **Exemple** (TP2) : $R = 1\\ \\text{k}\\Omega$ et $C = 100$ nF : $f_c = \\frac{1}{2\\pi \\times 1000 \\times 100\\times 10^{-9}} \\approx 1{,}59$ kHz.\n\n> **À retenir** : un circuit du **premier ordre** a une seule fréquence clé $\\omega_0$, des pentes de ±20 dB/décade et une phase qui varie de 90° au total.\n\nDans le labo, choisis « RC passe-bas » et bouge $R$ et $C$ : la coupure se déplace.",
+   "figure": {
+    "type": "modele",
+    "modele": "rc",
+    "vals": {}
+   },
+   "bloques": {
+    "rappel": "Diviseur de tension et forme canonique : {{9.3}}. Bode de la brique n° 5 : {{9.5}}.",
+    "autre": "Le condensateur met du temps à se charger. Si l'entrée oscille trop vite, il n'a pas le temps de suivre : la sortie s'écrase."
+   },
+   "pasapas": [
+    {
+     "titre": "Labo",
+     "texte": "Manipule le montage interactif.",
+     "figure": {
+      "type": "labo",
+      "id": "bode"
+     }
+    },
+    {
+     "titre": "Les deux lois",
+     "texte": "Mailles : $\\underline V_e = R\\underline I + \\underline V_s$. Condensateur : $\\underline I = jC\\omega\\,\\underline V_s$.",
+     "figure": {
+      "type": "modele",
+      "modele": "rc",
+      "vals": {},
+      "surligne": [
+       "R",
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "On combine",
+     "texte": "$\\underline V_e = (1 + jRC\\omega)\\,\\underline V_s$."
+    },
+    {
+     "titre": "La fonction de transfert",
+     "texte": "$$\\underline T = \\frac{1}{1 + j\\omega/\\omega_0}, \\quad \\omega_0 = \\frac{1}{RC}$$ C'est la brique n° 5."
+    },
+    {
+     "titre": "Le Bode",
+     "texte": "0 dB, puis −20 dB/décade après $\\omega_0$. En $\\omega_0$ : −3 dB et −45°.",
+     "figure": {
+      "type": "modele",
+      "modele": "bode-el",
+      "vals": {
+       "type": "inv1pj"
+      }
+     }
+    },
+    {
+     "titre": "Exemple du TP2",
+     "texte": "$R = 1$ kΩ, $C = 100$ nF : $f_c = \\frac{1}{2\\pi RC} \\approx 1{,}59$ kHz."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ea-5-ordre1-ctl-1",
+      "question": "$R = 10\\ \\text{k}\\Omega$ et $C = 10\\ \\text{nF}$. La fréquence de coupure du RC vaut environ…",
+      "rep": {
+       "type": "choix",
+       "bon": "1,6 kHz",
+       "pieges": [
+        {
+         "t": "10 kHz"
+        },
+        {
+         "t": "160 Hz"
+        },
+        {
+         "t": "10 Hz"
+        }
+       ]
+      },
+      "corrige": "$RC = 10^{-4}$ s, $f_c = \\frac{1}{2\\pi \\times 10^{-4}} \\approx 1{,}6\\ \\text{kHz}$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.3",
+   "titre": "Le CR passe-haut",
+   "pre": [
+    "10.2"
+   ],
+   "corps": "> **En bref** : on échange $R$ et $C$ (sortie sur la résistance) et le filtre devient un **passe-haut**. Même fréquence de coupure : $f_c = \\dfrac{1}{2\\pi RC}$.\n\n**Diviseur de tension** :\n$$\\underline T = \\frac{R}{R + \\frac{1}{jC\\omega}} = \\frac{jRC\\omega}{1 + jRC\\omega} = \\frac{j\\frac{\\omega}{\\omega_0}}{1 + j\\frac{\\omega}{\\omega_0}} \\qquad \\omega_0 = \\frac{1}{RC}$$\n\nC'est le produit de deux briques ({{9.6}}) : la rampe qui monte ($j\\omega/\\omega_0$) et le coude qui descend.\n\n| | bien avant $\\omega_0$ | en $\\omega_0$ | bien après $\\omega_0$ |\n|---|---|---|---|\n| gain | monte de 20 dB/décade | −3 dB | 0 dB |\n| phase | +90° | +45° | 0° |\n\nIci la sortie est **en avance** sur l'entrée (phase positive).\n\n> **À retenir** : ce sont les **mêmes composants**, mais l'endroit où on prend la sortie change tout :\n> - sortie sur $C$ → passe-bas ;\n> - sortie sur $R$ → passe-haut.",
+   "figure": {
+    "type": "modele",
+    "modele": "cr",
+    "vals": {}
+   },
+   "bloques": {
+    "rappel": "Somme de diagrammes : {{9.6}}. Le RC passe-bas : {{10.2}}.",
+    "autre": "Le condensateur placé en série bloque le continu et les variations lentes, mais laisse passer les variations rapides : seules les hautes fréquences arrivent jusqu'à $R$."
+   },
+   "pasapas": [
+    {
+     "titre": "Labo",
+     "texte": "Manipule le montage interactif.",
+     "figure": {
+      "type": "labo",
+      "id": "bode"
+     }
+    },
+    {
+     "titre": "Le montage",
+     "texte": "$C$ en série, sortie prise aux bornes de $R$.",
+     "figure": {
+      "type": "modele",
+      "modele": "cr",
+      "vals": {},
+      "surligne": [
+       "R"
+      ]
+     }
+    },
+    {
+     "titre": "Diviseur",
+     "texte": "$\\underline T = \\frac{R}{R + 1/(jC\\omega)}$. On multiplie en haut et en bas par $jC\\omega$."
+    },
+    {
+     "titre": "Forme canonique",
+     "texte": "$$\\underline T = \\frac{j\\omega/\\omega_0}{1 + j\\omega/\\omega_0}$$ avec le même $\\omega_0 = \\frac{1}{RC}$."
+    },
+    {
+     "titre": "Le Bode",
+     "texte": "Avant $\\omega_0$ : +20 dB/décade. Après : 0 dB. En $\\omega_0$ : −3 dB et +45°.",
+     "figure": {
+      "type": "modele",
+      "modele": "bode-el",
+      "vals": {
+       "type": "j"
+      }
+     }
+    },
+    {
+     "titre": "À retenir",
+     "texte": "Mêmes composants, sortie différente, filtre opposé. C'est ce que montre le TP2."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ea-5-ordre1-ctl-2",
+      "question": "En $\\omega = \\omega_0$, la phase d'un CR passe-haut vaut…",
+      "rep": {
+       "type": "choix",
+       "bon": "+45°",
+       "pieges": [
+        {
+         "t": "−45°"
+        },
+        {
+         "t": "+90°"
+        },
+        {
+         "t": "0°"
+        }
+       ]
+      },
+      "corrige": "$90° - \\arctan 1 = 45°$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.4",
+   "titre": "Le filtre passe-haut du TD",
+   "pre": [
+    "9.6",
+    "10.1"
+   ],
+   "corps": "> **En bref** : le filtre du TD laisse passer un petit peu en basse fréquence ($A_v$) et tout en haute fréquence. Sa fonction de transfert combine une constante et deux coudes.\n\n**Le montage** : $R_1$ en parallèle avec $C$, puis $R_2$ vers la masse. Sortie sur $R_2$.\n\n**Étape 1 : regrouper $R_1$ et $C$** ({{7.6}}) :\n$$\\underline Z_1 = \\frac{R_1}{1 + jR_1C\\omega}$$\n\n**Étape 2 : diviseur de tension** entre $\\underline Z_1$ et $R_2$, puis on arrange :\n$$\\underline T = \\frac{R_2}{R_2 + \\underline Z_1} = A_v\\,\\frac{1 + j\\frac{\\omega}{\\omega_1}}{1 + j\\frac{\\omega}{\\omega_2}}$$\navec\n$$A_v = \\frac{R_2}{R_1 + R_2} \\qquad \\omega_1 = \\frac{1}{R_1C} \\qquad \\omega_2 = \\frac{R_1 + R_2}{R_1R_2C}$$\n\n**Valeurs du TD** ($R_1 = 19$ kΩ, $R_2 = 1$ kΩ, $C = 20$ nF) :\n- $A_v = \\frac{1}{20} = 0{,}05$, soit −26 dB ;\n- $\\omega_1 \\approx 2632$ rad/s et $\\omega_2 \\approx 52\\,632$ rad/s (on a $\\omega_2 = \\omega_1 / A_v$).\n\n**Le Bode** (somme de 3 briques, {{9.6}}) :\n- avant $\\omega_1$ : plat à −26 dB ;\n- entre $\\omega_1$ et $\\omega_2$ : monte de 20 dB/décade ;\n- après $\\omega_2$ : plat à 0 dB (le gain vaut 1).\n\n**Coupure à −3 dB** : le maximum est 0 dB, on cherche $|\\underline T| = \\frac{1}{\\sqrt 2}$. On trouve $\\omega_c = \\omega_2\\sqrt{1 - 2A_v^2} \\approx 52\\,500$ rad/s, presque $\\omega_2$.",
+   "figure": {
+    "type": "modele",
+    "modele": "td-ph",
+    "vals": {
+     "R1": "19 kΩ",
+     "R2": "1 kΩ",
+     "C": "20 nF"
+    }
+   },
+   "bloques": {
+    "rappel": "$R \\parallel C$ : {{7.6}}. Somme de briques : {{9.6}}. Fréquences extrêmes : {{10.1}}.",
+    "autre": "En basse fréquence, le condensateur ne sert à rien : il reste un diviseur résistif qui écrase le signal. En haute fréquence, il court-circuite $R_1$ et tout passe. Entre les deux, le gain remonte."
+   },
+   "pasapas": [
+    {
+     "titre": "Le montage",
+     "texte": "$R_1$ en parallèle avec $C$ en haut, $R_2$ en bas. Sortie sur $R_2$.",
+     "figure": {
+      "type": "modele",
+      "modele": "td-ph",
+      "vals": {
+       "R1": "19 kΩ",
+       "R2": "1 kΩ",
+       "C": "20 nF"
+      }
+     }
+    },
+    {
+     "titre": "1. Regrouper",
+     "texte": "$\\underline Z_1 = R_1 \\parallel C = \\frac{R_1}{1 + jR_1C\\omega}$.",
+     "figure": {
+      "type": "modele",
+      "modele": "td-ph",
+      "vals": {
+       "R1": "19 kΩ",
+       "R2": "1 kΩ",
+       "C": "20 nF"
+      },
+      "surligne": [
+       "R1",
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "2. Diviseur",
+     "texte": "$\\underline T = \\frac{R_2}{R_2 + \\underline Z_1}$, qu'on arrange en $A_v\\frac{1 + j\\omega/\\omega_1}{1 + j\\omega/\\omega_2}$.",
+     "figure": {
+      "type": "modele",
+      "modele": "td-ph",
+      "vals": {
+       "R1": "19 kΩ",
+       "R2": "1 kΩ",
+       "C": "20 nF"
+      },
+      "surligne": [
+       "R2"
+      ]
+     }
+    },
+    {
+     "titre": "Les trois nombres",
+     "texte": "$A_v = \\frac{R_2}{R_1 + R_2} = 0{,}05$ ; $\\omega_1 = \\frac{1}{R_1C} \\approx 2632$ rad/s ; $\\omega_2 = \\frac{\\omega_1}{A_v} \\approx 52\\,632$ rad/s."
+    },
+    {
+     "titre": "Le Bode",
+     "texte": "Plat à −26 dB, puis +20 dB/décade entre $\\omega_1$ et $\\omega_2$, puis plat à 0 dB."
+    },
+    {
+     "titre": "La coupure",
+     "texte": "À −3 dB sous le maximum (0 dB) : $\\omega_c \\approx 52\\,500$ rad/s, presque $\\omega_2$."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ea-5-ordre1-ctl-3",
+      "question": "Dans le filtre du TD, que vaut le gain en très haute fréquence ?",
+      "rep": {
+       "type": "choix",
+       "bon": "0 dB (|T| = 1)",
+       "pieges": [
+        {
+         "t": "−26 dB"
+        },
+        {
+         "t": "+20 dB"
+        },
+        {
+         "t": "−∞"
+        }
+       ]
+      },
+      "corrige": "$C$ court-circuite $R_1$ : $v_s = v_e$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.5",
+   "titre": "Charge et décharge d'un condensateur (réponse à un créneau)",
+   "pre": [
+    "6.1",
+    "7.5"
+   ],
+   "corps": "> **En bref** : quand l'entrée saute brusquement de 0 à $E$, le condensateur se charge **progressivement**, en suivant une courbe exponentielle. La vitesse est fixée par $\\tau = RC$ : 63 % en $\\tau$, presque 100 % en $5\\tau$.\n\nIci l'entrée n'est plus une sinusoïde mais un **créneau** (0 V, puis $E$, puis 0 V…). Chaque saut provoque un **régime transitoire** ({{6.1}}) : on n'utilise pas les complexes.\n\n**La charge** (entrée à $E$, condensateur vide au départ). La maille et la loi du condensateur donnent :\n$$RC\\,\\frac{du_C}{dt} + u_C = E$$\ndont la solution est\n$$u_C(t) = E\\left(1 - e^{-t/\\tau}\\right) \\qquad \\tau = RC$$\n$\\tau$ (en secondes) est la **constante de temps**.\n\n**La décharge** (entrée à 0, condensateur plein au départ) :\n$$u_C(t) = E\\,e^{-t/\\tau}$$\n\n**Les repères à connaître** :\n- après $\\tau$ : 63 % de $E$ en charge (37 % en décharge) ;\n- après $5\\tau$ : plus de 99 %, on considère que c'est fini ;\n- **temps de montée** (de 10 % à 90 % de $E$) : $t_m \\approx 2{,}2\\,\\tau$.\n\n**Sur plusieurs périodes** :\n- si une demi-période dure bien plus que $5\\tau$ : le condensateur a le temps de se charger et de se vider complètement ;\n- si une demi-période est bien plus courte que $\\tau$ : il n'a pas le temps, $u_C$ fait de petits segments presque droits : la courbe devient **triangulaire**. On dit que le RC **intègre** le créneau.\n\n> **Exemple** (TP2) : $R = 1$ kΩ et $C = 100$ nF donnent $\\tau = 0{,}1$ ms et $t_m \\approx 0{,}22$ ms. À 500 Hz, une demi-période (1 ms) vaut $10\\tau$ : charge complète. À 10 kHz, elle vaut $0{,}5\\tau$ : courbe triangulaire.",
+   "figure": {
+    "type": "modele",
+    "modele": "charge",
+    "vals": {}
+   },
+   "bloques": {
+    "rappel": "Une équation $y' + \\frac{y}{\\tau} = \\frac{E}{\\tau}$ a pour solution $y = E + K e^{-t/\\tau}$ ; on trouve $K$ avec la valeur de départ.",
+    "autre": "Le condensateur est un seau qu'on remplit par un tuyau étroit (la résistance) : ça va vite au début, puis de plus en plus lentement à mesure qu'il se remplit. $\\tau$ est le temps pour en remplir les deux tiers."
+   },
+   "pasapas": [
+    {
+     "titre": "Le créneau",
+     "texte": "L'entrée saute de 0 à $E$, puis revient à 0. Chaque saut lance un régime transitoire.",
+     "figure": {
+      "type": "modele",
+      "modele": "rc",
+      "vals": {},
+      "surligne": [
+       "E"
+      ]
+     }
+    },
+    {
+     "titre": "L'équation",
+     "texte": "Maille + loi du condensateur : $$RC\\frac{du_C}{dt} + u_C = E$$",
+     "figure": {
+      "type": "modele",
+      "modele": "rc",
+      "vals": {},
+      "surligne": [
+       "R",
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "La charge",
+     "texte": "$u_C(t) = E(1 - e^{-t/\\tau})$ avec $\\tau = RC$. Elle part de 0 et monte vers $E$.",
+     "figure": {
+      "type": "modele",
+      "modele": "charge",
+      "vals": {}
+     }
+    },
+    {
+     "titre": "Les repères",
+     "texte": "63 % en $\\tau$, plus de 99 % en $5\\tau$. Temps de montée (10 % → 90 %) : $2{,}2\\tau$.",
+     "figure": {
+      "type": "modele",
+      "modele": "charge",
+      "vals": {}
+     }
+    },
+    {
+     "titre": "La décharge",
+     "texte": "Entrée à 0 : $u_C = E\\,e^{-t/\\tau}$. Il reste 37 % de $E$ au bout de $\\tau$.",
+     "figure": {
+      "type": "modele",
+      "modele": "charge",
+      "vals": {
+       "mode": "decharge"
+      }
+     }
+    },
+    {
+     "titre": "Créneau trop rapide",
+     "texte": "Si une demi-période est bien plus courte que $\\tau$, le condensateur n'a pas le temps : $u_C$ devient **triangulaire**."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ea-5-ordre1-ctl-4",
+      "question": "$R = 2\\ \\text{k}\\Omega$, $C = 50\\ \\text{nF}$. Constante de temps ?",
+      "rep": {
+       "type": "choix",
+       "bon": "0,1 ms",
+       "pieges": [
+        {
+         "t": "1 ms"
+        },
+        {
+         "t": "10 µs"
+        },
+        {
+         "t": "100 ms"
+        }
+       ]
+      },
+      "corrige": "$\\tau = RC = 2000 \\times 50\\times 10^{-9} = 10^{-4}\\ \\text{s}$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "10.6",
+   "titre": "Relever un diagramme de Bode en TP",
+   "pre": [
+    "6.3",
+    "9.4",
+    "10.3"
+   ],
+   "corps": "> **En bref** : en TP, on mesure l'entrée et la sortie à l'oscilloscope pour une dizaine de fréquences, puis on calcule le gain en dB et on trace le diagramme de Bode.\n\n**Montage** (TP2) : générateur sinusoïdal (10 V crête à crête) ; voie 1 de l'oscilloscope sur l'**entrée**, voie 2 sur la **sortie**.\n\n**Choisir les fréquences** : une dizaine, entre 20 Hz et 200 kHz, **autour de la fréquence de coupure** calculée : par exemple $0{,}1f_c$, $0{,}2f_c$, $0{,}5f_c$, $f_c$, $2f_c$, $5f_c$, $10f_c$, $100f_c$. Elles sont ainsi bien réparties sur l'échelle log.\n\n**À chaque fréquence, on relève** :\n- l'amplitude de l'entrée $U_e$ ;\n- l'amplitude de la sortie $U_s$ ;\n- le déphasage de la sortie (mesure automatique de l'oscilloscope, ou $\\varphi = 360° \\times \\frac{\\Delta t}{T}$, {{6.3}}).\n\n**Exploitation** (Regressi) :\n1. calculer $G = 20\\log\\frac{U_s}{U_e}$ pour chaque point ;\n2. tracer $G$ et $\\varphi$ en fonction de $f$, en échelle log ;\n3. lire la coupure (là où $G$ a perdu 3 dB et où la phase vaut ±45°) et comparer au calcul.\n\n> **Piège** : remesure $U_e$ à chaque fréquence : l'amplitude du générateur bouge un peu selon ce qu'on branche dessus.",
+   "bloques": {
+    "rappel": "Gain en dB : {{9.4}}. Lecture d'un déphasage : {{6.3}}.",
+    "autre": "On reconstruit point par point ce que la formule prévoit. Si la mesure colle au calcul, le modèle est bon."
+   },
+   "pasapas": [
+    {
+     "titre": "Le montage",
+     "texte": "Voie 1 sur l'entrée, voie 2 sur la sortie. Générateur sinusoïdal à fréquence réglable.",
+     "figure": {
+      "type": "modele",
+      "modele": "rc",
+      "vals": {},
+      "surligne": [
+       "E",
+       "C"
+      ]
+     }
+    },
+    {
+     "titre": "Les fréquences",
+     "texte": "Une dizaine autour de $f_c$ : $0{,}1f_c$, $0{,}5f_c$, $f_c$, $2f_c$, $10f_c$… Bien réparties en échelle log."
+    },
+    {
+     "titre": "Les mesures",
+     "texte": "À chaque fréquence : $U_e$, $U_s$ et le déphasage."
+    },
+    {
+     "titre": "Le calcul",
+     "texte": "$G = 20\\log\\frac{U_s}{U_e}$ pour chaque point."
+    },
+    {
+     "titre": "Le tracé",
+     "texte": "$G$ et $\\varphi$ en fonction de $f$ (échelle log). On lit la coupure et on compare au calcul."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ea-5-ordre1-ctl-5",
+      "question": "En TP, on mesure $U_e = 5\\ \\text{V}$ et $U_s = 0{,}5\\ \\text{V}$. Gain ?",
+      "rep": {
+       "type": "choix",
+       "bon": "−20 dB",
+       "pieges": [
+        {
+         "t": "−10 dB"
+        },
+        {
+         "t": "+20 dB"
+        },
+        {
+         "t": "−6 dB"
+        }
+       ]
+      },
+      "corrige": "$20\\log 0{,}1 = -20\\ \\text{dB}$."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "ea-5-ordre1-b-01",
+   "titre": "Filtres du premier ordre",
+   "notions": [
+    "10.1",
+    "10.2",
+    "10.3",
+    "10.4",
+    "10.5",
+    "10.6"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "ea5-001",
+   "notion": "10.1",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.1"
+     ],
+     "question": "En très haute fréquence, un condensateur se comporte comme…",
+     "rep": {
+      "type": "choix",
+      "bon": "un fil",
+      "pieges": [
+       {
+        "t": "un interrupteur ouvert"
+       },
+       {
+        "t": "une résistance infinie"
+       },
+       {
+        "t": "une source"
+       }
+      ]
+     },
+     "corrige": "$\\frac{1}{C\\omega} \\to 0$."
+    }
+   ]
+  },
+  {
+   "id": "ea5-002",
+   "notion": "10.1",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.1"
+     ],
+     "question": "Circuit : $R$ en série puis **bobine** $L$ en sortie (sortie aux bornes de $L$). C'est un…",
+     "rep": {
+      "type": "choix",
+      "bon": "passe-haut",
+      "pieges": [
+       {
+        "t": "passe-bas"
+       },
+       {
+        "t": "passe-bande"
+       },
+       {
+        "t": "coupe-bande"
+       }
+      ]
+     },
+     "corrige": "BF : $L$ = fil, $v_s = 0$. HF : $L$ = ouvert, $v_s = v_e$. Passe-haut."
+    }
+   ]
+  },
+  {
+   "id": "ea5-003",
+   "notion": "10.1",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "10.1"
+     ],
+     "question": "Pour le filtre du TD ($R_1 \\parallel C$ puis $R_2$, sortie sur $R_2$), coche les affirmations **vraies**.",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "En BF, $v_s = \\frac{R_2}{R_1 + R_2}v_e$",
+       "En HF, $v_s = v_e$",
+       "C'est un passe-haut"
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "En BF, $v_s = 0$"
+       },
+       {
+        "t": "C'est un passe-bas"
+       }
+      ]
+     },
+     "corrige": "BF : $C$ ouvert, diviseur résistif. HF : $C$ court-circuite $R_1$."
+    }
+   ]
+  },
+  {
+   "id": "ea5-004",
+   "notion": "10.2",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Filtre RC avec $R = [[R]]$ et $C = [[C]]$. Fréquence de coupure ?",
+   "duree": 0.67,
+   "variantes": {
+    "gen": "fc",
+    "liste": [
+     {
+      "R": "10 kΩ",
+      "C": "47 nF",
+      "FN": "338.6275384933943",
+      "FT": "339\\ \\text{Hz}"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.2"
+     ],
+     "question": "Filtre RC avec $R = [[R]]$ et $C = [[C]]$. Fréquence de coupure ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[FN]]",
+      "unite": "Hz"
+     },
+     "indices": [
+      "$f_c = \\frac{1}{2\\pi RC}$",
+      "$R$ en Ω, $C$ en F."
+     ],
+     "corrige": "$f_c = \\frac{1}{2\\pi RC} \\approx [[FT]]$."
+    }
+   ]
+  },
+  {
+   "id": "ea5-005",
+   "notion": "10.2",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.2"
+     ],
+     "question": "Pour un RC passe-bas, une décade après la coupure, le gain vaut environ…",
+     "rep": {
+      "type": "choix",
+      "bon": "−20 dB",
+      "pieges": [
+       {
+        "t": "−3 dB"
+       },
+       {
+        "t": "−40 dB"
+       },
+       {
+        "t": "−6 dB"
+       }
+      ]
+     },
+     "corrige": "Pente −20 dB/décade à partir du coude à 0 dB."
+    }
+   ]
+  },
+  {
+   "id": "ea5-006",
+   "notion": "10.2",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "10.2"
+     ],
+     "question": "RC passe-bas : $\\underline T = \\dfrac{1}{1 + j\\omega/\\omega_0}$ avec $\\omega_0 =$ [_] ; en $\\omega_0$, $\\varphi =$ [_]",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "1/RC",
+       "RC",
+       "−45°",
+       "−90°",
+       "+45°"
+      ],
+      "attendu": [
+       "1/RC",
+       "−45°"
+      ]
+     },
+     "corrige": "$\\omega_0 = \\frac{1}{RC}$ ; $-\\arctan 1 = -45°$."
+    }
+   ]
+  },
+  {
+   "id": "ea5-007",
+   "notion": "10.3",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.3"
+     ],
+     "question": "Fonction de transfert d'un CR (sortie sur $R$) ?",
+     "rep": {
+      "type": "choix",
+      "bon": "$\\frac{jRC\\omega}{1 + jRC\\omega}$",
+      "pieges": [
+       {
+        "t": "$\\frac{1}{1 + jRC\\omega}$"
+       },
+       {
+        "t": "$1 + jRC\\omega$"
+       },
+       {
+        "t": "$\\frac{1}{jRC\\omega}$"
+       }
+      ]
+     },
+     "corrige": "Diviseur : $\\frac{R}{R + 1/(jC\\omega)}$."
+    }
+   ]
+  },
+  {
+   "id": "ea5-008",
+   "notion": "10.3",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.3"
+     ],
+     "question": "Le RC et le CR construits avec les mêmes $R$ et $C$ ont…",
+     "rep": {
+      "type": "choix",
+      "bon": "la même fréquence de coupure",
+      "pieges": [
+       {
+        "t": "des fréquences de coupure inverses"
+       },
+       {
+        "t": "la même fonction de transfert"
+       },
+       {
+        "t": "le même type de filtre"
+       }
+      ]
+     },
+     "corrige": "$f_c = \\frac{1}{2\\pi RC}$ pour les deux ; seul le type change."
+    }
+   ]
+  },
+  {
+   "id": "ea5-009",
+   "notion": "10.4",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Filtre du TD : $R_1 = 19\\ \\text{k}\\Omega$, $R_2 = 1\\ \\text{k}\\Omega$. Gain en basse fréquence $A_v$ (sans unité) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "10.4"
+     ],
+     "question": "Filtre du TD : $R_1 = 19\\ \\text{k}\\Omega$, $R_2 = 1\\ \\text{k}\\Omega$. Gain en basse fréquence $A_v$ (sans unité) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.05
+     },
+     "indices": [
+      "En BF, $C$ est ouvert : diviseur résistif.",
+      "$\\frac{R_2}{R_1 + R_2}$"
+     ],
+     "corrige": "$A_v = \\frac{R_2}{R_1 + R_2} = \\frac{1}{20} = 0{,}05$, soit −26 dB."
+    }
+   ]
+  },
+  {
+   "id": "ea5-010",
+   "notion": "10.4",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.4"
+     ],
+     "question": "Dans la forme $\\underline T = A_v\\frac{1 + j\\omega/\\omega_1}{1 + j\\omega/\\omega_2}$ du TD, la pente de l'asymptote entre $\\omega_1$ et $\\omega_2$ vaut…",
+     "rep": {
+      "type": "choix",
+      "bon": "+20 dB/décade",
+      "pieges": [
+       {
+        "t": "−20 dB/décade"
+       },
+       {
+        "t": "0"
+       },
+       {
+        "t": "+40 dB/décade"
+       }
+      ]
+     },
+     "corrige": "La coupure du numérateur ($\\omega_1$) arrive en premier : +20 dB/déc jusqu'à $\\omega_2$."
+    }
+   ]
+  },
+  {
+   "id": "ea5-011",
+   "notion": "10.5",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "$R = [[R]]$, $C = [[C]]$. Constante de temps $\\tau$ ?",
+   "duree": 0.67,
+   "variantes": {
+    "gen": "tau",
+    "liste": [
+     {
+      "R": "5 kΩ",
+      "C": "1 nF",
+      "TN": "0.000005",
+      "TT": "5\\ \\mu \\text{s}",
+      "T5": "25\\ \\mu \\text{s}",
+      "T5N": "0.000025"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "question": "$R = [[R]]$, $C = [[C]]$. Constante de temps $\\tau$ ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[TN]]",
+      "unite": "s"
+     },
+     "indices": [
+      "$\\tau = RC$",
+      "$R$ en Ω, $C$ en F : résultat en secondes."
+     ],
+     "corrige": "$\\tau = RC = [[TT]]$."
+    }
+   ]
+  },
+  {
+   "id": "ea5-012",
+   "notion": "10.5",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Un condensateur [[MODE]] à travers $R$ sous $E = [[E]]\\ \\text{V}$. Que vaut $u_C$ à $t = [[K]]\\tau$ ?",
+   "duree": 0.67,
+   "variantes": {
+    "gen": "charge",
+    "liste": [
+     {
+      "E": "5",
+      "K": "1",
+      "MODE": "se charge (il était déchargé)",
+      "VN": "3.1606027941427883",
+      "VT": "3{,}16",
+      "F": "E(1 - e^{-t/\\tau})"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "question": "Un condensateur [[MODE]] à travers $R$ sous $E = [[E]]\\ \\text{V}$. Que vaut $u_C$ à $t = [[K]]\\tau$ ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[VN]]",
+      "unite": "V"
+     },
+     "indices": [
+      "Charge : $E(1 - e^{-t/\\tau})$ ; décharge : $E\\,e^{-t/\\tau}$.",
+      "Remplace $t/\\tau$ par $[[K]]$."
+     ],
+     "corrige": "$u_C = [[F]]$ en $t = [[K]]\\tau$ : $u_C \\approx [[VT]]\\ \\text{V}$."
+    }
+   ]
+  },
+  {
+   "id": "ea5-013",
+   "notion": "10.5",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "question": "On considère que la charge d'un condensateur est terminée au bout de…",
+     "rep": {
+      "type": "choix",
+      "bon": "$5\\tau$",
+      "pieges": [
+       {
+        "t": "$\\tau$"
+       },
+       {
+        "t": "$2{,}2\\tau$"
+       },
+       {
+        "t": "$0{,}63\\tau$"
+       }
+      ]
+     },
+     "corrige": "$1 - e^{-5} \\approx 99{,}3\\ \\%$."
+    }
+   ]
+  },
+  {
+   "id": "ea5-014",
+   "notion": "10.5",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "question": "On applique un créneau très rapide ($T/2 \\ll \\tau$) à un RC. La tension $u_C$ est…",
+     "rep": {
+      "type": "choix",
+      "bon": "presque triangulaire (le RC intègre)",
+      "pieges": [
+       {
+        "t": "un créneau identique"
+       },
+       {
+        "t": "nulle"
+       },
+       {
+        "t": "sinusoïdale"
+       }
+      ]
+     },
+     "corrige": "Le condensateur n'a pas le temps de se charger : on n'observe que le début des exponentielles, quasi droites."
+    }
+   ]
+  },
+  {
+   "id": "ea5-015",
+   "notion": "10.5",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "question": "Charge : $u_C = E(1 - e^{-t/\\tau})$ ; en $t = \\tau$, $u_C \\approx$ [_] de $E$ ; temps de montée ≈ [_]",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "63 %",
+       "37 %",
+       "2,2τ",
+       "5τ",
+       "τ"
+      ],
+      "attendu": [
+       "63 %",
+       "2,2τ"
+      ]
+     },
+     "corrige": "$1 - e^{-1} \\approx 0{,}63$ ; $\\tau\\ln 9 \\approx 2{,}2\\tau$."
+    }
+   ]
+  },
+  {
+   "id": "ea5-016",
+   "notion": "10.6",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "En TP, on mesure $U_e = 10\\ \\text{V}$ et $U_s = 7{,}07\\ \\text{V}$ (crête à crête). Gain en dB ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "10.6"
+     ],
+     "question": "En TP, on mesure $U_e = 10\\ \\text{V}$ et $U_s = 7{,}07\\ \\text{V}$ (crête à crête). Gain en dB ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": -3,
+      "tol": 0.15
+     },
+     "indices": [
+      "$G = 20\\log(U_s/U_e)$",
+      "$20\\log(0{,}707)$"
+     ],
+     "corrige": "$20\\log\\frac{7{,}07}{10} = 20\\log 0{,}707 \\approx -3\\ \\text{dB}$ : on est à la coupure."
+    }
+   ]
+  },
+  {
+   "id": "ea5-017",
+   "notion": "10.6",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "10.6"
+     ],
+     "question": "Pour relever un Bode en TP, comment choisir les fréquences de mesure ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Réparties en échelle log autour de $f_c$ (multiples de $f_c$)",
+      "pieges": [
+       {
+        "t": "Tous les 1000 Hz de 20 Hz à 200 kHz"
+       },
+       {
+        "t": "Uniquement à $f_c$"
+       },
+       {
+        "t": "Au hasard"
+       }
+      ]
+     },
+     "corrige": "Une échelle log donne autant de points par décade."
+    }
+   ]
+  },
+  {
+   "id": "ea5-101",
+   "notion": "10.4",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Filtre passe-haut du premier ordre (TD)",
+   "forme": "exo",
+   "enonce": "Le but : caractériser le filtre $R_1 \\parallel C$ suivi de $R_2$ (sortie sur $R_2$).\n\nDonnées : $R_1 = [[R1]]\\ \\text{k}\\Omega$, $R_2 = [[R2]]\\ \\text{k}\\Omega$, $C = [[C]]\\ \\text{nF}$. On admet la forme\n$$\\underline T = A_v\\,\\frac{1 + j\\frac{\\omega}{\\omega_1}}{1 + j\\frac{\\omega}{\\omega_2}}, \\quad A_v = \\frac{R_2}{R_1 + R_2},\\ \\omega_1 = \\frac{1}{R_1C},\\ \\omega_2 = \\frac{R_1 + R_2}{R_1R_2C}$$\n\nExemple (TD) : $R_1 = 19\\ \\text{k}\\Omega$, $R_2 = 1\\ \\text{k}\\Omega$, $C = 20\\ \\text{nF}$ donnent $A_v = 0{,}05$.",
+   "figure": {
+    "type": "modele",
+    "modele": "td-ph",
+    "vals": {
+     "R1": "[[R1]] kΩ",
+     "R2": "[[R2]] kΩ",
+     "C": "[[C]] nF"
+    }
+   },
+   "duree": 14,
+   "variantes": {
+    "gen": "td-ph",
+    "liste": [
+     {
+      "R1": "4",
+      "R2": "1",
+      "C": "25"
+     }
+    ]
+   },
+   "guidage": "1. Fréquences extrêmes : quel type de filtre ? · 2. $A_v$, $\\omega_1$, $\\omega_2$ · 3. gains BF et HF en dB · 4. coupure : $|\\underline T|^2 = \\frac{1}{2}$.",
+   "etapes": [
+    {
+     "notions": [
+      "10.4"
+     ],
+     "consigne": "Étude aux fréquences extrêmes : en BF, $C$ est ouvert ; en HF, c'est un fil. Le gain augmente-t-il ou diminue-t-il avec la fréquence ? Réponds « passe-haut » ou « passe-bas ».",
+     "question": "Type de filtre ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "passe-haut",
+       "passe haut"
+      ]
+     },
+     "indices": [
+      "En HF, $C$ court-circuite $R_1$.",
+      "Le gain passe de $A_v < 1$ à 1."
+     ],
+     "corrige": "BF : $v_s = A_v v_e$ (petit) ; HF : $v_s = v_e$. C'est un **passe-haut**.",
+     "duree": 2
+    },
+    {
+     "notions": [
+      "10.4"
+     ],
+     "consigne": "Calcule $A_v$.",
+     "question": "$A_v$ = ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.2
+     },
+     "indices": [
+      "Diviseur $R_1$, $R_2$.",
+      "$\\frac{R_2}{R_1 + R_2}$"
+     ],
+     "corrige": "$A_v = \\dfrac{1}{5} = \\mathbf{0{,}2}$",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.4"
+     ],
+     "consigne": "Calcule $\\omega_1 = \\frac{1}{R_1C}$ (rad/s).",
+     "question": "$\\omega_1$ = ? (rad/s)",
+     "rep": {
+      "type": "nombre",
+      "attendu": 10000,
+      "tol": 1
+     },
+     "indices": [
+      "$R_1$ en Ω, $C$ en F.",
+      "$\\frac{1}{[[R1]]\\times 10^3 \\times [[C]]\\times 10^{-9}}$"
+     ],
+     "corrige": "$\\omega_1 = \\dfrac{1}{R_1C} = \\dfrac{1}{4\\times 10^3 \\times 25\\times 10^{-9}} \\approx \\mathbf{10000\\ \\text{rad/s}}$",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.4"
+     ],
+     "consigne": "Calcule $\\omega_2 = \\frac{R_1 + R_2}{R_1R_2C}$ (rad/s). Astuce : $\\omega_2 = \\omega_1 / A_v$.",
+     "question": "$\\omega_2$ = ? (rad/s)",
+     "rep": {
+      "type": "nombre",
+      "attendu": 50000,
+      "tol": 1
+     },
+     "indices": [
+      "$\\omega_2 = \\omega_1/A_v$",
+      "Vérifie que $\\omega_2 > \\omega_1$."
+     ],
+     "corrige": "$\\omega_2 = \\dfrac{\\omega_1}{A_v} \\approx \\mathbf{50000\\ \\text{rad/s}}$",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.4"
+     ],
+     "consigne": "Gain en basse fréquence, en dB.",
+     "question": "$G_{BF}$ = ? (dB)",
+     "rep": {
+      "type": "nombre",
+      "attendu": -13.979400086720375,
+      "tol": 0.15
+     },
+     "indices": [
+      "$\\underline T \\to A_v$",
+      "$20\\log A_v$"
+     ],
+     "corrige": "$G_{BF} = 20\\log A_v = \\mathbf{-14\\ \\text{dB}}$",
+     "guide": true,
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.4"
+     ],
+     "consigne": "Gain en haute fréquence, en dB.",
+     "question": "$G_{HF}$ = ? (dB)",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0,
+      "tol": 0.15
+     },
+     "indices": [
+      "$\\underline T \\to A_v\\,\\frac{\\omega_2}{\\omega_1}$",
+      "$A_v\\omega_2/\\omega_1 = 1$"
+     ],
+     "corrige": "$G_{HF} = \\mathbf{0\\ \\text{dB}}$ ($\\underline T \\to 1$)",
+     "guide": true,
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.4"
+     ],
+     "consigne": "Pulsation de coupure à −3 dB : $G_{max} = 0$ dB, donc $|\\underline T|^2 = \\frac{1}{2}$. On trouve $\\omega_c = \\omega_2\\sqrt{1 - 2A_v^2}$.",
+     "question": "$\\omega_c$ (−3 dB) = ? (rad/s)",
+     "rep": {
+      "type": "nombre",
+      "attendu": 47958.31523312719
+     },
+     "indices": [
+      "$A_v^2\\frac{1 + (\\omega/\\omega_1)^2}{1 + (\\omega/\\omega_2)^2} = \\frac{1}{2}$, avec $\\frac{A_v}{\\omega_1} = \\frac{1}{\\omega_2}$.",
+      "$\\omega_c = \\omega_2\\sqrt{1 - 2A_v^2}$"
+     ],
+     "corrige": "$\\omega_c = \\omega_2\\sqrt{1 - 2A_v^2} \\approx \\mathbf{47958\\ \\text{rad/s}}$",
+     "duree": 4
+    }
+   ]
+  },
+  {
+   "id": "ea5-102",
+   "notion": "10.2",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "TP2 · Filtre RC : prévoir les mesures",
+   "forme": "exo",
+   "enonce": "Le but : préparer le relevé du TP2 pour le filtre RC (sortie sur $C$), en calculant ce que l'oscilloscope devrait afficher.\n\nDonnées : $R = [[R]]$, $C = [[C]]$, entrée sinusoïdale de fréquence $f = [[F]]$.\n\nExemple : $R = 1\\ \\text{k}\\Omega$, $C = 100\\ \\text{nF}$ donnent $f_c \\approx 1{,}59\\ \\text{kHz}$.",
+   "figure": {
+    "type": "modele",
+    "modele": "rc",
+    "vals": {
+     "R": "[[R]]",
+     "C": "[[C]]"
+    }
+   },
+   "duree": 5,
+   "variantes": {
+    "gen": "tp2-rc",
+    "liste": [
+     {
+      "R": "4,7 kΩ",
+      "C": "100 nF",
+      "F": "10\\,f_c"
+     }
+    ]
+   },
+   "guidage": "1. $f_c$ · 2. $|\\underline T| = \\frac{1}{\\sqrt{1 + (f/f_c)^2}}$ · 3. $G$ en dB · 4. $\\varphi = -\\arctan(f/f_c)$ · 5. type de filtre.",
+   "etapes": [
+    {
+     "notions": [
+      "10.2"
+     ],
+     "consigne": "Fréquence de coupure.",
+     "question": "$f_c$ = ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 338.62753849339435,
+      "unite": "Hz"
+     },
+     "indices": [
+      "$f_c = \\frac{1}{2\\pi RC}$",
+      "$R$ en Ω, $C$ en F."
+     ],
+     "corrige": "$f_c = \\dfrac{1}{2\\pi RC} \\approx \\mathbf{339\\ \\text{Hz}}$",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.2"
+     ],
+     "consigne": "Module de la fonction de transfert à $f$ (sans unité).",
+     "question": "$|\\underline T(f)|$ = ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.09950371902099892
+     },
+     "indices": [
+      "$\\frac{\\omega}{\\omega_c} = \\frac{f}{f_c}$",
+      "$\\frac{1}{\\sqrt{1 + (f/f_c)^2}}$"
+     ],
+     "corrige": "$|\\underline T| = \\dfrac{1}{\\sqrt{1 + 10^2}} \\approx \\mathbf{0{,}1}$",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.2"
+     ],
+     "consigne": "Gain en dB.",
+     "question": "$G(f)$ = ? (dB)",
+     "rep": {
+      "type": "nombre",
+      "attendu": -20.043213737826427,
+      "tol": 0.15
+     },
+     "indices": [
+      "$G = 20\\log|\\underline T|$",
+      "Négatif : c'est une atténuation."
+     ],
+     "corrige": "$G \\approx \\mathbf{-20\\ \\text{dB}}$",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.2"
+     ],
+     "consigne": "Déphasage de la sortie (degrés).",
+     "question": "$\\varphi(f)$ = ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": -84.28940686250037,
+      "tol": 0.3,
+      "deg": true
+     },
+     "indices": [
+      "$\\arg\\frac{1}{1 + jx} = -\\arctan x$",
+      "$x = f/f_c$"
+     ],
+     "corrige": "$\\varphi = -\\arctan(10) \\approx \\mathbf{-84{,}3^\\circ}$",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.2"
+     ],
+     "consigne": "Quel type de filtre ? Réponds « passe-bas » ou « passe-haut ».",
+     "question": "Type de filtre ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "passe-bas",
+       "passe bas"
+      ]
+     },
+     "indices": [
+      "En HF, $C$ est un fil.",
+      "La sortie s'annule en HF."
+     ],
+     "corrige": "Sortie sur $C$ : **passe-bas**.",
+     "duree": 0.5
+    }
+   ]
+  },
+  {
+   "id": "ea5-103",
+   "notion": "10.3",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "TP2 · Filtre CR : influence de la position des composants",
+   "forme": "exo",
+   "enonce": "Le but : même travail que pour le RC, après avoir inversé $R$ et $C$ (sortie sur $R$).\n\nDonnées : $R = [[R]]$, $C = [[C]]$, entrée de fréquence $f = [[F]]$. $\\underline T = \\dfrac{j f/f_c}{1 + j f/f_c}$.\n\nExemple : en $f = f_c$, $|\\underline T| = 0{,}707$ et $\\varphi = +45°$.",
+   "figure": {
+    "type": "modele",
+    "modele": "cr",
+    "vals": {
+     "R": "[[R]]",
+     "C": "[[C]]"
+    }
+   },
+   "duree": 5,
+   "variantes": {
+    "gen": "tp2-cr",
+    "liste": [
+     {
+      "R": "1 kΩ",
+      "C": "220 nF",
+      "F": "0,01\\,f_c"
+     }
+    ]
+   },
+   "guidage": "1. $f_c$ (même formule) · 2. $|\\underline T| = \\frac{x}{\\sqrt{1 + x^2}}$ avec $x = f/f_c$ · 3. $G$ · 4. $\\varphi = 90° - \\arctan x$ · 5. type.",
+   "etapes": [
+    {
+     "notions": [
+      "10.3"
+     ],
+     "consigne": "Fréquence de coupure.",
+     "question": "$f_c$ = ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 723.4315595086151,
+      "unite": "Hz"
+     },
+     "indices": [
+      "Même formule que le RC.",
+      "$\\frac{1}{2\\pi RC}$"
+     ],
+     "corrige": "$f_c \\approx \\mathbf{723\\ \\text{Hz}}$",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.3"
+     ],
+     "consigne": "Module de $\\underline T$ à $f$.",
+     "question": "$|\\underline T(f)|$ = ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.009999500037496877
+     },
+     "indices": [
+      "$|jx| = x$, $|1 + jx| = \\sqrt{1 + x^2}$",
+      "$\\frac{x}{\\sqrt{1 + x^2}}$"
+     ],
+     "corrige": "$|\\underline T| = \\dfrac{0{,}01}{\\sqrt{1 + 0{,}01^2}} \\approx \\mathbf{0{,}01}$",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.3"
+     ],
+     "consigne": "Gain en dB.",
+     "question": "$G(f)$ = ? (dB)",
+     "rep": {
+      "type": "nombre",
+      "attendu": -40.00043427276863,
+      "tol": 0.15
+     },
+     "indices": [
+      "$20\\log|\\underline T|$",
+      "Proche de 0 dB si $f \\gg f_c$."
+     ],
+     "corrige": "$G \\approx \\mathbf{-40\\ \\text{dB}}$",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.3"
+     ],
+     "consigne": "Déphasage (degrés).",
+     "question": "$\\varphi(f)$ = ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 89.42706130231652,
+      "tol": 0.3,
+      "deg": true
+     },
+     "indices": [
+      "$\\arg(jx) - \\arg(1 + jx)$",
+      "$90 - \\arctan x$"
+     ],
+     "corrige": "$\\varphi = 90^\\circ - \\arctan(0{,}01) \\approx \\mathbf{89{,}4^\\circ}$",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.3"
+     ],
+     "consigne": "Quel type de filtre ? « passe-bas » ou « passe-haut ».",
+     "question": "Type de filtre ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "passe-haut",
+       "passe haut"
+      ]
+     },
+     "indices": [
+      "En BF, $C$ est ouvert.",
+      "La sortie s'annule en BF."
+     ],
+     "corrige": "Sortie sur $R$ : **passe-haut**.",
+     "duree": 0.5
+    }
+   ]
+  },
+  {
+   "id": "ea5-104",
+   "notion": "10.5",
+   "brique": "ea-5-ordre1-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "TP2 · Réponse d'un RC à un créneau",
+   "forme": "exo",
+   "enonce": "Le but : prévoir la tension $u_C$ quand on applique au RC un créneau de 0 à $E = [[E]]\\ \\text{V}$ (offset 2,5 V, amplitude crête à crête 5 V) de fréquence $[[FR]]$.\n\nDonnées : $R = [[R]]$, $C = [[C]]$, condensateur initialement déchargé.\n\nRappel : charge $u_C = E(1 - e^{-t/\\tau})$, décharge $u_C = E\\,e^{-t/\\tau}$.",
+   "figure": {
+    "type": "modele",
+    "modele": "rc",
+    "vals": {
+     "R": "[[R]]",
+     "C": "[[C]]",
+     "e": "e1"
+    }
+   },
+   "duree": 6,
+   "variantes": {
+    "gen": "tp2-charge",
+    "liste": [
+     {
+      "R": "2 kΩ",
+      "C": "100 nF",
+      "FR": "500 Hz",
+      "FH": "10 kHz",
+      "E": "5"
+     }
+    ]
+   },
+   "guidage": "1. $\\tau = RC$ · 2. $u_C(\\tau)$ · 3. temps de montée $2{,}2\\tau$ · 4. comparer $T/2$ à $\\tau$ · 5. que se passe-t-il à haute fréquence ?",
+   "etapes": [
+    {
+     "notions": [
+      "10.5"
+     ],
+     "consigne": "Constante de temps.",
+     "question": "$\\tau$ = ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.0002,
+      "unite": "s"
+     },
+     "indices": [
+      "$\\tau = RC$",
+      "$R$ en Ω, $C$ en F."
+     ],
+     "corrige": "$\\tau = RC = 2\\ \\text{k}\\Omega \\times 100\\ \\text{n}\\text{F} = \\mathbf{200\\ \\mu \\text{s}}$",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.5"
+     ],
+     "consigne": "Tension aux bornes de $C$ au bout d'une constante de temps (charge).",
+     "question": "$u_C(\\tau)$ = ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 3.1606027941427883,
+      "unite": "V"
+     },
+     "indices": [
+      "$E(1 - e^{-1})$",
+      "$\\approx 0{,}63E$"
+     ],
+     "corrige": "$u_C(\\tau) = E(1 - e^{-1}) \\approx 0{,}63 \\times 5 = \\mathbf{3{,}16\\ \\text{V}}$",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.5"
+     ],
+     "consigne": "Temps de montée de 10 % à 90 % de $E$ : $t_m = \\tau\\ln 9$.",
+     "question": "$t_m$ = ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.00044000000000000007,
+      "unite": "s"
+     },
+     "indices": [
+      "$u_C = 0{,}1E$ en $t_1 = \\tau\\ln\\frac{1}{0{,}9}$, $0{,}9E$ en $t_2 = \\tau\\ln 10$.",
+      "$t_m \\approx 2{,}2\\tau$"
+     ],
+     "corrige": "Temps de montée (10 % → 90 %) : $t_m = \\tau(\\ln 0{,}9 - \\ln 0{,}1) = \\tau\\ln 9 \\approx 2{,}2\\tau = \\mathbf{440\\ \\mu \\text{s}}$",
+     "duree": 2
+    },
+    {
+     "notions": [
+      "10.5"
+     ],
+     "consigne": "Combien de constantes de temps dure une demi-période ? (nombre sans unité : $\\frac{T/2}{\\tau}$)",
+     "question": "$\\frac{T/2}{\\tau}$ = ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 5
+     },
+     "indices": [
+      "$T = 1/f$",
+      "$\\frac{1}{2f\\tau}$"
+     ],
+     "corrige": "Demi-période $\\dfrac{T}{2} = 1\\ \\text{m}\\text{s}$, soit $\\mathbf{5\\,\\tau}$ : moins de 5τ, la charge n'est pas complète.",
+     "duree": 1
+    },
+    {
+     "notions": [
+      "10.5"
+     ],
+     "consigne": "On passe à $[[FH]]$ : $T/2$ devient bien plus petit que $\\tau$. Quelle forme prend $u_C$ ? Réponds par un mot : « triangulaire », « carrée » ou « nulle ».",
+     "question": "Forme de $u_C$ à haute fréquence ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "triangulaire",
+       "triangle"
+      ]
+     },
+     "indices": [
+      "Seul le tout début des exponentielles est visible.",
+      "Le début d'une exponentielle ressemble à une droite."
+     ],
+     "corrige": "Le condensateur n'a pas le temps de se charger : $u_C$ fait des petits segments quasi droits autour de la moyenne : **triangulaire**. Le RC intègre le créneau.",
+     "duree": 1
+    }
+   ]
+  }
+ ]
+}

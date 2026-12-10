@@ -1,0 +1,4289 @@
+{
+ "id": "c-7-fonctions",
+ "module": "langage-c",
+ "titre": "Fonctions",
+ "ordre": 7,
+ "sources": [
+  "Les fonctions en langage C"
+ ],
+ "tldr": [
+  "Prototype `int f(int x);` (avant main, avec ;) · définition `int f(int x) { … }` · appel `y = f(3);`.",
+  "`void` = ne renvoie rien · sinon `return valeur;` obligatoire, et il termine la fonction.",
+  "Locale : visible dans sa fonction, détruite à la sortie · globale : partout, à éviter.",
+  "Par valeur = copie (l'original ne change pas) · par adresse : `void f(int *x)`, appel `f(&n)`, modification `*x = …`.",
+  "Tableau en paramètre : `void f(int t[], int n)` · appel `f(t, n)` · la fonction modifie l'original.",
+  "Module : `.h` = prototypes + gardes `#ifndef / #define / #endif` · `.c` = corps · `#include \"module.h\"`."
+ ],
+ "notions": [
+  {
+   "id": "7.1",
+   "titre": "Anatomie d'une fonction : prototype et définition",
+   "pre": [
+    "1.2",
+    "2.1"
+   ],
+   "corps": "Une **fonction** est un bloc de code **nommé et réutilisable** qui accomplit une tâche. Elle permet de découper un programme en sous-problèmes plus simples.\n\n| Avantage | Concrètement |\n|---|---|\n| Réutilisabilité | écrite une fois, appelée partout |\n| Lisibilité | `moyenne(notes, n)` se lit comme une phrase |\n| Maintenance | une correction à un seul endroit |\n| Abstraction | on utilise `sqrt` sans savoir comment elle calcule |\n\n### Les trois morceaux\n```c\n#include <stdio.h>\n\nint multiplier(int x, int y);          // 1. PROTOTYPE (avant main), avec ;\n\nint main(void) {\n    int produit = multiplier(5, 7);    // 3. APPEL : arguments 5 et 7\n    printf(\"%d\\n\", produit);           // 35\n    return 0;\n}\n\nint multiplier(int x, int y) {         // 2. DÉFINITION : le corps\n    return x * y;\n}\n```\n\n| Partie | Exemple | Rôle |\n|---|---|---|\n| Type de retour | `int` | type de la valeur renvoyée (`void` : rien) |\n| Nom | `multiplier` | `lower_snake_case`, parlant |\n| Paramètres | `(int x, int y)` | les données reçues, chacune avec son type |\n| Corps | `{ return x * y; }` | les instructions |\n\n> **À retenir** : le **prototype** se termine par `;` et annonce la fonction au compilateur ; la **définition** contient le corps entre accolades. Lors de l'appel, les **arguments** (`5`, `7`) sont copiés dans les **paramètres** (`x`, `y`).\n\n> **Piège** : sans prototype, une fonction définie **après** `main` est inconnue au moment où `main` l'appelle.",
+   "bloques": {
+    "rappel": "Un appel `f(a, b)` exécute le corps de `f` avec ses paramètres initialisés aux valeurs de `a` et `b`, puis revient là où on en était, avec la valeur renvoyée par `return`.",
+    "autre": "Une fonction est une recette rangée dans un classeur : le prototype est l'entrée du sommaire, la définition est la page de la recette, l'appel c'est « fais-moi la recette 12 avec ces ingrédients »."
+   },
+   "pasapas": [
+    {
+     "titre": "Pourquoi des fonctions ?",
+     "texte": "Quand un programme grossit, tout mettre dans `main` devient illisible. Une **fonction** est un bloc de code **nommé et réutilisable** qui accomplit une tâche précise.\n\n| Avantage | Concrètement |\n|---|---|\n| Réutilisabilité | écrite une fois, appelée partout |\n| Lisibilité | `moyenne(notes, n)` se lit comme une phrase |\n| Maintenance | une correction à un seul endroit |\n| Abstraction | tu utilises `sqrt` sans savoir comment elle calcule |"
+    },
+    {
+     "titre": "Un exemple complet",
+     "texte": "```c\n#include <stdio.h>\n\nint multiplier(int x, int y);          // 1. prototype\n\nint main(void) {\n    int produit = multiplier(5, 7);    // 3. appel\n    printf(\"%d\\n\", produit);           // 35\n    return 0;\n}\n\nint multiplier(int x, int y) {         // 2. définition\n    return x * y;\n}\n```\n\nTrois morceaux : le **prototype**, la **définition**, l'**appel**. On les voit un par un."
+    },
+    {
+     "titre": "L'en-tête d'une fonction",
+     "texte": "```c\nint multiplier(int x, int y)\n```\n\n| Partie | Rôle |\n|---|---|\n| `int` | **type de retour** : le type de la valeur renvoyée (`void` si rien) |\n| `multiplier` | le **nom** (`lower_snake_case`, qui décrit l'action) |\n| `(int x, int y)` | les **paramètres** : les données reçues, chacune avec son type |\n\nLes paramètres sont des variables locales qui n'existent que dans la fonction."
+    },
+    {
+     "titre": "La définition : le corps",
+     "texte": "```c\nint multiplier(int x, int y) {\n    return x * y;\n}\n```\n\nLe **corps** est le bloc entre accolades. `return` renvoie la valeur à celui qui a appelé la fonction et **termine** la fonction. Le type de la valeur doit correspondre au type de retour (`int` ici)."
+    },
+    {
+     "titre": "L'appel : arguments et paramètres",
+     "texte": "```c\nint produit = multiplier(5, 7);\n```\n\nLes valeurs `5` et `7` sont les **arguments**. À l'appel, elles sont **copiées** dans les paramètres : `x` reçoit 5, `y` reçoit 7. La fonction calcule `35`, le renvoie, et `produit` le reçoit.\n\nUn appel est une expression : tu peux l'écrire directement dans un `printf` ou un calcul."
+    },
+    {
+     "titre": "Le prototype",
+     "texte": "```c\nint multiplier(int x, int y);     // avec ; à la fin\n```\n\nLe compilateur lit le fichier de haut en bas. Si `multiplier` est définie **après** `main`, il ne la connaît pas encore quand `main` l'appelle. Le **prototype** (l'en-tête suivi d'un `;`) la lui annonce.\n\nAlternative : définir la fonction **avant** `main`, mais les prototypes en haut du fichier donnent une vue d'ensemble."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-7-fonctions-ctl-0",
+      "question": "Qu'est-ce qui distingue un prototype d'une définition ?",
+      "rep": {
+       "type": "choix",
+       "bon": "le prototype se termine par ; et n'a pas de corps",
+       "pieges": [
+        {
+         "t": "le prototype a un corps entre accolades"
+        },
+        {
+         "t": "aucune différence"
+        },
+        {
+         "t": "le prototype n'a pas de type de retour"
+        }
+       ]
+      },
+      "corrige": "Le prototype annonce la signature (avec ;) ; la définition contient le corps."
+     }
+    }
+   ]
+  },
+  {
+   "id": "7.2",
+   "titre": "Fonctions avec ou sans valeur de retour",
+   "pre": [
+    "7.1"
+   ],
+   "corps": "| | Fonction **sans sortie** (`void`) | Fonction **avec sortie** |\n|---|---|---|\n| Type de retour | `void` | `int`, `float`, `double`, `char`… |\n| Sert à | **faire** quelque chose (afficher, remplir…) | **calculer** une valeur |\n| `return` | facultatif (`return;` sans valeur) | **obligatoire**, avec une valeur du bon type |\n| Appel | `afficher_bienvenue(\"Marie\");` | `int m = maximum(15, 23);` |\n\n```c\nvoid afficher_ligne(int n) {          // ne renvoie rien\n    for (int i = 0; i < n; i++) printf(\"-\");\n    printf(\"\\n\");\n}\n\nint maximum(int a, int b) {           // renvoie un int\n    if (a > b) return a;\n    return b;\n}\n\nint main(void) {\n    afficher_ligne(10);               // ----------\n    printf(\"%d\\n\", maximum(15, 23));  // 23 : l'appel est utilisable dans une expression\n    return 0;\n}\n```\n\n> **À retenir** : `return` **termine immédiatement** la fonction. Dans `maximum`, si `a > b`, la ligne `return b;` n'est jamais atteinte.\n\n> **Piège** : une fonction `int` qui n'atteint aucun `return` renvoie n'importe quoi (dans l'éditeur : « Il manque un return »).",
+   "bloques": {
+    "rappel": "Une fonction avec sortie s'utilise comme une valeur : dans un `printf`, un calcul, une condition (`if (est_pair(n))`). Une fonction `void` s'appelle seule, comme une instruction.",
+    "autre": "Une fonction `void` est un employé à qui on confie une tâche (« range le bureau ») ; une fonction avec retour est un employé à qui on pose une question (« combien de dossiers ? ») et qui te rend une réponse."
+   },
+   "pasapas": [
+    {
+     "titre": "Deux sortes de fonctions",
+     "texte": "- Certaines fonctions **font** quelque chose (afficher, remplir un tableau) sans produire de résultat : type `void`.\n- D'autres **calculent** une valeur et la renvoient : type `int`, `double`, `char`…\n\nLe type de retour dans l'en-tête dit dans quelle catégorie on est."
+    },
+    {
+     "titre": "Sans valeur de retour : void",
+     "texte": "```c\nvoid afficher_ligne(int n) {\n    for (int i = 0; i < n; i++) printf(\"-\");\n    printf(\"\\n\");\n}\n\nafficher_ligne(10);     // ----------\n```\n\n`void` signifie « rien ». Pas de `return valeur;` (au plus un `return;` pour sortir plus tôt). On l'appelle comme une **instruction**, on n'en récupère rien."
+    },
+    {
+     "titre": "Avec valeur de retour",
+     "texte": "```c\nint maximum(int a, int b) {\n    if (a > b) return a;\n    return b;\n}\n\nint m = maximum(15, 23);          // m vaut 23\nprintf(\"%d\\n\", maximum(15, 23));  // l'appel est une expression\n```\n\nLe `return` est **obligatoire** et doit renvoyer une valeur du bon type. Comme l'appel vaut cette valeur, on peut l'affecter, l'afficher, l'utiliser dans un calcul."
+    },
+    {
+     "titre": "return termine la fonction",
+     "texte": "Dès qu'un `return` est exécuté, la fonction s'arrête et rend la main. Dans `maximum` :\n\n- si `a > b` → `return a;` et la ligne suivante n'est **jamais** lue ;\n- sinon, on passe à `return b;`.\n\nOn écrit donc souvent un `return` précoce pour les cas simples, ce qui évite des `else` inutiles."
+    },
+    {
+     "titre": "Le piège du return manquant",
+     "texte": "```c\nint signe(int n) {\n    if (n > 0) return 1;\n    if (n < 0) return -1;\n    // si n == 0 : aucun return !\n}\n```\n\nSi aucun `return` n'est atteint, la fonction renvoie **n'importe quoi**. Chaque chemin possible doit se terminer par un `return`. Ici, ajoute `return 0;` à la fin. L'éditeur du module te dira « Il manque un return »."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-7-fonctions-ctl-1",
+      "question": "Quel type de retour donne-t-on à une fonction qui affiche un message sans rien renvoyer ?",
+      "rep": {
+       "type": "choix",
+       "bon": "void",
+       "pieges": [
+        {
+         "t": "int"
+        },
+        {
+         "t": "char"
+        },
+        {
+         "t": "aucun"
+        }
+       ]
+      },
+      "corrige": "`void` signifie « ne renvoie rien »."
+     }
+    }
+   ]
+  },
+  {
+   "id": "7.3",
+   "titre": "Variables locales et globales",
+   "pre": [
+    "7.1"
+   ],
+   "corps": "La **portée** d'une variable, c'est l'endroit du programme où on peut l'utiliser.\n\n| | Variable **locale** | Variable **globale** |\n|---|---|---|\n| Déclarée | dans une fonction (ou un bloc `{ }`) | en dehors de toute fonction, en haut du fichier |\n| Visible | uniquement dans sa fonction / son bloc | dans tout le fichier |\n| Durée de vie | créée à l'entrée, **détruite à la sortie** | toute l'exécution |\n| Sans initialisation | valeur quelconque | 0 |\n| Conseil | **à privilégier** | à éviter : dépendances cachées |\n\n```c\nint compteur = 0;                  // GLOBALE\n\nvoid incrementer(void) {\n    int valeur = 5;                // LOCALE à incrementer\n    compteur++;                    // OK : la globale est visible\n    valeur++;                      // OK\n}\n\nint main(void) {\n    incrementer();\n    incrementer();\n    printf(\"%d\\n\", compteur);      // 2\n    // printf(\"%d\", valeur);       // ERREUR : valeur n'existe pas ici\n    return 0;\n}\n```\n\n> **À retenir** : deux fonctions peuvent avoir chacune une variable `i` : ce sont **deux variables différentes**.\n\n> **Astuce** : plutôt qu'une globale, passe les données en **paramètres** et récupère le résultat avec `return`.",
+   "bloques": {
+    "rappel": "Une variable locale naît quand la fonction démarre et disparaît quand elle se termine : sa valeur n'est pas conservée d'un appel à l'autre.",
+    "autre": "Une variable locale est un brouillon qu'on jette à la fin de l'exercice ; une globale est le tableau de la salle, que tout le monde voit et peut effacer."
+   },
+   "pasapas": [
+    {
+     "titre": "La portée",
+     "texte": "La **portée** d'une variable, c'est la zone du programme où l'on peut s'en servir. Il y a deux grandes familles : les variables **locales** et les variables **globales**."
+    },
+    {
+     "titre": "Variable locale",
+     "texte": "Une variable déclarée **dans une fonction** (ou dans un bloc `{ }`) est locale :\n\n- elle n'est visible que dans cette fonction ;\n- elle est **créée** à l'entrée de la fonction, **détruite** à la sortie ;\n- sans initialisation, elle contient une valeur quelconque.\n\nLes paramètres sont aussi des variables locales."
+    },
+    {
+     "titre": "Variable globale",
+     "texte": "Une variable déclarée **en dehors de toute fonction**, en haut du fichier, est globale :\n\n- elle est visible dans tout le fichier ;\n- elle existe pendant toute l'exécution ;\n- sans initialisation, elle vaut 0.\n\n```c\nint compteur = 0;      // GLOBALE\n```"
+    },
+    {
+     "titre": "Les deux ensemble, pas à pas",
+     "texte": "```c\nint compteur = 0;                  // globale\n\nvoid incrementer(void) {\n    int valeur = 5;                // locale à incrementer\n    compteur++;                    // OK : la globale est visible\n    valeur++;\n}\n\nint main(void) {\n    incrementer();\n    incrementer();\n    printf(\"%d\\n\", compteur);      // 2\n    // printf(\"%d\", valeur);       // ERREUR : valeur n'existe pas ici\n    return 0;\n}\n```\n\nChaque appel crée un nouveau `valeur` et le détruit à la fin ; `compteur` garde sa valeur d'un appel à l'autre."
+    },
+    {
+     "titre": "Que privilégier ?",
+     "texte": "Deux fonctions peuvent chacune avoir une variable `i` : ce sont **deux variables différentes**, sans conflit.\n\nLes globales sont à éviter : n'importe quelle fonction peut les modifier, donc on ne sait plus qui a changé quoi (« dépendances cachées »). Préfère passer les données en **paramètres** et récupérer le résultat avec **`return`**."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-7-fonctions-ctl-2",
+      "question": "Que devient une variable locale quand la fonction se termine ?",
+      "rep": {
+       "type": "choix",
+       "bon": "elle est détruite",
+       "pieges": [
+        {
+         "t": "elle garde sa valeur pour l'appel suivant"
+        },
+        {
+         "t": "elle devient globale"
+        },
+        {
+         "t": "elle vaut 0"
+        }
+       ]
+      },
+      "corrige": "Sa durée de vie est celle de l'exécution de la fonction."
+     }
+    }
+   ]
+  },
+  {
+   "id": "7.4",
+   "titre": "Le passage par valeur",
+   "pre": [
+    "7.1",
+    "7.3"
+   ],
+   "corps": "Par défaut, une fonction reçoit une **copie** de chaque argument. Modifier le paramètre ne change **pas** la variable d'origine.\n\n```c\nvoid doubler(int x) {\n    x = x * 2;                         // modifie la COPIE\n    printf(\"Dans la fonction : %d\\n\", x);\n}\n\nint main(void) {\n    int nombre = 5;\n    doubler(nombre);\n    printf(\"Après l'appel : %d\\n\", nombre);\n    return 0;\n}\n```\n```text\nDans la fonction : 10\nAprès l'appel : 5\n```\n\n| Avantage | Inconvénient |\n|---|---|\n| les données d'origine sont protégées, pas d'effet de bord | impossible de modifier la variable d'origine |\n\n> **À retenir** : pour qu'une fonction **renvoie un résultat** avec le passage par valeur, elle utilise `return` : `nombre = doubler(nombre);` avec `int doubler(int x) { return x * 2; }`.",
+   "bloques": {
+    "rappel": "Au moment de l'appel, la valeur de `nombre` (5) est recopiée dans le paramètre `x`. Ensuite, `x` et `nombre` sont deux cases mémoire indépendantes.",
+    "autre": "Tu donnes une **photocopie** de ton document : la personne peut gribouiller dessus, ton original ne change pas."
+   },
+   "pasapas": [
+    {
+     "titre": "Une fonction reçoit une copie",
+     "texte": "Par défaut, quand tu appelles `f(n)`, la fonction ne reçoit pas `n` lui-même mais une **copie de sa valeur**. C'est le **passage par valeur**.\n\nConséquence : si la fonction modifie son paramètre, elle modifie la copie. La variable d'origine n'est pas touchée."
+    },
+    {
+     "titre": "Un exemple",
+     "texte": "```c\nvoid doubler(int x) {\n    x = x * 2;                         // modifie la COPIE\n    printf(\"Dans la fonction : %d\\n\", x);\n}\n\nint main(void) {\n    int nombre = 5;\n    doubler(nombre);\n    printf(\"Après l'appel : %d\\n\", nombre);\n    return 0;\n}\n```"
+    },
+    {
+     "titre": "Ce qui se passe en mémoire",
+     "texte": "1. `nombre` vaut 5 dans `main`.\n2. À l'appel, une **nouvelle** variable `x` est créée et reçoit la valeur 5.\n3. `x = x * 2` : `x` devient 10. `nombre` n'a pas bougé.\n4. À la fin de `doubler`, `x` est détruite.\n\n```text\nDans la fonction : 10\nAprès l'appel : 5\n```"
+    },
+    {
+     "titre": "Avantages et limites",
+     "texte": "| Avantage | Inconvénient |\n|---|---|\n| tes données sont protégées : la fonction ne peut pas les abîmer | impossible de modifier la variable d'origine |\n\nPour **récupérer un résultat**, on utilise `return` :\n\n```c\nint doubler(int x) { return x * 2; }\nnombre = doubler(nombre);     // nombre vaut maintenant 10\n```"
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-7-fonctions-ctl-3",
+      "question": "Avec `void doubler(int x) { x = x * 2; }` et `int n = 5; doubler(n);`, que vaut `n` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "5",
+       "pieges": [
+        {
+         "t": "10"
+        },
+        {
+         "t": "0"
+        },
+        {
+         "t": "on ne peut pas savoir"
+        }
+       ]
+      },
+      "corrige": "La fonction a modifié une copie : `n` vaut toujours 5."
+     }
+    }
+   ]
+  },
+  {
+   "id": "7.5",
+   "titre": "Le passage par adresse",
+   "pre": [
+    "7.4",
+    "3.3"
+   ],
+   "corps": "Pour qu'une fonction **modifie la variable d'origine**, on lui passe son **adresse** :\n\n| Étape | Syntaxe |\n|---|---|\n| 1. Le paramètre est un pointeur | `void incrementer(int *x)` |\n| 2. On passe l'adresse à l'appel | `incrementer(&n);` |\n| 3. On modifie la valeur pointée | `(*x)++;` ou `*x = …;` |\n\n```c\nvoid echanger(int *a, int *b) {\n    int temp = *a;    // sauvegarde de la valeur pointée par a\n    *a = *b;          // a reçoit la valeur de b\n    *b = temp;        // b reçoit l'ancienne valeur de a\n}\n\nvoid diviser(int dividende, int diviseur, int *quotient, int *reste) {\n    *quotient = dividende / diviseur;\n    *reste = dividende % diviseur;\n}\n\nint main(void) {\n    int x = 10, y = 20;\n    echanger(&x, &y);              // x = 20, y = 10\n    int q, r;\n    diviser(17, 5, &q, &r);        // q = 3, r = 2 : deux « résultats »\n    printf(\"%d %d %d %d\\n\", x, y, q, r);\n    return 0;\n}\n```\n\n> **À retenir** : le passage par adresse sert à **modifier** des variables, à **renvoyer plusieurs résultats**, et à éviter de copier de grosses données (tableaux, structures).\n\n> **Piège** : `(*x)++` et `*x++` ne font pas la même chose : mets les parenthèses.",
+   "bloques": {
+    "rappel": "`&n` donne l'adresse de `n` ; dans la fonction, `*x` désigne « la case à l'adresse x », donc `n` lui-même (voir le chapitre 8 sur les pointeurs).",
+    "autre": "Au lieu d'une photocopie, tu donnes **l'adresse de ta maison** : la personne y va et peut repeindre la vraie porte."
+   },
+   "pasapas": [
+    {
+     "titre": "Modifier la variable d'origine",
+     "texte": "Le passage par valeur ne permet pas de modifier une variable de l'appelant. Pour y arriver, on ne passe pas sa valeur mais son **adresse** : la fonction sait alors **où** elle est rangée, et peut y écrire."
+    },
+    {
+     "titre": "Les trois étapes",
+     "texte": "| Étape | Syntaxe |\n|---|---|\n| 1. Le paramètre est un pointeur | `void incrementer(int *x)` |\n| 2. On passe l'adresse à l'appel | `incrementer(&n);` |\n| 3. On modifie la valeur pointée | `(*x)++;` ou `*x = …;` |\n\n`*x` désigne la variable de l'appelant, pas une copie."
+    },
+    {
+     "titre": "Exemple : échanger deux valeurs",
+     "texte": "```c\nvoid echanger(int *a, int *b) {\n    int temp = *a;    // valeur pointée par a mise de côté\n    *a = *b;          // a reçoit la valeur de b\n    *b = temp;        // b reçoit l'ancienne valeur de a\n}\n\nint x = 10, y = 20;\nechanger(&x, &y);     // x = 20, y = 10\n```\n\nOn retrouve l'échange à trois variables, mais cette fois il agit sur les variables de `main`."
+    },
+    {
+     "titre": "Renvoyer plusieurs résultats",
+     "texte": "Un `return` ne renvoie qu'une valeur. Avec des adresses, on peut en « renvoyer » plusieurs :\n\n```c\nvoid diviser(int dividende, int diviseur, int *quotient, int *reste) {\n    *quotient = dividende / diviseur;\n    *reste = dividende % diviseur;\n}\n\nint q, r;\ndiviser(17, 5, &q, &r);     // q = 3, r = 2\n```\n\nLes deux derniers paramètres sont des **sorties**."
+    },
+    {
+     "titre": "Pourquoi aussi",
+     "texte": "Le passage par adresse sert à trois choses :\n\n- **modifier** des variables de l'appelant ;\n- **renvoyer plusieurs résultats** ;\n- **éviter de copier** de grosses données (tableaux, structures).\n\nC'est d'ailleurs ce que fait `scanf` avec le `&` : elle reçoit l'adresse de ta variable pour y écrire la valeur lue."
+    },
+    {
+     "titre": "Le piège des parenthèses",
+     "texte": "```c\n(*x)++;    // ✓ incrémente la valeur pointée\n*x++;      // ✗ incrémente le POINTEUR, puis lit\n```\n\nÀ cause des priorités, `*x++` ne fait pas ce qu'on croit. Mets les parenthèses autour de `*x` dès que tu modifies la valeur pointée."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-7-fonctions-ctl-4",
+      "question": "Pour qu'une fonction puisse modifier la variable `n` de `main`, que lui passe-t-on ?",
+      "rep": {
+       "type": "choix",
+       "bon": "&n",
+       "pieges": [
+        {
+         "t": "n"
+        },
+        {
+         "t": "*n"
+        },
+        {
+         "t": "n++"
+        }
+       ]
+      },
+      "corrige": "On passe l'adresse de `n` ; la fonction écrit à cette adresse avec `*`."
+     }
+    }
+   ]
+  },
+  {
+   "id": "7.6",
+   "titre": "Passer un tableau à une fonction",
+   "pre": [
+    "7.5",
+    "5.1"
+   ],
+   "corps": "Quand on passe un tableau à une fonction, ce n'est **pas une copie** : la fonction reçoit l'**adresse de la première case**. Elle peut donc **modifier le tableau d'origine**. Comme elle ne connaît pas sa taille, on la passe **en plus**.\n\n```c\nvoid remplir_tableau(int arr[], int taille) {\n    for (int i = 0; i < taille; i++) {\n        scanf(\"%d\", &arr[i]);\n    }\n}\n\nvoid afficher_tableau(int arr[], int taille) {\n    printf(\"[\");\n    for (int i = 0; i < taille; i++) {\n        printf(\"%d\", arr[i]);\n        if (i < taille - 1) printf(\", \");\n    }\n    printf(\"]\\n\");\n}\n\nint somme_tableau(int arr[], int taille) {\n    int somme = 0;\n    for (int i = 0; i < taille; i++) somme += arr[i];\n    return somme;\n}\n\nint main(void) {\n    int t[5];\n    remplir_tableau(t, 5);        // on passe le nom du tableau, sans []\n    afficher_tableau(t, 5);\n    printf(\"%d\\n\", somme_tableau(t, 5));\n    return 0;\n}\n```\n\n> **À retenir** : à l'appel, on écrit juste le **nom** du tableau (`t`), sans crochets ni `&`. `int arr[]` et `int *arr` sont deux écritures équivalentes pour le paramètre.",
+   "bloques": {
+    "rappel": "Le nom d'un tableau est l'adresse de sa première case : passer `t`, c'est déjà un passage par adresse, d'où la possibilité de modifier les cases.",
+    "autre": "Tu ne photocopies pas le classeur entier : tu donnes l'emplacement de l'étagère, et le nombre de classeurs à traiter."
+   },
+   "pasapas": [
+    {
+     "titre": "Un tableau n'est pas copié",
+     "texte": "Quand on passe un tableau à une fonction, on **ne le copie pas** (ce serait lourd). La fonction reçoit l'**adresse de sa première case**.\n\nDeux conséquences :\n- la fonction peut **modifier le tableau d'origine** ;\n- elle ne connaît pas sa taille, donc on la lui passe **en plus**."
+    },
+    {
+     "titre": "Écrire la fonction",
+     "texte": "```c\nvoid remplir_tableau(int arr[], int taille) {\n    for (int i = 0; i < taille; i++) {\n        scanf(\"%d\", &arr[i]);\n    }\n}\n```\n\nLe paramètre s'écrit `int arr[]` (sans taille) ou `int *arr` : les deux sont équivalents. À l'intérieur, on utilise `arr[i]` comme un tableau normal."
+    },
+    {
+     "titre": "Appeler la fonction",
+     "texte": "```c\nint t[5];\nremplir_tableau(t, 5);\n```\n\nÀ l'appel, on écrit juste le **nom** du tableau : pas de crochets, pas de `&`. `t` désigne déjà l'adresse de la première case."
+    },
+    {
+     "titre": "Lire sans modifier",
+     "texte": "```c\nint somme_tableau(int arr[], int taille) {\n    int somme = 0;\n    for (int i = 0; i < taille; i++) somme += arr[i];\n    return somme;\n}\n```\n\nToujours le même schéma : un paramètre pour le tableau, un pour la taille, une boucle de `0` à `taille - 1`. La fonction renvoie le résultat avec `return`."
+    },
+    {
+     "titre": "Un tableau modifié par la fonction",
+     "texte": "Comme la fonction travaille sur le tableau d'origine, elle peut le modifier :\n\n```c\nvoid mettre_a_zero(int t[], int n) {\n    for (int i = 0; i < n; i++) t[i] = 0;\n}\n```\n\nAprès l'appel `mettre_a_zero(t, 5)`, **le tableau de `main` est à zéro**. Ce comportement est différent des variables simples (passées par valeur)."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-7-fonctions-ctl-5",
+      "question": "Une fonction `void mettre_a_zero(int t[], int n)` met toutes les cases à 0. Après l'appel, le tableau de `main`…",
+      "rep": {
+       "type": "choix",
+       "bon": "contient des 0",
+       "pieges": [
+        {
+         "t": "est inchangé"
+        },
+        {
+         "t": "est détruit"
+        },
+        {
+         "t": "a changé de taille"
+        }
+       ]
+      },
+      "corrige": "La fonction travaille directement sur le tableau d'origine (passage de son adresse)."
+     }
+    }
+   ]
+  },
+  {
+   "id": "7.7",
+   "titre": "Les fonctions de la bibliothèque standard",
+   "pre": [
+    "7.1"
+   ],
+   "corps": "Le C fournit des fonctions prêtes à l'emploi, déclarées dans des **fichiers d'en-tête** :\n\n| En-tête | Fonctions | Rôle |\n|---|---|---|\n| `stdio.h` | `printf`, `scanf`, `getchar`, `puts` | entrées / sorties |\n| `math.h` | `sqrt`, `pow`, `sin`, `cos`, `fabs` | mathématiques (réels `double`) |\n| `string.h` | `strlen`, `strcpy`, `strcmp`, `strcat` | chaînes |\n| `stdlib.h` | `abs`, `rand`, `malloc`, `free`, `exit` | utilitaires généraux |\n\n```c\n#include <stdio.h>\n#include <math.h>\n\nint main(void) {\n    double nombre = 16.0;\n    printf(\"%.2f\\n\", sqrt(nombre));     // 4.00\n    printf(\"%.0f\\n\", pow(2, 10));       // 1024\n    return 0;\n}\n```\n\n> **À retenir** : `sqrt` et `pow` travaillent sur des `double` et renvoient un `double` : affiche-les avec `%f`, pas `%d`.\n\n> **Piège** : oublier le `#include` correspondant donne une fonction « inconnue » (ou un résultat faux).",
+   "bloques": {
+    "rappel": "Un fichier d'en-tête contient les **prototypes** des fonctions de la bibliothèque : l'inclure, c'est permettre au compilateur de vérifier tes appels.",
+    "autre": "La bibliothèque standard est une boîte à outils fournie avec le langage ; `#include` ouvre le bon tiroir."
+   },
+   "pasapas": [
+    {
+     "titre": "Des fonctions déjà écrites",
+     "texte": "Le C est livré avec une **bibliothèque standard** : des centaines de fonctions prêtes à l'emploi. Pour les utiliser, il faut inclure le **fichier d'en-tête** qui les déclare."
+    },
+    {
+     "titre": "Les quatre à connaître",
+     "texte": "| En-tête | Fonctions | Rôle |\n|---|---|---|\n| `stdio.h` | `printf`, `scanf`, `getchar`, `puts` | entrées / sorties |\n| `math.h` | `sqrt`, `pow`, `sin`, `cos`, `fabs` | mathématiques |\n| `string.h` | `strlen`, `strcpy`, `strcmp`, `strcat` | chaînes |\n| `stdlib.h` | `abs`, `rand`, `malloc`, `free`, `exit` | utilitaires généraux |"
+    },
+    {
+     "titre": "Un exemple avec math.h",
+     "texte": "```c\n#include <stdio.h>\n#include <math.h>\n\nint main(void) {\n    double nombre = 16.0;\n    printf(\"%.2f\\n\", sqrt(nombre));     // 4.00\n    printf(\"%.0f\\n\", pow(2, 10));       // 1024\n    return 0;\n}\n```\n\n`sqrt` calcule la racine carrée, `pow(a, b)` calcule *a* puissance *b*."
+    },
+    {
+     "titre": "Réels en entrée et en sortie",
+     "texte": "Les fonctions de `math.h` travaillent sur des `double` et **renvoient un `double`**. Pour les afficher, utilise donc `%f` (ou `%.2f`), pas `%d`.\n\nAutre point : oublier le `#include` correspondant donne une fonction « inconnue » (erreur) ou un résultat faux, car le compilateur ne sait pas quels types elle manipule."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-7-fonctions-ctl-6",
+      "question": "Quel en-tête faut-il inclure pour utiliser `sqrt` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "math.h",
+       "pieges": [
+        {
+         "t": "stdio.h"
+        },
+        {
+         "t": "string.h"
+        },
+        {
+         "t": "stdlib.h"
+        }
+       ]
+      },
+      "corrige": "Les fonctions mathématiques sont déclarées dans math.h."
+     }
+    }
+   ]
+  },
+  {
+   "id": "7.8",
+   "titre": "Les modules : fichiers .h et .c",
+   "pre": [
+    "7.1"
+   ],
+   "corps": "Pour un projet plus gros, on regroupe des fonctions liées dans un **module** réparti sur deux fichiers :\n\n| Fichier | Contient | Rôle |\n|---|---|---|\n| `calculatrice.h` (en-tête) | les **prototypes**, constantes, types | l'interface publique : le « contrat » |\n| `calculatrice.c` (source) | les **définitions** (corps des fonctions) | l'implémentation : la « boîte noire » |\n| `main.c` | `#include \"calculatrice.h\"` puis les appels | utilise le module |\n\n```c\n// calculatrice.h\n#ifndef CALCULATRICE_H        // gardes d'en-tête : le contenu\n#define CALCULATRICE_H        // n'est traité qu'une seule fois\n\nint addition(int a, int b);\nint soustraction(int a, int b);\n\n#endif // CALCULATRICE_H\n```\n```c\n// calculatrice.c\n#include \"calculatrice.h\"\n\nint addition(int a, int b) { return a + b; }\nint soustraction(int a, int b) { return a - b; }\n```\n```c\n// main.c\n#include <stdio.h>\n#include \"calculatrice.h\"   // guillemets : un fichier du projet\n\nint main(void) {\n    printf(\"%d\\n\", addition(10, 5));   // 15\n    return 0;\n}\n```\n\n> **À retenir** : `<stdio.h>` (chevrons) = en-tête du système ; `\"calculatrice.h\"` (guillemets) = en-tête de ton projet. Les **gardes** `#ifndef / #define / #endif` évitent les définitions multiples quand un en-tête est inclus deux fois.\n\n> **Astuce** : chaque `.c` se compile séparément, puis on les lie : `gcc main.c calculatrice.c -o calc`.",
+   "bloques": {
+    "rappel": "Le `.h` dit **ce que** le module sait faire (prototypes) ; le `.c` dit **comment** il le fait (corps). Les autres fichiers n'ont besoin que du `.h`.",
+    "autre": "Le `.h` est la carte du restaurant, le `.c` est la cuisine : le client (`main.c`) commande avec la carte sans entrer en cuisine."
+   },
+   "pasapas": [
+    {
+     "titre": "Pourquoi découper en fichiers",
+     "texte": "Dans un vrai projet, on ne met pas tout dans un seul fichier. On regroupe les fonctions qui vont ensemble dans un **module**, par exemple tout ce qui concerne une calculatrice. Chaque module est réparti sur **deux fichiers**."
+    },
+    {
+     "titre": "Le rôle de chaque fichier",
+     "texte": "| Fichier | Contient | Rôle |\n|---|---|---|\n| `calculatrice.h` | les **prototypes**, constantes, types | l'interface publique : le « contrat » |\n| `calculatrice.c` | les **définitions** des fonctions | l'implémentation : la « boîte noire » |\n| `main.c` | `#include \"calculatrice.h\"` + les appels | utilise le module |\n\nCelui qui utilise le module n'a besoin de lire que le `.h`."
+    },
+    {
+     "titre": "Le fichier d'en-tête",
+     "texte": "```c\n// calculatrice.h\n#ifndef CALCULATRICE_H\n#define CALCULATRICE_H\n\nint addition(int a, int b);\nint soustraction(int a, int b);\n\n#endif\n```\n\nUniquement des **déclarations** : pas de corps de fonction. Les trois lignes `#ifndef / #define / #endif` sont les **gardes d'en-tête**."
+    },
+    {
+     "titre": "À quoi servent les gardes",
+     "texte": "Si deux fichiers incluent chacun `calculatrice.h`, et qu'un troisième inclut ces deux fichiers, le contenu serait lu deux fois : erreur de « définition multiple ».\n\nLes gardes disent : « si `CALCULATRICE_H` n'est pas encore défini, définis-le et lis le contenu ; sinon, passe ». Résultat : le contenu n'est traité qu'**une seule fois**."
+    },
+    {
+     "titre": "Le fichier source et le main",
+     "texte": "```c\n// calculatrice.c\n#include \"calculatrice.h\"\nint addition(int a, int b) { return a + b; }\nint soustraction(int a, int b) { return a - b; }\n```\n```c\n// main.c\n#include <stdio.h>\n#include \"calculatrice.h\"\n\nint main(void) {\n    printf(\"%d\\n\", addition(10, 5));   // 15\n    return 0;\n}\n```\n\n`<…>` (chevrons) pour un en-tête du système, `\"…\"` (guillemets) pour un en-tête de **ton** projet."
+    },
+    {
+     "titre": "Compiler plusieurs fichiers",
+     "texte": "Chaque `.c` se compile séparément, puis le compilateur les assemble :\n\n```bash\ngcc main.c calculatrice.c -o calc\n```\n\n**À retenir** : le `.h` dit **quoi** (les prototypes), le `.c` dit **comment** (les corps). On peut modifier le corps d'une fonction sans toucher à ceux qui l'utilisent."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-7-fonctions-ctl-7",
+      "question": "À quoi servent les lignes `#ifndef CALCULATRICE_H` / `#define CALCULATRICE_H` / `#endif` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "à n'inclure le contenu de l'en-tête qu'une seule fois",
+       "pieges": [
+        {
+         "t": "à définir la fonction main"
+        },
+        {
+         "t": "à compiler plus vite"
+        },
+        {
+         "t": "à déclarer une variable globale"
+        }
+       ]
+      },
+      "corrige": "Ce sont les gardes d'en-tête : elles évitent les définitions multiples."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "c-7-fonctions-b-01",
+   "titre": "Fonctions",
+   "notions": [
+    "7.1",
+    "7.2",
+    "7.3",
+    "7.4",
+    "7.5",
+    "7.6",
+    "7.7",
+    "7.8"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "c7-001",
+   "notion": "7.1",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "7.1"
+     ],
+     "question": "Que manque-t-il à ce prototype ?\n```c\nint carre(int x)\n```",
+     "rep": {
+      "type": "choix",
+      "bon": "un ; à la fin",
+      "pieges": [
+       {
+        "t": "un corps entre accolades"
+       },
+       {
+        "t": "le mot-clé void"
+       },
+       {
+        "t": "rien"
+       }
+      ]
+     },
+     "corrige": "Un prototype se termine par `;`."
+    }
+   ]
+  },
+  {
+   "id": "c7-002",
+   "notion": "7.1",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Qu'affiche `printf(\"%d\", multiplier([[A]], multiplier([[B]], [[C]])));` avec `multiplier(x, y)` qui renvoie `x * y` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "A": "5",
+      "B": "3",
+      "C": "3",
+      "BC": "9",
+      "R": "45"
+     },
+     {
+      "A": "6",
+      "B": "4",
+      "C": "2",
+      "BC": "8",
+      "R": "48"
+     },
+     {
+      "A": "2",
+      "B": "2",
+      "C": "2",
+      "BC": "4",
+      "R": "8"
+     },
+     {
+      "A": "6",
+      "B": "2",
+      "C": "2",
+      "BC": "4",
+      "R": "24"
+     },
+     {
+      "A": "3",
+      "B": "2",
+      "C": "3",
+      "BC": "6",
+      "R": "18"
+     },
+     {
+      "A": "4",
+      "B": "3",
+      "C": "3",
+      "BC": "9",
+      "R": "36"
+     },
+     {
+      "A": "4",
+      "B": "2",
+      "C": "3",
+      "BC": "6",
+      "R": "24"
+     },
+     {
+      "A": "4",
+      "B": "5",
+      "C": "4",
+      "BC": "20",
+      "R": "80"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "7.1"
+     ],
+     "question": "Qu'affiche `printf(\"%d\", multiplier([[A]], multiplier([[B]], [[C]])));` avec `multiplier(x, y)` qui renvoie `x * y` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "On évalue d'abord l'appel intérieur : `multiplier([[B]], [[C]])` vaut [[BC]]. Puis `multiplier([[A]], [[BC]])` vaut **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c7-003",
+   "notion": "7.1",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "7.1"
+     ],
+     "question": "[_] addition(int a, int b)[_]\n\nint main(void) {\n    int s = addition(3, 4);\n    return 0;\n}\n\nint addition(int a, int b) {\n    [_] a + b;\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "int",
+       "void",
+       ";",
+       "{",
+       "return",
+       "printf"
+      ],
+      "attendu": [
+       "int",
+       ";",
+       "return"
+      ]
+     },
+     "corrige": "Prototype `int addition(int a, int b);`, puis `return a + b;` dans la définition."
+    }
+   ]
+  },
+  {
+   "id": "c7-004",
+   "notion": "7.2",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "7.2"
+     ],
+     "question": "Quelle fonction doit obligatoirement contenir un `return valeur;` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "int maximum(int a, int b)",
+      "pieges": [
+       {
+        "t": "void afficher(int n)"
+       },
+       {
+        "t": "void initialiser(int t[], int n)"
+       },
+       {
+        "t": "aucune"
+       }
+      ]
+     },
+     "corrige": "Une fonction qui renvoie un `int` doit renvoyer une valeur."
+    }
+   ]
+  },
+  {
+   "id": "c7-005",
+   "notion": "7.2",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Que renvoie `f([[N]])` ?\n```c\nint f(int n) {\n    if (n > [[S]]) return 1;\n    return 2;\n    return 3;\n}\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "N": "1",
+      "S": "5",
+      "R": "2",
+      "EXP": "1 > 5 est faux : on passe au `return 2;`, qui renvoie **2**."
+     },
+     {
+      "N": "2",
+      "S": "4",
+      "R": "2",
+      "EXP": "2 > 4 est faux : on passe au `return 2;`, qui renvoie **2**."
+     },
+     {
+      "N": "7",
+      "S": "7",
+      "R": "2",
+      "EXP": "7 > 7 est faux : on passe au `return 2;`, qui renvoie **2**."
+     },
+     {
+      "N": "11",
+      "S": "7",
+      "R": "1",
+      "EXP": "11 > 7 : le premier `return` renvoie **1**."
+     },
+     {
+      "N": "5",
+      "S": "4",
+      "R": "1",
+      "EXP": "5 > 4 : le premier `return` renvoie **1**."
+     },
+     {
+      "N": "2",
+      "S": "7",
+      "R": "2",
+      "EXP": "2 > 7 est faux : on passe au `return 2;`, qui renvoie **2**."
+     },
+     {
+      "N": "4",
+      "S": "4",
+      "R": "2",
+      "EXP": "4 > 4 est faux : on passe au `return 2;`, qui renvoie **2**."
+     },
+     {
+      "N": "8",
+      "S": "8",
+      "R": "2",
+      "EXP": "8 > 8 est faux : on passe au `return 2;`, qui renvoie **2**."
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "7.2"
+     ],
+     "question": "Que renvoie `f([[N]])` ?\n```c\nint f(int n) {\n    if (n > [[S]]) return 1;\n    return 2;\n    return 3;\n}\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "[[EXP]] Le `return 3;` n'est jamais atteint : un `return` quitte la fonction immédiatement."
+    }
+   ]
+  },
+  {
+   "id": "c7-006",
+   "notion": "7.2",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "7.2"
+     ],
+     "question": "Laquelle de ces lignes est incorrecte si `void afficher(int n)` ne renvoie rien ?",
+     "rep": {
+      "type": "choix",
+      "bon": "int x = afficher(3);",
+      "pieges": [
+       {
+        "t": "afficher(3);"
+       },
+       {
+        "t": "afficher(2 + 1);"
+       },
+       {
+        "t": "afficher(x);"
+       }
+      ]
+     },
+     "corrige": "Une fonction void ne renvoie aucune valeur à ranger."
+    }
+   ]
+  },
+  {
+   "id": "c7-007",
+   "notion": "7.3",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Qu'affiche ce programme ?\n```c\nint total = [[T0]];\nvoid ajouter(int x) { total += x; }\nint main(void) {\n    ajouter([[A]]); ajouter([[B]]);\n    printf(\"%d\", total);\n    return 0;\n}\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "T0": "0",
+      "A": "4",
+      "B": "2",
+      "R": "6"
+     },
+     {
+      "T0": "10",
+      "A": "9",
+      "B": "8",
+      "R": "27"
+     },
+     {
+      "T0": "100",
+      "A": "7",
+      "B": "8",
+      "R": "115"
+     },
+     {
+      "T0": "10",
+      "A": "9",
+      "B": "6",
+      "R": "25"
+     },
+     {
+      "T0": "100",
+      "A": "8",
+      "B": "4",
+      "R": "112"
+     },
+     {
+      "T0": "10",
+      "A": "7",
+      "B": "3",
+      "R": "20"
+     },
+     {
+      "T0": "0",
+      "A": "2",
+      "B": "1",
+      "R": "3"
+     },
+     {
+      "T0": "10",
+      "A": "9",
+      "B": "2",
+      "R": "21"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "7.3"
+     ],
+     "question": "Qu'affiche ce programme ?\n```c\nint total = [[T0]];\nvoid ajouter(int x) { total += x; }\nint main(void) {\n    ajouter([[A]]); ajouter([[B]]);\n    printf(\"%d\", total);\n    return 0;\n}\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "`total` est **globale** : les deux appels modifient la même variable. [[T0]] + [[A]] + [[B]] = **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c7-008",
+   "notion": "7.3",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "7.3"
+     ],
+     "question": "Une variable déclarée dans `main` peut-elle être utilisée dans une autre fonction ?",
+     "rep": {
+      "type": "choix",
+      "bon": "non, elle est locale à main",
+      "pieges": [
+       {
+        "t": "oui, toujours"
+       },
+       {
+        "t": "oui si elle porte le même nom"
+       },
+       {
+        "t": "oui si elle est initialisée"
+       }
+      ]
+     },
+     "corrige": "Elle est locale : il faut la passer en paramètre."
+    }
+   ]
+  },
+  {
+   "id": "c7-009",
+   "notion": "7.4",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Qu'affiche ce code ?\n```c\nvoid f(int x) { x = [[Z]]; }\nint main(void) {\n    int a = [[A]];\n    f(a);\n    printf(\"%d\", a);\n    return 0;\n}\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "A": "7",
+      "Z": "0"
+     },
+     {
+      "A": "7",
+      "Z": "100"
+     },
+     {
+      "A": "16",
+      "Z": "99"
+     },
+     {
+      "A": "8",
+      "Z": "-1"
+     },
+     {
+      "A": "1",
+      "Z": "99"
+     },
+     {
+      "A": "12",
+      "Z": "100"
+     },
+     {
+      "A": "11",
+      "Z": "-1"
+     },
+     {
+      "A": "20",
+      "Z": "50"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "7.4"
+     ],
+     "question": "Qu'affiche ce code ?\n```c\nvoid f(int x) { x = [[Z]]; }\nint main(void) {\n    int a = [[A]];\n    f(a);\n    printf(\"%d\", a);\n    return 0;\n}\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[A]]"
+     },
+     "corrige": "`f` reçoit une **copie** de `a` : elle met sa copie à [[Z]], mais `a` garde **[[A]]**."
+    }
+   ]
+  },
+  {
+   "id": "c7-010",
+   "notion": "7.5",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Qu'affiche ce code ?\n```c\nvoid f(int *x) { *x = [[Z]]; }\nint main(void) {\n    int a = [[A]];\n    f(&a);\n    printf(\"%d\", a);\n    return 0;\n}\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "A": "13",
+      "Z": "50"
+     },
+     {
+      "A": "1",
+      "Z": "0"
+     },
+     {
+      "A": "18",
+      "Z": "7"
+     },
+     {
+      "A": "7",
+      "Z": "50"
+     },
+     {
+      "A": "9",
+      "Z": "99"
+     },
+     {
+      "A": "19",
+      "Z": "100"
+     },
+     {
+      "A": "13",
+      "Z": "100"
+     },
+     {
+      "A": "20",
+      "Z": "-1"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "7.5"
+     ],
+     "question": "Qu'affiche ce code ?\n```c\nvoid f(int *x) { *x = [[Z]]; }\nint main(void) {\n    int a = [[A]];\n    f(&a);\n    printf(\"%d\", a);\n    return 0;\n}\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[Z]]"
+     },
+     "corrige": "`f` reçoit l'**adresse** de `a` : `*x` désigne `a` lui-même, qui passe à **[[Z]]**."
+    }
+   ]
+  },
+  {
+   "id": "c7-011",
+   "notion": "7.5",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "7.5"
+     ],
+     "question": "void incrementer(int [_]x) {\n    ([_]x)++;\n}\n\nint main(void) {\n    int n = 5;\n    incrementer([_]n);\n    return 0;\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "*",
+       "&",
+       "%"
+      ],
+      "attendu": [
+       "*",
+       "*",
+       "&"
+      ]
+     },
+     "corrige": "Paramètre pointeur `int *x`, modification `(*x)++`, appel avec l'adresse `&n`."
+    }
+   ]
+  },
+  {
+   "id": "c7-012",
+   "notion": "7.5",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "7.5"
+     ],
+     "question": "Pourquoi `void echanger(int a, int b)` ne peut-elle pas échanger deux variables de main ?",
+     "rep": {
+      "type": "choix",
+      "bon": "elle reçoit des copies",
+      "pieges": [
+       {
+        "t": "il manque un return"
+       },
+       {
+        "t": "void interdit les modifications"
+       },
+       {
+        "t": "il faut des double"
+       }
+      ]
+     },
+     "corrige": "Par valeur, elle n'échange que ses copies."
+    }
+   ]
+  },
+  {
+   "id": "c7-013",
+   "notion": "7.6",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "7.6"
+     ],
+     "question": "Comment appelle-t-on `void afficher(int t[], int n)` avec le tableau `notes` de 5 cases ?",
+     "rep": {
+      "type": "choix",
+      "bon": "afficher(notes, 5);",
+      "pieges": [
+       {
+        "t": "afficher(notes[], 5);"
+       },
+       {
+        "t": "afficher(&notes[5], 5);"
+       },
+       {
+        "t": "afficher(notes[5]);"
+       }
+      ]
+     },
+     "corrige": "On passe le nom du tableau (son adresse) et sa taille."
+    }
+   ]
+  },
+  {
+   "id": "c7-014",
+   "notion": "7.6",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "7.6"
+     ],
+     "question": "Pourquoi passe-t-on la taille d'un tableau en paramètre ?",
+     "rep": {
+      "type": "choix",
+      "bon": "la fonction ne reçoit que l'adresse et ne connaît pas la taille",
+      "pieges": [
+       {
+        "t": "c'est obligatoire pour compiler"
+       },
+       {
+        "t": "pour copier le tableau"
+       },
+       {
+        "t": "pour le trier"
+       }
+      ]
+     },
+     "corrige": "Avec l'adresse seule, impossible de savoir où le tableau s'arrête."
+    }
+   ]
+  },
+  {
+   "id": "c7-015",
+   "notion": "7.7",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "7.7"
+     ],
+     "question": "Avec quel format affiche-t-on `sqrt(2.0)` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "%f",
+      "pieges": [
+       {
+        "t": "%d"
+       },
+       {
+        "t": "%s"
+       },
+       {
+        "t": "%c"
+       }
+      ]
+     },
+     "corrige": "sqrt renvoie un double."
+    }
+   ]
+  },
+  {
+   "id": "c7-016",
+   "notion": "7.8",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "7.8"
+     ],
+     "question": "Que contient en général un fichier d'en-tête `.h` d'un module ?",
+     "rep": {
+      "type": "choix",
+      "bon": "les prototypes des fonctions",
+      "pieges": [
+       {
+        "t": "la fonction main"
+       },
+       {
+        "t": "le corps des fonctions"
+       },
+       {
+        "t": "les données saisies"
+       }
+      ]
+     },
+     "corrige": "Le .h est l'interface ; les corps sont dans le .c."
+    }
+   ]
+  },
+  {
+   "id": "c7-017",
+   "notion": "7.8",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "7.8"
+     ],
+     "question": "Quelle ligne inclut l'en-tête `outils.h` de ton projet ?",
+     "rep": {
+      "type": "choix",
+      "bon": "#include \"outils.h\"",
+      "pieges": [
+       {
+        "t": "#include <outils.h>"
+       },
+       {
+        "t": "#import outils.h"
+       },
+       {
+        "t": "include outils"
+       }
+      ]
+     },
+     "corrige": "Guillemets pour un fichier du projet, chevrons pour le système."
+    }
+   ]
+  },
+  {
+   "id": "c7-018",
+   "notion": "7.8",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "7.8"
+     ],
+     "question": "[_] OUTILS_H\n[_] OUTILS_H\n\nint carre(int x);\n\n[_]",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "#ifndef",
+       "#define",
+       "#endif",
+       "#include"
+      ],
+      "attendu": [
+       "#ifndef",
+       "#define",
+       "#endif"
+      ]
+     },
+     "corrige": "Les gardes d'en-tête : #ifndef, #define, puis #endif."
+    }
+   ]
+  },
+  {
+   "id": "c7-101",
+   "notion": "7.1",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Fonction carré",
+   "forme": "exo",
+   "enonce": "Le but : écrire sa première fonction, avec un **prototype** avant `main` et la **définition** après.\n\n**La fonction** `int carre(int x)` renvoie le carré de `x`.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un entier `n`.\n\n**Ce qu'il affiche** : `carre(n)`.\n\n**Exemple**\n```text\nEntrée :\n[[N]]\nSortie :\n[[R]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "N": "4",
+      "M": "-5",
+      "R": "16",
+      "S2_0": "16",
+      "S2_1": "25",
+      "S2_2": "0",
+      "S3_0": "16",
+      "S3_1": "25",
+      "S3_2": "0"
+     },
+     {
+      "N": "19",
+      "M": "-5",
+      "R": "361",
+      "S2_0": "361",
+      "S2_1": "25",
+      "S2_2": "0",
+      "S3_0": "361",
+      "S3_1": "25",
+      "S3_2": "0"
+     },
+     {
+      "N": "27",
+      "M": "-16",
+      "R": "729",
+      "S2_0": "729",
+      "S2_1": "256",
+      "S2_2": "0",
+      "S3_0": "729",
+      "S3_1": "256",
+      "S3_2": "0"
+     },
+     {
+      "N": "11",
+      "M": "-12",
+      "R": "121",
+      "S2_0": "121",
+      "S2_1": "144",
+      "S2_2": "0",
+      "S3_0": "121",
+      "S3_1": "144",
+      "S3_2": "0"
+     },
+     {
+      "N": "2",
+      "M": "-17",
+      "R": "4",
+      "S2_0": "4",
+      "S2_1": "289",
+      "S2_2": "0",
+      "S3_0": "4",
+      "S3_1": "289",
+      "S3_2": "0"
+     },
+     {
+      "N": "21",
+      "M": "-20",
+      "R": "441",
+      "S2_0": "441",
+      "S2_1": "400",
+      "S2_2": "0",
+      "S3_0": "441",
+      "S3_1": "400",
+      "S3_2": "0"
+     },
+     {
+      "N": "16",
+      "M": "-5",
+      "R": "256",
+      "S2_0": "256",
+      "S2_1": "25",
+      "S2_2": "0",
+      "S3_0": "256",
+      "S3_1": "25",
+      "S3_2": "0"
+     },
+     {
+      "N": "2",
+      "M": "-10",
+      "R": "4",
+      "S2_0": "4",
+      "S2_1": "100",
+      "S2_2": "0",
+      "S3_0": "4",
+      "S3_1": "100",
+      "S3_2": "0"
+     }
+    ]
+   },
+   "guidage": "**Pourquoi un prototype ?** Le compilateur lit le fichier de haut en bas : quand il rencontre `carre(n)` dans `main`, il doit déjà savoir que `carre` existe et ce qu'elle prend et renvoie. Le prototype le lui annonce ; la définition peut venir plus bas.",
+   "etapes": [
+    {
+     "notions": [
+      "7.1"
+     ],
+     "consigne": "Le prototype, c'est la première ligne de la fonction (type renvoyé, nom, paramètres), suivie d'un `;` au lieu du corps. Écris celui de `carre`, qui reçoit un `int` et renvoie un `int`.",
+     "question": "Prototype de `carre` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "int\\s+carre\\s*\\(\\s*int(\\s+x)?\\s*\\)\\s*;",
+      "exemple": "int carre(int x);"
+     },
+     "indices": [
+      "Type de retour, nom, puis le type du paramètre entre parenthèses.",
+      "`int carre(int x);`"
+     ],
+     "corrige": "`int carre(int x);` : type de retour, nom, types des paramètres, `;`.",
+     "guide": true,
+     "duree": 0.6
+    },
+    {
+     "notions": [
+      "7.1"
+     ],
+     "consigne": "Dans la définition, une seule instruction suffit : celle qui **renvoie** le carré de `x`. Écris-la.",
+     "question": "Instruction de retour ?",
+     "rep": {
+      "type": "texte",
+      "motif": "return\\s+x\\s*\\*\\s*x\\s*;|return\\s*\\(\\s*x\\s*\\*\\s*x\\s*\\)\\s*;",
+      "exemple": "return x * x;"
+     },
+     "indices": [
+      "Le mot-clé qui renvoie une valeur.",
+      "`return x * x;`"
+     ],
+     "corrige": "`return x * x;`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "7.1"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. lis `n` ;\n2. affiche `n * n`.",
+     "question": "Carré dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[N]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[M]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    printf(\"%d\\n\", n * n);\n    return 0;\n}"
+     },
+     "indices": [
+      "`scanf(\"%d\", &n);` puis `printf(\"%d\\n\", n * n);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    printf(\"%d\\n\", n * n);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 0.8
+    },
+    {
+     "notions": [
+      "7.1"
+     ],
+     "consigne": "Passe à la fonction :\n1. avant `main`, le prototype : `int carre(int x);` ;\n2. après `main`, la définition : `int carre(int x) { return x * x; }` ;\n3. dans `main`, affiche `carre(n)` au lieu de `n * n`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[N]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[M]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint carre(int x);\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    printf(\"%d\\n\", carre(n));\n    return 0;\n}\n\nint carre(int x) {\n    return x * x;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "int\\s+carre\\s*\\([^)]*\\)\\s*;",
+        "msg": "Écris le prototype int carre(int x); avant main."
+       },
+       {
+        "motif": "int\\s+carre\\s*\\([^)]*\\)\\s*\\{",
+        "msg": "Définis la fonction carre."
+       }
+      ]
+     },
+     "indices": [
+      "Trois morceaux : prototype (avant `main`), appel `carre(n)` (dans `main`), définition (après `main`).",
+      "`int carre(int x) { return x * x; }` après `main`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint carre(int x);\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    printf(\"%d\\n\", carre(n));\n    return 0;\n}\n\nint carre(int x) {\n    return x * x;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    printf(\"%d\\n\", n * n);\n    return 0;\n}",
+     "duree": 2.1
+    }
+   ]
+  },
+  {
+   "id": "c7-102",
+   "notion": "7.2",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Maximum et ligne de tirets",
+   "forme": "exo",
+   "enonce": "Le but : écrire une fonction qui **renvoie** une valeur, et une autre qui **affiche** sans rien renvoyer (`void`).\n\n**Les fonctions** :\n- `int maximum(int a, int b)` renvoie le plus grand des deux ;\n- `void afficher_ligne(int n)` affiche `n` tirets puis un retour à la ligne.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un entier `a` ;\n2. un entier `b`.\n\n**Ce qu'il affiche** : une ligne de tirets aussi longue que le maximum, puis le maximum sur la ligne suivante.\n\n**Exemple**\n```text\nEntrée :\n[[A]] [[B]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "A": "9",
+      "B": "1",
+      "C": "4",
+      "D": "2",
+      "S2_0": "---------\n9",
+      "S2_1": "----\n4",
+      "S2_2": "-\n1",
+      "S3_0": "---------\n9",
+      "S3_1": "----\n4",
+      "S3_2": "-\n1"
+     },
+     {
+      "A": "1",
+      "B": "2",
+      "C": "4",
+      "D": "9",
+      "S2_0": "--\n2",
+      "S2_1": "---------\n9",
+      "S2_2": "-\n1",
+      "S3_0": "--\n2",
+      "S3_1": "---------\n9",
+      "S3_2": "-\n1"
+     },
+     {
+      "A": "7",
+      "B": "3",
+      "C": "7",
+      "D": "12",
+      "S2_0": "-------\n7",
+      "S2_1": "------------\n12",
+      "S2_2": "-\n1",
+      "S3_0": "-------\n7",
+      "S3_1": "------------\n12",
+      "S3_2": "-\n1"
+     },
+     {
+      "A": "9",
+      "B": "4",
+      "C": "7",
+      "D": "4",
+      "S2_0": "---------\n9",
+      "S2_1": "-------\n7",
+      "S2_2": "-\n1",
+      "S3_0": "---------\n9",
+      "S3_1": "-------\n7",
+      "S3_2": "-\n1"
+     },
+     {
+      "A": "3",
+      "B": "6",
+      "C": "4",
+      "D": "10",
+      "S2_0": "------\n6",
+      "S2_1": "----------\n10",
+      "S2_2": "-\n1",
+      "S3_0": "------\n6",
+      "S3_1": "----------\n10",
+      "S3_2": "-\n1"
+     },
+     {
+      "A": "1",
+      "B": "7",
+      "C": "1",
+      "D": "7",
+      "S2_0": "-------\n7",
+      "S2_1": "-------\n7",
+      "S2_2": "-\n1",
+      "S3_0": "-------\n7",
+      "S3_1": "-------\n7",
+      "S3_2": "-\n1"
+     },
+     {
+      "A": "8",
+      "B": "6",
+      "C": "2",
+      "D": "2",
+      "S2_0": "--------\n8",
+      "S2_1": "--\n2",
+      "S2_2": "-\n1",
+      "S3_0": "--------\n8",
+      "S3_1": "--\n2",
+      "S3_2": "-\n1"
+     },
+     {
+      "A": "5",
+      "B": "3",
+      "C": "12",
+      "D": "11",
+      "S2_0": "-----\n5",
+      "S2_1": "------------\n12",
+      "S2_2": "-\n1",
+      "S3_0": "-----\n5",
+      "S3_1": "------------\n12",
+      "S3_2": "-\n1"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `maximum(a, b)` renvoie une valeur (`int`) → 2. `afficher_ligne(n)` n'en renvoie aucune (`void`) → 3. `main` calcule le maximum **une fois** et l'utilise deux fois.",
+   "etapes": [
+    {
+     "notions": [
+      "7.2"
+     ],
+     "consigne": "Écris l'en-tête (sans le corps) de `maximum` : elle reçoit deux `int` nommés `a` et `b`, et renvoie un `int`.",
+     "question": "En-tête de `maximum` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "int\\s+maximum\\s*\\(\\s*int\\s+a\\s*,\\s*int\\s+b\\s*\\)\\s*\\{?",
+      "exemple": "int maximum(int a, int b)"
+     },
+     "indices": [
+      "Type de retour, nom, puis deux paramètres typés séparés par une virgule.",
+      "`int maximum(int a, int b)`"
+     ],
+     "corrige": "`int maximum(int a, int b)`",
+     "guide": true,
+     "duree": 0.68
+    },
+    {
+     "notions": [
+      "7.2"
+     ],
+     "consigne": "`afficher_ligne` affiche des tirets mais ne **renvoie** aucune valeur. Quel mot met-on à la place du type de retour ?",
+     "question": "Type de retour de `afficher_ligne` ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "void"
+      ]
+     },
+     "indices": [
+      "Le type « vide ».",
+      "void"
+     ],
+     "corrige": "`void` : la fonction agit (elle affiche) sans rien renvoyer.",
+     "guide": true,
+     "duree": 0.39
+    },
+    {
+     "notions": [
+      "7.2"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. lis `a` et `b` ;\n2. `int m = a > b ? a : b;` (ou un `if`) ;\n3. `for (int i = 0; i < m; i++) printf(\"-\");` puis `printf(\"\\n\");` ;\n4. affiche `m`.",
+     "question": "Tout dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]] [[B]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[C]] [[D]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "1 1",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    int m = a;\n    if (b > m) m = b;\n    for (int i = 0; i < m; i++) printf(\"-\");\n    printf(\"\\n\");\n    printf(\"%d\\n\", m);\n    return 0;\n}"
+     },
+     "indices": [
+      "Le maximum : `int m = a; if (b > m) m = b;`",
+      "Une boucle de `m` tours avec `printf(\"-\");`, puis `\\n`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    int m = a;\n    if (b > m) m = b;\n    for (int i = 0; i < m; i++) printf(\"-\");\n    printf(\"\\n\");\n    printf(\"%d\\n\", m);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.94
+    },
+    {
+     "notions": [
+      "7.2"
+     ],
+     "consigne": "Sors les deux morceaux dans des fonctions (avant `main`) :\n1. `maximum` contient le calcul de `m` et le renvoie avec `return` ;\n2. `afficher_ligne` contient la boucle des tirets et le `\\n` ;\n3. dans `main` : `int m = maximum(a, b);`, puis `afficher_ligne(m);`, puis l'affichage de `m`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]] [[B]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[C]] [[D]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "1 1",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint maximum(int a, int b) {\n    if (a > b) return a;\n    return b;\n}\n\nvoid afficher_ligne(int n) {\n    for (int i = 0; i < n; i++) printf(\"-\");\n    printf(\"\\n\");\n}\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    int m = maximum(a, b);\n    afficher_ligne(m);\n    printf(\"%d\\n\", m);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "int\\s+maximum\\s*\\(",
+        "msg": "Écris la fonction int maximum(int a, int b)."
+       },
+       {
+        "motif": "void\\s+afficher_ligne\\s*\\(",
+        "msg": "Écris la fonction void afficher_ligne(int n)."
+       }
+      ]
+     },
+     "indices": [
+      "`maximum` renvoie le plus grand (`return`) ; `afficher_ligne` contient la boucle de tirets.",
+      "`int m = maximum(a, b); afficher_ligne(m); printf(\"%d\\n\", m);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint maximum(int a, int b) {\n    if (a > b) return a;\n    return b;\n}\n\nvoid afficher_ligne(int n) {\n    for (int i = 0; i < n; i++) printf(\"-\");\n    printf(\"\\n\");\n}\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    int m = maximum(a, b);\n    afficher_ligne(m);\n    printf(\"%d\\n\", m);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    int m = a;\n    if (b > m) m = b;\n    for (int i = 0; i < m; i++) printf(\"-\");\n    printf(\"\\n\");\n    printf(\"%d\\n\", m);\n    return 0;\n}",
+     "duree": 2.99
+    }
+   ]
+  },
+  {
+   "id": "c7-103",
+   "notion": "7.2",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "est_pair",
+   "forme": "exo",
+   "enonce": "Le but : sortir un test dans une fonction qui renvoie 1 (vrai) ou 0 (faux).\n\n**La fonction** `int est_pair(int n)` renvoie 1 si `n` est pair, 0 sinon.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `N` ;\n2. les `N` valeurs (des entiers).\n\n**Ce qu'il affiche** : combien de ces valeurs sont paires, en appelant `est_pair`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "7\n20 12 22 -13 -15 38 22",
+      "E1": "5\n51 23 30 4 27",
+      "S2_0": "5",
+      "S2_1": "2",
+      "S3_0": "5",
+      "S3_1": "2",
+      "S3_2": "3"
+     },
+     {
+      "E0": "4\n0 25 16 -6",
+      "E1": "5\n8 35 80 83 40",
+      "S2_0": "3",
+      "S2_1": "3",
+      "S3_0": "3",
+      "S3_1": "3",
+      "S3_2": "3"
+     },
+     {
+      "E0": "6\n47 36 29 -3 9 -8",
+      "E1": "3\n69 63 95",
+      "S2_0": "2",
+      "S2_1": "0",
+      "S3_0": "2",
+      "S3_1": "0",
+      "S3_2": "3"
+     },
+     {
+      "E0": "7\n19 46 8 -14 13 -17 7",
+      "E1": "3\n27 78 48",
+      "S2_0": "3",
+      "S2_1": "2",
+      "S3_0": "3",
+      "S3_1": "2",
+      "S3_2": "3"
+     },
+     {
+      "E0": "6\n-8 42 39 -13 -18 14",
+      "E1": "2\n50 15",
+      "S2_0": "4",
+      "S2_1": "1",
+      "S3_0": "4",
+      "S3_1": "1",
+      "S3_2": "3"
+     },
+     {
+      "E0": "4\n8 34 6 -15",
+      "E1": "2\n93 56",
+      "S2_0": "3",
+      "S2_1": "1",
+      "S3_0": "3",
+      "S3_1": "1",
+      "S3_2": "3"
+     },
+     {
+      "E0": "7\n0 -8 10 6 36 43 -9",
+      "E1": "3\n58 18 8",
+      "S2_0": "5",
+      "S2_1": "3",
+      "S3_0": "5",
+      "S3_1": "3",
+      "S3_2": "3"
+     },
+     {
+      "E0": "7\n46 47 28 40 24 -13 -9",
+      "E1": "2\n38 76",
+      "S2_0": "4",
+      "S2_1": "2",
+      "S3_0": "4",
+      "S3_1": "2",
+      "S3_2": "3"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `est_pair(n)` renvoie 1 ou 0 → 2. `main` lit `N` valeurs, et compte celles pour lesquelles `est_pair(x)` est vrai.",
+   "etapes": [
+    {
+     "notions": [
+      "7.2"
+     ],
+     "consigne": "Écris l'en-tête de `est_pair` : un paramètre `int n`, un `int` renvoyé.",
+     "question": "En-tête de `est_pair` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "int\\s+est_pair\\s*\\(\\s*int\\s+n\\s*\\)\\s*\\{?",
+      "exemple": "int est_pair(int n)"
+     },
+     "indices": [
+      "Type de retour, nom, paramètre typé.",
+      "`int est_pair(int n)`"
+     ],
+     "corrige": "`int est_pair(int n)`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "7.2"
+     ],
+     "consigne": "Une comparaison vaut déjà 1 (vrai) ou 0 (faux) : on peut la renvoyer directement, sans `if`. Écris l'instruction qui renvoie 1 si `n` est pair, 0 sinon, en une ligne.",
+     "question": "Instruction de retour ?",
+     "rep": {
+      "type": "texte",
+      "motif": "return\\s*\\(?\\s*n\\s*%\\s*2\\s*==\\s*0\\s*\\)?\\s*;",
+      "exemple": "return n % 2 == 0;"
+     },
+     "indices": [
+      "Une comparaison est une valeur : renvoie-la.",
+      "`return n % 2 == 0;`"
+     ],
+     "corrige": "`return n % 2 == 0;` : la comparaison vaut déjà 1 ou 0.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "7.2"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. lis `N` ; `int nb = 0;` ;\n2. boucle de `N` tours : lis `x`, et si `x % 2 == 0`, `nb++;` ;\n3. affiche `nb`.",
+     "question": "Compte les pairs dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int n, x, nb = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &x);\n        if (x % 2 == 0) nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}"
+     },
+     "indices": [
+      "Une boucle de `n` tours avec un `scanf` et un `if`.",
+      "`if (x % 2 == 0) nb++;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int n, x, nb = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &x);\n        if (x % 2 == 0) nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.5
+    },
+    {
+     "notions": [
+      "7.2"
+     ],
+     "consigne": "Sors le test dans la fonction :\n1. avant `main` : `int est_pair(int n) { return n % 2 == 0; }` ;\n2. dans la boucle, remplace le test par `if (est_pair(x)) nb++;`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "3\n0 -2 8",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint est_pair(int n) {\n    return n % 2 == 0;\n}\n\nint main(void) {\n    int n, x, nb = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &x);\n        if (est_pair(x)) nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "int\\s+est_pair\\s*\\(",
+        "msg": "Écris la fonction int est_pair(int n)."
+       },
+       {
+        "motif": "est_pair\\s*\\(\\s*\\w+\\s*\\)\\s*\\)",
+        "msg": "Appelle est_pair dans main."
+       }
+      ]
+     },
+     "indices": [
+      "La fonction contient le test : `return n % 2 == 0;`.",
+      "Dans `main`, remplace `x % 2 == 0` par `est_pair(x)`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint est_pair(int n) {\n    return n % 2 == 0;\n}\n\nint main(void) {\n    int n, x, nb = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &x);\n        if (est_pair(x)) nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int n, x, nb = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &x);\n        if (x % 2 == 0) nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}",
+     "duree": 2.5
+    }
+   ]
+  },
+  {
+   "id": "c7-104",
+   "notion": "7.3",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Compteur d'appels",
+   "forme": "exo",
+   "enonce": "Le but : partager une variable entre plusieurs fonctions avec une variable **globale**.\n\n**La variable globale** `int appels = 0;` (en haut du fichier, hors de toute fonction).\n\n**La fonction** `void saluer(void)` affiche `Bonjour` et augmente `appels` de 1.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un entier `n`.\n\n**Ce qu'il fait** :\n1. appelle `saluer` `n` fois.\n\n**Ce qu'il affiche** : `n` lignes `Bonjour`, puis la valeur de `appels`.\n\n**Exemple**\n```text\nEntrée :\n[[N]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "N": "5",
+      "K": "11",
+      "S2_0": "Bonjour\nBonjour\nBonjour\nBonjour\nBonjour\n5",
+      "S2_1": "Bonjour\n1",
+      "S2_2": "0",
+      "S3_0": "Bonjour\nBonjour\nBonjour\nBonjour\nBonjour\n5",
+      "S3_1": "Bonjour\n1",
+      "S3_2": "0"
+     },
+     {
+      "N": "2",
+      "K": "11",
+      "S2_0": "Bonjour\nBonjour\n2",
+      "S2_1": "Bonjour\n1",
+      "S2_2": "0",
+      "S3_0": "Bonjour\nBonjour\n2",
+      "S3_1": "Bonjour\n1",
+      "S3_2": "0"
+     },
+     {
+      "N": "2",
+      "K": "4",
+      "S2_0": "Bonjour\nBonjour\n2",
+      "S2_1": "Bonjour\n1",
+      "S2_2": "0",
+      "S3_0": "Bonjour\nBonjour\n2",
+      "S3_1": "Bonjour\n1",
+      "S3_2": "0"
+     },
+     {
+      "N": "3",
+      "K": "11",
+      "S2_0": "Bonjour\nBonjour\nBonjour\n3",
+      "S2_1": "Bonjour\n1",
+      "S2_2": "0",
+      "S3_0": "Bonjour\nBonjour\nBonjour\n3",
+      "S3_1": "Bonjour\n1",
+      "S3_2": "0"
+     },
+     {
+      "N": "5",
+      "K": "8",
+      "S2_0": "Bonjour\nBonjour\nBonjour\nBonjour\nBonjour\n5",
+      "S2_1": "Bonjour\n1",
+      "S2_2": "0",
+      "S3_0": "Bonjour\nBonjour\nBonjour\nBonjour\nBonjour\n5",
+      "S3_1": "Bonjour\n1",
+      "S3_2": "0"
+     },
+     {
+      "N": "6",
+      "K": "5",
+      "S2_0": "Bonjour\nBonjour\nBonjour\nBonjour\nBonjour\nBonjour\n6",
+      "S2_1": "Bonjour\n1",
+      "S2_2": "0",
+      "S3_0": "Bonjour\nBonjour\nBonjour\nBonjour\nBonjour\nBonjour\n6",
+      "S3_1": "Bonjour\n1",
+      "S3_2": "0"
+     },
+     {
+      "N": "3",
+      "K": "12",
+      "S2_0": "Bonjour\nBonjour\nBonjour\n3",
+      "S2_1": "Bonjour\n1",
+      "S2_2": "0",
+      "S3_0": "Bonjour\nBonjour\nBonjour\n3",
+      "S3_1": "Bonjour\n1",
+      "S3_2": "0"
+     },
+     {
+      "N": "5",
+      "K": "12",
+      "S2_0": "Bonjour\nBonjour\nBonjour\nBonjour\nBonjour\n5",
+      "S2_1": "Bonjour\n1",
+      "S2_2": "0",
+      "S3_0": "Bonjour\nBonjour\nBonjour\nBonjour\nBonjour\n5",
+      "S3_1": "Bonjour\n1",
+      "S3_2": "0"
+     }
+    ]
+   },
+   "guidage": "**À retenir** : une variable **globale** est déclarée en dehors de toute fonction ; toutes les fonctions du fichier la voient et la modifient. Une variable locale, elle, n'existe que dans sa fonction.",
+   "etapes": [
+    {
+     "notions": [
+      "7.3"
+     ],
+     "consigne": "Pour que `saluer` et `main` voient toutes les deux la même variable `appels`, où faut-il la déclarer ? (réponse courte)",
+     "question": "Où déclarer une globale ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*(hors|en dehors|avant|en haut|dehors).*",
+      "exemple": "en haut du fichier, hors de toute fonction"
+     },
+     "indices": [
+      "Pas à l'intérieur d'une fonction.",
+      "En haut, hors de toute fonction."
+     ],
+     "corrige": "Hors de toute fonction, en haut du fichier : elle est alors visible partout.",
+     "guide": true,
+     "duree": 0.42
+    },
+    {
+     "notions": [
+      "7.3"
+     ],
+     "consigne": "Si `main` appelle `saluer` [[K]] fois, que vaut la globale `appels` à la fin ?",
+     "question": "Valeur finale de `appels` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[K]]"
+     },
+     "indices": [
+      "Un appel = +1.",
+      "[[K]]"
+     ],
+     "corrige": "Chaque appel fait `appels++` sur la même variable : **[[K]]**.",
+     "guide": true,
+     "duree": 0.33
+    },
+    {
+     "notions": [
+      "7.3"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. lis `n` ; `int compteur = 0;` ;\n2. boucle de `n` tours : affiche `Bonjour` et fais `compteur++;` ;\n3. affiche `compteur`.",
+     "question": "Boucle et compteur local.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[N]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "1",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int n, compteur = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        printf(\"Bonjour\\n\");\n        compteur++;\n    }\n    printf(\"%d\\n\", compteur);\n    return 0;\n}"
+     },
+     "indices": [
+      "Une boucle de `n` tours, un `printf(\"Bonjour\\n\");` et `compteur++;`.",
+      "Affiche `compteur` après la boucle."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int n, compteur = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        printf(\"Bonjour\\n\");\n        compteur++;\n    }\n    printf(\"%d\\n\", compteur);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.25
+    },
+    {
+     "notions": [
+      "7.3"
+     ],
+     "consigne": "Passe à la globale et à la fonction :\n1. en haut du fichier : `int appels = 0;` ;\n2. avant `main` : `void saluer(void)` qui affiche `Bonjour` et fait `appels++;` ;\n3. dans `main`, la boucle appelle `saluer();` ; à la fin, affiche `appels` (supprime `compteur`).",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[N]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "1",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint appels = 0;\n\nvoid saluer(void) {\n    printf(\"Bonjour\\n\");\n    appels++;\n}\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        saluer();\n    }\n    printf(\"%d\\n\", appels);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "int\\s+appels\\s*=\\s*0\\s*;",
+        "msg": "Déclare la globale int appels = 0; en haut du fichier."
+       }
+      ]
+     },
+     "indices": [
+      "`int appels = 0;` avant toutes les fonctions ; `saluer` affiche puis fait `appels++;`.",
+      "`main` appelle `saluer();` dans la boucle puis affiche `appels`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint appels = 0;\n\nvoid saluer(void) {\n    printf(\"Bonjour\\n\");\n    appels++;\n}\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        saluer();\n    }\n    printf(\"%d\\n\", appels);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int n, compteur = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        printf(\"Bonjour\\n\");\n        compteur++;\n    }\n    printf(\"%d\\n\", compteur);\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "c7-105",
+   "notion": "7.5",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "La fonction qui ne double rien",
+   "forme": "exo",
+   "enonce": "Ce programme doit doubler `n` grâce à la fonction `doubler`, puis l'afficher : avec `[[N]]`, il devrait afficher `[[R]]`. Il affiche `[[N]]`.\n```c\n#include <stdio.h>\n\nvoid doubler(int x) {\n    x = x * 2;\n}\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    doubler(n);\n    printf(\"%d\\n\", n);\n    return 0;\n}\n```\n\n**À corriger** : `doubler` et son appel, en passant `n` **par adresse**.",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "N": "13",
+      "M": "-2",
+      "R": "26",
+      "S3_0": "26",
+      "S3_1": "-4"
+     },
+     {
+      "N": "40",
+      "M": "-17",
+      "R": "80",
+      "S3_0": "80",
+      "S3_1": "-34"
+     },
+     {
+      "N": "17",
+      "M": "-14",
+      "R": "34",
+      "S3_0": "34",
+      "S3_1": "-28"
+     },
+     {
+      "N": "13",
+      "M": "-8",
+      "R": "26",
+      "S3_0": "26",
+      "S3_1": "-16"
+     },
+     {
+      "N": "33",
+      "M": "-14",
+      "R": "66",
+      "S3_0": "66",
+      "S3_1": "-28"
+     },
+     {
+      "N": "4",
+      "M": "-11",
+      "R": "8",
+      "S3_0": "8",
+      "S3_1": "-22"
+     },
+     {
+      "N": "18",
+      "M": "-16",
+      "R": "36",
+      "S3_0": "36",
+      "S3_1": "-32"
+     },
+     {
+      "N": "24",
+      "M": "-6",
+      "R": "48",
+      "S3_0": "48",
+      "S3_1": "-12"
+     }
+    ]
+   },
+   "guidage": "**Diagnostic** : 1. la fonction reçoit-elle l'original ou une copie ? → 2. comment lui donner l'adresse de `n` ? → 3. comment modifier la valeur à cette adresse ?\n\n**À retenir** : par adresse = on passe `&n`, la fonction reçoit un `int *` et écrit avec `*x`.",
+   "etapes": [
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "Dans `void doubler(int x)`, `x` reçoit la valeur de `n` au moment de l'appel. La fonction travaille-t-elle sur l'original de `n`, ou sur une **copie** ? (un mot)",
+     "question": "Original ou copie ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "copie"
+      ]
+     },
+     "indices": [
+      "Pense à ce que reçoit `x` à l'appel.",
+      "copie"
+     ],
+     "corrige": "Passage par valeur : `x` est une copie, la modification est perdue au retour.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "Pour modifier l'original, la fonction doit recevoir son **adresse** : le paramètre devient un pointeur sur `int`. Écris le nouvel en-tête de `doubler` (paramètre `x`).",
+     "question": "En-tête par adresse ?",
+     "rep": {
+      "type": "texte",
+      "motif": "void\\s+doubler\\s*\\(\\s*int\\s*\\*\\s*x\\s*\\)\\s*\\{?",
+      "exemple": "void doubler(int *x)"
+     },
+     "indices": [
+      "Une étoile entre le type et le nom.",
+      "`void doubler(int *x)`"
+     ],
+     "corrige": "`void doubler(int *x)` : le paramètre est un pointeur.",
+     "guide": true,
+     "duree": 0.6
+    },
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "Dans `main`, l'appel doit maintenant transmettre l'adresse de `n`. Écris cet appel.",
+     "question": "Appel par adresse ?",
+     "rep": {
+      "type": "texte",
+      "motif": "doubler\\s*\\(\\s*&\\s*n\\s*\\)\\s*;",
+      "exemple": "doubler(&n);"
+     },
+     "indices": [
+      "Le `&` donne l'adresse d'une variable.",
+      "`doubler(&n);`"
+     ],
+     "corrige": "`doubler(&n);`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "**À faire** :\n1. en-tête : `void doubler(int *x)` ;\n2. dans la fonction : `*x = *x * 2;` ;\n3. dans `main`, l'appel devient `doubler(&n);`.",
+     "question": "Corrige le programme.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[N]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[M]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nvoid doubler(int *x) {\n    *x = *x * 2;\n}\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    doubler(&n);\n    printf(\"%d\\n\", n);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "void\\s+doubler\\s*\\(\\s*int\\s*\\*",
+        "msg": "Passe n par adresse : void doubler(int *x)."
+       }
+      ]
+     },
+     "indices": [
+      "Trois changements : `int *x` dans l'en-tête, `*x` dans le corps, `&n` à l'appel.",
+      "`void doubler(int *x) { *x = *x * 2; }` et `doubler(&n);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nvoid doubler(int *x) {\n    *x = *x * 2;\n}\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    doubler(&n);\n    printf(\"%d\\n\", n);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nvoid doubler(int x) {\n    x = x * 2;\n}\n\nint main(void) {\n    int n;\n    scanf(\"%d\", &n);\n    doubler(n);\n    printf(\"%d\\n\", n);\n    return 0;\n}",
+     "duree": 2.5
+    }
+   ]
+  },
+  {
+   "id": "c7-106",
+   "notion": "7.5",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Échanger avec une fonction",
+   "forme": "exo",
+   "enonce": "Le but : modifier deux variables de `main` depuis une fonction, grâce à leurs adresses.\n\n**La fonction** `void echanger(int *a, int *b)` échange les deux valeurs pointées.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un entier `x` ;\n2. un entier `y`.\n\n**Ce qu'il fait** :\n1. appelle `echanger(&x, &y);`.\n\n**Ce qu'il affiche** : `x` puis `y` (donc dans l'ordre inverse de la saisie).\n\n**Exemple**\n```text\nEntrée :\n[[A]] [[B]]\nSortie :\n[[B]] [[A]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "A": "6",
+      "B": "36",
+      "E1": "-5 3",
+      "S3_0": "36 6",
+      "S3_1": "3 -5",
+      "S4_0": "36 6",
+      "S4_1": "3 -5"
+     },
+     {
+      "A": "8",
+      "B": "38",
+      "E1": "-9 7",
+      "S3_0": "38 8",
+      "S3_1": "7 -9",
+      "S4_0": "38 8",
+      "S4_1": "7 -9"
+     },
+     {
+      "A": "49",
+      "B": "3",
+      "E1": "-6 5",
+      "S3_0": "3 49",
+      "S3_1": "5 -6",
+      "S4_0": "3 49",
+      "S4_1": "5 -6"
+     },
+     {
+      "A": "37",
+      "B": "19",
+      "E1": "-4 6",
+      "S3_0": "19 37",
+      "S3_1": "6 -4",
+      "S4_0": "19 37",
+      "S4_1": "6 -4"
+     },
+     {
+      "A": "48",
+      "B": "26",
+      "E1": "-4 1",
+      "S3_0": "26 48",
+      "S3_1": "1 -4",
+      "S4_0": "26 48",
+      "S4_1": "1 -4"
+     },
+     {
+      "A": "9",
+      "B": "19",
+      "E1": "-8 9",
+      "S3_0": "19 9",
+      "S3_1": "9 -8",
+      "S4_0": "19 9",
+      "S4_1": "9 -8"
+     },
+     {
+      "A": "27",
+      "B": "18",
+      "E1": "-1 8",
+      "S3_0": "18 27",
+      "S3_1": "8 -1",
+      "S4_0": "18 27",
+      "S4_1": "8 -1"
+     },
+     {
+      "A": "29",
+      "B": "7",
+      "E1": "-5 5",
+      "S3_0": "7 29",
+      "S3_1": "5 -5",
+      "S4_0": "7 29",
+      "S4_1": "5 -5"
+     }
+    ]
+   },
+   "guidage": "**Pourquoi des pointeurs ?** Une fonction ne reçoit que des copies de ses arguments. Pour qu'elle modifie les variables de `main`, on lui donne leurs **adresses**, et elle écrit à travers `*a` et `*b`.",
+   "etapes": [
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "Écris l'en-tête de `echanger` : deux paramètres `a` et `b`, qui sont des **pointeurs** vers des `int`, et aucune valeur renvoyée.",
+     "question": "En-tête de `echanger` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "void\\s+echanger\\s*\\(\\s*int\\s*\\*\\s*a\\s*,\\s*int\\s*\\*\\s*b\\s*\\)\\s*\\{?",
+      "exemple": "void echanger(int *a, int *b)"
+     },
+     "indices": [
+      "Une étoile devant chaque nom.",
+      "`void echanger(int *a, int *b)`"
+     ],
+     "corrige": "`void echanger(int *a, int *b)`",
+     "guide": true,
+     "duree": 0.62
+    },
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "Comme pour un échange classique, on met d'abord une valeur de côté. Écris l'instruction qui déclare `temp` et y range la valeur **pointée** par `a`.",
+     "question": "Mettre `*a` de côté ?",
+     "rep": {
+      "type": "texte",
+      "motif": "int\\s+temp\\s*=\\s*\\*\\s*a\\s*;",
+      "exemple": "int temp = *a;"
+     },
+     "indices": [
+      "`*a` est la valeur pointée par `a`.",
+      "`int temp = *a;`"
+     ],
+     "corrige": "`int temp = *a;`",
+     "guide": true,
+     "duree": 0.54
+    },
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "Dans `main`, on veut échanger `x` et `y`. Écris l'appel de `echanger` en lui donnant leurs adresses.",
+     "question": "Appel de `echanger` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "echanger\\s*\\(\\s*&\\s*x\\s*,\\s*&\\s*y\\s*\\)\\s*;",
+      "exemple": "echanger(&x, &y);"
+     },
+     "indices": [
+      "On transmet les adresses.",
+      "`echanger(&x, &y);`"
+     ],
+     "corrige": "`echanger(&x, &y);`",
+     "guide": true,
+     "duree": 0.45
+    },
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. lis `x` et `y` ;\n2. `int temp = x; x = y; y = temp;` ;\n3. affiche `x` puis `y`.",
+     "question": "Échange dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]] [[B]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int x, y;\n    scanf(\"%d %d\", &x, &y);\n    int temp = x;\n    x = y;\n    y = temp;\n    printf(\"%d %d\\n\", x, y);\n    return 0;\n}"
+     },
+     "indices": [
+      "Trois lignes : `temp = x`, `x = y`, `y = temp`.",
+      "Affiche `x` puis `y`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int x, y;\n    scanf(\"%d %d\", &x, &y);\n    int temp = x;\n    x = y;\n    y = temp;\n    printf(\"%d %d\\n\", x, y);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 0.89
+    },
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "Sors l'échange dans la fonction :\n1. avant `main` : `void echanger(int *a, int *b) { int temp = *a; *a = *b; *b = temp; }` ;\n2. dans `main`, remplace les trois lignes de l'échange par `echanger(&x, &y);`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]] [[B]]",
+        "sortie": "[[S4_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S4_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nvoid echanger(int *a, int *b) {\n    int temp = *a;\n    *a = *b;\n    *b = temp;\n}\n\nint main(void) {\n    int x, y;\n    scanf(\"%d %d\", &x, &y);\n    echanger(&x, &y);\n    printf(\"%d %d\\n\", x, y);\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "void\\s+echanger\\s*\\(\\s*int\\s*\\*\\s*\\w+\\s*,\\s*int\\s*\\*",
+        "msg": "Écris void echanger(int *a, int *b)."
+       },
+       {
+        "motif": "echanger\\s*\\(\\s*&",
+        "msg": "Appelle echanger avec les adresses : echanger(&x, &y)."
+       }
+      ]
+     },
+     "indices": [
+      "Dans la fonction, remplace `x`, `y` par `*a`, `*b`.",
+      "`int temp = *a; *a = *b; *b = temp;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nvoid echanger(int *a, int *b) {\n    int temp = *a;\n    *a = *b;\n    *b = temp;\n}\n\nint main(void) {\n    int x, y;\n    scanf(\"%d %d\", &x, &y);\n    echanger(&x, &y);\n    printf(\"%d %d\\n\", x, y);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int x, y;\n    scanf(\"%d %d\", &x, &y);\n    int temp = x;\n    x = y;\n    y = temp;\n    printf(\"%d %d\\n\", x, y);\n    return 0;\n}",
+     "duree": 2.5
+    }
+   ]
+  },
+  {
+   "id": "c7-107",
+   "notion": "7.5",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Quotient et reste",
+   "forme": "exo",
+   "enonce": "Le but : une fonction qui produit **deux** résultats en écrivant dans deux variables de `main`.\n\n**La fonction** `void diviser(int dividende, int diviseur, int *quotient, int *reste)` (exemple du cours) range le quotient dans `*quotient` et le reste dans `*reste`.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un entier `a` ;\n2. un entier `b`.\n\n**Ce qu'il fait** :\n1. appelle `diviser(a, b, &q, &r);`.\n\n**Ce qu'il affiche** : `q` puis `r`.\n\n**Exemple**\n```text\nEntrée :\n[[A]] [[B]]\nSortie :\n[[Q]] [[R]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "A": "47",
+      "B": "6",
+      "Q": "7",
+      "R": "5",
+      "S3_0": "7 5",
+      "S3_1": "5 0",
+      "S3_2": "0 3",
+      "S4_0": "7 5",
+      "S4_1": "5 0",
+      "S4_2": "0 3"
+     },
+     {
+      "A": "44",
+      "B": "9",
+      "Q": "4",
+      "R": "8",
+      "S3_0": "4 8",
+      "S3_1": "5 0",
+      "S3_2": "0 3",
+      "S4_0": "4 8",
+      "S4_1": "5 0",
+      "S4_2": "0 3"
+     },
+     {
+      "A": "58",
+      "B": "5",
+      "Q": "11",
+      "R": "3",
+      "S3_0": "11 3",
+      "S3_1": "5 0",
+      "S3_2": "0 3",
+      "S4_0": "11 3",
+      "S4_1": "5 0",
+      "S4_2": "0 3"
+     },
+     {
+      "A": "14",
+      "B": "6",
+      "Q": "2",
+      "R": "2",
+      "S3_0": "2 2",
+      "S3_1": "5 0",
+      "S3_2": "0 3",
+      "S4_0": "2 2",
+      "S4_1": "5 0",
+      "S4_2": "0 3"
+     },
+     {
+      "A": "90",
+      "B": "2",
+      "Q": "45",
+      "R": "0",
+      "S3_0": "45 0",
+      "S3_1": "5 0",
+      "S3_2": "0 3",
+      "S4_0": "45 0",
+      "S4_1": "5 0",
+      "S4_2": "0 3"
+     },
+     {
+      "A": "26",
+      "B": "6",
+      "Q": "4",
+      "R": "2",
+      "S3_0": "4 2",
+      "S3_1": "5 0",
+      "S3_2": "0 3",
+      "S4_0": "4 2",
+      "S4_1": "5 0",
+      "S4_2": "0 3"
+     },
+     {
+      "A": "55",
+      "B": "9",
+      "Q": "6",
+      "R": "1",
+      "S3_0": "6 1",
+      "S3_1": "5 0",
+      "S3_2": "0 3",
+      "S4_0": "6 1",
+      "S4_1": "5 0",
+      "S4_2": "0 3"
+     },
+     {
+      "A": "72",
+      "B": "4",
+      "Q": "18",
+      "R": "0",
+      "S3_0": "18 0",
+      "S3_1": "5 0",
+      "S3_2": "0 3",
+      "S4_0": "18 0",
+      "S4_1": "5 0",
+      "S4_2": "0 3"
+     }
+    ]
+   },
+   "guidage": "**Idée** : une fonction ne renvoie qu'une valeur avec `return`. Pour en produire deux, elle reçoit les **adresses** de deux variables de `main` et écrit dedans.",
+   "etapes": [
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "Dans `diviser`, `quotient` est l'adresse d'une variable de `main`. Écris l'instruction qui range, **dans cette variable**, le quotient de `dividende` par `diviseur`.",
+     "question": "Remplir `*quotient` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\*\\s*quotient\\s*=\\s*dividende\\s*/\\s*diviseur\\s*;",
+      "exemple": "*quotient = dividende / diviseur;"
+     },
+     "indices": [
+      "Le `*` à gauche désigne la variable pointée.",
+      "`*quotient = dividende / diviseur;`"
+     ],
+     "corrige": "`*quotient = dividende / diviseur;`",
+     "guide": true,
+     "duree": 0.52
+    },
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "Même chose pour le **reste** de la division, dans la variable pointée par `reste`.",
+     "question": "Remplir `*reste` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\*\\s*reste\\s*=\\s*dividende\\s*%\\s*diviseur\\s*;",
+      "exemple": "*reste = dividende % diviseur;"
+     },
+     "indices": [
+      "Le reste utilise l'opérateur `%`.",
+      "`*reste = dividende % diviseur;`"
+     ],
+     "corrige": "`*reste = dividende % diviseur;`",
+     "guide": true,
+     "duree": 0.52
+    },
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "Dans `main`, `a` et `b` sont les entrées, et `q` et `r` doivent recevoir les résultats. Écris l'appel de `diviser`.",
+     "question": "Appel de `diviser` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "diviser\\s*\\(\\s*a\\s*,\\s*b\\s*,\\s*&\\s*q\\s*,\\s*&\\s*r\\s*\\)\\s*;",
+      "exemple": "diviser(a, b, &q, &r);"
+     },
+     "indices": [
+      "Deux valeurs, puis deux adresses.",
+      "`diviser(a, b, &q, &r);`"
+     ],
+     "corrige": "Les entrées par valeur, les sorties par adresse : `diviser(a, b, &q, &r);`",
+     "guide": true,
+     "duree": 0.6
+    },
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. lis `a` et `b` ;\n2. `int q = a / b, r = a % b;` ;\n3. affiche `q r`.",
+     "question": "Quotient et reste dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]] [[B]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "20 4",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "3 7",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int a, b, q, r;\n    scanf(\"%d %d\", &a, &b);\n    q = a / b;\n    r = a % b;\n    printf(\"%d %d\\n\", q, r);\n    return 0;\n}"
+     },
+     "indices": [
+      "Deux calculs : `a / b` et `a % b`.",
+      "`printf(\"%d %d\\n\", q, r);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int a, b, q, r;\n    scanf(\"%d %d\", &a, &b);\n    q = a / b;\n    r = a % b;\n    printf(\"%d %d\\n\", q, r);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 0.86
+    },
+    {
+     "notions": [
+      "7.5"
+     ],
+     "consigne": "Déplace les calculs dans la fonction :\n1. avant `main`, écris `diviser` : `*quotient = dividende / diviseur;` et `*reste = dividende % diviseur;` ;\n2. dans `main` : `int q, r;` puis `diviser(a, b, &q, &r);` ;\n3. l'affichage ne change pas.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]] [[B]]",
+        "sortie": "[[S4_0]]"
+       },
+       {
+        "entree": "20 4",
+        "sortie": "[[S4_1]]"
+       },
+       {
+        "entree": "3 7",
+        "sortie": "[[S4_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nvoid diviser(int dividende, int diviseur, int *quotient, int *reste) {\n    *quotient = dividende / diviseur;\n    *reste = dividende % diviseur;\n}\n\nint main(void) {\n    int a, b, q, r;\n    scanf(\"%d %d\", &a, &b);\n    diviser(a, b, &q, &r);\n    printf(\"%d %d\\n\", q, r);\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "void\\s+diviser\\s*\\(",
+        "msg": "Écris la fonction diviser."
+       },
+       {
+        "motif": "diviser\\s*\\([^;]*&\\w+\\s*,\\s*&\\w+\\s*\\)",
+        "msg": "Passe les adresses de q et r à diviser."
+       }
+      ]
+     },
+     "indices": [
+      "Les deux résultats sortent par les pointeurs ; la fonction ne renvoie rien (`void`).",
+      "`diviser(a, b, &q, &r);` puis `printf(\"%d %d\\n\", q, r);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nvoid diviser(int dividende, int diviseur, int *quotient, int *reste) {\n    *quotient = dividende / diviseur;\n    *reste = dividende % diviseur;\n}\n\nint main(void) {\n    int a, b, q, r;\n    scanf(\"%d %d\", &a, &b);\n    diviser(a, b, &q, &r);\n    printf(\"%d %d\\n\", q, r);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int a, b, q, r;\n    scanf(\"%d %d\", &a, &b);\n    q = a / b;\n    r = a % b;\n    printf(\"%d %d\\n\", q, r);\n    return 0;\n}",
+     "duree": 2.5
+    }
+   ]
+  },
+  {
+   "id": "c7-108",
+   "notion": "7.6",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Remplir, afficher, sommer",
+   "forme": "exo",
+   "enonce": "Le but : découper un programme en trois fonctions qui travaillent sur le même tableau.\n\n**Les fonctions** (chacune reçoit le tableau `arr` et sa taille `taille`) :\n- `void remplir_tableau(int arr[], int taille)` lit les valeurs au clavier ;\n- `void afficher_tableau(int arr[], int taille)` affiche le tableau au format `[10, 20, 30]` ;\n- `int somme_tableau(int arr[], int taille)` renvoie la somme.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (100 au plus) ;\n2. les `n` valeurs.\n\n**Ce qu'il affiche** : le tableau au format `[a, b, c]`, puis la somme sur la ligne suivante.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S4_0]]\n```",
+   "duree": 8,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "6\n60 60 10 30 60 20",
+      "E1": "2\n8 17",
+      "UN": "39",
+      "S3_0": "[60, 60, 10, 30, 60, 20]\n240",
+      "S3_1": "[39]\n39",
+      "S4_0": "[60, 60, 10, 30, 60, 20]\n240",
+      "S4_1": "[39]\n39",
+      "S4_2": "[8, 17]\n25"
+     },
+     {
+      "E0": "3\n20 10 90",
+      "E1": "4\n-1 29 -9 1",
+      "UN": "70",
+      "S3_0": "[20, 10, 90]\n120",
+      "S3_1": "[70]\n70",
+      "S4_0": "[20, 10, 90]\n120",
+      "S4_1": "[70]\n70",
+      "S4_2": "[-1, 29, -9, 1]\n20"
+     },
+     {
+      "E0": "6\n40 50 20 30 20 40",
+      "E1": "5\n29 30 21 2 -5",
+      "UN": "14",
+      "S3_0": "[40, 50, 20, 30, 20, 40]\n200",
+      "S3_1": "[14]\n14",
+      "S4_0": "[40, 50, 20, 30, 20, 40]\n200",
+      "S4_1": "[14]\n14",
+      "S4_2": "[29, 30, 21, 2, -5]\n77"
+     },
+     {
+      "E0": "6\n90 30 40 10 50 20",
+      "E1": "5\n8 24 12 18 19",
+      "UN": "80",
+      "S3_0": "[90, 30, 40, 10, 50, 20]\n240",
+      "S3_1": "[80]\n80",
+      "S4_0": "[90, 30, 40, 10, 50, 20]\n240",
+      "S4_1": "[80]\n80",
+      "S4_2": "[8, 24, 12, 18, 19]\n81"
+     },
+     {
+      "E0": "4\n40 50 70 20",
+      "E1": "5\n25 -6 7 0 24",
+      "UN": "32",
+      "S3_0": "[40, 50, 70, 20]\n180",
+      "S3_1": "[32]\n32",
+      "S4_0": "[40, 50, 70, 20]\n180",
+      "S4_1": "[32]\n32",
+      "S4_2": "[25, -6, 7, 0, 24]\n50"
+     },
+     {
+      "E0": "5\n30 20 60 90 10",
+      "E1": "5\n16 19 23 15 22",
+      "UN": "27",
+      "S3_0": "[30, 20, 60, 90, 10]\n210",
+      "S3_1": "[27]\n27",
+      "S4_0": "[30, 20, 60, 90, 10]\n210",
+      "S4_1": "[27]\n27",
+      "S4_2": "[16, 19, 23, 15, 22]\n95"
+     },
+     {
+      "E0": "4\n90 20 40 20",
+      "E1": "3\n27 30 12",
+      "UN": "28",
+      "S3_0": "[90, 20, 40, 20]\n170",
+      "S3_1": "[28]\n28",
+      "S4_0": "[90, 20, 40, 20]\n170",
+      "S4_1": "[28]\n28",
+      "S4_2": "[27, 30, 12]\n69"
+     },
+     {
+      "E0": "5\n30 40 40 70 20",
+      "E1": "2\n23 -5",
+      "UN": "70",
+      "S3_0": "[30, 40, 40, 70, 20]\n200",
+      "S3_1": "[70]\n70",
+      "S4_0": "[30, 40, 40, 70, 20]\n200",
+      "S4_1": "[70]\n70",
+      "S4_2": "[23, -5]\n18"
+     }
+    ]
+   },
+   "guidage": "**Plan** : chaque fonction reçoit le tableau **et** sa taille (une fonction ne peut pas deviner combien de cases elle a reçues). `remplir` lit, `afficher` écrit au format `[a, b, c]`, `somme` renvoie un `int`.",
+   "etapes": [
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Écris le prototype de `remplir_tableau` : elle reçoit un tableau d'entiers `arr` **et** sa taille `taille`, et ne renvoie rien.",
+     "question": "Prototype de `remplir_tableau` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "void\\s+remplir_tableau\\s*\\(\\s*int\\s+arr\\s*\\[\\s*\\]\\s*,\\s*int\\s+taille\\s*\\)\\s*;?",
+      "exemple": "void remplir_tableau(int arr[], int taille);"
+     },
+     "indices": [
+      "Les crochets vides après le nom signalent un tableau.",
+      "`void remplir_tableau(int arr[], int taille);`"
+     ],
+     "corrige": "`void remplir_tableau(int arr[], int taille);`",
+     "guide": true,
+     "duree": 0.64
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Dans `main`, le tableau s'appelle `t` et sa taille `n`. Écris l'appel de `remplir_tableau` (le tableau se passe par son nom, sans crochets).",
+     "question": "Appel de `remplir_tableau` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "remplir_tableau\\s*\\(\\s*t\\s*,\\s*n\\s*\\)\\s*;",
+      "exemple": "remplir_tableau(t, n);"
+     },
+     "indices": [
+      "Le nom du tableau suffit.",
+      "`remplir_tableau(t, n);`"
+     ],
+     "corrige": "On passe `t` tel quel (pas de `&`, pas de `[]`) et la taille.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Pour afficher `[10, 20, 30]`, chaque valeur est suivie d'une virgule… sauf la **dernière**. Écris la condition (indice `i`, `taille`) qui autorise l'affichage de la virgule.",
+     "question": "Condition de la virgule ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*i\\s*<\\s*taille\\s*-\\s*1\\s*\\)?|\\(?\\s*i\\s*!=\\s*taille\\s*-\\s*1\\s*\\)?|\\(?\\s*i\\s*\\+\\s*1\\s*<\\s*taille\\s*\\)?",
+      "exemple": "i < taille - 1"
+     },
+     "indices": [
+      "Le dernier indice vaut `taille - 1`.",
+      "`i < taille - 1`"
+     ],
+     "corrige": "Tant que ce n'est pas le dernier : `i < taille - 1`.",
+     "guide": true,
+     "duree": 0.56
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. lis `n`, puis les `n` valeurs dans `int t[100]` ;\n2. affiche `[`, puis chaque valeur, suivie de `, ` sauf la dernière (`if (i < n - 1)`), puis `]` et `\\n` ;\n3. calcule et affiche la somme.",
+     "question": "Tout dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "1\n[[UN]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, s = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &t[i]);\n        s += t[i];\n    }\n    printf(\"[\");\n    for (int i = 0; i < n; i++) {\n        printf(\"%d\", t[i]);\n        if (i < n - 1) printf(\", \");\n    }\n    printf(\"]\\n\");\n    printf(\"%d\\n\", s);\n    return 0;\n}"
+     },
+     "indices": [
+      "Une boucle de saisie (qui cumule la somme), une boucle d'affichage.",
+      "Virgule seulement si `i < n - 1`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n, s = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &t[i]);\n        s += t[i];\n    }\n    printf(\"[\");\n    for (int i = 0; i < n; i++) {\n        printf(\"%d\", t[i]);\n        if (i < n - 1) printf(\", \");\n    }\n    printf(\"]\\n\");\n    printf(\"%d\\n\", s);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 2.4
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Découpe en trois fonctions (avant `main`) :\n1. `remplir_tableau` contient la boucle de saisie ;\n2. `afficher_tableau` contient l'affichage entre crochets ;\n3. `somme_tableau` calcule et **renvoie** la somme ;\n4. `main` ne fait plus que lire `n`, puis appeler `remplir_tableau(t, n);`, `afficher_tableau(t, n);` et afficher `somme_tableau(t, n)`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S4_0]]"
+       },
+       {
+        "entree": "1\n[[UN]]",
+        "sortie": "[[S4_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S4_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nvoid remplir_tableau(int arr[], int taille) {\n    for (int i = 0; i < taille; i++) scanf(\"%d\", &arr[i]);\n}\n\nvoid afficher_tableau(int arr[], int taille) {\n    printf(\"[\");\n    for (int i = 0; i < taille; i++) {\n        printf(\"%d\", arr[i]);\n        if (i < taille - 1) printf(\", \");\n    }\n    printf(\"]\\n\");\n}\n\nint somme_tableau(int arr[], int taille) {\n    int s = 0;\n    for (int i = 0; i < taille; i++) s += arr[i];\n    return s;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    remplir_tableau(t, n);\n    afficher_tableau(t, n);\n    printf(\"%d\\n\", somme_tableau(t, n));\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "void\\s+remplir_tableau",
+        "msg": "Écris remplir_tableau."
+       },
+       {
+        "motif": "void\\s+afficher_tableau",
+        "msg": "Écris afficher_tableau."
+       },
+       {
+        "motif": "int\\s+somme_tableau",
+        "msg": "Écris somme_tableau."
+       }
+      ]
+     },
+     "indices": [
+      "`remplir_tableau` : la boucle de saisie ; `afficher_tableau` : le format `[…]` ; `somme_tableau` : renvoie `s`.",
+      "`remplir_tableau(t, n); afficher_tableau(t, n); printf(\"%d\\n\", somme_tableau(t, n));`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nvoid remplir_tableau(int arr[], int taille) {\n    for (int i = 0; i < taille; i++) scanf(\"%d\", &arr[i]);\n}\n\nvoid afficher_tableau(int arr[], int taille) {\n    printf(\"[\");\n    for (int i = 0; i < taille; i++) {\n        printf(\"%d\", arr[i]);\n        if (i < taille - 1) printf(\", \");\n    }\n    printf(\"]\\n\");\n}\n\nint somme_tableau(int arr[], int taille) {\n    int s = 0;\n    for (int i = 0; i < taille; i++) s += arr[i];\n    return s;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    remplir_tableau(t, n);\n    afficher_tableau(t, n);\n    printf(\"%d\\n\", somme_tableau(t, n));\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, s = 0;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &t[i]);\n        s += t[i];\n    }\n    printf(\"[\");\n    for (int i = 0; i < n; i++) {\n        printf(\"%d\", t[i]);\n        if (i < n - 1) printf(\", \");\n    }\n    printf(\"]\\n\");\n    printf(\"%d\\n\", s);\n    return 0;\n}",
+     "duree": 4
+    }
+   ]
+  },
+  {
+   "id": "c7-109",
+   "notion": "7.6",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Tableau trié ?",
+   "forme": "exo",
+   "enonce": "Le but : une fonction qui teste une propriété d'un tableau et renvoie 1 ou 0.\n\n**La fonction** `int est_trie(int t[], int n)` renvoie 1 si le tableau est trié par ordre croissant (deux valeurs égales côte à côte sont acceptées), 0 sinon.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` ;\n2. les `n` valeurs.\n\n**Ce qu'il affiche** : le résultat de `est_trie(t, n)`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S4_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{14, 9, 9, 19}",
+      "E0": "6\n2 20 15 8 15 19",
+      "E1": "4\n13 6 10 19",
+      "RT": "0",
+      "EXP": "14 est plus grand que 9, juste après lui : **0**.",
+      "S3_0": "0",
+      "S3_1": "0",
+      "S3_2": "1",
+      "S4_0": "0",
+      "S4_1": "0",
+      "S4_2": "1"
+     },
+     {
+      "TAB": "{9, 13, 13, 15}",
+      "E0": "6\n3 3 9 11 17 20",
+      "E1": "4\n15 7 17 3",
+      "RT": "1",
+      "EXP": "Chaque valeur est inférieure ou égale à la suivante : **1**.",
+      "S3_0": "1",
+      "S3_1": "0",
+      "S3_2": "1",
+      "S4_0": "1",
+      "S4_1": "0",
+      "S4_2": "1"
+     },
+     {
+      "TAB": "{2, 5, 9, 15}",
+      "E0": "5\n6 9 1 15 14",
+      "E1": "3\n4 12 3",
+      "RT": "1",
+      "EXP": "Chaque valeur est inférieure ou égale à la suivante : **1**.",
+      "S3_0": "0",
+      "S3_1": "0",
+      "S3_2": "1",
+      "S4_0": "0",
+      "S4_1": "0",
+      "S4_2": "1"
+     },
+     {
+      "TAB": "{14, 15, 19, 20}",
+      "E0": "6\n6 10 11 13 16 18",
+      "E1": "4\n14 13 9 8",
+      "RT": "1",
+      "EXP": "Chaque valeur est inférieure ou égale à la suivante : **1**.",
+      "S3_0": "1",
+      "S3_1": "0",
+      "S3_2": "1",
+      "S4_0": "1",
+      "S4_1": "0",
+      "S4_2": "1"
+     },
+     {
+      "TAB": "{9, 3, 19, 8}",
+      "E0": "4\n3 7 18 4",
+      "E1": "3\n2 11 17",
+      "RT": "0",
+      "EXP": "9 est plus grand que 3, juste après lui : **0**.",
+      "S3_0": "0",
+      "S3_1": "1",
+      "S3_2": "1",
+      "S4_0": "0",
+      "S4_1": "1",
+      "S4_2": "1"
+     },
+     {
+      "TAB": "{2, 10, 11, 15}",
+      "E0": "5\n20 5 18 15 6",
+      "E1": "3\n15 12 20",
+      "RT": "1",
+      "EXP": "Chaque valeur est inférieure ou égale à la suivante : **1**.",
+      "S3_0": "0",
+      "S3_1": "0",
+      "S3_2": "1",
+      "S4_0": "0",
+      "S4_1": "0",
+      "S4_2": "1"
+     },
+     {
+      "TAB": "{8, 5, 12, 20}",
+      "E0": "4\n12 14 16 18",
+      "E1": "3\n4 16 13",
+      "RT": "0",
+      "EXP": "8 est plus grand que 5, juste après lui : **0**.",
+      "S3_0": "1",
+      "S3_1": "0",
+      "S3_2": "1",
+      "S4_0": "1",
+      "S4_1": "0",
+      "S4_2": "1"
+     },
+     {
+      "TAB": "{16, 20, 10, 16}",
+      "E0": "6\n1 17 9 2 11 2",
+      "E1": "4\n10 12 20 5",
+      "RT": "0",
+      "EXP": "20 est plus grand que 10, juste après lui : **0**.",
+      "S3_0": "0",
+      "S3_1": "0",
+      "S3_2": "1",
+      "S4_0": "0",
+      "S4_1": "0",
+      "S4_2": "1"
+     }
+    ]
+   },
+   "guidage": "**Plan** : parcourir les paires voisines `t[i]`, `t[i + 1]` ; dès qu'une paire est dans le mauvais ordre → `return 0` ; si la boucle se termine → `return 1`.",
+   "etapes": [
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Le tableau `[[TAB]]` est-il trié par ordre croissant (deux valeurs égales côte à côte sont acceptées) ? (1 oui, 0 non)",
+     "question": "`{1, 2, 2, 5}` trié ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[RT]]"
+     },
+     "indices": [
+      "Compare chaque valeur à sa voisine de droite.",
+      "[[RT]]"
+     ],
+     "corrige": "[[EXP]]",
+     "guide": true,
+     "duree": 0.28
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Un tableau n'est pas trié dès qu'une valeur est **plus grande** que sa voisine de droite. Écris cette condition de désordre, pour `t[i]`.",
+     "question": "Condition de désordre ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*t\\[i\\]\\s*>\\s*t\\[\\s*i\\s*\\+\\s*1\\s*\\]\\s*\\)?|\\(?\\s*t\\[\\s*i\\s*\\+\\s*1\\s*\\]\\s*<\\s*t\\[i\\]\\s*\\)?",
+      "exemple": "t[i] > t[i + 1]"
+     },
+     "indices": [
+      "Strictement supérieur : les égalités sont permises.",
+      "`t[i] > t[i + 1]`"
+     ],
+     "corrige": "`t[i] > t[i + 1]` : la valeur de gauche dépasse celle de droite.",
+     "guide": true,
+     "duree": 0.42
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "On lit `t[i + 1]` : il faut donc que `i + 1` reste un indice valide (au plus `n - 1`). Écris la condition de la boucle sur `i`.",
+     "question": "Condition de la boucle ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*i\\s*<\\s*n\\s*-\\s*1\\s*\\)?|\\(?\\s*i\\s*\\+\\s*1\\s*<\\s*n\\s*\\)?|\\(?\\s*i\\s*<=\\s*n\\s*-\\s*2\\s*\\)?",
+      "exemple": "i < n - 1"
+     },
+     "indices": [
+      "`i + 1` doit rester inférieur à `n`.",
+      "`i < n - 1`"
+     ],
+     "corrige": "Le dernier `i` utile est `n - 2` : `i < n - 1`.",
+     "guide": true,
+     "duree": 0.42
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. lis `n` puis les `n` valeurs ; `int trie = 1;` ;\n2. `for (int i = 0; i < n - 1; i++)` : si `t[i] > t[i + 1]`, `trie = 0;` ;\n3. affiche `trie`.",
+     "question": "Trié ? dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "1\n9",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, trie = 1;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    for (int i = 0; i < n - 1; i++) {\n        if (t[i] > t[i + 1]) trie = 0;\n    }\n    printf(\"%d\\n\", trie);\n    return 0;\n}"
+     },
+     "indices": [
+      "`trie = 1` au départ, `trie = 0` à la moindre paire en désordre.",
+      "Affiche `trie` après la boucle."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n, trie = 1;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    for (int i = 0; i < n - 1; i++) {\n        if (t[i] > t[i + 1]) trie = 0;\n    }\n    printf(\"%d\\n\", trie);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.39
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Sors le test dans la fonction :\n1. avant `main`, `est_trie` contient la boucle : `return 0;` dès qu'une paire est en désordre, et `return 1;` après la boucle ;\n2. dans `main`, affiche `est_trie(t, n)`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S4_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S4_1]]"
+       },
+       {
+        "entree": "1\n9",
+        "sortie": "[[S4_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint est_trie(int t[], int n) {\n    for (int i = 0; i < n - 1; i++) {\n        if (t[i] > t[i + 1]) return 0;\n    }\n    return 1;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    printf(\"%d\\n\", est_trie(t, n));\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "int\\s+est_trie\\s*\\(",
+        "msg": "Écris la fonction int est_trie(int t[], int n)."
+       }
+      ]
+     },
+     "indices": [
+      "Plus besoin d'indicateur : le `return 0;` sort immédiatement de la fonction.",
+      "`for (int i = 0; i < n - 1; i++) { if (t[i] > t[i + 1]) return 0; } return 1;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint est_trie(int t[], int n) {\n    for (int i = 0; i < n - 1; i++) {\n        if (t[i] > t[i + 1]) return 0;\n    }\n    return 1;\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    printf(\"%d\\n\", est_trie(t, n));\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, trie = 1;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    for (int i = 0; i < n - 1; i++) {\n        if (t[i] > t[i + 1]) trie = 0;\n    }\n    printf(\"%d\\n\", trie);\n    return 0;\n}",
+     "duree": 2.49
+    }
+   ]
+  },
+  {
+   "id": "c7-110",
+   "notion": "7.6",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Position d'une valeur",
+   "forme": "exo",
+   "enonce": "Le but : une fonction de recherche qui renvoie une position, ou -1.\n\n**La fonction** `int recherche_position(int t[], int n, int val)` renvoie l'indice de la première case qui vaut `val`, ou `-1` si `val` est absente.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` ;\n2. les `n` valeurs ;\n3. la valeur cherchée `val`.\n\n**Ce qu'il affiche** : le résultat de la fonction.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S4_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "TAB": "{1, 3, 6, 4, 4}",
+      "X": "4",
+      "IX": "3",
+      "E0": "4\n28 10 14 8\n14",
+      "E1": "4\n9 12 24 22\n4",
+      "S3_0": "2",
+      "S3_1": "-1",
+      "S4_0": "2",
+      "S4_1": "-1"
+     },
+     {
+      "TAB": "{7, 8, 6, 5, 5}",
+      "X": "5",
+      "IX": "3",
+      "E0": "6\n16 21 18 26 2 19\n21",
+      "E1": "5\n13 4 1 10 21\n7",
+      "S3_0": "1",
+      "S3_1": "-1",
+      "S4_0": "1",
+      "S4_1": "-1"
+     },
+     {
+      "TAB": "{3, 4, 2, 9, 4}",
+      "X": "4",
+      "IX": "1",
+      "E0": "6\n7 21 9 19 11 26\n11",
+      "E1": "5\n21 20 2 10 17\n3",
+      "S3_0": "4",
+      "S3_1": "-1",
+      "S4_0": "4",
+      "S4_1": "-1"
+     },
+     {
+      "TAB": "{2, 1, 9, 4, 4}",
+      "X": "4",
+      "IX": "3",
+      "E0": "5\n19 5 13 16 29\n19",
+      "E1": "3\n4 1 11\n20",
+      "S3_0": "0",
+      "S3_1": "-1",
+      "S4_0": "0",
+      "S4_1": "-1"
+     },
+     {
+      "TAB": "{4, 8, 7, 5, 8}",
+      "X": "8",
+      "IX": "1",
+      "E0": "5\n18 27 11 22 2\n22",
+      "E1": "4\n29 21 14 18\n12",
+      "S3_0": "3",
+      "S3_1": "-1",
+      "S4_0": "3",
+      "S4_1": "-1"
+     },
+     {
+      "TAB": "{1, 4, 3, 5, 3}",
+      "X": "3",
+      "IX": "2",
+      "E0": "4\n30 17 18 29\n18",
+      "E1": "4\n26 8 11 21\n13",
+      "S3_0": "2",
+      "S3_1": "-1",
+      "S4_0": "2",
+      "S4_1": "-1"
+     },
+     {
+      "TAB": "{7, 5, 4, 6, 5}",
+      "X": "5",
+      "IX": "1",
+      "E0": "6\n18 4 23 26 30 16\n30",
+      "E1": "3\n23 24 2\n20",
+      "S3_0": "4",
+      "S3_1": "-1",
+      "S4_0": "4",
+      "S4_1": "-1"
+     },
+     {
+      "TAB": "{3, 7, 8, 9, 9}",
+      "X": "9",
+      "IX": "3",
+      "E0": "6\n27 12 4 30 1 29\n4",
+      "E1": "4\n3 13 15 29\n9",
+      "S3_0": "2",
+      "S3_1": "-1",
+      "S4_0": "2",
+      "S4_1": "-1"
+     }
+    ]
+   },
+   "guidage": "**Plan** : parcourir le tableau ; à la première case égale à `val`, `return i;` ; si la boucle finit sans succès, `return -1;`.",
+   "etapes": [
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Dans `[[TAB]]`, quel indice la fonction doit-elle renvoyer pour `val = [[X]]` ? (la **première** occurrence, en comptant à partir de 0)",
+     "question": "Indice de la 1re occurrence ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[IX]]"
+     },
+     "indices": [
+      "Compte à partir de 0 et arrête-toi à la première.",
+      "[[IX]]"
+     ],
+     "corrige": "La première case qui vaut [[X]] est à l'indice **[[IX]]**.",
+     "guide": true,
+     "duree": 0.31
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Dans la boucle, dès que `t[i] == val`, on connaît la réponse : on peut quitter la fonction tout de suite en renvoyant `i`. Écris cette instruction.",
+     "question": "Renvoyer la position ?",
+     "rep": {
+      "type": "texte",
+      "motif": "return\\s+i\\s*;",
+      "exemple": "return i;"
+     },
+     "indices": [
+      "Le `return` sort de la fonction, donc de la boucle.",
+      "`return i;`"
+     ],
+     "corrige": "`return i;` termine la fonction dès la première occurrence.",
+     "guide": true,
+     "duree": 0.31
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Si la boucle va jusqu'au bout sans rien trouver, la valeur est absente. Écris l'instruction, placée **après** la boucle, qui le signale.",
+     "question": "Valeur absente ?",
+     "rep": {
+      "type": "texte",
+      "motif": "return\\s+-\\s*1\\s*;",
+      "exemple": "return -1;"
+     },
+     "indices": [
+      "Une valeur impossible comme indice.",
+      "`return -1;`"
+     ],
+     "corrige": "`return -1;` : un indice valide n'est jamais négatif.",
+     "guide": true,
+     "duree": 0.31
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. lis `n`, les `n` valeurs, puis `val` ; `int pos = -1;` ;\n2. `for (int i = 0; i < n; i++)` : si `t[i] == val`, `pos = i;` puis `break;` ;\n3. affiche `pos`.",
+     "question": "Recherche dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val, pos = -1;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) {\n            pos = i;\n            break;\n        }\n    }\n    printf(\"%d\\n\", pos);\n    return 0;\n}"
+     },
+     "indices": [
+      "`pos = -1`, puis `pos = i; break;` à la première occurrence.",
+      "`printf(\"%d\\n\", pos);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val, pos = -1;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) {\n            pos = i;\n            break;\n        }\n    }\n    printf(\"%d\\n\", pos);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.56
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Sors la recherche dans la fonction :\n1. avant `main`, `recherche_position` : dans la boucle, `return i;` dès que `t[i] == val` ; après la boucle, `return -1;` ;\n2. dans `main`, affiche `recherche_position(t, n, val)`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S4_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S4_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint recherche_position(int t[], int n, int val) {\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) return i;\n    }\n    return -1;\n}\n\nint main(void) {\n    int t[100], n, val;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    printf(\"%d\\n\", recherche_position(t, n, val));\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "int\\s+recherche_position\\s*\\(",
+        "msg": "Écris la fonction recherche_position."
+       }
+      ]
+     },
+     "indices": [
+      "Plus besoin de `pos` ni de `break` : le `return` fait les deux.",
+      "`main` affiche `recherche_position(t, n, val)`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint recherche_position(int t[], int n, int val) {\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) return i;\n    }\n    return -1;\n}\n\nint main(void) {\n    int t[100], n, val;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    printf(\"%d\\n\", recherche_position(t, n, val));\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n, val, pos = -1;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    scanf(\"%d\", &val);\n    for (int i = 0; i < n; i++) {\n        if (t[i] == val) {\n            pos = i;\n            break;\n        }\n    }\n    printf(\"%d\\n\", pos);\n    return 0;\n}",
+     "duree": 2.51
+    }
+   ]
+  },
+  {
+   "id": "c7-111",
+   "notion": "7.6",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Mettre à zéro les négatifs",
+   "forme": "exo",
+   "enonce": "Le but : voir qu'une fonction qui reçoit un tableau modifie l'**original**.\n\n**La fonction** `void sans_negatifs(int t[], int n)` remplace chaque valeur négative du tableau par 0.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` ;\n2. les `n` valeurs.\n\n**Ce qu'il fait** :\n1. appelle `sans_negatifs(t, n)`.\n\n**Ce qu'il affiche** : le tableau, valeurs séparées par une espace.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "4\n-7 3 -5 -6",
+      "E1": "3\n-9 -8 -17",
+      "S2_0": "0 3 0 0 ",
+      "S2_1": "0 0 0 ",
+      "S3_0": "0 3 0 0 ",
+      "S3_1": "0 0 0 "
+     },
+     {
+      "E0": "5\n0 2 5 2 -2",
+      "E1": "2\n-5 -5",
+      "S2_0": "0 2 5 2 0 ",
+      "S2_1": "0 0 ",
+      "S3_0": "0 2 5 2 0 ",
+      "S3_1": "0 0 "
+     },
+     {
+      "E0": "5\n3 8 5 2 4",
+      "E1": "3\n-5 -12 -9",
+      "S2_0": "3 8 5 2 4 ",
+      "S2_1": "0 0 0 ",
+      "S3_0": "3 8 5 2 4 ",
+      "S3_1": "0 0 0 "
+     },
+     {
+      "E0": "6\n-5 8 4 5 -3 -2",
+      "E1": "4\n-4 -12 -2 -7",
+      "S2_0": "0 8 4 5 0 0 ",
+      "S2_1": "0 0 0 0 ",
+      "S3_0": "0 8 4 5 0 0 ",
+      "S3_1": "0 0 0 0 "
+     },
+     {
+      "E0": "5\n-1 -5 -3 9 6",
+      "E1": "2\n-8 -6",
+      "S2_0": "0 0 0 9 6 ",
+      "S2_1": "0 0 ",
+      "S3_0": "0 0 0 9 6 ",
+      "S3_1": "0 0 "
+     },
+     {
+      "E0": "4\n-8 5 8 -3",
+      "E1": "4\n-8 -10 -1 -18",
+      "S2_0": "0 5 8 0 ",
+      "S2_1": "0 0 0 0 ",
+      "S3_0": "0 5 8 0 ",
+      "S3_1": "0 0 0 0 "
+     },
+     {
+      "E0": "4\n-2 -2 -2 -1",
+      "E1": "3\n-10 -3 -16",
+      "S2_0": "0 0 0 0 ",
+      "S2_1": "0 0 0 ",
+      "S3_0": "0 0 0 0 ",
+      "S3_1": "0 0 0 "
+     },
+     {
+      "E0": "7\n2 -2 9 5 1 4 1",
+      "E1": "2\n-18 -3",
+      "S2_0": "2 0 9 5 1 4 1 ",
+      "S2_1": "0 0 ",
+      "S3_0": "2 0 9 5 1 4 1 ",
+      "S3_1": "0 0 "
+     }
+    ]
+   },
+   "guidage": "**Plan** : parcourir le tableau reçu et remplacer chaque négatif par 0 ; pas de `return`, car la fonction travaille sur le **tableau d'origine**.",
+   "etapes": [
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Quand on passe un tableau à une fonction, elle reçoit en fait l'adresse de sa première case. Travaille-t-elle sur une **copie** ou sur l'**original** ? (réponse courte)",
+     "question": "Copie ou original ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*(original|adresse|lui[- ]m[eê]me|pas de copie|m[eê]me tableau).*",
+      "exemple": "l'original"
+     },
+     "indices": [
+      "Pense à ce qu'on transmet vraiment : l'adresse.",
+      "Elle travaille sur l'original."
+     ],
+     "corrige": "Seule l'adresse du tableau est transmise : la fonction modifie l'original.",
+     "guide": true,
+     "duree": 0.43
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Écris l'instruction qui remplace `t[i]` par 0.",
+     "question": "Mettre `t[i]` à zéro ?",
+     "rep": {
+      "type": "texte",
+      "motif": "t\\[i\\]\\s*=\\s*0\\s*;",
+      "exemple": "t[i] = 0;"
+     },
+     "indices": [
+      "Une affectation.",
+      "`t[i] = 0;`"
+     ],
+     "corrige": "`t[i] = 0;` dans le `if (t[i] < 0)`.",
+     "guide": true,
+     "duree": 0.34
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. lis `n` puis les `n` valeurs ;\n2. `for (int i = 0; i < n; i++)` : si `t[i] < 0`, `t[i] = 0;` ;\n3. affiche le tableau.",
+     "question": "Remplace dans `main`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    for (int i = 0; i < n; i++) {\n        if (t[i] < 0) t[i] = 0;\n    }\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Une boucle avec `if (t[i] < 0) t[i] = 0;`.",
+      "Une dernière boucle pour afficher."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    for (int i = 0; i < n; i++) {\n        if (t[i] < 0) t[i] = 0;\n    }\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.72
+    },
+    {
+     "notions": [
+      "7.6"
+     ],
+     "consigne": "Sors le remplacement dans la fonction :\n1. avant `main`, `void sans_negatifs(int t[], int n)` contient la boucle de remplacement ;\n2. dans `main`, remplace cette boucle par `sans_negatifs(t, n);` (avant l'affichage).",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nvoid sans_negatifs(int t[], int n) {\n    for (int i = 0; i < n; i++) {\n        if (t[i] < 0) t[i] = 0;\n    }\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    sans_negatifs(t, n);\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "void\\s+sans_negatifs\\s*\\(",
+        "msg": "Écris la fonction void sans_negatifs(int t[], int n)."
+       }
+      ]
+     },
+     "indices": [
+      "La fonction contient la boucle de remplacement ; elle ne renvoie rien.",
+      "`sans_negatifs(t, n);` entre la saisie et l'affichage."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nvoid sans_negatifs(int t[], int n) {\n    for (int i = 0; i < n; i++) {\n        if (t[i] < 0) t[i] = 0;\n    }\n}\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    sans_negatifs(t, n);\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int t[100], n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &t[i]);\n    for (int i = 0; i < n; i++) {\n        if (t[i] < 0) t[i] = 0;\n    }\n    for (int i = 0; i < n; i++) printf(\"%d \", t[i]);\n    printf(\"\\n\");\n    return 0;\n}",
+     "duree": 2.51
+    }
+   ]
+  },
+  {
+   "id": "c7-112",
+   "notion": "7.7",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Hypoténuse",
+   "forme": "exo",
+   "enonce": "Le but : utiliser les fonctions de la bibliothèque mathématique dans sa propre fonction.\n\n**La fonction** `double hypotenuse(double a, double b)` renvoie $\\sqrt{a^2 + b^2}$, calculée avec `sqrt` et `pow` (`#include <math.h>`).\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un réel `a` ;\n2. un réel `b`.\n\n**Ce qu'il affiche** : `hypotenuse(a, b)` avec 2 décimales.\n\n**Exemple**\n```text\nEntrée :\n[[A]] [[B]]\nSortie :\n[[R]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "A": "7",
+      "B": "24",
+      "E1": "3.5 3",
+      "A2": "49",
+      "B2": "576",
+      "S": "625",
+      "R": "25.00",
+      "S3_0": "625.00",
+      "S3_1": "2.00",
+      "S3_2": "21.25",
+      "S4_0": "25.00",
+      "S4_1": "1.41",
+      "S4_2": "4.61"
+     },
+     {
+      "A": "6",
+      "B": "8",
+      "E1": "3.5 7",
+      "A2": "36",
+      "B2": "64",
+      "S": "100",
+      "R": "10.00",
+      "S3_0": "100.00",
+      "S3_1": "2.00",
+      "S3_2": "61.25",
+      "S4_0": "10.00",
+      "S4_1": "1.41",
+      "S4_2": "7.83"
+     },
+     {
+      "A": "1",
+      "B": "2",
+      "E1": "5.5 5",
+      "A2": "1",
+      "B2": "4",
+      "S": "5",
+      "R": "2.24",
+      "S3_0": "5.00",
+      "S3_1": "2.00",
+      "S3_2": "55.25",
+      "S4_0": "2.24",
+      "S4_1": "1.41",
+      "S4_2": "7.43"
+     },
+     {
+      "A": "8",
+      "B": "15",
+      "E1": "5.5 8",
+      "A2": "64",
+      "B2": "225",
+      "S": "289",
+      "R": "17.00",
+      "S3_0": "289.00",
+      "S3_1": "2.00",
+      "S3_2": "94.25",
+      "S4_0": "17.00",
+      "S4_1": "1.41",
+      "S4_2": "9.71"
+     },
+     {
+      "A": "3",
+      "B": "4",
+      "E1": "6.5 4",
+      "A2": "9",
+      "B2": "16",
+      "S": "25",
+      "R": "5.00",
+      "S3_0": "25.00",
+      "S3_1": "2.00",
+      "S3_2": "58.25",
+      "S4_0": "5.00",
+      "S4_1": "1.41",
+      "S4_2": "7.63"
+     },
+     {
+      "A": "1",
+      "B": "2",
+      "E1": "9.5 6",
+      "A2": "1",
+      "B2": "4",
+      "S": "5",
+      "R": "2.24",
+      "S3_0": "5.00",
+      "S3_1": "2.00",
+      "S3_2": "126.25",
+      "S4_0": "2.24",
+      "S4_1": "1.41",
+      "S4_2": "11.24"
+     },
+     {
+      "A": "6",
+      "B": "8",
+      "E1": "3.5 6",
+      "A2": "36",
+      "B2": "64",
+      "S": "100",
+      "R": "10.00",
+      "S3_0": "100.00",
+      "S3_1": "2.00",
+      "S3_2": "48.25",
+      "S4_0": "10.00",
+      "S4_1": "1.41",
+      "S4_2": "6.95"
+     },
+     {
+      "A": "7",
+      "B": "24",
+      "E1": "7.5 1",
+      "A2": "49",
+      "B2": "576",
+      "S": "625",
+      "R": "25.00",
+      "S3_0": "625.00",
+      "S3_1": "2.00",
+      "S3_2": "57.25",
+      "S4_0": "25.00",
+      "S4_1": "1.41",
+      "S4_2": "7.57"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `#include <math.h>` → 2. $\\sqrt{a^2+b^2}$ avec `sqrt` et `pow(a, 2)` → 3. renvoyer le résultat (`double`) → 4. afficher avec `%.2f`.",
+   "etapes": [
+    {
+     "notions": [
+      "7.7"
+     ],
+     "consigne": "Quelle est l'hypoténuse d'un triangle rectangle de côtés [[A]] et [[B]] ? ($\\sqrt{[[A]]^2 + [[B]]^2}$)",
+     "question": "Hypoténuse de 3 et 4 ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "indices": [
+      "Calcule [[A]]² + [[B]]², puis prends la racine.",
+      "[[R]]"
+     ],
+     "corrige": "$\\sqrt{[[A2]] + [[B2]]} = \\sqrt{[[S]]}$ = **[[R]]**.",
+     "guide": true,
+     "duree": 0.31
+    },
+    {
+     "notions": [
+      "7.7"
+     ],
+     "consigne": "`sqrt` et `pow` ne sont pas disponibles sans la bonne bibliothèque. Écris la ligne qui inclut la bibliothèque mathématique.",
+     "question": "Bibliothèque mathématique ?",
+     "rep": {
+      "type": "texte",
+      "motif": "#\\s*include\\s*<math\\.h>",
+      "exemple": "#include <math.h>"
+     },
+     "indices": [
+      "Comme `stdio.h`, mais pour les maths.",
+      "`#include <math.h>`"
+     ],
+     "corrige": "`#include <math.h>` donne accès à `sqrt` et `pow`.",
+     "guide": true,
+     "duree": 0.31
+    },
+    {
+     "notions": [
+      "7.7"
+     ],
+     "consigne": "`pow(a, 2)` calcule $a^2$ et `sqrt(…)` la racine carrée. Écris l'expression complète de $\\sqrt{a^2 + b^2}$.",
+     "question": "Expression de l'hypoténuse ?",
+     "rep": {
+      "type": "texte",
+      "motif": "sqrt\\s*\\(\\s*pow\\s*\\(\\s*a\\s*,\\s*2\\s*\\)\\s*\\+\\s*pow\\s*\\(\\s*b\\s*,\\s*2\\s*\\)\\s*\\)",
+      "exemple": "sqrt(pow(a, 2) + pow(b, 2))"
+     },
+     "indices": [
+      "`pow(x, 2)` élève `x` au carré.",
+      "`sqrt(pow(a, 2) + pow(b, 2))`"
+     ],
+     "corrige": "`sqrt(pow(a, 2) + pow(b, 2))`",
+     "guide": true,
+     "duree": 0.62
+    },
+    {
+     "notions": [
+      "7.7"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. lis `a` et `b` dans deux `double` (`%lf`) ;\n2. affiche `a * a + b * b` avec `%.2f`.",
+     "question": "Somme des carrés.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]] [[B]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "1 1",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    double a, b;\n    scanf(\"%lf %lf\", &a, &b);\n    printf(\"%.2f\\n\", a * a + b * b);\n    return 0;\n}"
+     },
+     "indices": [
+      "Deux `double`, `scanf(\"%lf %lf\", …)`.",
+      "`printf(\"%.2f\\n\", a * a + b * b);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    double a, b;\n    scanf(\"%lf %lf\", &a, &b);\n    printf(\"%.2f\\n\", a * a + b * b);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 0.77
+    },
+    {
+     "notions": [
+      "7.7"
+     ],
+     "consigne": "Passe à la fonction :\n1. en haut : `#include <math.h>` ;\n2. avant `main` : `double hypotenuse(double a, double b) { return sqrt(pow(a, 2) + pow(b, 2)); }` ;\n3. dans `main`, affiche `hypotenuse(a, b)` avec `%.2f`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]] [[B]]",
+        "sortie": "[[S4_0]]"
+       },
+       {
+        "entree": "1 1",
+        "sortie": "[[S4_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S4_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <math.h>\n\ndouble hypotenuse(double a, double b) {\n    return sqrt(pow(a, 2) + pow(b, 2));\n}\n\nint main(void) {\n    double a, b;\n    scanf(\"%lf %lf\", &a, &b);\n    printf(\"%.2f\\n\", hypotenuse(a, b));\n    return 0;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "sqrt",
+        "msg": "Utilise sqrt de math.h."
+       },
+       {
+        "motif": "#\\s*include\\s*<math\\.h>",
+        "brut": true,
+        "msg": "Inclus math.h."
+       }
+      ]
+     },
+     "indices": [
+      "`return sqrt(pow(a, 2) + pow(b, 2));` dans la fonction.",
+      "`printf(\"%.2f\\n\", hypotenuse(a, b));` dans `main`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <math.h>\n\ndouble hypotenuse(double a, double b) {\n    return sqrt(pow(a, 2) + pow(b, 2));\n}\n\nint main(void) {\n    double a, b;\n    scanf(\"%lf %lf\", &a, &b);\n    printf(\"%.2f\\n\", hypotenuse(a, b));\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    double a, b;\n    scanf(\"%lf %lf\", &a, &b);\n    printf(\"%.2f\\n\", a * a + b * b);\n    return 0;\n}",
+     "duree": 1.99
+    }
+   ]
+  },
+  {
+   "id": "c7-113",
+   "notion": "7.8",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Le module calculatrice, en un seul fichier",
+   "forme": "exo",
+   "enonce": "Le but : organiser un fichier comme un **module** : les prototypes d'abord, `main` ensuite, les définitions à la fin.\n\n**Les fonctions** : `int addition(int a, int b)` et `int soustraction(int a, int b)`. Dans un vrai projet, les prototypes iraient dans `calculatrice.h` et les définitions dans `calculatrice.c` ; ici, tout tient dans un seul fichier.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un entier `a` ;\n2. un entier `b`.\n\n**Ce qu'il affiche** : `addition(a, b)` puis `soustraction(a, b)`, sur une ligne.\n\n**Exemple**\n```text\nEntrée :\n[[A]] [[B]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "A": "35",
+      "B": "17",
+      "E1": "-10 20",
+      "S2_0": "52 18",
+      "S2_1": "10 -30",
+      "S3_0": "52 18",
+      "S3_1": "10 -30"
+     },
+     {
+      "A": "43",
+      "B": "40",
+      "E1": "-7 8",
+      "S2_0": "83 3",
+      "S2_1": "1 -15",
+      "S3_0": "83 3",
+      "S3_1": "1 -15"
+     },
+     {
+      "A": "18",
+      "B": "17",
+      "E1": "-6 11",
+      "S2_0": "35 1",
+      "S2_1": "5 -17",
+      "S3_0": "35 1",
+      "S3_1": "5 -17"
+     },
+     {
+      "A": "41",
+      "B": "47",
+      "E1": "-4 17",
+      "S2_0": "88 -6",
+      "S2_1": "13 -21",
+      "S3_0": "88 -6",
+      "S3_1": "13 -21"
+     },
+     {
+      "A": "20",
+      "B": "43",
+      "E1": "-18 19",
+      "S2_0": "63 -23",
+      "S2_1": "1 -37",
+      "S3_0": "63 -23",
+      "S3_1": "1 -37"
+     },
+     {
+      "A": "16",
+      "B": "15",
+      "E1": "-3 1",
+      "S2_0": "31 1",
+      "S2_1": "-2 -4",
+      "S3_0": "31 1",
+      "S3_1": "-2 -4"
+     },
+     {
+      "A": "32",
+      "B": "35",
+      "E1": "-7 20",
+      "S2_0": "67 -3",
+      "S2_1": "13 -27",
+      "S3_0": "67 -3",
+      "S3_1": "13 -27"
+     },
+     {
+      "A": "5",
+      "B": "3",
+      "E1": "-6 2",
+      "S2_0": "8 2",
+      "S2_1": "-4 -8",
+      "S3_0": "8 2",
+      "S3_1": "-4 -8"
+     }
+    ]
+   },
+   "guidage": "**Plan** (organisation d'un module dans un seul fichier) : 1. prototypes en haut (le « .h ») → 2. `main` → 3. définitions en bas (le « .c »).",
+   "etapes": [
+    {
+     "notions": [
+      "7.8"
+     ],
+     "consigne": "Écris le prototype de `addition` : deux `int` en paramètres, un `int` renvoyé, et le `;` final qui en fait une simple déclaration.",
+     "question": "Prototype de `addition` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "int\\s+addition\\s*\\(\\s*int(\\s+a)?\\s*,\\s*int(\\s+b)?\\s*\\)\\s*;",
+      "exemple": "int addition(int a, int b);"
+     },
+     "indices": [
+      "Comme une définition, mais terminée par `;` et sans corps.",
+      "`int addition(int a, int b);`"
+     ],
+     "corrige": "`int addition(int a, int b);`",
+     "guide": true,
+     "duree": 0.6
+    },
+    {
+     "notions": [
+      "7.8"
+     ],
+     "consigne": "Dans un vrai projet, les prototypes d'un module sont regroupés dans un fichier d'en-tête, inclus par ceux qui utilisent le module. Quelle est l'extension de ce fichier ? (par exemple `.c`)",
+     "question": "Extension du fichier des prototypes ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\.?h|calculatrice\\.h",
+      "exemple": ".h"
+     },
+     "indices": [
+      "Un fichier d'en-tête (header).",
+      "`.h`"
+     ],
+     "corrige": "Les prototypes vont dans le fichier d'**en-tête** `calculatrice.h` ; les définitions dans `calculatrice.c`.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "7.8"
+     ],
+     "consigne": "Premier jalon, **sans fonction**, tout dans `main` :\n1. lis `a` et `b` ;\n2. affiche `a + b` et `a - b`, sur une ligne.",
+     "question": "Somme et différence.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]] [[B]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    printf(\"%d %d\\n\", a + b, a - b);\n    return 0;\n}"
+     },
+     "indices": [
+      "Un `scanf` de deux entiers.",
+      "`printf(\"%d %d\\n\", a + b, a - b);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    printf(\"%d %d\\n\", a + b, a - b);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 0.8
+    },
+    {
+     "notions": [
+      "7.8"
+     ],
+     "consigne": "Organise comme un module :\n1. tout en haut, sous `#include` : les deux prototypes (`int addition(int a, int b);` et `int soustraction(int a, int b);`) ;\n2. dans `main`, affiche `addition(a, b)` et `soustraction(a, b)` ;\n3. après `main`, les deux définitions (avec leur corps et leur `return`).",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]] [[B]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\n/* --- ce qui irait dans calculatrice.h --- */\nint addition(int a, int b);\nint soustraction(int a, int b);\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    printf(\"%d %d\\n\", addition(a, b), soustraction(a, b));\n    return 0;\n}\n\n/* --- ce qui irait dans calculatrice.c --- */\nint addition(int a, int b) {\n    return a + b;\n}\n\nint soustraction(int a, int b) {\n    return a - b;\n}",
+      "nombres": true,
+      "exige": [
+       {
+        "motif": "int\\s+addition\\s*\\([^)]*\\)\\s*;",
+        "msg": "Écris le prototype de addition avant main."
+       },
+       {
+        "motif": "int\\s+soustraction\\s*\\([^)]*\\)\\s*;",
+        "msg": "Écris le prototype de soustraction avant main."
+       }
+      ]
+     },
+     "indices": [
+      "Deux prototypes en haut (avec `;`), deux définitions en bas.",
+      "`printf(\"%d %d\\n\", addition(a, b), soustraction(a, b));`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\n/* --- ce qui irait dans calculatrice.h --- */\nint addition(int a, int b);\nint soustraction(int a, int b);\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    printf(\"%d %d\\n\", addition(a, b), soustraction(a, b));\n    return 0;\n}\n\n/* --- ce qui irait dans calculatrice.c --- */\nint addition(int a, int b) {\n    return a + b;\n}\n\nint soustraction(int a, int b) {\n    return a - b;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    int a, b;\n    scanf(\"%d %d\", &a, &b);\n    printf(\"%d %d\\n\", a + b, a - b);\n    return 0;\n}",
+     "duree": 3.2
+    }
+   ]
+  },
+  {
+   "id": "c7-114",
+   "notion": "7.4",
+   "brique": "c-7-fonctions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "La fonction qui ne change rien",
+   "forme": "exo",
+   "enonce": "Ce programme lit `[[V]]` puis appelle `[[F]]` pour lui ajouter [[K]] [[UNITE]]. Il devrait afficher la nouvelle valeur, mais il réaffiche toujours celle de départ.\n```c\n#include <stdio.h>\n\nvoid [[F]](int x) {\n    x = x + [[K]];\n}\n\nint main(void) {\n    int [[V]];\n    scanf(\"%d\", &[[V]]);\n    [[F]]([[V]]);\n    printf(\"%d\\n\", [[V]]);\n    return 0;\n}\n```\n\n**À corriger** : la fonction et son appel, en faisant **renvoyer** le résultat avec `return` (pas de pointeur).\n\n**Exemple**\n```text\nEntrée :\n[[A]]\nSortie :\n[[R]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "F": "augmenter",
+      "V": "score",
+      "UNITE": "points",
+      "K": "3",
+      "A": "27",
+      "B": "-2",
+      "R": "30",
+      "S2_0": "30",
+      "S2_1": "1",
+      "S2_2": "3"
+     },
+     {
+      "F": "bonus",
+      "V": "note",
+      "UNITE": "points",
+      "K": "5",
+      "A": "33",
+      "B": "16",
+      "R": "38",
+      "S2_0": "38",
+      "S2_1": "21",
+      "S2_2": "5"
+     },
+     {
+      "F": "gagner",
+      "V": "pieces",
+      "UNITE": "pièces",
+      "K": "15",
+      "A": "59",
+      "B": "56",
+      "R": "74",
+      "S2_0": "74",
+      "S2_1": "71",
+      "S2_2": "15"
+     },
+     {
+      "F": "recharger",
+      "V": "batterie",
+      "UNITE": "%",
+      "K": "9",
+      "A": "7",
+      "B": "-19",
+      "R": "16",
+      "S2_0": "16",
+      "S2_1": "-10",
+      "S2_2": "9"
+     },
+     {
+      "F": "bonus",
+      "V": "note",
+      "UNITE": "points",
+      "K": "2",
+      "A": "49",
+      "B": "6",
+      "R": "51",
+      "S2_0": "51",
+      "S2_1": "8",
+      "S2_2": "2"
+     },
+     {
+      "F": "bonus",
+      "V": "note",
+      "UNITE": "points",
+      "K": "13",
+      "A": "48",
+      "B": "-12",
+      "R": "61",
+      "S2_0": "61",
+      "S2_1": "1",
+      "S2_2": "13"
+     }
+    ]
+   },
+   "guidage": "**Diagnostic** : 1. ce que reçoit vraiment `x` → 2. ce que le programme affiche → 3. corriger en faisant **renvoyer** le résultat par la fonction.\n\n**À retenir** : une fonction travaille sur une **copie** de ses arguments.",
+   "etapes": [
+    {
+     "notions": [
+      "7.4"
+     ],
+     "consigne": "Si on tape `[[A]]`, qu'affiche ce programme ? Rappelle-toi : `x` est une **copie** de `[[V]]`, et changer la copie ne touche pas l'original.",
+     "question": "Que s'affiche-t-il pour `[[A]]` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[A]]"
+     },
+     "indices": [
+      "`[[F]]` ne renvoie rien (`void`).",
+      "La valeur n'a pas bougé : [[A]]."
+     ],
+     "corrige": "La fonction modifie sa copie `x`, puis la copie disparaît à la fin de la fonction. `[[V]]` vaut toujours **[[A]]**.",
+     "guide": true,
+     "duree": 0.6
+    },
+    {
+     "notions": [
+      "7.4"
+     ],
+     "consigne": "Pour récupérer le résultat, la fonction doit le **renvoyer**. Réécris sa première ligne (son en-tête) pour qu'elle renvoie un `int`, sans changer son nom ni son paramètre.",
+     "question": "Nouvel en-tête de `[[F]]` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "int\\s+[[F]]\\s*\\(\\s*int\\s+x\\s*\\)\\s*\\{?",
+      "exemple": "int [[F]](int x)",
+      "flags": ""
+     },
+     "indices": [
+      "Le mot avant le nom de la fonction, c'est le type renvoyé.",
+      "`int [[F]](int x)`"
+     ],
+     "corrige": "`int [[F]](int x)` : `void` devient `int`, le type de la valeur renvoyée.",
+     "guide": true,
+     "duree": 0.6
+    },
+    {
+     "notions": [
+      "7.4"
+     ],
+     "consigne": "**À faire** :\n1. en-tête : remplace `void` par `int` : `int [[F]](int x)` ;\n2. dans la fonction : `return x + [[K]];` ;\n3. dans `main`, range le résultat : `[[V]] = [[F]]([[V]]);`.",
+     "question": "Corrige le programme.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[B]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint [[F]](int x) {\n    return x + [[K]];\n}\n\nint main(void) {\n    int [[V]];\n    scanf(\"%d\", &[[V]]);\n    [[V]] = [[F]]([[V]]);\n    printf(\"%d\\n\", [[V]]);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "return",
+        "msg": "La fonction doit renvoyer le résultat avec return."
+       },
+       {
+        "motif": "[[V]]\\s*=\\s*[[F]]\\s*\\(",
+        "msg": "Range le résultat : [[V]] = [[F]]([[V]]);"
+       }
+      ],
+      "interdit": [
+       {
+        "motif": "\\*\\s*\\w+\\s*[=+]|int\\s*\\*",
+        "msg": "Pas de pointeur ici : utilise return."
+       }
+      ]
+     },
+     "indices": [
+      "Deux changements : `return x + [[K]];` dans la fonction, et `[[V]] = [[F]]([[V]]);` dans `main`.",
+      "N'oublie pas de remplacer `void` par `int` dans l'en-tête."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint [[F]](int x) {\n    return x + [[K]];\n}\n\nint main(void) {\n    int [[V]];\n    scanf(\"%d\", &[[V]]);\n    [[V]] = [[F]]([[V]]);\n    printf(\"%d\\n\", [[V]]);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nvoid [[F]](int x) {\n    x = x + [[K]];\n}\n\nint main(void) {\n    int [[V]];\n    scanf(\"%d\", &[[V]]);\n    [[F]]([[V]]);\n    printf(\"%d\\n\", [[V]]);\n    return 0;\n}",
+     "duree": 2.8
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,1354 @@
+{
+ "id": "sdd-7-pile",
+ "module": "langage-c",
+ "titre": "Pile (LIFO)",
+ "ordre": 18,
+ "sources": [
+  "TD applicatif (S. Chendeb), partie 5 : validation d'un fichier JSON",
+  "TD applicatif, « pour aller plus loin » n° 4 (guillemets échappés)"
+ ],
+ "tldr": [
+  "**LIFO** : `push` et `pop` au sommet, `peek` regarde · jamais `pop` / `peek` sur une pile vide.",
+  "Pile chaînée = liste réduite à sa tête `top` : `push` = `add_at_head`, `pop` = `remove_head` qui renvoie la valeur · $O(1)$, pas de `tail`.",
+  "JSON : ouvrant → `push` ; fermant → pile vide = erreur, sinon `pop` et comparer ; fin → pile vide, sinon `stack_peek` dit lequel · `line++` sur `'\\n'`.",
+  "`int c = getchar()` jusqu'à `EOF` · `in_string = !in_string` sur `\"` ; dans une chaîne, ignorer `{ } [ ]` ; `\\` échappe le caractère suivant.",
+  "| | File | Pile |\n|---|---|---|\n| sort d'abord | le plus ancien | le plus récent |\n| ajout | `tail` | `top` |\n| retrait | `head` | `top` |"
+ ],
+ "notions": [
+  {
+   "id": "18.1",
+   "titre": "La pile : dernier entré, premier sorti",
+   "pre": [
+    "17.1"
+   ],
+   "corps": "Une **pile** (*stack*) fonctionne comme une pile d'assiettes : on **pose** et on **reprend** toujours **au sommet**. Le dernier arrivé est le premier reparti : **LIFO** (*Last In, First Out*).\n\n| Fonction (TD) | Rôle |\n|---|---|\n| `stack_init(&s)` | initialise une pile vide |\n| `stack_is_empty(&s)` | 1 si la pile est vide |\n| `stack_push(&s, c)` | empile `c` au sommet |\n| `stack_pop(&s)` | dépile et renvoie le sommet |\n| `stack_peek(&s)` | renvoie le sommet **sans** le retirer |\n| `stack_free(&s)` | vide la pile et libère la mémoire |\n\n```text\npush('a'), push('b'), push('c')   →   sommet c b a\npop() renvoie 'c'                  →   sommet b a\n```\n\nOn s'en sert dès qu'il faut revenir sur **la dernière chose ouverte** : le bouton « annuler », les appels de fonctions (la pile d'exécution), les parenthèses d'une expression ({{18.3}}).\n\n| | File ({{17.1}}) | Pile |\n|---|---|---|\n| sort en premier | le plus ancien | le plus récent |\n| sigle | FIFO | LIFO |\n\n> **Piège** : `stack_pop` et `stack_peek` ne doivent **jamais** être appelées sur une pile vide.",
+   "figure": {
+    "type": "labo",
+    "id": "pile-file"
+   },
+   "bloques": {
+    "rappel": "La file sert l'ordre d'arrivée ({{17.1}}) ; la pile, l'ordre inverse.",
+    "autre": "Une pile de copies sur le bureau du prof : il corrige toujours celle du dessus, c'est-à-dire la dernière rendue."
+   },
+   "pasapas": [
+    {
+     "titre": "LIFO",
+     "texte": "Dernier entré, premier sorti : on travaille toujours sur le sommet."
+    },
+    {
+     "titre": "Empiler",
+     "texte": "`stack_push(&s, c)` pose `c` au sommet."
+    },
+    {
+     "titre": "Dépiler",
+     "texte": "`stack_pop(&s)` retire et renvoie le sommet : le plus récent."
+    },
+    {
+     "titre": "Pile ou file ?",
+     "texte": "File : le plus ancien sort. Pile : le plus récent sort."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-7-pile-ctl-0",
+      "question": "On fait `push('x')`, `push('y')`, `push('z')`, puis `pop()`. Que renvoie `pop` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "'z'",
+       "pieges": [
+        {
+         "t": "'x'"
+        },
+        {
+         "t": "'y'"
+        },
+        {
+         "t": "rien, la pile est pleine"
+        }
+       ]
+      },
+      "corrige": "LIFO : le dernier empilé, 'z', sort le premier."
+     }
+    }
+   ]
+  },
+  {
+   "id": "18.2",
+   "titre": "Implémenter une pile chaînée",
+   "pre": [
+    "18.1",
+    "14.1",
+    "15.1"
+   ],
+   "corps": "Une pile chaînée, c'est une liste dont on n'utilise que la **tête**, appelée `top` (le sommet) : empiler = ajouter en tête ({{14.1}}), dépiler = retirer la tête ({{15.1}}). Tout est en $O(1)$, et il n'y a même pas besoin de `tail`.\n\n```c\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;     /* le nouveau pose sur l'ancien sommet */\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n```\n\n> **À retenir** : `stack_push` **est** `add_at_head`, `stack_pop` **est** `remove_head` qui renvoie la valeur. Une pile, ce n'est pas une nouvelle structure : c'est une liste avec une règle d'accès.",
+   "bloques": {
+    "rappel": "Insérer en tête : {{14.1}}. Retirer la tête sans lire un maillon libéré : {{15.1}}.",
+    "autre": "Le sommet de la pile est la seule porte d'entrée et de sortie : comme une boîte de Pringles, on ne peut prendre que la chips du dessus."
+   },
+   "pasapas": [
+    {
+     "titre": "Seulement la tête",
+     "texte": "Le sommet `top` est la tête d'une liste. Pas besoin de `tail`."
+    },
+    {
+     "titre": "push",
+     "texte": "```c\nnode->next = s->top;\ns->top = node;\n```\nC'est `add_at_head`."
+    },
+    {
+     "titre": "pop",
+     "texte": "```c\nStackNode *node = s->top;\nchar value = node->value;\ns->top = node->next;\nfree(node);\n```\nC'est `remove_head`, qui renvoie la valeur."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-7-pile-ctl-1",
+      "question": "À quelle opération de liste correspond `stack_push` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "add_at_head",
+       "pieges": [
+        {
+         "t": "add_at_tail"
+        },
+        {
+         "t": "insert_after"
+        },
+        {
+         "t": "remove_head"
+        }
+       ]
+      },
+      "corrige": "Empiler, c'est poser au sommet, c'est-à-dire ajouter en tête de la liste."
+     }
+    }
+   ]
+  },
+  {
+   "id": "18.3",
+   "titre": "Vérifier les { } et [ ] d'un JSON",
+   "pre": [
+    "18.2"
+   ],
+   "corps": "Avant de lire un fichier de configuration JSON, on vérifie qu'il est **bien formé** : chaque `{` et chaque `[` est fermé par le bon caractère, dans le bon ordre. Le **dernier ouvert doit être le premier fermé** : c'est exactement une pile.\n\n| Caractère lu | Action |\n|---|---|\n| `{` ou `[` | `stack_push` |\n| `}` ou `]` | pile vide → **erreur** ; sinon `stack_pop` et vérifier que l'ouvrant **correspond** |\n| fin du fichier | la pile doit être **vide**, sinon des ouvrants ne sont jamais fermés |\n| `\\n` | `line++` (pour indiquer la ligne de l'erreur) |\n\n```c\nint c;\nwhile (ok && (c = getchar()) != EOF) {\n    if (c == '\\n') line++;\n    else if (c == '{' || c == '[') stack_push(&s, c);\n    else if (c == '}' || c == ']') {\n        if (stack_is_empty(&s)) { /* fermant sans ouvrant */ ok = 0; }\n        else {\n            char open = stack_pop(&s);\n            char expected = (open == '{') ? '}' : ']';\n            if (c != expected) { /* mauvais fermant */ ok = 0; }\n        }\n    }\n}\nif (ok && !stack_is_empty(&s)) { /* ouvrants jamais fermés */ ok = 0; }\n```\n\nExemples : `{ \"k\": [1, 3, 5] }` est bien formé ; `{ \"k\": [1, 3 }` donne « `]` attendu, `}` trouvé » ; `{ \"k\": 1` donne « 1 `{` jamais fermé ».\n\n> **Remarque** : le TD lit un fichier avec `fgetc(fp)` ; sur le site, on lit le clavier avec `getchar()`. C'est la même boucle (`EOF` à la fin).",
+   "bloques": {
+    "rappel": "Empiler et dépiler : {{18.2}}. `getchar()` renvoie un `int` (pour pouvoir renvoyer `EOF`).",
+    "autre": "Des poupées russes : la dernière poupée ouverte doit être refermée la première. Si tu essaies de refermer la grande alors que la petite est encore ouverte, ça ne marche pas."
+   },
+   "pasapas": [
+    {
+     "titre": "Ouvrant",
+     "texte": "`{` ou `[` : on l'empile. Il attend son fermant."
+    },
+    {
+     "titre": "Fermant",
+     "texte": "`}` ou `]` : pile vide → erreur. Sinon on dépile, et l'ouvrant doit correspondre (`{` pour `}`, `[` pour `]`)."
+    },
+    {
+     "titre": "Fin",
+     "texte": "À la fin du fichier, la pile doit être vide. Sinon `stack_peek` dit quel ouvrant n'est jamais fermé."
+    },
+    {
+     "titre": "La ligne",
+     "texte": "`line++` à chaque `'\\n'` : on peut dire où est l'erreur."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-7-pile-ctl-2",
+      "question": "Le fichier contient `{ [ }`. Que se passe-t-il au `}` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "on dépile '[' : ']' était attendu, erreur",
+       "pieges": [
+        {
+         "t": "c'est accepté"
+        },
+        {
+         "t": "on dépile '{', tout va bien"
+        },
+        {
+         "t": "la pile est vide, erreur"
+        }
+       ]
+      },
+      "corrige": "Le dernier ouvert est `[` : il fallait `]`. Le `{` reste en dessous."
+     }
+    }
+   ]
+  },
+  {
+   "id": "18.4",
+   "titre": "Cas pièges : accolades dans les chaînes",
+   "pre": [
+    "18.3"
+   ],
+   "corps": "Une accolade peut apparaître **dans une chaîne de caractères** : `{\"motif\": \"a{b\"}` est bien formé, mais la version de {{18.3}} compte ce `{` et refuse le fichier (« 1 `{` jamais fermé »).\n\nCorrection (TD Q5.2) : un indicateur `in_string` qui **bascule** à chaque guillemet. Tant qu'il vaut 1, on ignore accolades et crochets.\n\n```c\nint in_string = 0;\n...\nif (c == '\"') in_string = !in_string;\nelse if (in_string) { /* rien : on est dans une chaîne */ }\nelse if (c == '{' || c == '[') ...\n```\n\n### Pour aller plus loin : les guillemets échappés\nDans une chaîne JSON, `\\\"` est un guillemet **qui ne termine pas** la chaîne (`\"il dit \\\"{\\\"\"`). On mémorise si le caractère précédent était un `\\` **dans une chaîne** : si oui, le caractère courant est échappé et ne fait rien.\n\n```c\nif (in_string && escaped) escaped = 0;              /* ce caractère est échappé */\nelse if (in_string && c == '\\\\') escaped = 1;       /* le suivant le sera */\nelse if (c == '\"') in_string = !in_string;\n```\n\n> **Piège** : `\\\\` (un antislash échappé) suivi de `\"` : le guillemet **termine** bien la chaîne. Avec la logique ci-dessus, le premier `\\` met `escaped` à 1, le second est « mangé », et `escaped` revient à 0 : correct.",
+   "bloques": {
+    "rappel": "La boucle de vérification : {{18.3}}. `x = !x` fait passer `x` de 0 à 1 et de 1 à 0.",
+    "autre": "Quand tu lis un dialogue entre guillemets dans un roman, une parenthèse prononcée par le personnage ne change pas la structure du livre : tu l'ignores jusqu'à la fin des guillemets."
+   },
+   "pasapas": [
+    {
+     "titre": "Le problème",
+     "texte": "`{\"motif\": \"a{b\"}` : le `{` de la chaîne n'est pas une vraie accolade."
+    },
+    {
+     "titre": "in_string",
+     "texte": "```c\nif (c == '\"') in_string = !in_string;\n```\nOn bascule à chaque guillemet."
+    },
+    {
+     "titre": "Ignorer",
+     "texte": "Tant que `in_string` vaut 1, accolades et crochets ne touchent pas la pile."
+    },
+    {
+     "titre": "Guillemet échappé",
+     "texte": "`\\\"` ne termine pas la chaîne : on retient qu'on vient de lire un `\\`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-7-pile-ctl-3",
+      "question": "Avec `in_string`, que fait-on d'un `[` lu **à l'intérieur** d'une chaîne ?",
+      "rep": {
+       "type": "choix",
+       "bon": "rien, on l'ignore",
+       "pieges": [
+        {
+         "t": "on l'empile"
+        },
+        {
+         "t": "on signale une erreur"
+        },
+        {
+         "t": "on dépile"
+        }
+       ]
+      },
+      "corrige": "Dans une chaîne, `{ } [ ]` sont du texte, pas de la structure."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "sdd-7-pile-b-01",
+   "titre": "Pile (LIFO)",
+   "notions": [
+    "18.1",
+    "18.2",
+    "18.3",
+    "18.4"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "s7-001",
+   "notion": "18.1",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "18.1"
+     ],
+     "question": "Que signifie LIFO ?",
+     "rep": {
+      "type": "choix",
+      "bon": "dernier entré, premier sorti",
+      "pieges": [
+       {
+        "t": "premier entré, premier sorti"
+       },
+       {
+        "t": "liste indexée par ordre"
+       },
+       {
+        "t": "dernier entré, dernier sorti"
+       }
+      ]
+     },
+     "corrige": "*Last In, First Out* : le sommet est toujours le plus récent."
+    }
+   ]
+  },
+  {
+   "id": "s7-002",
+   "notion": "18.1",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "OPS": "push('x'), push('b'), pop(), push('a'), push('c'), pop(), pop()",
+      "R": "a"
+     },
+     {
+      "OPS": "push('x'), push('b'), pop(), push('z'), push('e'), pop(), pop()",
+      "R": "z"
+     },
+     {
+      "OPS": "push('a'), push('c'), pop(), push('e'), push('d'), pop(), pop()",
+      "R": "e"
+     },
+     {
+      "OPS": "push('z'), push('b'), pop(), push('y'), push('c'), pop(), pop()",
+      "R": "y"
+     },
+     {
+      "OPS": "push('e'), push('c'), pop(), push('x'), push('z'), pop(), pop()",
+      "R": "x"
+     },
+     {
+      "OPS": "push('a'), push('b'), pop(), push('x'), push('y'), pop(), pop()",
+      "R": "x"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "18.1"
+     ],
+     "question": "Pile vide. On exécute : [[OPS]]. Quel caractère renvoie le **dernier** `pop` ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[R]]",
+       "'[[R]]'"
+      ]
+     },
+     "indices": [
+      "Dessine la pile après chaque opération.",
+      "[[R]]"
+     ],
+     "corrige": "LIFO : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "s7-003",
+   "notion": "18.1",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "18.1"
+     ],
+     "question": "Quelle situation est naturellement une **pile** ?",
+     "rep": {
+      "type": "choix",
+      "bon": "le bouton « annuler » d'un éditeur de texte",
+      "pieges": [
+       {
+        "t": "la file d'impression"
+       },
+       {
+        "t": "les clients d'un guichet"
+       },
+       {
+        "t": "les mesures d'un capteur, dans l'ordre"
+       }
+      ]
+     },
+     "corrige": "« Annuler » défait la **dernière** action : LIFO."
+    }
+   ]
+  },
+  {
+   "id": "s7-004",
+   "notion": "18.2",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "18.2"
+     ],
+     "question": "void stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = [_];\n    s->top = [_];\n    s->size++;\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "s->top",
+       "node",
+       "NULL",
+       "s->top->next",
+       "value"
+      ],
+      "attendu": [
+       "s->top",
+       "node"
+      ]
+     },
+     "corrige": "Comme `add_at_head` : le nouveau pointe sur l'ancien sommet, puis devient le sommet."
+    }
+   ]
+  },
+  {
+   "id": "s7-005",
+   "notion": "18.2",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "18.2"
+     ],
+     "question": "Pourquoi une pile chaînée n'a-t-elle pas besoin de `tail` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "on ajoute et on retire toujours au même bout, la tête",
+      "pieges": [
+       {
+        "t": "la pile est toujours petite"
+       },
+       {
+        "t": "tail est remplacé par size"
+       },
+       {
+        "t": "parce qu'elle est triée"
+       }
+      ]
+     },
+     "corrige": "Push et pop agissent tous deux sur `top` (la tête) : la fin de la liste n'est jamais touchée."
+    }
+   ]
+  },
+  {
+   "id": "s7-006",
+   "notion": "18.2",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "18.2"
+     ],
+     "question": "Quel est le coût de `stack_push` et `stack_pop` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "O(1) tous les deux",
+      "pieges": [
+       {
+        "t": "O(n) tous les deux"
+       },
+       {
+        "t": "O(1) et O(n)"
+       },
+       {
+        "t": "O(n) et O(1)"
+       }
+      ]
+     },
+     "corrige": "Deux opérations en tête de liste : temps constant."
+    }
+   ]
+  },
+  {
+   "id": "s7-007",
+   "notion": "18.3",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "18.3"
+     ],
+     "question": "Le fichier commence par `]`. Que fait la vérification ?",
+     "rep": {
+      "type": "choix",
+      "bon": "erreur : un fermant alors que rien n'est ouvert (pile vide)",
+      "pieges": [
+       {
+        "t": "elle l'ignore"
+       },
+       {
+        "t": "elle l'empile"
+       },
+       {
+        "t": "elle attend la fin du fichier"
+       }
+      ]
+     },
+     "corrige": "Pile vide au moment d'un fermant : aucun ouvrant ne lui correspond."
+    }
+   ]
+  },
+  {
+   "id": "s7-008",
+   "notion": "18.3",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "On vérifie `[[J]]`. Combien d'ouvrants reste-t-il dans la pile à la fin du fichier ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "J": "{ \"a\": [1, 2], { [ \"b\": 3",
+      "R": "3"
+     },
+     {
+      "J": "{ \"a\": [1, 2], { [ { \"b\": 3",
+      "R": "4"
+     },
+     {
+      "J": "{ \"a\": [1, 2], { \"b\": 3",
+      "R": "2"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "18.3"
+     ],
+     "question": "On vérifie `[[J]]`. Combien d'ouvrants reste-t-il dans la pile à la fin du fichier ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "indices": [
+      "Empile à chaque ouvrant, dépile à chaque fermant.",
+      "[[R]]"
+     ],
+     "corrige": "Il reste **[[R]]** ouvrant(s) jamais fermé(s) : le fichier est mal formé."
+    }
+   ]
+  },
+  {
+   "id": "s7-009",
+   "notion": "18.3",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "18.3"
+     ],
+     "question": "TD : `config_ko2.json` donne « ligne 5 : ']' attendu, '}' trouve ». Que s'est-il passé ?",
+     "rep": {
+      "type": "choix",
+      "bon": "un [ a été ouvert puis on a fermé avec } avant de le fermer",
+      "pieges": [
+       {
+        "t": "il manque une accolade à la fin"
+       },
+       {
+        "t": "le fichier contient une chaîne"
+       },
+       {
+        "t": "il y a un ] de trop"
+       }
+      ]
+     },
+     "corrige": "Le sommet de la pile était `[` : le seul fermant accepté était `]`."
+    }
+   ]
+  },
+  {
+   "id": "s7-010",
+   "notion": "18.3",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "18.3"
+     ],
+     "question": "Pourquoi `c` est-il un `int` dans `int c = getchar();` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "pour pouvoir distinguer EOF de tous les caractères",
+      "pieges": [
+       {
+        "t": "getchar ne marche pas avec char"
+       },
+       {
+        "t": "pour compter les lignes"
+       },
+       {
+        "t": "par habitude seulement"
+       }
+      ]
+     },
+     "corrige": "`EOF` (souvent -1) n'est aucun caractère : il faut un type plus large que `char` pour le reconnaître."
+    }
+   ]
+  },
+  {
+   "id": "s7-011",
+   "notion": "18.4",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "18.4"
+     ],
+     "question": "Sans `in_string`, que dit la vérification de `{ \"motif\": \"a{b\" }` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "fin du fichier : 1 '{' jamais ferme(s)",
+      "pieges": [
+       {
+        "t": "bien formé"
+       },
+       {
+        "t": "'}' attendu, '\"' trouvé"
+       },
+       {
+        "t": "ligne 1 : '}' ferme alors que rien n'est ouvert"
+       }
+      ]
+     },
+     "corrige": "Le `{` de la chaîne est empilé et n'est jamais fermé : faux « mal formé »."
+    }
+   ]
+  },
+  {
+   "id": "s7-012",
+   "notion": "18.4",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "18.4"
+     ],
+     "question": "Écris l'instruction qui fait basculer `in_string` (de 0 à 1 ou de 1 à 0).",
+     "rep": {
+      "type": "texte",
+      "motif": "in_string\\s*=\\s*(!\\s*in_string|1\\s*-\\s*in_string)\\s*;|in_string\\s*\\^=\\s*1\\s*;",
+      "exemple": "in_string = !in_string;"
+     },
+     "corrige": "`in_string = !in_string;` : le `!` transforme 0 en 1 et 1 en 0."
+    }
+   ]
+  },
+  {
+   "id": "s7-013",
+   "notion": "18.4",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "18.4"
+     ],
+     "question": "Dans `\"il dit \\\"{\\\"\"`, combien de chaînes JSON y a-t-il ?",
+     "rep": {
+      "type": "choix",
+      "bon": "une seule : les \\\" ne la terminent pas",
+      "pieges": [
+       {
+        "t": "trois"
+       },
+       {
+        "t": "deux"
+       },
+       {
+        "t": "aucune"
+       }
+      ]
+     },
+     "corrige": "Les guillemets précédés d'un `\\` sont échappés : ils font partie du texte. Une seule chaîne, et le `{` est dedans."
+    }
+   ]
+  },
+  {
+   "id": "s7-101",
+   "notion": "18.2",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Écrire stack_push et stack_pop",
+   "forme": "exo",
+   "enonce": "Le but : écrire les deux opérations d'une pile chaînée de caractères, en $O(1)$.\n\n**La fonction** à écrire :\n```c\nvoid stack_push(Stack *s, char value);   /* empile */\nchar stack_pop(Stack *s);                /* depile et renvoie le sommet (pile non vide) */\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre `n` de commandes ;\n2. `n` lignes : `+ c` (empiler le caractère `c`), `-` (dépiler) ou `?` (regarder le sommet).\n\n**Ce qu'il fait** :\n1. exécute les commandes (le `main` teste `stack_is_empty` avant `-` et `?`).\n\n**Ce qu'il affiche** : `depile c`, `sommet c` ou `pile vide`, puis `taille k`.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S1_0]]\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "9\n?\n-\n+ f\n+ [\n-\n+ d\n?\n+ b\n+ x",
+      "E1": "4\n+ z\n-\n-\n?",
+      "S1_0": "pile vide\npile vide\ndepile [\nsommet d\ntaille 4",
+      "S1_1": "depile z\npile vide\npile vide\ntaille 0"
+     },
+     {
+      "E0": "9\n+ c\n+ y\n-\n+ [\n?\n-\n+ c\n+ [\n+ [",
+      "E1": "4\n+ a\n-\n-\n?",
+      "S1_0": "depile y\nsommet [\ndepile [\ntaille 4",
+      "S1_1": "depile a\npile vide\npile vide\ntaille 0"
+     },
+     {
+      "E0": "9\n+ a\n-\n?\n?\n+ b\n+ x\n+ z\n-\n-",
+      "E1": "4\n+ b\n-\n-\n?",
+      "S1_0": "depile a\npile vide\npile vide\ndepile z\ndepile x\ntaille 1",
+      "S1_1": "depile b\npile vide\npile vide\ntaille 0"
+     },
+     {
+      "E0": "9\n+ y\n?\n-\n+ x\n+ e\n-\n+ e\n-\n+ b",
+      "E1": "4\n+ a\n-\n-\n?",
+      "S1_0": "sommet y\ndepile y\ndepile e\ndepile e\ntaille 2",
+      "S1_1": "depile a\npile vide\npile vide\ntaille 0"
+     },
+     {
+      "E0": "9\n?\n+ f\n-\n+ b\n+ d\n+ z\n-\n-\n+ x",
+      "E1": "4\n+ z\n-\n-\n?",
+      "S1_0": "pile vide\ndepile f\ndepile z\ndepile d\ntaille 2",
+      "S1_1": "depile z\npile vide\npile vide\ntaille 0"
+     },
+     {
+      "E0": "9\n-\n+ x\n?\n+ x\n-\n+ {\n-\n+ x\n-",
+      "E1": "4\n+ b\n-\n-\n?",
+      "S1_0": "pile vide\nsommet x\ndepile x\ndepile {\ndepile x\ntaille 1",
+      "S1_1": "depile b\npile vide\npile vide\ntaille 0"
+     }
+    ]
+   },
+   "guidage": "**Plan** : `stack_push` = `add_at_head` ({{14.1}}) sur `s->top` ; `stack_pop` = `remove_head` ({{15.1}}) qui renvoie la valeur ; `size` à jour dans les deux.",
+   "etapes": [
+    {
+     "notions": [
+      "18.2"
+     ],
+     "consigne": "Dans `stack_pop`, `node = s->top`. Écris la déclaration qui sauvegarde la valeur du sommet dans `char value` **avant** le `free`.",
+     "question": "Sauvegarder la valeur ?",
+     "rep": {
+      "type": "texte",
+      "motif": "char\\s+value\\s*=\\s*(node|s\\s*->\\s*top)\\s*->\\s*value\\s*;",
+      "exemple": "char value = node->value;"
+     },
+     "indices": [
+      "On la lit dans le maillon du sommet.",
+      "`char value = node->value;`"
+     ],
+     "corrige": "`char value = node->value;` : après `free(node)`, on n'aurait plus le droit de la lire.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "18.2"
+     ],
+     "consigne": "Écris `stack_push` (comme `add_at_head`, avec `size++`) et `stack_pop` (sauvegarder le maillon et sa valeur, avancer `top`, `free`, `size--`, renvoyer la valeur).",
+     "question": "Écris les deux fonctions.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S1_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\n/* ---------- à écrire ---------- */\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\n/* fourni (utilise tes fonctions) */\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\nint main() {\n    Stack s;\n    stack_init(&s);\n    int n;\n    char op, c;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\" %c\", &op);\n        if (op == '+') {\n            scanf(\" %c\", &c);\n            stack_push(&s, c);\n        } else if (stack_is_empty(&s)) {\n            printf(\"pile vide\\n\");\n        } else if (op == '-') {\n            printf(\"depile %c\\n\", stack_pop(&s));\n        } else {\n            printf(\"sommet %c\\n\", stack_peek(&s));\n        }\n    }\n    printf(\"taille %d\\n\", s.size);\n    stack_free(&s);\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "\\bfree\\s*\\(",
+        "msg": "Libère le maillon dépilé."
+       }
+      ]
+     },
+     "indices": [
+      "`stack_push` : `node->next = s->top; s->top = node;`.",
+      "`stack_pop` : `StackNode *node = s->top; char value = node->value; s->top = node->next; free(node);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\n/* ---------- à écrire ---------- */\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\n/* fourni (utilise tes fonctions) */\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\nint main() {\n    Stack s;\n    stack_init(&s);\n    int n;\n    char op, c;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\" %c\", &op);\n        if (op == '+') {\n            scanf(\" %c\", &c);\n            stack_push(&s, c);\n        } else if (stack_is_empty(&s)) {\n            printf(\"pile vide\\n\");\n        } else if (op == '-') {\n            printf(\"depile %c\\n\", stack_pop(&s));\n        } else {\n            printf(\"sommet %c\\n\", stack_peek(&s));\n        }\n    }\n    printf(\"taille %d\\n\", s.size);\n    stack_free(&s);\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\n/* ---------- à écrire ---------- */\nvoid stack_push(Stack *s, char value) {\n    // à compléter\n}\n\nchar stack_pop(Stack *s) {\n    // à compléter\n    return '?';\n}\n\n/* fourni (utilise tes fonctions) */\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\nint main() {\n    Stack s;\n    stack_init(&s);\n    int n;\n    char op, c;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\" %c\", &op);\n        if (op == '+') {\n            scanf(\" %c\", &c);\n            stack_push(&s, c);\n        } else if (stack_is_empty(&s)) {\n            printf(\"pile vide\\n\");\n        } else if (op == '-') {\n            printf(\"depile %c\\n\", stack_pop(&s));\n        } else {\n            printf(\"sommet %c\\n\", stack_peek(&s));\n        }\n    }\n    printf(\"taille %d\\n\", s.size);\n    stack_free(&s);\n    return 0;\n}\n",
+     "duree": 4
+    }
+   ]
+  },
+  {
+   "id": "s7-102",
+   "notion": "18.1",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Inverser un mot avec une pile",
+   "forme": "exo",
+   "enonce": "Le but : utiliser l'ordre LIFO pour retourner un mot : ce qui entre en premier sort en dernier.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un mot (sans espace, moins de 100 caractères).\n\n**Ce qu'il fait** :\n1. empile chaque lettre du mot, de la première à la dernière ;\n2. dépile tout en affichant chaque caractère.\n\n**Ce qu'il affiche** : le mot à l'envers, sur une ligne.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S1_0]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "malloc",
+      "E1": "file",
+      "S1_0": "collam",
+      "S1_1": "elif",
+      "S1_2": "a"
+     },
+     {
+      "E0": "pointeur",
+      "E1": "file",
+      "S1_0": "ruetniop",
+      "S1_1": "elif",
+      "S1_2": "a"
+     },
+     {
+      "E0": "malloc",
+      "E1": "pile",
+      "S1_0": "collam",
+      "S1_1": "elip",
+      "S1_2": "a"
+     },
+     {
+      "E0": "structure",
+      "E1": "noeud",
+      "S1_0": "erutcurts",
+      "S1_1": "dueon",
+      "S1_2": "a"
+     },
+     {
+      "E0": "pointeur",
+      "E1": "noeud",
+      "S1_0": "ruetniop",
+      "S1_1": "dueon",
+      "S1_2": "a"
+     },
+     {
+      "E0": "fenetre",
+      "E1": "kayak",
+      "S1_0": "ertenef",
+      "S1_1": "kayak",
+      "S1_2": "a"
+     }
+    ]
+   },
+   "guidage": "**Plan** : une boucle `for` jusqu'au `'\\0'` avec `stack_push(&s, mot[i])`, puis `while (!stack_is_empty(&s)) printf(\"%c\", stack_pop(&s));`.",
+   "etapes": [
+    {
+     "notions": [
+      "18.1"
+     ],
+     "consigne": "Écris la condition (sans `while`) de la boucle qui dépile **tout**.",
+     "question": "Tant que… ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*!\\s*stack_is_empty\\s*\\(\\s*&\\s*s\\s*\\)\\s*\\)?|\\(?\\s*stack_is_empty\\s*\\(\\s*&\\s*s\\s*\\)\\s*==\\s*0\\s*\\)?|\\(?\\s*s\\s*\\.\\s*size\\s*>\\s*0\\s*\\)?",
+      "exemple": "!stack_is_empty(&s)"
+     },
+     "indices": [
+      "La pile est fournie : `stack_is_empty(&s)`.",
+      "`!stack_is_empty(&s)`"
+     ],
+     "corrige": "`!stack_is_empty(&s)` : on dépile tant qu'il reste un élément.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "18.1"
+     ],
+     "consigne": "Écris le `main` : lis le mot avec `scanf(\"%s\", mot)`, empile chaque lettre, puis dépile tout en affichant ; termine par un retour à la ligne et `stack_free(&s);`.",
+     "question": "Écris le programme.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S1_1]]"
+       },
+       {
+        "entree": "a",
+        "sortie": "[[S1_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\nint main() {\n    char mot[100];\n    scanf(\"%s\", mot);\n    Stack s;\n    stack_init(&s);\n    for (int i = 0; mot[i] != '\\0'; i++) stack_push(&s, mot[i]);\n    while (!stack_is_empty(&s)) printf(\"%c\", stack_pop(&s));\n    printf(\"\\n\");\n    stack_free(&s);\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "stack_push\\s*\\(",
+        "msg": "Utilise la pile : stack_push."
+       },
+       {
+        "motif": "stack_pop\\s*\\(",
+        "msg": "Utilise la pile : stack_pop."
+       }
+      ]
+     },
+     "indices": [
+      "Deux boucles : une pour empiler, une pour dépiler.",
+      "`for (int i = 0; mot[i] != '\\0'; i++) stack_push(&s, mot[i]);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\nint main() {\n    char mot[100];\n    scanf(\"%s\", mot);\n    Stack s;\n    stack_init(&s);\n    for (int i = 0; mot[i] != '\\0'; i++) stack_push(&s, mot[i]);\n    while (!stack_is_empty(&s)) printf(\"%c\", stack_pop(&s));\n    printf(\"\\n\");\n    stack_free(&s);\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\nint main() {\n    char mot[100];\n    // à compléter\n    return 0;\n}\n",
+     "duree": 3
+    }
+   ]
+  },
+  {
+   "id": "s7-103",
+   "notion": "18.3",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "TD Q5.1 : JSON bien formé ?",
+   "forme": "exo",
+   "enonce": "Le but : vérifier qu'un fichier JSON a ses `{ }` et `[ ]` équilibrés et bien imbriqués, avec une pile, et indiquer la ligne de la première erreur (partie 5 du TD).\n\n**La fonction** à écrire :\n```c\nint json_is_well_formed();   /* lit le JSON au clavier avec getchar(), renvoie 1 si bien forme */\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le contenu du fichier JSON, ligne par ligne, jusqu'à la fin.\n\n**Ce qu'il fait** :\n1. `{` ou `[` : empiler ;\n2. `}` ou `]` : pile vide → `  ligne L : 'c' ferme alors que rien n'est ouvert` ; sinon dépiler, et si l'ouvrant ne correspond pas → `  ligne L : 'x' attendu, 'c' trouve` ;\n3. fin : pile non vide → `  fin du fichier : k 'c' jamais ferme(s)` (avec `s.size` et `stack_peek`) ;\n4. s'arrête à la première erreur.\n\n**Ce qu'il affiche** : l'éventuel message d'erreur, puis `-> bien forme` ou `-> MAL FORME` (déjà écrit).\n\n**Exemple**\n```text\nEntrée :\n[[KO2]]\nSortie :\n[[S2_0]]\n```",
+   "duree": 10,
+   "variantes": {
+    "liste": [
+     {
+      "OK": "{\n  \"split\": { \"test_ratio\": 0.1 },\n  \"model\": { \"type\": \"knn\", \"ratios\": [15, 8, 6] }\n}",
+      "KO1": "{\n  \"data\": \"flowers.csv\",\n  \"model\": { \"ratios\": [15, 8, 6] }\n",
+      "KO2": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": {\n    \"ratios\": [15, 8, 6\n  }\n}",
+      "TR": "{\n  \"nom\": \"exp8\",\n  \"motif\": \"a{b\",\n  \"ratios\": [15]\n}",
+      "TR2": "{ \"nom\": \"x[y\", \"liste\": [8, 6] }",
+      "ESC": "{ \"note\": \"il dit \\\"{\\\"\", \"ratios\": [15] }",
+      "NEG": "]\n{ }",
+      "S2_0": "  -> bien forme",
+      "S2_1": "  fin du fichier : 1 '{' jamais ferme(s)\n  -> MAL FORME",
+      "S2_2": "  ligne 5 : ']' attendu, '}' trouve\n  -> MAL FORME",
+      "S2_3": "  ligne 1 : ']' ferme alors que rien n'est ouvert\n  -> MAL FORME"
+     },
+     {
+      "OK": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": { \"type\": \"knn\", \"k\": [7, 6, 5] }\n}",
+      "KO1": "{\n  \"data\": \"flowers.csv\",\n  \"model\": { \"k\": [7, 6, 5] }\n",
+      "KO2": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": {\n    \"k\": [7, 6, 5\n  }\n}",
+      "TR": "{\n  \"nom\": \"exp4\",\n  \"motif\": \"a{b\",\n  \"k\": [7]\n}",
+      "TR2": "{ \"nom\": \"x[y\", \"liste\": [6, 5] }",
+      "ESC": "{ \"note\": \"il dit \\\"{\\\"\", \"k\": [7] }",
+      "NEG": "]\n{ }",
+      "S2_0": "  -> bien forme",
+      "S2_1": "  fin du fichier : 1 '{' jamais ferme(s)\n  -> MAL FORME",
+      "S2_2": "  ligne 5 : ']' attendu, '}' trouve\n  -> MAL FORME",
+      "S2_3": "  ligne 1 : ']' ferme alors que rien n'est ouvert\n  -> MAL FORME"
+     },
+     {
+      "OK": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": { \"type\": \"knn\", \"valeurs\": [15, 2, 14] }\n}",
+      "KO1": "{\n  \"data\": \"flowers.csv\",\n  \"model\": { \"valeurs\": [15, 2, 14] }\n",
+      "KO2": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": {\n    \"valeurs\": [15, 2, 14\n  }\n}",
+      "TR": "{\n  \"nom\": \"exp3\",\n  \"motif\": \"a{b\",\n  \"valeurs\": [15]\n}",
+      "TR2": "{ \"nom\": \"x[y\", \"liste\": [2, 14] }",
+      "ESC": "{ \"note\": \"il dit \\\"{\\\"\", \"valeurs\": [15] }",
+      "NEG": "]\n{ }",
+      "S2_0": "  -> bien forme",
+      "S2_1": "  fin du fichier : 1 '{' jamais ferme(s)\n  -> MAL FORME",
+      "S2_2": "  ligne 5 : ']' attendu, '}' trouve\n  -> MAL FORME",
+      "S2_3": "  ligne 1 : ']' ferme alors que rien n'est ouvert\n  -> MAL FORME"
+     },
+     {
+      "OK": "{\n  \"split\": { \"test_ratio\": 0.1 },\n  \"model\": { \"type\": \"knn\", \"valeurs\": [15, 1, 13] }\n}",
+      "KO1": "{\n  \"data\": \"flowers.csv\",\n  \"model\": { \"valeurs\": [15, 1, 13] }\n",
+      "KO2": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": {\n    \"valeurs\": [15, 1, 13\n  }\n}",
+      "TR": "{\n  \"nom\": \"exp4\",\n  \"motif\": \"a{b\",\n  \"valeurs\": [15]\n}",
+      "TR2": "{ \"nom\": \"x[y\", \"liste\": [1, 13] }",
+      "ESC": "{ \"note\": \"il dit \\\"{\\\"\", \"valeurs\": [15] }",
+      "NEG": "]\n{ }",
+      "S2_0": "  -> bien forme",
+      "S2_1": "  fin du fichier : 1 '{' jamais ferme(s)\n  -> MAL FORME",
+      "S2_2": "  ligne 5 : ']' attendu, '}' trouve\n  -> MAL FORME",
+      "S2_3": "  ligne 1 : ']' ferme alors que rien n'est ouvert\n  -> MAL FORME"
+     },
+     {
+      "OK": "{\n  \"split\": { \"test_ratio\": 0.1 },\n  \"model\": { \"type\": \"knn\", \"voisins\": [9, 1, 4] }\n}",
+      "KO1": "{\n  \"data\": \"flowers.csv\",\n  \"model\": { \"voisins\": [9, 1, 4] }\n",
+      "KO2": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": {\n    \"voisins\": [9, 1, 4\n  }\n}",
+      "TR": "{\n  \"nom\": \"exp3\",\n  \"motif\": \"a{b\",\n  \"voisins\": [9]\n}",
+      "TR2": "{ \"nom\": \"x[y\", \"liste\": [1, 4] }",
+      "ESC": "{ \"note\": \"il dit \\\"{\\\"\", \"voisins\": [9] }",
+      "NEG": "]\n{ }",
+      "S2_0": "  -> bien forme",
+      "S2_1": "  fin du fichier : 1 '{' jamais ferme(s)\n  -> MAL FORME",
+      "S2_2": "  ligne 5 : ']' attendu, '}' trouve\n  -> MAL FORME",
+      "S2_3": "  ligne 1 : ']' ferme alors que rien n'est ouvert\n  -> MAL FORME"
+     },
+     {
+      "OK": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": { \"type\": \"knn\", \"ratios\": [4, 6, 10] }\n}",
+      "KO1": "{\n  \"data\": \"flowers.csv\",\n  \"model\": { \"ratios\": [4, 6, 10] }\n",
+      "KO2": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": {\n    \"ratios\": [4, 6, 10\n  }\n}",
+      "TR": "{\n  \"nom\": \"exp7\",\n  \"motif\": \"a{b\",\n  \"ratios\": [4]\n}",
+      "TR2": "{ \"nom\": \"x[y\", \"liste\": [6, 10] }",
+      "ESC": "{ \"note\": \"il dit \\\"{\\\"\", \"ratios\": [4] }",
+      "NEG": "]\n{ }",
+      "S2_0": "  -> bien forme",
+      "S2_1": "  fin du fichier : 1 '{' jamais ferme(s)\n  -> MAL FORME",
+      "S2_2": "  ligne 5 : ']' attendu, '}' trouve\n  -> MAL FORME",
+      "S2_3": "  ligne 1 : ']' ferme alors que rien n'est ouvert\n  -> MAL FORME"
+     }
+    ]
+   },
+   "guidage": "**Plan** : `int c;` puis `while (ok && (c = getchar()) != EOF)` → `'\\n'` : `line++` → ouvrant : `stack_push` → fermant : les deux erreurs possibles → après la boucle : le cas « jamais fermé ».",
+   "etapes": [
+    {
+     "notions": [
+      "18.3"
+     ],
+     "consigne": "On vient de dépiler l'ouvrant `open`. Écris la déclaration de `char expected`, le fermant qui lui correspond, avec l'opérateur ternaire.",
+     "question": "Fermant attendu ?",
+     "rep": {
+      "type": "texte",
+      "motif": "char\\s+expected\\s*=\\s*\\(?\\s*open\\s*==\\s*'\\{'\\s*\\)?\\s*\\?\\s*'\\}'\\s*:\\s*'\\]'\\s*;|char\\s+expected\\s*=\\s*\\(?\\s*open\\s*==\\s*'\\['\\s*\\)?\\s*\\?\\s*'\\]'\\s*:\\s*'\\}'\\s*;",
+      "exemple": "char expected = (open == '{') ? '}' : ']';",
+      "flags": ""
+     },
+     "indices": [
+      "`condition ? si vrai : si faux`.",
+      "`char expected = (open == '{') ? '}' : ']';`"
+     ],
+     "corrige": "`char expected = (open == '{') ? '}' : ']';`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "18.3"
+     ],
+     "consigne": "Écris la condition de la boucle principale : lire un caractère dans `c` et continuer tant que ce n'est pas la fin **et** qu'aucune erreur n'a été trouvée.",
+     "question": "Condition de la boucle ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*ok\\s*&&\\s*\\(\\s*c\\s*=\\s*getchar\\s*\\(\\s*\\)\\s*\\)\\s*!=\\s*EOF\\s*\\)?",
+      "exemple": "ok && (c = getchar()) != EOF",
+      "flags": ""
+     },
+     "indices": [
+      "Parenthèses autour de l'affectation.",
+      "`ok && (c = getchar()) != EOF`"
+     ],
+     "corrige": "`ok && (c = getchar()) != EOF` : `ok` d'abord, pour ne plus lire après une erreur.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "18.3"
+     ],
+     "consigne": "Complète `json_is_well_formed` (les messages doivent être **exactement** ceux de l'énoncé, avec deux espaces au début).",
+     "question": "Écris `json_is_well_formed`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[OK]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[KO1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[KO2]]",
+        "sortie": "[[S2_2]]"
+       },
+       {
+        "entree": "[[NEG]]",
+        "sortie": "[[S2_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\n/* ---------- à écrire ---------- */\nint json_is_well_formed() {\n    Stack s;\n    stack_init(&s);\n    int line = 1;\n    int ok = 1;\n    int c;\n    while (ok && (c = getchar()) != EOF) {\n        if (c == '\\n') line++;\n        if (c == '{' || c == '[') {\n            stack_push(&s, c);\n        } else if (c == '}' || c == ']') {\n            if (stack_is_empty(&s)) {\n                printf(\"  ligne %d : '%c' ferme alors que rien n'est ouvert\\n\", line, c);\n                ok = 0;\n            } else {\n                char open = stack_pop(&s);\n                char expected = (open == '{') ? '}' : ']';\n                if (c != expected) {\n                    printf(\"  ligne %d : '%c' attendu, '%c' trouve\\n\", line, expected, c);\n                    ok = 0;\n                }\n            }\n        }\n    }\n    if (ok && !stack_is_empty(&s)) {\n        printf(\"  fin du fichier : %d '%c' jamais ferme(s)\\n\", s.size, stack_peek(&s));\n        ok = 0;\n    }\n    stack_free(&s);\n    return ok;\n}\n\nint main() {\n    if (json_is_well_formed()) printf(\"  -> bien forme\\n\");\n    else printf(\"  -> MAL FORME\\n\");\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "getchar\\s*\\(",
+        "msg": "Lis le fichier caractère par caractère avec getchar()."
+       },
+       {
+        "motif": "stack_push\\s*\\(",
+        "msg": "Empile les ouvrants avec stack_push."
+       }
+      ]
+     },
+     "indices": [
+      "Trois messages d'erreur : fermant sur pile vide, mauvais fermant, ouvrants restants.",
+      "Après la boucle : `if (ok && !stack_is_empty(&s)) { printf(\"  fin du fichier : %d '%c' jamais ferme(s)\\n\", s.size, stack_peek(&s)); ok = 0; }`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\n/* ---------- à écrire ---------- */\nint json_is_well_formed() {\n    Stack s;\n    stack_init(&s);\n    int line = 1;\n    int ok = 1;\n    int c;\n    while (ok && (c = getchar()) != EOF) {\n        if (c == '\\n') line++;\n        if (c == '{' || c == '[') {\n            stack_push(&s, c);\n        } else if (c == '}' || c == ']') {\n            if (stack_is_empty(&s)) {\n                printf(\"  ligne %d : '%c' ferme alors que rien n'est ouvert\\n\", line, c);\n                ok = 0;\n            } else {\n                char open = stack_pop(&s);\n                char expected = (open == '{') ? '}' : ']';\n                if (c != expected) {\n                    printf(\"  ligne %d : '%c' attendu, '%c' trouve\\n\", line, expected, c);\n                    ok = 0;\n                }\n            }\n        }\n    }\n    if (ok && !stack_is_empty(&s)) {\n        printf(\"  fin du fichier : %d '%c' jamais ferme(s)\\n\", s.size, stack_peek(&s));\n        ok = 0;\n    }\n    stack_free(&s);\n    return ok;\n}\n\nint main() {\n    if (json_is_well_formed()) printf(\"  -> bien forme\\n\");\n    else printf(\"  -> MAL FORME\\n\");\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\n/* ---------- à écrire ---------- */\nint json_is_well_formed() {\n    Stack s;\n    stack_init(&s);\n    int line = 1;\n    int ok = 1;\n    // à compléter : lire avec getchar() jusqu'à EOF\n    stack_free(&s);\n    return ok;\n}\n\nint main() {\n    if (json_is_well_formed()) printf(\"  -> bien forme\\n\");\n    else printf(\"  -> MAL FORME\\n\");\n    return 0;\n}\n",
+     "duree": 6
+    }
+   ]
+  },
+  {
+   "id": "s7-104",
+   "notion": "18.4",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "TD Q5.2 et bonus : accolades dans les chaînes",
+   "forme": "exo",
+   "enonce": "Le but : ne plus se faire piéger par une accolade ou un crochet **dans une chaîne** (`\"a{b\"`), puis gérer les guillemets échappés `\\\"`.\n\n**La fonction** à écrire :\n```c\nint json_is_well_formed();   /* même rôle et mêmes messages que dans l'exo précédent */\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le contenu du fichier JSON, jusqu'à la fin.\n\n**Ce qu'il fait** :\n1. même vérification qu'en {{18.3}} ;\n2. un indicateur `in_string` bascule à chaque `\"` : tant qu'il vaut 1, on ignore `{ } [ ]` ;\n3. dans une chaîne, un `\\` rend le caractère suivant inoffensif (`\\\"` ne termine pas la chaîne).\n\n**Ce qu'il affiche** : comme dans l'exo précédent.\n\n**Exemple**\n```text\nEntrée :\n[[TR]]\nSortie :\n[[S2_0]]\n```",
+   "duree": 8,
+   "variantes": {
+    "liste": [
+     {
+      "OK": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": { \"type\": \"knn\", \"k\": [3, 6, 8] }\n}",
+      "KO1": "{\n  \"data\": \"flowers.csv\",\n  \"model\": { \"k\": [3, 6, 8] }\n",
+      "KO2": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": {\n    \"k\": [3, 6, 8\n  }\n}",
+      "TR": "{\n  \"nom\": \"exp2\",\n  \"motif\": \"a{b\",\n  \"k\": [3]\n}",
+      "TR2": "{ \"nom\": \"x[y\", \"liste\": [6, 8] }",
+      "ESC": "{ \"note\": \"il dit \\\"{\\\"\", \"k\": [3] }",
+      "NEG": "]\n{ }",
+      "S1_0": "  -> bien forme",
+      "S1_1": "  -> bien forme",
+      "S1_2": "  ligne 5 : ']' attendu, '}' trouve\n  -> MAL FORME",
+      "S2_0": "  -> bien forme",
+      "S2_1": "  -> bien forme",
+      "S2_2": "  -> bien forme",
+      "S2_3": "  fin du fichier : 1 '{' jamais ferme(s)\n  -> MAL FORME",
+      "S2_4": "  -> bien forme"
+     },
+     {
+      "OK": "{\n  \"split\": { \"test_ratio\": 0.1 },\n  \"model\": { \"type\": \"knn\", \"ratios\": [5, 2, 9] }\n}",
+      "KO1": "{\n  \"data\": \"flowers.csv\",\n  \"model\": { \"ratios\": [5, 2, 9] }\n",
+      "KO2": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": {\n    \"ratios\": [5, 2, 9\n  }\n}",
+      "TR": "{\n  \"nom\": \"exp3\",\n  \"motif\": \"a{b\",\n  \"ratios\": [5]\n}",
+      "TR2": "{ \"nom\": \"x[y\", \"liste\": [2, 9] }",
+      "ESC": "{ \"note\": \"il dit \\\"{\\\"\", \"ratios\": [5] }",
+      "NEG": "]\n{ }",
+      "S1_0": "  -> bien forme",
+      "S1_1": "  -> bien forme",
+      "S1_2": "  ligne 5 : ']' attendu, '}' trouve\n  -> MAL FORME",
+      "S2_0": "  -> bien forme",
+      "S2_1": "  -> bien forme",
+      "S2_2": "  -> bien forme",
+      "S2_3": "  fin du fichier : 1 '{' jamais ferme(s)\n  -> MAL FORME",
+      "S2_4": "  -> bien forme"
+     },
+     {
+      "OK": "{\n  \"split\": { \"test_ratio\": 0.3 },\n  \"model\": { \"type\": \"knn\", \"ratios\": [7, 14, 9] }\n}",
+      "KO1": "{\n  \"data\": \"flowers.csv\",\n  \"model\": { \"ratios\": [7, 14, 9] }\n",
+      "KO2": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": {\n    \"ratios\": [7, 14, 9\n  }\n}",
+      "TR": "{\n  \"nom\": \"exp8\",\n  \"motif\": \"a{b\",\n  \"ratios\": [7]\n}",
+      "TR2": "{ \"nom\": \"x[y\", \"liste\": [14, 9] }",
+      "ESC": "{ \"note\": \"il dit \\\"{\\\"\", \"ratios\": [7] }",
+      "NEG": "]\n{ }",
+      "S1_0": "  -> bien forme",
+      "S1_1": "  -> bien forme",
+      "S1_2": "  ligne 5 : ']' attendu, '}' trouve\n  -> MAL FORME",
+      "S2_0": "  -> bien forme",
+      "S2_1": "  -> bien forme",
+      "S2_2": "  -> bien forme",
+      "S2_3": "  fin du fichier : 1 '{' jamais ferme(s)\n  -> MAL FORME",
+      "S2_4": "  -> bien forme"
+     },
+     {
+      "OK": "{\n  \"split\": { \"test_ratio\": 0.3 },\n  \"model\": { \"type\": \"knn\", \"voisins\": [12, 8, 6] }\n}",
+      "KO1": "{\n  \"data\": \"flowers.csv\",\n  \"model\": { \"voisins\": [12, 8, 6] }\n",
+      "KO2": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": {\n    \"voisins\": [12, 8, 6\n  }\n}",
+      "TR": "{\n  \"nom\": \"exp8\",\n  \"motif\": \"a{b\",\n  \"voisins\": [12]\n}",
+      "TR2": "{ \"nom\": \"x[y\", \"liste\": [8, 6] }",
+      "ESC": "{ \"note\": \"il dit \\\"{\\\"\", \"voisins\": [12] }",
+      "NEG": "]\n{ }",
+      "S1_0": "  -> bien forme",
+      "S1_1": "  -> bien forme",
+      "S1_2": "  ligne 5 : ']' attendu, '}' trouve\n  -> MAL FORME",
+      "S2_0": "  -> bien forme",
+      "S2_1": "  -> bien forme",
+      "S2_2": "  -> bien forme",
+      "S2_3": "  fin du fichier : 1 '{' jamais ferme(s)\n  -> MAL FORME",
+      "S2_4": "  -> bien forme"
+     },
+     {
+      "OK": "{\n  \"split\": { \"test_ratio\": 0.1 },\n  \"model\": { \"type\": \"knn\", \"valeurs\": [3, 10, 7] }\n}",
+      "KO1": "{\n  \"data\": \"flowers.csv\",\n  \"model\": { \"valeurs\": [3, 10, 7] }\n",
+      "KO2": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": {\n    \"valeurs\": [3, 10, 7\n  }\n}",
+      "TR": "{\n  \"nom\": \"exp2\",\n  \"motif\": \"a{b\",\n  \"valeurs\": [3]\n}",
+      "TR2": "{ \"nom\": \"x[y\", \"liste\": [10, 7] }",
+      "ESC": "{ \"note\": \"il dit \\\"{\\\"\", \"valeurs\": [3] }",
+      "NEG": "]\n{ }",
+      "S1_0": "  -> bien forme",
+      "S1_1": "  -> bien forme",
+      "S1_2": "  ligne 5 : ']' attendu, '}' trouve\n  -> MAL FORME",
+      "S2_0": "  -> bien forme",
+      "S2_1": "  -> bien forme",
+      "S2_2": "  -> bien forme",
+      "S2_3": "  fin du fichier : 1 '{' jamais ferme(s)\n  -> MAL FORME",
+      "S2_4": "  -> bien forme"
+     },
+     {
+      "OK": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": { \"type\": \"knn\", \"valeurs\": [7, 8, 10] }\n}",
+      "KO1": "{\n  \"data\": \"flowers.csv\",\n  \"model\": { \"valeurs\": [7, 8, 10] }\n",
+      "KO2": "{\n  \"split\": { \"test_ratio\": 0.2 },\n  \"model\": {\n    \"valeurs\": [7, 8, 10\n  }\n}",
+      "TR": "{\n  \"nom\": \"exp9\",\n  \"motif\": \"a{b\",\n  \"valeurs\": [7]\n}",
+      "TR2": "{ \"nom\": \"x[y\", \"liste\": [8, 10] }",
+      "ESC": "{ \"note\": \"il dit \\\"{\\\"\", \"valeurs\": [7] }",
+      "NEG": "]\n{ }",
+      "S1_0": "  -> bien forme",
+      "S1_1": "  -> bien forme",
+      "S1_2": "  ligne 5 : ']' attendu, '}' trouve\n  -> MAL FORME",
+      "S2_0": "  -> bien forme",
+      "S2_1": "  -> bien forme",
+      "S2_2": "  -> bien forme",
+      "S2_3": "  fin du fichier : 1 '{' jamais ferme(s)\n  -> MAL FORME",
+      "S2_4": "  -> bien forme"
+     }
+    ]
+   },
+   "guidage": "**Plan** : ajoute `int in_string = 0, escaped = 0;` ; au début de chaque tour (après `line++`) : 1. `if (in_string && escaped) escaped = 0;` → 2. `else if (in_string && c == '\\\\') escaped = 1;` → 3. `else if (c == '\"') in_string = !in_string;` → 4. `else if (in_string) { }` → 5. sinon, le traitement habituel.",
+   "etapes": [
+    {
+     "notions": [
+      "18.4"
+     ],
+     "consigne": "Écris la condition (sans `if`) qui reconnaît un antislash **dans une chaîne** (le caractère `\\` s'écrit `'\\\\'` en C).",
+     "question": "Antislash dans une chaîne ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*in_string\\s*&&\\s*c\\s*==\\s*'\\\\\\\\'\\s*\\)?|\\(?\\s*c\\s*==\\s*'\\\\\\\\'\\s*&&\\s*in_string\\s*\\)?",
+      "exemple": "in_string && c == '\\\\'",
+      "flags": ""
+     },
+     "indices": [
+      "Deux conditions avec `&&`.",
+      "`in_string && c == '\\\\'`"
+     ],
+     "corrige": "`in_string && c == '\\\\'` : hors chaîne, un antislash ne compte pas.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "18.4"
+     ],
+     "consigne": "Premier jalon (TD Q5.2) : ajoute seulement `in_string`.\n1. `int in_string = 0;` ;\n2. `if (c == '\"') in_string = !in_string;` ;\n3. `else if (in_string) { }` (on ignore) ;\n4. `else if` … le traitement des `{ [ } ]` existant.",
+     "question": "Ajoute in_string.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[TR]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "[[TR2]]",
+        "sortie": "[[S1_1]]"
+       },
+       {
+        "entree": "[[KO2]]",
+        "sortie": "[[S1_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\n/* ---------- à écrire ---------- */\nint json_is_well_formed() {\n    Stack s;\n    stack_init(&s);\n    int line = 1;\n    int ok = 1;\n    int in_string = 0;\n    int c;\n    while (ok && (c = getchar()) != EOF) {\n        if (c == '\\n') line++;\n        if (c == '\"') in_string = !in_string;\n        else if (in_string) { }\n        else if (c == '{' || c == '[') {\n            stack_push(&s, c);\n        } else if (c == '}' || c == ']') {\n            if (stack_is_empty(&s)) {\n                printf(\"  ligne %d : '%c' ferme alors que rien n'est ouvert\\n\", line, c);\n                ok = 0;\n            } else {\n                char open = stack_pop(&s);\n                char expected = (open == '{') ? '}' : ']';\n                if (c != expected) {\n                    printf(\"  ligne %d : '%c' attendu, '%c' trouve\\n\", line, expected, c);\n                    ok = 0;\n                }\n            }\n        }\n    }\n    if (ok && !stack_is_empty(&s)) {\n        printf(\"  fin du fichier : %d '%c' jamais ferme(s)\\n\", s.size, stack_peek(&s));\n        ok = 0;\n    }\n    stack_free(&s);\n    return ok;\n}\n\nint main() {\n    if (json_is_well_formed()) printf(\"  -> bien forme\\n\");\n    else printf(\"  -> MAL FORME\\n\");\n    return 0;\n}\n"
+     },
+     "indices": [
+      "Le test du guillemet passe **avant** celui des accolades.",
+      "`if (c == '\"') in_string = !in_string; else if (in_string) { } else if (c == '{' || c == '[') ...`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\n/* ---------- à écrire ---------- */\nint json_is_well_formed() {\n    Stack s;\n    stack_init(&s);\n    int line = 1;\n    int ok = 1;\n    int in_string = 0;\n    int c;\n    while (ok && (c = getchar()) != EOF) {\n        if (c == '\\n') line++;\n        if (c == '\"') in_string = !in_string;\n        else if (in_string) { }\n        else if (c == '{' || c == '[') {\n            stack_push(&s, c);\n        } else if (c == '}' || c == ']') {\n            if (stack_is_empty(&s)) {\n                printf(\"  ligne %d : '%c' ferme alors que rien n'est ouvert\\n\", line, c);\n                ok = 0;\n            } else {\n                char open = stack_pop(&s);\n                char expected = (open == '{') ? '}' : ']';\n                if (c != expected) {\n                    printf(\"  ligne %d : '%c' attendu, '%c' trouve\\n\", line, expected, c);\n                    ok = 0;\n                }\n            }\n        }\n    }\n    if (ok && !stack_is_empty(&s)) {\n        printf(\"  fin du fichier : %d '%c' jamais ferme(s)\\n\", s.size, stack_peek(&s));\n        ok = 0;\n    }\n    stack_free(&s);\n    return ok;\n}\n\nint main() {\n    if (json_is_well_formed()) printf(\"  -> bien forme\\n\");\n    else printf(\"  -> MAL FORME\\n\");\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\n/* ---------- à écrire ---------- */\nint json_is_well_formed() {\n    // jalon : ajoute in_string\n    Stack s;\n    stack_init(&s);\n    int line = 1;\n    int ok = 1;\n    int c;\n    while (ok && (c = getchar()) != EOF) {\n        if (c == '\\n') line++;\n        if (c == '{' || c == '[') {\n            stack_push(&s, c);\n        } else if (c == '}' || c == ']') {\n            if (stack_is_empty(&s)) {\n                printf(\"  ligne %d : '%c' ferme alors que rien n'est ouvert\\n\", line, c);\n                ok = 0;\n            } else {\n                char open = stack_pop(&s);\n                char expected = (open == '{') ? '}' : ']';\n                if (c != expected) {\n                    printf(\"  ligne %d : '%c' attendu, '%c' trouve\\n\", line, expected, c);\n                    ok = 0;\n                }\n            }\n        }\n    }\n    if (ok && !stack_is_empty(&s)) {\n        printf(\"  fin du fichier : %d '%c' jamais ferme(s)\\n\", s.size, stack_peek(&s));\n        ok = 0;\n    }\n    stack_free(&s);\n    return ok;\n}\n\nint main() {\n    if (json_is_well_formed()) printf(\"  -> bien forme\\n\");\n    else printf(\"  -> MAL FORME\\n\");\n    return 0;\n}\n",
+     "guide": true,
+     "duree": 3
+    },
+    {
+     "notions": [
+      "18.4"
+     ],
+     "consigne": "Ajoute la gestion de `\\\"` :\n1. `int escaped = 0;` ;\n2. en tête de la chaîne de `if` : `if (in_string && escaped) escaped = 0;` puis `else if (in_string && c == '\\\\') escaped = 1;` ;\n3. le reste ne change pas.",
+     "question": "Complète la version finale.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[TR]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[ESC]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[OK]]",
+        "sortie": "[[S2_2]]"
+       },
+       {
+        "entree": "[[KO1]]",
+        "sortie": "[[S2_3]]"
+       },
+       {
+        "entree": "[[TR2]]",
+        "sortie": "[[S2_4]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\n/* ---------- à écrire ---------- */\nint json_is_well_formed() {\n    Stack s;\n    stack_init(&s);\n    int line = 1;\n    int ok = 1;\n    int in_string = 0;\n    int escaped = 0;\n    int c;\n    while (ok && (c = getchar()) != EOF) {\n        if (c == '\\n') line++;\n        if (in_string && escaped) escaped = 0;\n        else if (in_string && c == '\\\\') escaped = 1;\n        else if (c == '\"') in_string = !in_string;\n        else if (in_string) { }\n        else if (c == '{' || c == '[') {\n            stack_push(&s, c);\n        } else if (c == '}' || c == ']') {\n            if (stack_is_empty(&s)) {\n                printf(\"  ligne %d : '%c' ferme alors que rien n'est ouvert\\n\", line, c);\n                ok = 0;\n            } else {\n                char open = stack_pop(&s);\n                char expected = (open == '{') ? '}' : ']';\n                if (c != expected) {\n                    printf(\"  ligne %d : '%c' attendu, '%c' trouve\\n\", line, expected, c);\n                    ok = 0;\n                }\n            }\n        }\n    }\n    if (ok && !stack_is_empty(&s)) {\n        printf(\"  fin du fichier : %d '%c' jamais ferme(s)\\n\", s.size, stack_peek(&s));\n        ok = 0;\n    }\n    stack_free(&s);\n    return ok;\n}\n\nint main() {\n    if (json_is_well_formed()) printf(\"  -> bien forme\\n\");\n    else printf(\"  -> MAL FORME\\n\");\n    return 0;\n}\n",
+      "exige": [
+       {
+        "motif": "in_string",
+        "msg": "Utilise un indicateur in_string."
+       }
+      ]
+     },
+     "indices": [
+      "L'ordre des tests compte : caractère échappé, puis antislash, puis guillemet, puis « dans une chaîne », puis le reste.",
+      "`if (in_string && escaped) escaped = 0; else if (in_string && c == '\\\\') escaped = 1; else if (c == '\"') in_string = !in_string; else if (in_string) { } else if (...)`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\n/* ---------- à écrire ---------- */\nint json_is_well_formed() {\n    Stack s;\n    stack_init(&s);\n    int line = 1;\n    int ok = 1;\n    int in_string = 0;\n    int escaped = 0;\n    int c;\n    while (ok && (c = getchar()) != EOF) {\n        if (c == '\\n') line++;\n        if (in_string && escaped) escaped = 0;\n        else if (in_string && c == '\\\\') escaped = 1;\n        else if (c == '\"') in_string = !in_string;\n        else if (in_string) { }\n        else if (c == '{' || c == '[') {\n            stack_push(&s, c);\n        } else if (c == '}' || c == ']') {\n            if (stack_is_empty(&s)) {\n                printf(\"  ligne %d : '%c' ferme alors que rien n'est ouvert\\n\", line, c);\n                ok = 0;\n            } else {\n                char open = stack_pop(&s);\n                char expected = (open == '{') ? '}' : ']';\n                if (c != expected) {\n                    printf(\"  ligne %d : '%c' attendu, '%c' trouve\\n\", line, expected, c);\n                    ok = 0;\n                }\n            }\n        }\n    }\n    if (ok && !stack_is_empty(&s)) {\n        printf(\"  fin du fichier : %d '%c' jamais ferme(s)\\n\", s.size, stack_peek(&s));\n        ok = 0;\n    }\n    stack_free(&s);\n    return ok;\n}\n\nint main() {\n    if (json_is_well_formed()) printf(\"  -> bien forme\\n\");\n    else printf(\"  -> MAL FORME\\n\");\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct StackNode {\n    char value;\n    struct StackNode *next;\n} StackNode;\n\ntypedef struct {\n    StackNode *top;     /* sommet de la pile (NULL si vide) */\n    int size;\n} Stack;\n\n/* ---------- fourni ---------- */\nvoid stack_init(Stack *s) {\n    s->top = NULL;\n    s->size = 0;\n}\n\nint stack_is_empty(Stack *s) {\n    return s->top == NULL;\n}\n\nvoid stack_push(Stack *s, char value) {\n    StackNode *node = malloc(sizeof *node);\n    if (node == NULL) return;\n    node->value = value;\n    node->next = s->top;\n    s->top = node;\n    s->size++;\n}\n\nchar stack_pop(Stack *s) {\n    StackNode *node = s->top;\n    char value = node->value;\n    s->top = node->next;\n    free(node);\n    s->size--;\n    return value;\n}\n\nchar stack_peek(Stack *s) {\n    return s->top->value;\n}\n\nvoid stack_free(Stack *s) {\n    while (!stack_is_empty(s)) stack_pop(s);\n}\n\n/* ---------- à écrire ---------- */\nint json_is_well_formed() {\n    Stack s;\n    stack_init(&s);\n    int line = 1;\n    int ok = 1;\n    int c;\n    while (ok && (c = getchar()) != EOF) {\n        if (c == '\\n') line++;\n        if (c == '{' || c == '[') {\n            stack_push(&s, c);\n        } else if (c == '}' || c == ']') {\n            if (stack_is_empty(&s)) {\n                printf(\"  ligne %d : '%c' ferme alors que rien n'est ouvert\\n\", line, c);\n                ok = 0;\n            } else {\n                char open = stack_pop(&s);\n                char expected = (open == '{') ? '}' : ']';\n                if (c != expected) {\n                    printf(\"  ligne %d : '%c' attendu, '%c' trouve\\n\", line, expected, c);\n                    ok = 0;\n                }\n            }\n        }\n    }\n    if (ok && !stack_is_empty(&s)) {\n        printf(\"  fin du fichier : %d '%c' jamais ferme(s)\\n\", s.size, stack_peek(&s));\n        ok = 0;\n    }\n    stack_free(&s);\n    return ok;\n}\n\nint main() {\n    if (json_is_well_formed()) printf(\"  -> bien forme\\n\");\n    else printf(\"  -> MAL FORME\\n\");\n    return 0;\n}\n",
+     "duree": 5
+    }
+   ]
+  },
+  {
+   "id": "s7-exam-td",
+   "brique": "sdd-7-pile-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "TD complet : pipeline fleurs, capteur et JSON",
+   "forme": "exo",
+   "enonce": "Le TD applicatif en conditions d'épreuve : nettoyage, statistiques, voisins triés, KNN, fenêtre glissante, validation JSON. Chronomètre de 75 minutes, sans indice.",
+   "duree": 75,
+   "regroupe": [
+    "s5-102",
+    "s5-103",
+    "s5-106",
+    "s5-107",
+    "s6-104",
+    "s7-103",
+    "s5-011",
+    "s6-010"
+   ],
+   "retire": true,
+   "etapes": []
+  }
+ ]
+}

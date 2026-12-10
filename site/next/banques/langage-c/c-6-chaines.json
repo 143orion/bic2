@@ -1,0 +1,3965 @@
+{
+ "id": "c-6-chaines",
+ "module": "langage-c",
+ "titre": "Chaînes de caractères",
+ "ordre": 6,
+ "sources": [
+  "Les chaînes de caractères en langage C",
+  "Les fonctions en langage C (string.h)",
+  "TD Boucles, chaînes et tableaux (ex. 12)"
+ ],
+ "tldr": [
+  "Chaîne = tableau de `char` terminé par `'\\0'` : `\"toto\"` occupe 5 cases. Prévoir une case de plus.",
+  "`char ch[] = \"toto\";` (recommandé) · `char *s = \"hello\";` = lecture seule · pas de `=` après la déclaration : `strcpy`.",
+  "Un mot : `scanf(\"%19s\", s)` · une ligne : `fgets(s, sizeof(s), stdin)` puis `s[strcspn(s, \"\\n\")] = '\\0';` · jamais `gets`.",
+  "Parcours : `for (i = 0; s[i] != '\\0'; i++)` · `'A'` = 65, `'a'` = 97, `'0'` = 48 · `c - 'a' + 'A'` met en majuscule.",
+  "`strlen` (sans le '\\0') · `strcpy`, `strcat` (destination assez grande) · `strcmp(a, b) == 0` pour l'égalité, jamais `==`."
+ ],
+ "notions": [
+  {
+   "id": "6.1",
+   "titre": "Une chaîne = un tableau de char terminé par '\\0'",
+   "pre": [
+    "5.1",
+    "3.2"
+   ],
+   "corps": "En C, il n'y a **pas de type « chaîne »**. Une chaîne est un **tableau de `char`** qui se termine **toujours** par le caractère nul `'\\0'` (code ASCII 0).\n\n```c\nchar mot[] = \"toto\";   // le compilateur range : 't' 'o' 't' 'o' '\\0'\n```\n\n| Indice | 0 | 1 | 2 | 3 | 4 |\n|---|---|---|---|---|---|\n| `mot[i]` | `'t'` | `'o'` | `'t'` | `'o'` | `'\\0'` |\n\nLa chaîne visible a **4** caractères, mais elle occupe **5** cases.\n\n### Pourquoi le '\\0' est essentiel\n| Rôle | Explication |\n|---|---|\n| Marqueur de fin | c'est la seule façon de savoir où s'arrête le texte |\n| Gestion de la taille | un tableau de 100 cases peut contenir une chaîne de 10 caractères |\n| Sécurité | sans lui, `printf`, `strlen`, `strcpy` lisent la mémoire au-delà du tableau |\n\n> **À retenir** : prévois **toujours une case de plus** que le nombre de caractères : `char prenom[20]` contient au plus 19 lettres.\n\n> **Piège** : l'oubli du `'\\0'` est l'une des erreurs les plus courantes et les plus dangereuses en C : elle mène aux **débordements de tampon** (buffer overflow en anglais), une faille de sécurité classique.",
+   "bloques": {
+    "rappel": "`'A'` (apostrophes) est **un** caractère ; `\"A\"` (guillemets) est une **chaîne** de deux cases : `'A'` puis `'\\0'`.",
+    "autre": "Le `'\\0'` est le point final de la phrase : sans lui, le lecteur continue à lire tout ce qui traîne derrière."
+   },
+   "pasapas": [
+    {
+     "titre": "Pas de type chaîne en C",
+     "texte": "Dans beaucoup de langages, `\"bonjour\"` est un type à part. En C, il n'existe **pas de type chaîne**. Une chaîne est simplement un **tableau de `char`**, et elle se termine **toujours** par un caractère spécial : le caractère nul `'\\0'`."
+    },
+    {
+     "titre": "Un exemple, case par case",
+     "texte": "```c\nchar mot[] = \"toto\";\n```\n\nLe compilateur range dans le tableau :\n\n| Indice | 0 | 1 | 2 | 3 | 4 |\n|---|---|---|---|---|---|\n| `mot[i]` | `'t'` | `'o'` | `'t'` | `'o'` | `'\\0'` |\n\nLe mot visible a **4** caractères, mais il occupe **5** cases : le `'\\0'` compte dans le tableau."
+    },
+    {
+     "titre": "Pourquoi le '\\0' ?",
+     "texte": "Un tableau ne connaît pas sa taille. Comment `printf` sait-elle où s'arrête le texte ? Elle lit les cases une à une **jusqu'à trouver `'\\0'`**.\n\nC'est aussi ce qui permet qu'un tableau de 100 cases contienne un mot de 10 lettres : le texte s'arrête au `'\\0'`, le reste est ignoré."
+    },
+    {
+     "titre": "Prévoir une case de plus",
+     "texte": "Règle simple : un tableau doit avoir **une case de plus** que le nombre de caractères à stocker.\n\n```c\nchar prenom[20];   // au plus 19 lettres + le '\\0'\n```\n\nPour le mot « Bonjour » (7 lettres), il faut au moins 8 cases."
+    },
+    {
+     "titre": "Le danger de l'oubli",
+     "texte": "Sans `'\\0'`, `printf`, `strlen`, `strcpy` ne trouvent jamais la fin : elles **lisent la mémoire au-delà du tableau**. Au mieux elles affichent des caractères parasites, au pire le programme plante.\n\nC'est l'une des erreurs les plus courantes en C, et une faille de sécurité classique : le **débordement de tampon** (*buffer overflow*)."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-6-chaines-ctl-0",
+      "question": "Combien de cases occupe `char s[] = \"Bonjour\";` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "8",
+       "pieges": [
+        {
+         "t": "7"
+        },
+        {
+         "t": "6"
+        },
+        {
+         "t": "9"
+        }
+       ]
+      },
+      "corrige": "7 lettres + le '\\0' final = 8 cases."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.2",
+   "titre": "Déclarer et initialiser une chaîne",
+   "pre": [
+    "6.1"
+   ],
+   "corps": "| Forme | Exemple | Remarque |\n|---|---|---|\n| Taille fixe | `char ch[50];` | à remplir plus tard (49 caractères au plus) |\n| Initialisation automatique | `char ch[] = \"toto\";` | **recommandée** : le compilateur calcule la taille (5) et ajoute `'\\0'` |\n| Caractère par caractère | `char ch[5] = {'t','o','t','o','\\0'};` | possible mais fastidieux et risqué |\n| Pointeur sur une constante | `char *str = \"hello\";` | **lecture seule** : `str[0] = 'H';` plante |\n\n```c\nchar ville[30] = \"Paris\";   // 30 cases réservées, \"Paris\" + '\\0' au début\nchar vide[10] = \"\";         // chaîne vide : vide[0] vaut '\\0'\n```\n\n> **Piège** : on ne peut pas **affecter** une chaîne avec `=` après la déclaration : `ville = \"Lyon\";` est refusé. On copie avec `strcpy(ville, \"Lyon\");` (voir `string.h`).\n\n> **Astuce** : pour un texte saisi dont la taille varie, réserve large : `char buffer[100];`.",
+   "bloques": {
+    "rappel": "À la déclaration, `= \"…\"` est une **initialisation** (autorisée). Plus tard, un tableau ne peut plus recevoir `=` : il faut copier son contenu.",
+    "autre": "Déclarer `char ch[50]`, c'est acheter un carnet de 50 lignes ; `\"toto\"` n'en remplit que 5 (avec le point final)."
+   },
+   "pasapas": [
+    {
+     "titre": "Réserver une chaîne vide",
+     "texte": "```c\nchar ch[50];\n```\n\nOn réserve 50 cases pour la remplir plus tard (49 caractères au plus + le `'\\0'`). Elle ne contient rien de valide tant qu'on n'a rien écrit."
+    },
+    {
+     "titre": "L'initialisation recommandée",
+     "texte": "```c\nchar ch[] = \"toto\";\n```\n\nOn laisse les crochets vides : le compilateur **calcule lui-même la taille** (5) et **ajoute le `'\\0'`**. C'est la forme à préférer, car on ne peut pas se tromper."
+    },
+    {
+     "titre": "Avec une taille plus grande",
+     "texte": "```c\nchar ville[30] = \"Paris\";   // \"Paris\" + '\\0', puis le reste à 0\nchar vide[10] = \"\";          // chaîne vide : vide[0] vaut '\\0'\n```\n\nTu peux réserver plus de place que nécessaire, pour modifier le contenu plus tard. La chaîne vide `\"\"` est valide : elle se compose uniquement du `'\\0'`."
+    },
+    {
+     "titre": "La forme fastidieuse",
+     "texte": "```c\nchar ch[5] = {'t', 'o', 't', 'o', '\\0'};\n```\n\nC'est équivalent, mais il faut écrire chaque lettre et **penser au `'\\0'`**. À éviter sauf besoin précis."
+    },
+    {
+     "titre": "Pointeur sur une constante",
+     "texte": "```c\nchar *str = \"hello\";\nstr[0] = 'H';          // ✗ plante : lecture seule\n```\n\nAvec `char *`, la chaîne est stockée dans une zone **en lecture seule**. On peut la lire, pas la modifier. Si tu dois changer des lettres, utilise un tableau `char ch[] = \"hello\";`."
+    },
+    {
+     "titre": "Pas d'affectation avec =",
+     "texte": "```c\nchar ville[30] = \"Paris\";\nville = \"Lyon\";            // ✗ refusé par le compilateur\n```\n\nLe `=` marche **uniquement à la déclaration**. Après, il faut copier les caractères avec `strcpy(ville, \"Lyon\");` (on la voit dans `string.h`, notion 6.5)."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-6-chaines-ctl-1",
+      "question": "Quelle déclaration le cours recommande-t-il pour initialiser une chaîne ?",
+      "rep": {
+       "type": "choix",
+       "bon": "char ch[] = \"toto\";",
+       "pieges": [
+        {
+         "t": "char ch[4] = \"toto\";"
+        },
+        {
+         "t": "char ch = \"toto\";"
+        },
+        {
+         "t": "char ch[5] = {'t','o','t','o'};"
+        }
+       ]
+      },
+      "corrige": "Le compilateur calcule la taille (5) et ajoute lui-même le '\\0'."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.3",
+   "titre": "Saisir une chaîne : scanf ou fgets",
+   "pre": [
+    "6.2",
+    "3.3"
+   ],
+   "corps": "| | `scanf(\"%s\", …)` | `fgets(…, taille, stdin)` |\n|---|---|---|\n| S'arrête | au premier **espace**, tabulation ou retour à la ligne | à la **fin de la ligne** (ou quand le tableau est plein) |\n| Espaces | non (un seul mot) | oui (toute la ligne) |\n| Taille | non vérifiée (sauf `%19s`) | toujours vérifiée : **sûr** |\n| Le `\\n` final | reste dans le tampon d'entrée | **est stocké** dans la chaîne |\n\n```c\nchar nom[20];\nscanf(\"%19s\", nom);                    // un mot, 19 caractères max\n\nchar phrase[100];\nfgets(phrase, sizeof(phrase), stdin);  // une ligne entière, espaces compris\n```\n\n### Retirer le '\\n' laissé par fgets\nSi l'utilisateur tape `Salut le monde` puis Entrée, `phrase` contient `\"Salut le monde\\n\"`. On remplace le `'\\n'` par `'\\0'` :\n```c\n#include <string.h>\nphrase[strcspn(phrase, \"\\n\")] = '\\0';  // strcspn donne la position du '\\n'\n```\n\n> **Piège** : `gets()` est **à proscrire** : elle ne vérifie pas la taille du tableau et provoque des débordements.",
+   "bloques": {
+    "rappel": "`strcspn(s, \"\\n\")` renvoie l'indice du premier `'\\n'` de `s` (ou la longueur s'il n'y en a pas) : on y écrit `'\\0'` pour couper la chaîne.",
+    "autre": "`scanf(\"%s\")` est un serveur qui ne note que le premier mot de ta commande ; `fgets` note toute la phrase, y compris le « Entrée » final, qu'il faut ensuite effacer."
+   },
+   "pasapas": [
+    {
+     "titre": "Deux outils pour saisir du texte",
+     "texte": "Pour lire une chaîne au clavier, on a `scanf(\"%s\", …)` et `fgets(…)`. Ils ne se comportent pas pareil, et le choix dépend de ce que tu veux lire : **un mot** ou **une ligne entière**."
+    },
+    {
+     "titre": "scanf : un mot",
+     "texte": "```c\nchar nom[20];\nscanf(\"%19s\", nom);\n```\n\n`scanf` s'arrête au **premier espace**, tabulation ou retour à la ligne. Si l'utilisateur tape « Jean Luc », `nom` contient seulement `Jean`.\n\nLe `19` limite la lecture à la taille du tableau moins 1, pour garder la place du `'\\0'`. Pas de `&` devant `nom` : un tableau est déjà une adresse."
+    },
+    {
+     "titre": "fgets : une ligne",
+     "texte": "```c\nchar phrase[100];\nfgets(phrase, sizeof(phrase), stdin);\n```\n\n`fgets` lit **toute la ligne**, espaces compris, et s'arrête à la fin de la ligne **ou** quand le tableau est plein. Elle ne dépasse jamais la taille indiquée : elle est **sûre**.\n\n`stdin` désigne l'entrée standard, c'est-à-dire le clavier."
+    },
+    {
+     "titre": "Le \\n que laisse fgets",
+     "texte": "`fgets` **garde** le retour à la ligne dans la chaîne. Si l'utilisateur tape `Salut le monde` puis Entrée :\n\n```\nphrase = \"Salut le monde\\n\"\n```\n\nSouvent, on veut l'enlever. Avec `strcspn`, qui donne la position du premier `\\n` :\n\n```c\n#include <string.h>\nphrase[strcspn(phrase, \"\\n\")] = '\\0';   // on remplace \\n par \\0\n```"
+    },
+    {
+     "titre": "Tableau comparatif et interdit",
+     "texte": "| | `scanf(\"%s\")` | `fgets` |\n|---|---|---|\n| S'arrête | au premier espace | à la fin de la ligne |\n| Espaces acceptés | non | oui |\n| Taille vérifiée | seulement avec `%19s` | toujours |\n| `\\n` final | reste dans le tampon | stocké dans la chaîne |\n\nEt ne **jamais** utiliser `gets()` : elle ne vérifie pas la taille et provoque des débordements."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-6-chaines-ctl-2",
+      "question": "L'utilisateur tape « Jean Luc ». Que contient `nom` après `scanf(\"%19s\", nom);` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "Jean",
+       "pieges": [
+        {
+         "t": "Jean Luc"
+        },
+        {
+         "t": "Luc"
+        },
+        {
+         "t": "Jean Luc\\n"
+        }
+       ]
+      },
+      "corrige": "`%s` s'arrête au premier espace."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.4",
+   "titre": "Parcourir une chaîne",
+   "pre": [
+    "6.1",
+    "4.4"
+   ],
+   "corps": "On parcourt une chaîne **jusqu'au `'\\0'`**, sans avoir besoin de sa longueur :\n\n```c\nchar mot[] = \"Bonjour\";\nfor (int i = 0; mot[i] != '\\0'; i++) {   // avec un indice\n    printf(\"%c \", mot[i]);\n}\n\nchar *p = mot;\nwhile (*p != '\\0') {                     // avec un pointeur (voir ch. 8)\n    printf(\"%c\", *p);\n    p++;\n}\n```\n\n### Un caractère est un petit entier\n| Caractère | Code ASCII |\n|---|---|\n| `'0'` … `'9'` | 48 … 57 |\n| `'A'` … `'Z'` | 65 … 90 |\n| `'a'` … `'z'` | 97 … 122 |\n\nOn peut donc **comparer** et **calculer** :\n```c\nif (c >= 'a' && c <= 'z') { /* minuscule */ }\nchar maj = c - 'a' + 'A';    // 'b' → 'B'\nint chiffre = c - '0';       // '7' → 7\n```\n\n> **Astuce** : la longueur d'une chaîne est l'indice de son `'\\0'` : on la trouve en comptant les tours d'une boucle `while (s[n] != '\\0') n++;`.",
+   "bloques": {
+    "rappel": "Comme les lettres ont des codes consécutifs, `c - 'a'` donne le rang de la lettre dans l'alphabet (0 pour 'a', 1 pour 'b'…).",
+    "autre": "On lit un mot lettre par lettre jusqu'au point final `'\\0'`, comme on suit une ligne du doigt jusqu'au bout."
+   },
+   "pasapas": [
+    {
+     "titre": "Jusqu'au '\\0'",
+     "texte": "Pour parcourir une chaîne, on n'a pas besoin de connaître sa longueur : on avance **jusqu'au `'\\0'`**.\n\n```c\nchar mot[] = \"Bonjour\";\nfor (int i = 0; mot[i] != '\\0'; i++) {\n    printf(\"%c \", mot[i]);\n}\n```\n\nLa condition `mot[i] != '\\0'` dit « tant qu'on n'est pas arrivé à la fin »."
+    },
+    {
+     "titre": "La même chose avec un pointeur",
+     "texte": "```c\nchar *p = mot;\nwhile (*p != '\\0') {\n    printf(\"%c\", *p);\n    p++;\n}\n```\n\nIci `p` pointe sur le premier caractère, `*p` donne ce caractère, `p++` avance au suivant. On verra les pointeurs au chapitre 8, ne t'inquiète pas si tu ne les maîtrises pas encore."
+    },
+    {
+     "titre": "Un caractère est un petit entier",
+     "texte": "Chaque caractère est stocké comme un nombre : son code **ASCII**.\n\n| Caractère | Code ASCII |\n|---|---|\n| `'0'` … `'9'` | 48 … 57 |\n| `'A'` … `'Z'` | 65 … 90 |\n| `'a'` … `'z'` | 97 … 122 |\n\nConséquence : les lettres sont rangées dans l'ordre alphabétique, on peut les **comparer** et faire des **calculs** dessus."
+    },
+    {
+     "titre": "Tester une lettre",
+     "texte": "```c\nif (c >= 'a' && c <= 'z') {\n    // c est une minuscule\n}\n```\n\nComme `'a'` vaut 97 et `'z'` vaut 122, tester si `c` est entre les deux revient à tester si c'est une minuscule. On ne se soucie pas des codes, on écrit directement les caractères."
+    },
+    {
+     "titre": "Convertir avec des calculs",
+     "texte": "```c\nchar maj  = c - 'a' + 'A';    // 'b' → 'B'\nint chiffre = c - '0';        // '7' → 7\n```\n\n- `c - 'a'` donne la position de la lettre dans l'alphabet (`'b'` → 1) ; `+ 'A'` la replace dans les majuscules.\n- `c - '0'` convertit le caractère d'un chiffre en sa valeur : `'7'` (55) − `'0'` (48) = 7.\n\nLa longueur d'une chaîne est simplement le nombre de tours avant le `'\\0'`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-6-chaines-ctl-3",
+      "question": "Quelle condition arrête le parcours de la chaîne `s` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "s[i] != '\\0'",
+       "pieges": [
+        {
+         "t": "i < 100"
+        },
+        {
+         "t": "s[i] != ' '"
+        },
+        {
+         "t": "s[i] != '\\n'"
+        }
+       ]
+      },
+      "corrige": "On s'arrête au caractère nul qui termine toute chaîne."
+     }
+    }
+   ]
+  },
+  {
+   "id": "6.5",
+   "titre": "Les fonctions de string.h",
+   "pre": [
+    "6.4"
+   ],
+   "corps": "`#include <string.h>` fournit les opérations courantes :\n\n| Fonction | Rôle | Exemple |\n|---|---|---|\n| `strlen(s)` | longueur, **sans** le `'\\0'` | `strlen(\"Bonjour\")` → 7 |\n| `strcpy(dest, src)` | copie `src` dans `dest` | `strcpy(d, \"Bonjour\");` |\n| `strncpy(dest, src, n)` | copie au plus `n` caractères | plus sûr que `strcpy` |\n| `strcat(dest, src)` | ajoute `src` à la fin de `dest` | `\"Bonjour\"` + `\" le monde!\"` |\n| `strcmp(a, b)` | compare : **0** si égales, < 0 si `a` avant `b`, > 0 sinon | `strcmp(s, \"oui\") == 0` |\n| `strchr(s, c)` | première occurrence du caractère `c` | |\n| `strstr(s, sous)` | première occurrence de la sous-chaîne | |\n\n```c\n#include <string.h>\nchar source[] = \"Bonjour\";\nchar destination[20];                    // assez grand !\nstrcpy(destination, source);             // \"Bonjour\"\nstrcat(destination, \" le monde!\");       // \"Bonjour le monde!\"\nprintf(\"%d\\n\", (int)strlen(destination)); // 17\nif (strcmp(source, \"Bonjour\") == 0) {\n    printf(\"identiques\\n\");\n}\n```\n\n> **Piège** : on ne compare **jamais** deux chaînes avec `==` (ça compare les adresses) : c'est `strcmp(a, b) == 0`.\n\n> **Piège** : `strcpy` et `strcat` ne vérifient pas la place : la destination doit être assez grande, `'\\0'` compris.",
+   "bloques": {
+    "rappel": "`strcmp` compare lettre par lettre selon les codes ASCII : `strcmp(\"abc\", \"abd\")` est négatif car 'c' < 'd'.",
+    "autre": "`string.h` est la boîte à outils du texte : mesurer (`strlen`), recopier (`strcpy`), coller bout à bout (`strcat`), comparer (`strcmp`)."
+   },
+   "pasapas": [
+    {
+     "titre": "Une boîte à outils : string.h",
+     "texte": "Manipuler une chaîne case par case est long. La bibliothèque `string.h` fournit les opérations courantes, déjà écrites :\n\n```c\n#include <string.h>\n```\n\nOn voit les plus utiles : longueur, copie, concaténation, comparaison."
+    },
+    {
+     "titre": "strlen : la longueur",
+     "texte": "```c\nstrlen(\"Bonjour\")    // 7\n```\n\n`strlen` compte les caractères **sans le `'\\0'`**. Un tableau `char s[] = \"Bonjour\"` occupe 8 cases, mais `strlen(s)` vaut 7."
+    },
+    {
+     "titre": "strcpy et strcat",
+     "texte": "```c\nchar source[] = \"Bonjour\";\nchar destination[20];                  // assez grand !\nstrcpy(destination, source);           // \"Bonjour\"\nstrcat(destination, \" le monde!\");     // \"Bonjour le monde!\"\n```\n\n- `strcpy(dest, src)` **copie** `src` dans `dest` (c'est la façon de « faire un `=`»).\n- `strcat(dest, src)` **ajoute** `src` à la fin de `dest`.\n\n`strncpy(dest, src, n)` est la version qui limite à `n` caractères."
+    },
+    {
+     "titre": "strcmp : comparer",
+     "texte": "```c\nif (strcmp(source, \"Bonjour\") == 0) {\n    printf(\"identiques\\n\");\n}\n```\n\n`strcmp(a, b)` renvoie :\n- **0** si les chaînes sont égales,\n- un nombre **< 0** si `a` vient avant `b` dans l'ordre alphabétique,\n- un nombre **> 0** sinon.\n\nAttention : tester l'égalité, c'est `== 0`, ce qui est contre-intuitif au début."
+    },
+    {
+     "titre": "Chercher dans une chaîne",
+     "texte": "- `strchr(s, c)` : trouve la première occurrence du **caractère** `c` dans `s`.\n- `strstr(s, sous)` : trouve la première occurrence de la **sous-chaîne** `sous`.\n\nCes fonctions renvoient l'endroit où l'élément a été trouvé (ou `NULL` s'il est absent)."
+    },
+    {
+     "titre": "Les deux pièges",
+     "texte": "**Comparer avec `==`** :\n\n```c\nif (a == b)              // ✗ compare les ADRESSES\nif (strcmp(a, b) == 0)   // ✓ compare le contenu\n```\n\n**Destination trop petite** :\n`strcpy` et `strcat` **ne vérifient pas** la place. Si `destination` est trop petit, elles écrivent au-delà : débordement. La destination doit pouvoir contenir le texte **et** le `'\\0'`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "c-6-chaines-ctl-4",
+      "question": "Comment teste-t-on si deux chaînes `a` et `b` sont égales ?",
+      "rep": {
+       "type": "choix",
+       "bon": "strcmp(a, b) == 0",
+       "pieges": [
+        {
+         "t": "a == b"
+        },
+        {
+         "t": "strcmp(a, b) == 1"
+        },
+        {
+         "t": "strlen(a) == strlen(b)"
+        }
+       ]
+      },
+      "corrige": "`strcmp` renvoie 0 quand les chaînes sont identiques ; `==` comparerait des adresses."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "c-6-chaines-b-01",
+   "titre": "Chaînes de caractères",
+   "notions": [
+    "6.1",
+    "6.2",
+    "6.3",
+    "6.4",
+    "6.5"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "c6-001",
+   "notion": "6.1",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Combien de cases occupe la chaîne `\"[[W]]\"` en mémoire ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "W": "clavier",
+      "N": "7",
+      "R": "8"
+     },
+     {
+      "W": "ESILV",
+      "N": "5",
+      "R": "6"
+     },
+     {
+      "W": "octet",
+      "N": "5",
+      "R": "6"
+     },
+     {
+      "W": "radar",
+      "N": "5",
+      "R": "6"
+     },
+     {
+      "W": "Paris",
+      "N": "5",
+      "R": "6"
+     },
+     {
+      "W": "souris",
+      "N": "6",
+      "R": "7"
+     },
+     {
+      "W": "chaine",
+      "N": "6",
+      "R": "7"
+     },
+     {
+      "W": "ecran",
+      "N": "5",
+      "R": "6"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "Combien de cases occupe la chaîne `\"[[W]]\"` en mémoire ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "[[N]] lettres, plus le `'\\0'` qui marque la fin : **[[R]]** cases."
+    }
+   ]
+  },
+  {
+   "id": "c6-002",
+   "notion": "6.1",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "Quel caractère termine toute chaîne en C ?",
+     "rep": {
+      "type": "choix",
+      "bon": "'\\0'",
+      "pieges": [
+       {
+        "t": "'\\n'"
+       },
+       {
+        "t": "' '"
+       },
+       {
+        "t": "'0'"
+       }
+      ]
+     },
+     "corrige": "Le caractère nul '\\0' (code 0), à ne pas confondre avec le chiffre '0' (code 48)."
+    }
+   ]
+  },
+  {
+   "id": "c6-003",
+   "notion": "6.1",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "Quelle est la différence entre `'A'` et `\"A\"` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "'A' est un caractère, \"A\" une chaîne de 2 cases ('A' et '\\0')",
+      "pieges": [
+       {
+        "t": "aucune"
+       },
+       {
+        "t": "\"A\" est un entier"
+       },
+       {
+        "t": "'A' est une chaîne"
+       }
+      ]
+     },
+     "corrige": "Apostrophes = un caractère ; guillemets = une chaîne terminée par '\\0'."
+    }
+   ]
+  },
+  {
+   "id": "c6-004",
+   "notion": "6.1",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Combien de lettres au plus peut contenir `char [[NOM]][[[N]]];` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "NOM": "prenom",
+      "N": "10",
+      "R": "9"
+     },
+     {
+      "NOM": "prenom",
+      "N": "20",
+      "R": "19"
+     },
+     {
+      "NOM": "pseudo",
+      "N": "100",
+      "R": "99"
+     },
+     {
+      "NOM": "ville",
+      "N": "100",
+      "R": "99"
+     },
+     {
+      "NOM": "ville",
+      "N": "15",
+      "R": "14"
+     },
+     {
+      "NOM": "mot",
+      "N": "15",
+      "R": "14"
+     },
+     {
+      "NOM": "mot",
+      "N": "30",
+      "R": "29"
+     },
+     {
+      "NOM": "prenom",
+      "N": "100",
+      "R": "99"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "question": "Combien de lettres au plus peut contenir `char [[NOM]][[[N]]];` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "Il faut garder une case pour le `'\\0'` final : [[N]] − 1 = **[[R]]** lettres."
+    }
+   ]
+  },
+  {
+   "id": "c6-005",
+   "notion": "6.2",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "Que se passe-t-il avec `char *s = \"hello\"; s[0] = 'H';` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "erreur à l'exécution : la chaîne est en lecture seule",
+      "pieges": [
+       {
+        "t": "s devient \"Hello\""
+       },
+       {
+        "t": "erreur de compilation sur la déclaration"
+       },
+       {
+        "t": "rien"
+       }
+      ]
+     },
+     "corrige": "Un pointeur vers une chaîne littérale pointe sur une zone en lecture seule."
+    }
+   ]
+  },
+  {
+   "id": "c6-006",
+   "notion": "6.5",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "question": "Comment mettre « Lyon » dans `char ville[30];` déjà déclaré ?",
+     "rep": {
+      "type": "choix",
+      "bon": "strcpy(ville, \"Lyon\");",
+      "pieges": [
+       {
+        "t": "ville = \"Lyon\";"
+       },
+       {
+        "t": "ville == \"Lyon\";"
+       },
+       {
+        "t": "ville[30] = \"Lyon\";"
+       }
+      ]
+     },
+     "corrige": "Un tableau ne s'affecte pas avec = après sa déclaration : on copie avec strcpy."
+    }
+   ]
+  },
+  {
+   "id": "c6-007",
+   "notion": "6.2",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "question": "char ch[[_]] = {'t', 'o', 't', 'o', [_]};",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "5",
+       "4",
+       "'\\0'",
+       "'0'"
+      ],
+      "attendu": [
+       "5",
+       "'\\0'"
+      ]
+     },
+     "corrige": "4 lettres + le caractère nul : 5 cases, et la dernière vaut '\\0'."
+    }
+   ]
+  },
+  {
+   "id": "c6-008",
+   "notion": "6.3",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "Quelle fonction lit une ligne entière, espaces compris, sans déborder ?",
+     "rep": {
+      "type": "choix",
+      "bon": "fgets",
+      "pieges": [
+       {
+        "t": "scanf(\"%s\")"
+       },
+       {
+        "t": "gets"
+       },
+       {
+        "t": "getchar"
+       }
+      ]
+     },
+     "corrige": "`fgets(buf, taille, stdin)` lit toute la ligne et respecte la taille."
+    }
+   ]
+  },
+  {
+   "id": "c6-009",
+   "notion": "6.3",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "Après `fgets(t, sizeof(t), stdin);` avec la saisie « Salut » + Entrée, que contient `t` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "\"Salut\\n\"",
+      "pieges": [
+       {
+        "t": "\"Salut\""
+       },
+       {
+        "t": "\"Salut \""
+       },
+       {
+        "t": "\"\\nSalut\""
+       }
+      ]
+     },
+     "corrige": "fgets garde le '\\n' quand il y a la place."
+    }
+   ]
+  },
+  {
+   "id": "c6-010",
+   "notion": "6.3",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "char phrase[100];\nfgets(phrase, [_], stdin);\nphrase[[_](phrase, \"\\n\")] = [_];",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "sizeof(phrase)",
+       "100 + 1",
+       "strcspn",
+       "strlen",
+       "'\\0'",
+       "'\\n'"
+      ],
+      "attendu": [
+       "sizeof(phrase)",
+       "strcspn",
+       "'\\0'"
+      ]
+     },
+     "corrige": "On lit au plus sizeof(phrase), puis on remplace le '\\n' trouvé par strcspn par '\\0'."
+    }
+   ]
+  },
+  {
+   "id": "c6-011",
+   "notion": "6.3",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "question": "Pourquoi `gets()` est-elle à éviter ?",
+     "rep": {
+      "type": "choix",
+      "bon": "elle ne vérifie pas la taille du tableau",
+      "pieges": [
+       {
+        "t": "elle ne lit qu'un mot"
+       },
+       {
+        "t": "elle n'existe pas en C"
+       },
+       {
+        "t": "elle est trop lente"
+       }
+      ]
+     },
+     "corrige": "gets() peut écrire au-delà du tableau : débordement de tampon."
+    }
+   ]
+  },
+  {
+   "id": "c6-012",
+   "notion": "6.4",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Que vaut `'[[C]]' - 'A'` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "C": "F",
+      "R": "5"
+     },
+     {
+      "C": "M",
+      "R": "12"
+     },
+     {
+      "C": "R",
+      "R": "17"
+     },
+     {
+      "C": "J",
+      "R": "9"
+     },
+     {
+      "C": "G",
+      "R": "6"
+     },
+     {
+      "C": "Z",
+      "R": "25"
+     },
+     {
+      "C": "H",
+      "R": "7"
+     },
+     {
+      "C": "X",
+      "R": "23"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "question": "Que vaut `'[[C]]' - 'A'` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "Les codes des lettres se suivent : `'[[C]]'` est [[R]] lettres après `'A'`, donc **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c6-013",
+   "notion": "6.4",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Que vaut `'[[D]]' - '0'` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "D": "8"
+     },
+     {
+      "D": "2"
+     },
+     {
+      "D": "5"
+     },
+     {
+      "D": "3"
+     },
+     {
+      "D": "9"
+     },
+     {
+      "D": "7"
+     },
+     {
+      "D": "1"
+     },
+     {
+      "D": "6"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "question": "Que vaut `'[[D]]' - '0'` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[D]]"
+     },
+     "corrige": "Les codes des chiffres se suivent : `'[[D]]' - '0'` donne la **valeur** du chiffre, **[[D]]**. C'est l'astuce pour convertir un caractère chiffre en nombre."
+    }
+   ]
+  },
+  {
+   "id": "c6-014",
+   "notion": "6.4",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "C": "b",
+      "P": "1",
+      "M": "B"
+     },
+     {
+      "C": "g",
+      "P": "6",
+      "M": "G"
+     },
+     {
+      "C": "e",
+      "P": "4",
+      "M": "E"
+     },
+     {
+      "C": "h",
+      "P": "7",
+      "M": "H"
+     },
+     {
+      "C": "r",
+      "P": "17",
+      "M": "R"
+     },
+     {
+      "C": "t",
+      "P": "19",
+      "M": "T"
+     },
+     {
+      "C": "k",
+      "P": "10",
+      "M": "K"
+     },
+     {
+      "C": "z",
+      "P": "25",
+      "M": "Z"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "question": "Quel caractère vaut `'[[C]]' - 'a' + 'A'` ? (une lettre)",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[M]]"
+      ]
+     },
+     "corrige": "`'[[C]]' - 'a'` donne la position de la lettre dans l'alphabet ([[P]]) ; en l'ajoutant à `'A'`, on obtient la **majuscule** correspondante : **[[M]]**."
+    }
+   ]
+  },
+  {
+   "id": "c6-015",
+   "notion": "6.4",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Que vaut `n` ?\n```c\nchar s[] = \"[[W]]\";\nint n = 0;\nwhile (s[n] != '\\0') n++;\n```",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "W": "radar",
+      "R": "5"
+     },
+     {
+      "W": "chaine",
+      "R": "6"
+     },
+     {
+      "W": "tableau",
+      "R": "7"
+     },
+     {
+      "W": "souris",
+      "R": "6"
+     },
+     {
+      "W": "kayak",
+      "R": "5"
+     },
+     {
+      "W": "langage",
+      "R": "7"
+     },
+     {
+      "W": "Bonjour",
+      "R": "7"
+     },
+     {
+      "W": "octet",
+      "R": "5"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "question": "Que vaut `n` ?\n```c\nchar s[] = \"[[W]]\";\nint n = 0;\nwhile (s[n] != '\\0') n++;\n```",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "`n` avance tant qu'on n'est pas sur le `'\\0'` : il s'arrête sur la case qui suit la dernière lettre, et vaut la longueur, **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c6-016",
+   "notion": "6.5",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Que vaut `strlen(\"[[P]]\")` ?",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "P": "Salut le monde",
+      "R": "14"
+     },
+     {
+      "P": "Je code en C",
+      "R": "12"
+     },
+     {
+      "P": "Partiel de C demain",
+      "R": "19"
+     },
+     {
+      "P": "Une ligne de texte",
+      "R": "18"
+     },
+     {
+      "P": "Le langage C",
+      "R": "12"
+     },
+     {
+      "P": "Vive les TD",
+      "R": "11"
+     },
+     {
+      "P": "Hello World",
+      "R": "11"
+     },
+     {
+      "P": "Bonjour ESILV",
+      "R": "13"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "question": "Que vaut `strlen(\"[[P]]\")` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[R]]"
+     },
+     "corrige": "`strlen` compte **tous** les caractères avant le `'\\0'`, espaces et ponctuation compris : **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c6-017",
+   "notion": "6.5",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "question": "Que renvoie `strcmp(\"abc\", \"abc\")` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "0",
+      "pieges": [
+       {
+        "t": "1"
+       },
+       {
+        "t": "-1"
+       },
+       {
+        "t": "3"
+       }
+      ]
+     },
+     "corrige": "0 signifie « chaînes identiques »."
+    }
+   ]
+  },
+  {
+   "id": "c6-018",
+   "notion": "6.5",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "variantes": {
+    "liste": [
+     {
+      "A": "zebre",
+      "B": "zero",
+      "R": "négatif",
+      "EXP": "`'b'` est avant `'r'` dans l'alphabet.",
+      "PIEGE1": "nul",
+      "PIEGE2": "positif",
+      "PIEGE3": "impossible à prévoir"
+     },
+     {
+      "A": "table",
+      "B": "tableau",
+      "R": "négatif",
+      "EXP": "« table » s'arrête avant « tableau » (le plus court est le plus petit).",
+      "PIEGE1": "nul",
+      "PIEGE2": "positif",
+      "PIEGE3": "impossible à prévoir"
+     },
+     {
+      "A": "merci",
+      "B": "mercredi",
+      "R": "négatif",
+      "EXP": "`'i'` est avant `'r'` dans l'alphabet.",
+      "PIEGE1": "nul",
+      "PIEGE2": "positif",
+      "PIEGE3": "impossible à prévoir"
+     },
+     {
+      "A": "lune",
+      "B": "lapin",
+      "R": "positif",
+      "EXP": "`'u'` est après `'a'` dans l'alphabet.",
+      "PIEGE1": "négatif",
+      "PIEGE2": "nul",
+      "PIEGE3": "impossible à prévoir"
+     },
+     {
+      "A": "chat",
+      "B": "chien",
+      "R": "négatif",
+      "EXP": "`'a'` est avant `'i'` dans l'alphabet.",
+      "PIEGE1": "nul",
+      "PIEGE2": "positif",
+      "PIEGE3": "impossible à prévoir"
+     },
+     {
+      "A": "porte",
+      "B": "pomme",
+      "R": "positif",
+      "EXP": "`'r'` est après `'m'` dans l'alphabet.",
+      "PIEGE1": "négatif",
+      "PIEGE2": "nul",
+      "PIEGE3": "impossible à prévoir"
+     },
+     {
+      "A": "arbre",
+      "B": "avion",
+      "R": "négatif",
+      "EXP": "`'r'` est avant `'v'` dans l'alphabet.",
+      "PIEGE1": "nul",
+      "PIEGE2": "positif",
+      "PIEGE3": "impossible à prévoir"
+     },
+     {
+      "A": "soleil",
+      "B": "sol",
+      "R": "positif",
+      "EXP": "« sol » s'arrête avant « soleil » (le plus court est le plus petit).",
+      "PIEGE1": "négatif",
+      "PIEGE2": "nul",
+      "PIEGE3": "impossible à prévoir"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "question": "`strcmp(\"[[A]]\", \"[[B]]\")` est…",
+     "rep": {
+      "type": "choix",
+      "bon": "[[R]]",
+      "pieges": [
+       {
+        "t": "[[PIEGE1]]"
+       },
+       {
+        "t": "[[PIEGE2]]"
+       },
+       {
+        "t": "[[PIEGE3]]"
+       }
+      ]
+     },
+     "corrige": "`strcmp` compare lettre par lettre ; à la première différence, [[EXP]] Le résultat est donc **[[R]]**."
+    }
+   ]
+  },
+  {
+   "id": "c6-019",
+   "notion": "6.5",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "A": "arc-en",
+      "B": "-ciel"
+     },
+     {
+      "A": "ESI",
+      "B": "LV"
+     },
+     {
+      "A": "porte",
+      "B": "-cle"
+     },
+     {
+      "A": "Bon",
+      "B": "jour"
+     },
+     {
+      "A": "super",
+      "B": "marche"
+     },
+     {
+      "A": "Programm",
+      "B": "ation"
+     },
+     {
+      "A": "BIC",
+      "B": "2.exe"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "question": "Que contient `d` ?\n```c\nchar d[30];\nstrcpy(d, \"[[A]]\");\nstrcat(d, \"[[B]]\");\n```",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[A]][[B]]"
+      ]
+     },
+     "corrige": "`strcpy` met « [[A]] » dans `d` (en écrasant tout), puis `strcat` **ajoute** « [[B]] » à la fin : **[[A]][[B]]**."
+    }
+   ]
+  },
+  {
+   "id": "c6-020",
+   "notion": "6.5",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "question": "if ([_](mot, \"secret\") [_] 0) {\n    printf(\"accès autorisé\\n\");\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "strcmp",
+       "strlen",
+       "==",
+       "!="
+      ],
+      "attendu": [
+       "strcmp",
+       "=="
+      ]
+     },
+     "corrige": "Deux chaînes sont égales quand strcmp renvoie 0."
+    }
+   ]
+  },
+  {
+   "id": "c6-101",
+   "notion": "6.4",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "Minuscules et majuscules",
+   "forme": "exo",
+   "enonce": "Le but : reconnaître minuscules et majuscules grâce à leurs codes, **sans fonction prédéfinie** (`islower`, `isupper`, `ctype.h`… interdits). (Tableaux_chainex, intermédiaire ex. 12)\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. une ligne de texte (espaces compris).\n\n**Ce qu'il affiche** : le nombre de lettres **minuscules**, une espace, puis le nombre de lettres **majuscules**.\n\n**Exemple**\n```text\nEntrée :\n[[P]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "P": "Le C, C'EST BIEN !",
+      "Q": "bonjour tout le monde",
+      "MIN": "1",
+      "S2_0": "1",
+      "S2_1": "18",
+      "S3_0": "1 10",
+      "S3_1": "18 0",
+      "S3_2": "3 0"
+     },
+     {
+      "P": "bonjour tout le monde",
+      "Q": "Une ligne de texte",
+      "MIN": "18",
+      "S2_0": "18",
+      "S2_1": "14",
+      "S3_0": "18 0",
+      "S3_1": "14 1",
+      "S3_2": "3 0"
+     },
+     {
+      "P": "Partiel de C demain",
+      "Q": "Vive les TD",
+      "MIN": "14",
+      "S2_0": "14",
+      "S2_1": "6",
+      "S3_0": "14 2",
+      "S3_1": "6 3",
+      "S3_2": "3 0"
+     },
+     {
+      "P": "Salut le monde",
+      "Q": "Vive les TD",
+      "MIN": "11",
+      "S2_0": "11",
+      "S2_1": "6",
+      "S3_0": "11 1",
+      "S3_1": "6 3",
+      "S3_2": "3 0"
+     },
+     {
+      "P": "Une ligne de texte",
+      "Q": "Le langage C",
+      "MIN": "14",
+      "S2_0": "14",
+      "S2_1": "8",
+      "S3_0": "14 1",
+      "S3_1": "8 2",
+      "S3_2": "3 0"
+     },
+     {
+      "P": "Hello World",
+      "Q": "Partiel de C demain",
+      "MIN": "8",
+      "S2_0": "8",
+      "S2_1": "14",
+      "S3_0": "8 2",
+      "S3_1": "14 2",
+      "S3_2": "3 0"
+     },
+     {
+      "P": "Le langage C",
+      "Q": "bonjour tout le monde",
+      "MIN": "8",
+      "S2_0": "8",
+      "S2_1": "18",
+      "S3_0": "8 2",
+      "S3_1": "18 0",
+      "S3_2": "3 0"
+     },
+     {
+      "P": "Bonjour ESILV",
+      "Q": "Salut le monde",
+      "MIN": "6",
+      "S2_0": "6",
+      "S2_1": "11",
+      "S3_0": "6 6",
+      "S3_1": "11 1",
+      "S3_2": "3 0"
+     }
+    ]
+   },
+   "guidage": "**Idée** : les codes des lettres se suivent. Un caractère `c` est une minuscule s'il est entre `'a'` et `'z'`, une majuscule s'il est entre `'A'` et `'Z'`. On parcourt la ligne jusqu'au `'\\0'`.",
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Compte à la main : combien de lettres **minuscules** contient `[[P]]` ?",
+     "question": "Minuscules dans `Bonjour ESILV` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[MIN]]"
+     },
+     "indices": [
+      "Ne compte ni les majuscules, ni les espaces, ni la ponctuation.",
+      "[[MIN]]"
+     ],
+     "corrige": "**[[MIN]]** minuscules (les espaces et la ponctuation ne comptent pas).",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Écris la condition (sans `if`) qui est vraie quand le caractère `c` est une lettre minuscule, en le comparant à `'a'` et `'z'`.",
+     "question": "Condition « minuscule » ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*c\\s*>=\\s*'a'\\s*&&\\s*c\\s*<=\\s*'z'\\s*\\)?|\\(?\\s*'a'\\s*<=\\s*c\\s*&&\\s*c\\s*<=\\s*'z'\\s*\\)?",
+      "exemple": "c >= 'a' && c <= 'z'",
+      "flags": ""
+     },
+     "indices": [
+      "Deux comparaisons reliées par `&&`.",
+      "`c >= 'a' && c <= 'z'`"
+     ],
+     "corrige": "Les minuscules ont des codes consécutifs : entre `'a'` et `'z'` inclus.",
+     "guide": true,
+     "duree": 0.7
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Premier jalon, les minuscules :\n1. lis la ligne : `char s[100];` puis `fgets(s, sizeof(s), stdin);` ;\n2. `for (int i = 0; s[i] != '\\0'; i++)` : si `s[i] >= 'a' && s[i] <= 'z'`, ajoute 1 à `min` ;\n3. affiche `min`.",
+     "question": "Compte les minuscules.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P]]\n",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[Q]]\n",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    int min = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= 'a' && s[i] <= 'z') min++;\n    }\n    printf(\"%d\\n\", min);\n    return 0;\n}"
+     },
+     "indices": [
+      "On parcourt jusqu'au `'\\0'` : `for (int i = 0; s[i] != '\\0'; i++)`.",
+      "`if (s[i] >= 'a' && s[i] <= 'z') min++;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    int min = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= 'a' && s[i] <= 'z') min++;\n    }\n    printf(\"%d\\n\", min);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.8
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Ajoute les majuscules :\n1. dans la même boucle, si `s[i] >= 'A' && s[i] <= 'Z'`, ajoute 1 à `maj` ;\n2. affiche `min` puis `maj`, séparés par une espace.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P]]\n",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[Q]]\n",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "abc\n",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    s[strcspn(s, \"\\n\")] = '\\0';\n    int min = 0, maj = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= 'a' && s[i] <= 'z') min++;\n        else if (s[i] >= 'A' && s[i] <= 'Z') maj++;\n    }\n    printf(\"%d %d\\n\", min, maj);\n    return 0;\n}",
+      "nombres": true,
+      "interdit": [
+       {
+        "motif": "\\b(islower|isupper|tolower|toupper)\\b|ctype",
+        "msg": "Les fonctions prédéfinies (ctype.h) sont interdites ici : compare avec 'a', 'z', 'A', 'Z'."
+       }
+      ]
+     },
+     "indices": [
+      "Un second compteur `maj` et un `else if (s[i] >= 'A' && s[i] <= 'Z') maj++;`.",
+      "`printf(\"%d %d\\n\", min, maj);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    s[strcspn(s, \"\\n\")] = '\\0';\n    int min = 0, maj = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= 'a' && s[i] <= 'z') min++;\n        else if (s[i] >= 'A' && s[i] <= 'Z') maj++;\n    }\n    printf(\"%d %d\\n\", min, maj);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    int min = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= 'a' && s[i] <= 'z') min++;\n    }\n    printf(\"%d\\n\", min);\n    return 0;\n}",
+     "duree": 3.1
+    }
+   ]
+  },
+  {
+   "id": "c6-102",
+   "notion": "6.4",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Longueur sans strlen",
+   "forme": "exo",
+   "enonce": "Le but : parcourir une chaîne jusqu'à sa fin, sans `strlen`.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. une ligne de texte.\n\n**Ce qu'il affiche** : sa longueur, **sans compter** le `'\\n'` que `fgets` garde à la fin.\n\n**Exemple**\n```text\nEntrée :\n[[P]]\nSortie :\n[[N]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "P": "Vive les TD",
+      "W": "Paris",
+      "N": "11",
+      "NW": "5",
+      "NW1": "4",
+      "S2_0": "12",
+      "S2_1": "6",
+      "S2_2": "1",
+      "S3_0": "11",
+      "S3_1": "5",
+      "S3_2": "0"
+     },
+     {
+      "P": "Le C, C'EST BIEN !",
+      "W": "Bonjour",
+      "N": "18",
+      "NW": "7",
+      "NW1": "6",
+      "S2_0": "19",
+      "S2_1": "8",
+      "S2_2": "1",
+      "S3_0": "18",
+      "S3_1": "7",
+      "S3_2": "0"
+     },
+     {
+      "P": "Partiel de C demain",
+      "W": "Paris",
+      "N": "19",
+      "NW": "5",
+      "NW1": "4",
+      "S2_0": "20",
+      "S2_1": "6",
+      "S2_2": "1",
+      "S3_0": "19",
+      "S3_1": "5",
+      "S3_2": "0"
+     },
+     {
+      "P": "Vive les TD",
+      "W": "tableau",
+      "N": "11",
+      "NW": "7",
+      "NW1": "6",
+      "S2_0": "12",
+      "S2_1": "8",
+      "S2_2": "1",
+      "S3_0": "11",
+      "S3_1": "7",
+      "S3_2": "0"
+     },
+     {
+      "P": "Vive les TD",
+      "W": "Bonjour",
+      "N": "11",
+      "NW": "7",
+      "NW1": "6",
+      "S2_0": "12",
+      "S2_1": "8",
+      "S2_2": "1",
+      "S3_0": "11",
+      "S3_1": "7",
+      "S3_2": "0"
+     },
+     {
+      "P": "Le langage C",
+      "W": "ESILV",
+      "N": "12",
+      "NW": "5",
+      "NW1": "4",
+      "S2_0": "13",
+      "S2_1": "6",
+      "S2_2": "1",
+      "S3_0": "12",
+      "S3_1": "5",
+      "S3_2": "0"
+     },
+     {
+      "P": "Une ligne de texte",
+      "W": "clavier",
+      "N": "18",
+      "NW": "7",
+      "NW1": "6",
+      "S2_0": "19",
+      "S2_1": "8",
+      "S2_2": "1",
+      "S3_0": "18",
+      "S3_1": "7",
+      "S3_2": "0"
+     },
+     {
+      "P": "bonjour tout le monde",
+      "W": "Bonjour",
+      "N": "21",
+      "NW": "7",
+      "NW1": "6",
+      "S2_0": "22",
+      "S2_1": "8",
+      "S2_2": "1",
+      "S3_0": "21",
+      "S3_1": "7",
+      "S3_2": "0"
+     }
+    ]
+   },
+   "guidage": "**Plan** : parcourir la chaîne en comptant, jusqu'au `'\\0'` **ou** au `'\\n'`.\n\n**Piège** : `fgets` range aussi le `'\\n'` dans la chaîne ; il ne doit pas être compté.",
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "`fgets` lit `[[W]]` puis la touche Entrée, et garde le `'\\n'` dans la chaîne, juste après la dernière lettre. À quel indice se trouve ce `'\\n'` ?",
+     "question": "Indice du `'\\n'` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[NW]]"
+     },
+     "indices": [
+      "Compte les lettres : les indices commencent à 0.",
+      "[[NW]]"
+     ],
+     "corrige": "Les [[NW]] lettres occupent les indices 0 à [[NW1]] : le `'\\n'` est à l'indice **[[NW]]**.",
+     "guide": true,
+     "duree": 0.36
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Écris la condition du `while` (indice `n`, chaîne `s`) qui continue tant que `s[n]` n'est **ni** le `'\\0'` **ni** le `'\\n'`.",
+     "question": "Condition du `while` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*s\\[n\\]\\s*!=\\s*'\\\\0'\\s*&&\\s*s\\[n\\]\\s*!=\\s*'\\\\n'\\s*\\)?|\\(?\\s*s\\[n\\]\\s*!=\\s*'\\\\n'\\s*&&\\s*s\\[n\\]\\s*!=\\s*'\\\\0'\\s*\\)?",
+      "exemple": "s[n] != '\\0' && s[n] != '\\n'"
+     },
+     "indices": [
+      "Deux tests reliés par `&&`.",
+      "`s[n] != '\\0' && s[n] != '\\n'`"
+     ],
+     "corrige": "On s'arrête au premier des deux caractères de fin.",
+     "guide": true,
+     "duree": 0.57
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Premier jalon :\n1. lis la ligne : `char s[100];` puis `fgets(s, sizeof(s), stdin);` ;\n2. `int n = 0;` puis `while (s[n] != '\\0') n++;` ;\n3. affiche `n` (le `'\\n'` est encore compté à ce stade).",
+     "question": "Compte jusqu'au `'\\0'`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P]]\n",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[W]]\n",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "\n",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    int n = 0;\n    while (s[n] != '\\0') {\n        n++;\n    }\n    printf(\"%d\\n\", n);\n    return 0;\n}",
+      "interdit": [
+       {
+        "motif": "\\bstrlen\\b",
+        "msg": "strlen est interdit ici : compte toi-même jusqu'au '\\0'."
+       }
+      ]
+     },
+     "indices": [
+      "Un compteur `n` qui part de 0 et avance tant que `s[n] != '\\0'`.",
+      "`while (s[n] != '\\0') { n++; }`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    int n = 0;\n    while (s[n] != '\\0') {\n        n++;\n    }\n    printf(\"%d\\n\", n);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.07
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Ne compte plus le `'\\n'` :\n1. change la condition du `while` en `s[n] != '\\0' && s[n] != '\\n'` ;\n2. le reste ne change pas.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P]]\n",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[W]]\n",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "\n",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    int n = 0;\n    while (s[n] != '\\0' && s[n] != '\\n') {\n        n++;\n    }\n    printf(\"%d\\n\", n);\n    return 0;\n}",
+      "nombres": true,
+      "interdit": [
+       {
+        "motif": "\\bstrlen\\b",
+        "msg": "strlen est interdit ici : compte toi-même jusqu'au '\\0'."
+       }
+      ]
+     },
+     "indices": [
+      "Ajoute une seconde condition à la boucle, reliée par `&&`.",
+      "`while (s[n] != '\\0' && s[n] != '\\n')`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    int n = 0;\n    while (s[n] != '\\0' && s[n] != '\\n') {\n        n++;\n    }\n    printf(\"%d\\n\", n);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    int n = 0;\n    while (s[n] != '\\0') {\n        n++;\n    }\n    printf(\"%d\\n\", n);\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "c6-103",
+   "notion": "6.3",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Lire une ligne proprement",
+   "forme": "exo",
+   "enonce": "Le but : lire une ligne avec `fgets` et enlever le `'\\n'` qu'il garde à la fin.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. une ligne de texte.\n\n**Ce qu'il affiche** : la ligne entre crochets, sur une seule ligne.\n\n**Exemple**\n```text\nEntrée :\n[[P]]\nSortie :\n[[[P]]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "P": "Bonjour ESILV",
+      "Q": "Vive les TD",
+      "N": "13",
+      "S2_0": "[Bonjour ESILV\n]",
+      "S2_1": "[C\n]",
+      "S3_0": "[Bonjour ESILV]",
+      "S3_1": "[C]",
+      "S3_2": "[Vive les TD]"
+     },
+     {
+      "P": "Partiel de C demain",
+      "Q": "Une ligne de texte",
+      "N": "19",
+      "S2_0": "[Partiel de C demain\n]",
+      "S2_1": "[C\n]",
+      "S3_0": "[Partiel de C demain]",
+      "S3_1": "[C]",
+      "S3_2": "[Une ligne de texte]"
+     },
+     {
+      "P": "Bonjour ESILV",
+      "Q": "Le C, C'EST BIEN !",
+      "N": "13",
+      "S2_0": "[Bonjour ESILV\n]",
+      "S2_1": "[C\n]",
+      "S3_0": "[Bonjour ESILV]",
+      "S3_1": "[C]",
+      "S3_2": "[Le C, C'EST BIEN !]"
+     },
+     {
+      "P": "Le C, C'EST BIEN !",
+      "Q": "Bonjour ESILV",
+      "N": "18",
+      "S2_0": "[Le C, C'EST BIEN !\n]",
+      "S2_1": "[C\n]",
+      "S3_0": "[Le C, C'EST BIEN !]",
+      "S3_1": "[C]",
+      "S3_2": "[Bonjour ESILV]"
+     },
+     {
+      "P": "Une ligne de texte",
+      "Q": "Le langage C",
+      "N": "18",
+      "S2_0": "[Une ligne de texte\n]",
+      "S2_1": "[C\n]",
+      "S3_0": "[Une ligne de texte]",
+      "S3_1": "[C]",
+      "S3_2": "[Le langage C]"
+     },
+     {
+      "P": "Hello World",
+      "Q": "Vive les TD",
+      "N": "11",
+      "S2_0": "[Hello World\n]",
+      "S2_1": "[C\n]",
+      "S3_0": "[Hello World]",
+      "S3_1": "[C]",
+      "S3_2": "[Vive les TD]"
+     },
+     {
+      "P": "Salut le monde",
+      "Q": "Le C, C'EST BIEN !",
+      "N": "14",
+      "S2_0": "[Salut le monde\n]",
+      "S2_1": "[C\n]",
+      "S3_0": "[Salut le monde]",
+      "S3_1": "[C]",
+      "S3_2": "[Le C, C'EST BIEN !]"
+     },
+     {
+      "P": "Une ligne de texte",
+      "Q": "Salut le monde",
+      "N": "18",
+      "S2_0": "[Une ligne de texte\n]",
+      "S2_1": "[C\n]",
+      "S3_0": "[Une ligne de texte]",
+      "S3_1": "[C]",
+      "S3_2": "[Salut le monde]"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `fgets` range le `'\\n'` dans la chaîne → 2. `strcspn(s, \"\\n\")` donne sa position → 3. on y met un `'\\0'` → 4. afficher entre crochets.",
+   "etapes": [
+    {
+     "notions": [
+      "6.3"
+     ],
+     "consigne": "`fgets` lit `[[P]]` puis Entrée. `strcspn(s, \"\\n\")` donne l'indice du premier `'\\n'` de la chaîne. Que vaut-il ?",
+     "question": "Position du `'\\n'` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[N]]"
+     },
+     "indices": [
+      "C'est la longueur de la ligne, espaces compris.",
+      "[[N]]"
+     ],
+     "corrige": "Le `'\\n'` suit les [[N]] caractères de la ligne : indice **[[N]]**.",
+     "guide": true,
+     "duree": 0.43
+    },
+    {
+     "notions": [
+      "6.3"
+     ],
+     "consigne": "Pour couper la chaîne à cet endroit, on remplace ce `'\\n'` par la fin de chaîne `'\\0'`. Écris cette instruction, avec `strcspn` comme indice.",
+     "question": "Retirer le `'\\n'` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "s\\[\\s*strcspn\\(\\s*s\\s*,\\s*\\\"\\\\n\\\"\\s*\\)\\s*\\]\\s*=\\s*'\\\\0'\\s*;",
+      "exemple": "s[strcspn(s, \"\\n\")] = '\\0';"
+     },
+     "indices": [
+      "`strcspn` donne un indice : mets-le entre crochets après `s`.",
+      "`s[strcspn(s, \"\\n\")] = '\\0';`"
+     ],
+     "corrige": "`s[strcspn(s, \"\\n\")] = '\\0';` : la chaîne se termine là.",
+     "guide": true,
+     "duree": 0.7
+    },
+    {
+     "notions": [
+      "6.3"
+     ],
+     "consigne": "Premier jalon, sans retirer le `'\\n'` :\n1. lis la ligne : `char s[100];` puis `fgets(s, sizeof(s), stdin);` ;\n2. affiche `printf(\"[%s]\\n\", s);` et regarde où tombe le `]`.",
+     "question": "Crochets sans retrait.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P]]\n",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "C\n",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    printf(\"[%s]\\n\", s);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "fgets",
+        "msg": "Lis la ligne avec fgets."
+       }
+      ]
+     },
+     "indices": [
+      "`char s[100]; fgets(s, sizeof(s), stdin);`",
+      "`printf(\"[%s]\\n\", s);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    printf(\"[%s]\\n\", s);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 0.87
+    },
+    {
+     "notions": [
+      "6.3"
+     ],
+     "consigne": "Retire le `'\\n'` :\n1. juste après le `fgets`, ajoute `s[strcspn(s, \"\\n\")] = '\\0';` (et `#include <string.h>` en haut) ;\n2. l'affichage ne change pas : le `]` reste maintenant sur la même ligne.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P]]\n",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "C\n",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[Q]]\n",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    s[strcspn(s, \"\\n\")] = '\\0';\n    printf(\"[%s]\\n\", s);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "fgets",
+        "msg": "Lis la ligne avec fgets."
+       }
+      ]
+     },
+     "indices": [
+      "Une ligne à insérer entre `fgets` et `printf`.",
+      "`s[strcspn(s, \"\\n\")] = '\\0';`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    s[strcspn(s, \"\\n\")] = '\\0';\n    printf(\"[%s]\\n\", s);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    printf(\"[%s]\\n\", s);\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "c6-104",
+   "notion": "6.5",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Nom complet",
+   "forme": "exo",
+   "enonce": "Le but : assembler une chaîne à partir de morceaux avec `strcpy` et `strcat`.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un prénom (un mot) ;\n2. un nom (un mot).\n\n**Ce qu'il fait** :\n1. construit dans `char complet[100]` la chaîne `prénom nom`.\n\n**Ce qu'il affiche** : `complet`, une espace, puis sa longueur.\n\n**Exemple**\n```text\nEntrée :\n[[PR]] [[NO]]\nSortie :\n[[PR]] [[NO]] [[L]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "PR": "Alan",
+      "NO": "Turing",
+      "E1": "Margaret Hamilton",
+      "LP": "4",
+      "LN": "6",
+      "L": "11",
+      "S3_0": "Alan Turing",
+      "S3_1": "Margaret Hamilton",
+      "S4_0": "Alan Turing 11",
+      "S4_1": "Margaret Hamilton 17"
+     },
+     {
+      "PR": "Alan",
+      "NO": "Turing",
+      "E1": "Linus Torvalds",
+      "LP": "4",
+      "LN": "6",
+      "L": "11",
+      "S3_0": "Alan Turing",
+      "S3_1": "Linus Torvalds",
+      "S4_0": "Alan Turing 11",
+      "S4_1": "Linus Torvalds 14"
+     },
+     {
+      "PR": "Ada",
+      "NO": "Lovelace",
+      "E1": "Grace Hopper",
+      "LP": "3",
+      "LN": "8",
+      "L": "12",
+      "S3_0": "Ada Lovelace",
+      "S3_1": "Grace Hopper",
+      "S4_0": "Ada Lovelace 12",
+      "S4_1": "Grace Hopper 12"
+     },
+     {
+      "PR": "Ken",
+      "NO": "Thompson",
+      "E1": "Margaret Hamilton",
+      "LP": "3",
+      "LN": "8",
+      "L": "12",
+      "S3_0": "Ken Thompson",
+      "S3_1": "Margaret Hamilton",
+      "S4_0": "Ken Thompson 12",
+      "S4_1": "Margaret Hamilton 17"
+     },
+     {
+      "PR": "Margaret",
+      "NO": "Hamilton",
+      "E1": "Linus Torvalds",
+      "LP": "8",
+      "LN": "8",
+      "L": "17",
+      "S3_0": "Margaret Hamilton",
+      "S3_1": "Linus Torvalds",
+      "S4_0": "Margaret Hamilton 17",
+      "S4_1": "Linus Torvalds 14"
+     },
+     {
+      "PR": "Ada",
+      "NO": "Lovelace",
+      "E1": "Ken Thompson",
+      "LP": "3",
+      "LN": "8",
+      "L": "12",
+      "S3_0": "Ada Lovelace",
+      "S3_1": "Ken Thompson",
+      "S4_0": "Ada Lovelace 12",
+      "S4_1": "Ken Thompson 12"
+     },
+     {
+      "PR": "Grace",
+      "NO": "Hopper",
+      "E1": "Margaret Hamilton",
+      "LP": "5",
+      "LN": "6",
+      "L": "12",
+      "S3_0": "Grace Hopper",
+      "S3_1": "Margaret Hamilton",
+      "S4_0": "Grace Hopper 12",
+      "S4_1": "Margaret Hamilton 17"
+     },
+     {
+      "PR": "Ada",
+      "NO": "Lovelace",
+      "E1": "Margaret Hamilton",
+      "LP": "3",
+      "LN": "8",
+      "L": "12",
+      "S3_0": "Ada Lovelace",
+      "S3_1": "Margaret Hamilton",
+      "S4_0": "Ada Lovelace 12",
+      "S4_1": "Margaret Hamilton 17"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `strcpy(complet, prenom)` → 2. `strcat(complet, \" \")` → 3. `strcat(complet, nom)` → 4. afficher `complet` et `strlen(complet)`.\n\n**À retenir** : `strcpy` écrase, `strcat` ajoute à la fin.",
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "On commence par mettre le prénom dans `complet`. Comme on ne peut pas faire `complet = prenom` avec des tableaux, on copie avec `strcpy` (destination d'abord). Écris cette instruction.",
+     "question": "Copier `prenom` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "strcpy\\(\\s*complet\\s*,\\s*prenom\\s*\\)\\s*;",
+      "exemple": "strcpy(complet, prenom);"
+     },
+     "indices": [
+      "Destination d'abord, source ensuite.",
+      "`strcpy(complet, prenom);`"
+     ],
+     "corrige": "`strcpy(destination, source);`",
+     "guide": true,
+     "duree": 0.44
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Ensuite on **ajoute** une espace à la fin de `complet` avec `strcat`. Écris cette instruction.",
+     "question": "Ajouter une espace ?",
+     "rep": {
+      "type": "texte",
+      "motif": "strcat\\(\\s*complet\\s*,\\s*\\\" \\\"\\s*\\)\\s*;",
+      "exemple": "strcat(complet, \" \");"
+     },
+     "indices": [
+      "`strcat` ajoute une chaîne à la fin.",
+      "`strcat(complet, \" \");`"
+     ],
+     "corrige": "`strcat(complet, \" \");` : l'espace est une chaîne (guillemets).",
+     "guide": true,
+     "duree": 0.44
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Pour `[[PR]]` et `[[NO]]`, quelle est la longueur de `[[PR]] [[NO]]` (espace comprise) ?",
+     "question": "Longueur de `Ada Lovelace` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[L]]"
+     },
+     "indices": [
+      "Lettres du prénom + l'espace + lettres du nom.",
+      "[[L]]"
+     ],
+     "corrige": "[[LP]] + 1 + [[LN]] = **[[L]]**.",
+     "guide": true,
+     "duree": 0.29
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Premier jalon :\n1. lis le prénom et le nom dans deux tableaux de `char` ;\n2. `strcpy(complet, prenom);` puis `strcat(complet, \" \");` puis `strcat(complet, nom);` ;\n3. affiche `complet`.",
+     "question": "Construis la chaîne.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[PR]] [[NO]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char prenom[30], nom[30], complet[70];\n    scanf(\"%29s %29s\", prenom, nom);\n    strcpy(complet, prenom);\n    strcat(complet, \" \");\n    strcat(complet, nom);\n    printf(\"%s\\n\", complet);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "strcat",
+        "msg": "Construis la chaîne avec strcpy et strcat."
+       }
+      ]
+     },
+     "indices": [
+      "Trois lignes : `strcpy`, `strcat` de l'espace, `strcat` du nom.",
+      "Affiche avec `printf(\"%s\\n\", complet);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char prenom[30], nom[30], complet[70];\n    scanf(\"%29s %29s\", prenom, nom);\n    strcpy(complet, prenom);\n    strcat(complet, \" \");\n    strcat(complet, nom);\n    printf(\"%s\\n\", complet);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.32
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Ajoute la longueur :\n1. sur la même ligne, après une espace, affiche `(int)strlen(complet)` avec `%d`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[PR]] [[NO]]",
+        "sortie": "[[S4_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S4_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char prenom[30], nom[30], complet[70];\n    scanf(\"%29s %29s\", prenom, nom);\n    strcpy(complet, prenom);\n    strcat(complet, \" \");\n    strcat(complet, nom);\n    printf(\"%s %d\\n\", complet, (int)strlen(complet));\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "strcat",
+        "msg": "Construis la chaîne avec strcpy et strcat."
+       }
+      ]
+     },
+     "indices": [
+      "Un second format `%d` dans le `printf`, avec `strlen(complet)` converti en `int`.",
+      "`printf(\"%s %d\\n\", complet, (int)strlen(complet));`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char prenom[30], nom[30], complet[70];\n    scanf(\"%29s %29s\", prenom, nom);\n    strcpy(complet, prenom);\n    strcat(complet, \" \");\n    strcat(complet, nom);\n    printf(\"%s %d\\n\", complet, (int)strlen(complet));\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char prenom[30], nom[30], complet[70];\n    scanf(\"%29s %29s\", prenom, nom);\n    strcpy(complet, prenom);\n    strcat(complet, \" \");\n    strcat(complet, nom);\n    printf(\"%s\\n\", complet);\n    return 0;\n}",
+     "duree": 2.51
+    }
+   ]
+  },
+  {
+   "id": "c6-105",
+   "notion": "6.5",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Ordre alphabétique",
+   "forme": "exo",
+   "enonce": "Le but : comparer deux chaînes avec `strcmp`.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un premier mot ;\n2. un second mot.\n\n**Ce qu'il affiche** : `avant` si le premier vient avant le second dans l'ordre alphabétique, `apres` s'il vient après, `egal` s'ils sont identiques.\n\n**Exemple**\n```text\nEntrée :\n[[A]] [[B]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "A": "porte",
+      "B": "maison",
+      "R": "positif",
+      "AV": "après",
+      "S2_0": "egal",
+      "S2_1": "different",
+      "S3_0": "apres",
+      "S3_1": "avant",
+      "S3_2": "egal"
+     },
+     {
+      "A": "chien",
+      "B": "lune",
+      "R": "negatif",
+      "AV": "avant",
+      "S2_0": "egal",
+      "S2_1": "different",
+      "S3_0": "avant",
+      "S3_1": "apres",
+      "S3_2": "egal"
+     },
+     {
+      "A": "maison",
+      "B": "table",
+      "R": "negatif",
+      "AV": "avant",
+      "S2_0": "egal",
+      "S2_1": "different",
+      "S3_0": "avant",
+      "S3_1": "apres",
+      "S3_2": "egal"
+     },
+     {
+      "A": "arbre",
+      "B": "pomme",
+      "R": "negatif",
+      "AV": "avant",
+      "S2_0": "egal",
+      "S2_1": "different",
+      "S3_0": "avant",
+      "S3_1": "apres",
+      "S3_2": "egal"
+     },
+     {
+      "A": "maison",
+      "B": "chien",
+      "R": "positif",
+      "AV": "après",
+      "S2_0": "egal",
+      "S2_1": "different",
+      "S3_0": "apres",
+      "S3_1": "avant",
+      "S3_2": "egal"
+     },
+     {
+      "A": "chien",
+      "B": "arbre",
+      "R": "positif",
+      "AV": "après",
+      "S2_0": "egal",
+      "S2_1": "different",
+      "S3_0": "apres",
+      "S3_1": "avant",
+      "S3_2": "egal"
+     },
+     {
+      "A": "avion",
+      "B": "chat",
+      "R": "negatif",
+      "AV": "avant",
+      "S2_0": "egal",
+      "S2_1": "different",
+      "S3_0": "avant",
+      "S3_1": "apres",
+      "S3_2": "egal"
+     },
+     {
+      "A": "porte",
+      "B": "avion",
+      "R": "positif",
+      "AV": "après",
+      "S2_0": "egal",
+      "S2_1": "different",
+      "S3_0": "apres",
+      "S3_1": "avant",
+      "S3_2": "egal"
+     }
+    ]
+   },
+   "guidage": "**Plan** : `strcmp(a, b)` renvoie un nombre négatif, nul ou positif → un `if / else if / else` pour les trois cas.",
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "`strcmp(\"[[A]]\", \"[[B]]\")` est-il `negatif`, `nul` ou `positif` ? (Négatif si le premier vient **avant** dans l'alphabet.)",
+     "question": "Signe de `strcmp` ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[R]]"
+      ]
+     },
+     "indices": [
+      "Compare lettre par lettre jusqu'à la première différence.",
+      "[[R]]"
+     ],
+     "corrige": "« [[A]] » vient [[AV]] « [[B]] » : le résultat est **[[R]]**.",
+     "guide": true,
+     "duree": 0.42
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Que renvoie `strcmp` quand les deux chaînes sont exactement identiques ?",
+     "question": "`strcmp` de deux chaînes égales ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0
+     },
+     "indices": [
+      "Ni négatif ni positif.",
+      "0"
+     ],
+     "corrige": "0 : c'est le test d'égalité des chaînes.",
+     "guide": true,
+     "duree": 0.33
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Premier jalon :\n1. lis les deux mots ;\n2. si `strcmp(a, b) == 0`, affiche `egal`, sinon `different`.",
+     "question": "Égaux ou différents ?",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "c c",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[A]] [[B]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[50], b[50];\n    scanf(\"%49s %49s\", a, b);\n    if (strcmp(a, b) == 0) {\n        printf(\"egal\\n\");\n    } else {\n        printf(\"different\\n\");\n    }\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "strcmp",
+        "msg": "Compare les mots avec strcmp."
+       }
+      ]
+     },
+     "indices": [
+      "`strcmp(a, b) == 0` signifie « égaux ».",
+      "`if (strcmp(a, b) == 0) … else …`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[50], b[50];\n    scanf(\"%49s %49s\", a, b);\n    if (strcmp(a, b) == 0) {\n        printf(\"egal\\n\");\n    } else {\n        printf(\"different\\n\");\n    }\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.25
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Distingue les trois cas :\n1. range `int c = strcmp(a, b);` ;\n2. si `c < 0` → `avant` ; si `c > 0` → `apres` ; sinon → `egal`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[A]] [[B]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[B]] [[A]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "c c",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[50], b[50];\n    scanf(\"%49s %49s\", a, b);\n    int r = strcmp(a, b);\n    if (r < 0) printf(\"avant\\n\");\n    else if (r > 0) printf(\"apres\\n\");\n    else printf(\"egal\\n\");\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "strcmp",
+        "msg": "Compare les mots avec strcmp."
+       }
+      ]
+     },
+     "indices": [
+      "Stocke le résultat : `int r = strcmp(a, b);` puis un `if (r < 0) … else if (r > 0) … else …`.",
+      "`avant` si `r < 0`, `apres` si `r > 0`, `egal` sinon."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[50], b[50];\n    scanf(\"%49s %49s\", a, b);\n    int r = strcmp(a, b);\n    if (r < 0) printf(\"avant\\n\");\n    else if (r > 0) printf(\"apres\\n\");\n    else printf(\"egal\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char a[50], b[50];\n    scanf(\"%49s %49s\", a, b);\n    if (strcmp(a, b) == 0) {\n        printf(\"egal\\n\");\n    } else {\n        printf(\"different\\n\");\n    }\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "c6-106",
+   "notion": "6.4",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Inverser un mot",
+   "forme": "exo",
+   "enonce": "Le but : parcourir une chaîne à l'envers.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un mot.\n\n**Ce qu'il affiche** : ce mot à l'envers.\n\n**Exemple**\n```text\nEntrée :\n[[W]]\nSortie :\n[[INV]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "W": "langage",
+      "W2": "Bonjour",
+      "N": "7",
+      "N1": "6",
+      "INV": "egagnal",
+      "S2_0": "7",
+      "S2_1": "1",
+      "S2_2": "7",
+      "S3_0": "egagnal",
+      "S3_1": "a",
+      "S3_2": "ruojnoB"
+     },
+     {
+      "W": "Paris",
+      "W2": "langage",
+      "N": "5",
+      "N1": "4",
+      "INV": "siraP",
+      "S2_0": "5",
+      "S2_1": "1",
+      "S2_2": "7",
+      "S3_0": "siraP",
+      "S3_1": "a",
+      "S3_2": "egagnal"
+     },
+     {
+      "W": "clavier",
+      "W2": "tableau",
+      "N": "7",
+      "N1": "6",
+      "INV": "reivalc",
+      "S2_0": "7",
+      "S2_1": "1",
+      "S2_2": "7",
+      "S3_0": "reivalc",
+      "S3_1": "a",
+      "S3_2": "uaelbat"
+     },
+     {
+      "W": "radar",
+      "W2": "Bonjour",
+      "N": "5",
+      "N1": "4",
+      "INV": "radar",
+      "S2_0": "5",
+      "S2_1": "1",
+      "S2_2": "7",
+      "S3_0": "radar",
+      "S3_1": "a",
+      "S3_2": "ruojnoB"
+     },
+     {
+      "W": "octet",
+      "W2": "souris",
+      "N": "5",
+      "N1": "4",
+      "INV": "tetco",
+      "S2_0": "5",
+      "S2_1": "1",
+      "S2_2": "6",
+      "S3_0": "tetco",
+      "S3_1": "a",
+      "S3_2": "siruos"
+     },
+     {
+      "W": "octet",
+      "W2": "tableau",
+      "N": "5",
+      "N1": "4",
+      "INV": "tetco",
+      "S2_0": "5",
+      "S2_1": "1",
+      "S2_2": "7",
+      "S3_0": "tetco",
+      "S3_1": "a",
+      "S3_2": "uaelbat"
+     },
+     {
+      "W": "Paris",
+      "W2": "chaine",
+      "N": "5",
+      "N1": "4",
+      "INV": "siraP",
+      "S2_0": "5",
+      "S2_1": "1",
+      "S2_2": "6",
+      "S3_0": "siraP",
+      "S3_1": "a",
+      "S3_2": "eniahc"
+     },
+     {
+      "W": "langage",
+      "W2": "octet",
+      "N": "7",
+      "N1": "6",
+      "INV": "egagnal",
+      "S2_0": "7",
+      "S2_1": "1",
+      "S2_2": "5",
+      "S3_0": "egagnal",
+      "S3_1": "a",
+      "S3_2": "tetco"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. longueur `n` du mot → 2. boucle qui part du dernier indice (`n - 1`) et descend jusqu'à 0 → 3. afficher chaque caractère avec `%c`.",
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "`[[W]]` a [[N]] lettres. Les indices commencent à 0 : quel est l'indice de sa **dernière** lettre ?",
+     "question": "Indice de la dernière lettre ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[N1]]"
+     },
+     "indices": [
+      "Longueur moins 1.",
+      "[[N1]]"
+     ],
+     "corrige": "[[N]] lettres → indices 0 à **[[N1]]**.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Écris l'en-tête du `for` (variable `i`) qui **descend** de la dernière case (`n - 1`) jusqu'à la première (0) incluse.",
+     "question": "Boucle descendante ?",
+     "rep": {
+      "type": "texte",
+      "motif": "for\\s*\\(\\s*(int\\s+)?i\\s*=\\s*n\\s*-\\s*1\\s*;\\s*i\\s*>=\\s*0\\s*;\\s*(i--|--i|i\\s*-=\\s*1|i\\s*=\\s*i\\s*-\\s*1)\\s*\\)\\s*\\{?",
+      "exemple": "for (int i = n - 1; i >= 0; i--)"
+     },
+     "indices": [
+      "Départ `n - 1`, condition `i >= 0`, pas de -1.",
+      "`for (int i = n - 1; i >= 0; i--)`"
+     ],
+     "corrige": "`for (int i = n - 1; i >= 0; i--)`",
+     "guide": true,
+     "duree": 0.8
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Premier jalon :\n1. lis le mot avec `scanf(\"%99s\", s);` ;\n2. `int n = strlen(s);` ;\n3. affiche `n`.",
+     "question": "Affiche la longueur.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[W]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "a",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[W2]]",
+        "sortie": "[[S2_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    scanf(\"%99s\", s);\n    int n = strlen(s);\n    printf(\"%d\\n\", n);\n    return 0;\n}"
+     },
+     "indices": [
+      "`scanf(\"%99s\", s);` puis `int n = strlen(s);`",
+      "`printf(\"%d\\n\", n);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    scanf(\"%99s\", s);\n    int n = strlen(s);\n    printf(\"%d\\n\", n);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 0.8
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Affiche à l'envers :\n1. remplace l'affichage de `n` par `for (int i = n - 1; i >= 0; i--) printf(\"%c\", s[i]);` ;\n2. termine par `printf(\"\\n\");`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[W]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "a",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[W2]]",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    scanf(\"%99s\", s);\n    int n = strlen(s);\n    for (int i = n - 1; i >= 0; i--) {\n        printf(\"%c\", s[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "`for (int i = n - 1; i >= 0; i--) { printf(\"%c\", s[i]); }`",
+      "Termine par `printf(\"\\n\");`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    scanf(\"%99s\", s);\n    int n = strlen(s);\n    for (int i = n - 1; i >= 0; i--) {\n        printf(\"%c\", s[i]);\n    }\n    printf(\"\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    scanf(\"%99s\", s);\n    int n = strlen(s);\n    printf(\"%d\\n\", n);\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "c6-107",
+   "notion": "6.4",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Palindrome",
+   "forme": "exo",
+   "enonce": "Le but : comparer une chaîne avec elle-même lue à l'envers.\n\n**Rappel** : un palindrome se lit pareil dans les deux sens (comme `radar`).\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un mot.\n\n**Ce qu'il affiche** : `oui` si c'est un palindrome, `non` sinon.\n\n**Exemple**\n```text\nEntrée :\n[[W]]\nSortie :\n[[RW]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "W": "sos",
+      "X": "elle",
+      "Y": "radio",
+      "L": "5",
+      "RW": "oui",
+      "NP": "2",
+      "S2_0": "s s",
+      "S2_1": "e e",
+      "S3_0": "oui",
+      "S3_1": "oui",
+      "S3_2": "non",
+      "S3_3": "non"
+     },
+     {
+      "W": "bonjour",
+      "X": "rotor",
+      "Y": "bonjour",
+      "L": "8",
+      "RW": "non",
+      "NP": "4",
+      "S2_0": "b r",
+      "S2_1": "r r",
+      "S3_0": "non",
+      "S3_1": "oui",
+      "S3_2": "non",
+      "S3_3": "non"
+     },
+     {
+      "W": "kayak",
+      "X": "ete",
+      "Y": "radio",
+      "L": "6",
+      "RW": "oui",
+      "NP": "3",
+      "S2_0": "k k",
+      "S2_1": "e e",
+      "S3_0": "oui",
+      "S3_1": "oui",
+      "S3_2": "non",
+      "S3_3": "non"
+     },
+     {
+      "W": "rotor",
+      "X": "rotor",
+      "Y": "radio",
+      "L": "7",
+      "RW": "oui",
+      "NP": "3",
+      "S2_0": "r r",
+      "S2_1": "r r",
+      "S3_0": "oui",
+      "S3_1": "oui",
+      "S3_2": "non",
+      "S3_3": "non"
+     },
+     {
+      "W": "toto",
+      "X": "level",
+      "Y": "toto",
+      "L": "4",
+      "RW": "non",
+      "NP": "2",
+      "S2_0": "t o",
+      "S2_1": "l l",
+      "S3_0": "non",
+      "S3_1": "oui",
+      "S3_2": "non",
+      "S3_3": "non"
+     },
+     {
+      "W": "radar",
+      "X": "sos",
+      "Y": "bonjour",
+      "L": "7",
+      "RW": "oui",
+      "NP": "3",
+      "S2_0": "r r",
+      "S2_1": "s s",
+      "S3_0": "oui",
+      "S3_1": "oui",
+      "S3_2": "non",
+      "S3_3": "non"
+     },
+     {
+      "W": "kayaks",
+      "X": "level",
+      "Y": "kayaks",
+      "L": "5",
+      "RW": "non",
+      "NP": "2",
+      "S2_0": "k s",
+      "S2_1": "l l",
+      "S3_0": "non",
+      "S3_1": "oui",
+      "S3_2": "non",
+      "S3_3": "non"
+     },
+     {
+      "W": "ete",
+      "X": "radar",
+      "Y": "kayaks",
+      "L": "9",
+      "RW": "oui",
+      "NP": "4",
+      "S2_0": "e e",
+      "S2_1": "r r",
+      "S3_0": "oui",
+      "S3_1": "oui",
+      "S3_2": "non",
+      "S3_3": "non"
+     }
+    ]
+   },
+   "guidage": "**Idée** : on compare la première lettre avec la dernière, la deuxième avec l'avant-dernière, etc. Dès qu'une paire diffère, ce n'est pas un palindrome.",
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Pour un mot de longueur `n`, la lettre `s[0]` se compare à `s[n - 1]`, `s[1]` à `s[n - 2]`… Écris l'expression de la lettre à comparer avec `s[i]`.",
+     "question": "Caractère symétrique de `s[i]` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "s\\[\\s*n\\s*-\\s*1\\s*-\\s*i\\s*\\]|s\\[\\s*n\\s*-\\s*\\(\\s*i\\s*\\+\\s*1\\s*\\)\\s*\\]|s\\[\\s*n\\s*-\\s*i\\s*-\\s*1\\s*\\]",
+      "exemple": "s[n - 1 - i]"
+     },
+     "indices": [
+      "Le premier va avec le dernier, le deuxième avec l'avant-dernier.",
+      "`s[n - 1 - i]`"
+     ],
+     "corrige": "`s[n - 1 - i]` : `s[0]` ↔ `s[n - 1]`, `s[1]` ↔ `s[n - 2]`…",
+     "guide": true,
+     "duree": 0.7
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Pour un mot de [[L]] lettres, combien de paires faut-il comparer ? (Si le mot a une longueur impaire, la lettre du milieu n'a pas de vis-à-vis.)",
+     "question": "Nombre de comparaisons ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[NP]]"
+     },
+     "indices": [
+      "La moitié de la longueur, arrondie en dessous.",
+      "[[NP]]"
+     ],
+     "corrige": "[[L]] / 2 en division entière : **[[NP]]** paires.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Premier jalon :\n1. lis le mot ; `int n = strlen(s);` ;\n2. affiche `s[0]`, une espace, puis `s[n - 1]` (la première et la dernière lettre).",
+     "question": "Première et dernière lettre.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[W]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[X]]",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    scanf(\"%99s\", s);\n    int n = strlen(s);\n    printf(\"%c %c\\n\", s[0], s[n - 1]);\n    return 0;\n}"
+     },
+     "indices": [
+      "`n = strlen(s)` ; la dernière lettre est `s[n - 1]`.",
+      "`printf(\"%c %c\\n\", s[0], s[n - 1]);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    scanf(\"%99s\", s);\n    int n = strlen(s);\n    printf(\"%c %c\\n\", s[0], s[n - 1]);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Compare toutes les paires :\n1. `int pal = 1;` ;\n2. `for (int i = 0; i < n / 2; i++)` : si `s[i] != s[n - 1 - i]`, `pal = 0;` ;\n3. affiche `oui` si `pal` vaut 1, `non` sinon.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[W]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[X]]",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "ab",
+        "sortie": "[[S3_2]]"
+       },
+       {
+        "entree": "[[Y]]",
+        "sortie": "[[S3_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    scanf(\"%99s\", s);\n    int n = strlen(s), ok = 1;\n    for (int i = 0; i < n / 2; i++) {\n        if (s[i] != s[n - 1 - i]) {\n            ok = 0;\n            break;\n        }\n    }\n    if (ok) printf(\"oui\\n\");\n    else printf(\"non\\n\");\n    return 0;\n}"
+     },
+     "indices": [
+      "Un indicateur `ok = 1`, mis à 0 dès que `s[i] != s[n - 1 - i]`.",
+      "`for (int i = 0; i < n / 2; i++) { if (…) ok = 0; }` puis `oui` ou `non`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    scanf(\"%99s\", s);\n    int n = strlen(s), ok = 1;\n    for (int i = 0; i < n / 2; i++) {\n        if (s[i] != s[n - 1 - i]) {\n            ok = 0;\n            break;\n        }\n    }\n    if (ok) printf(\"oui\\n\");\n    else printf(\"non\\n\");\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    scanf(\"%99s\", s);\n    int n = strlen(s);\n    printf(\"%c %c\\n\", s[0], s[n - 1]);\n    return 0;\n}",
+     "duree": 2.9
+    }
+   ]
+  },
+  {
+   "id": "c6-108",
+   "notion": "6.4",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Compter les voyelles",
+   "forme": "exo",
+   "enonce": "Le but : compter les caractères d'une ligne qui appartiennent à une liste.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. une ligne de texte.\n\n**Ce qu'il affiche** : le nombre de **voyelles minuscules** qu'elle contient (`a e i o u y`).\n\n**Exemple**\n```text\nEntrée :\n[[P]]\nSortie :\n[[NV]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "P": "Vive les TD",
+      "W": "octet",
+      "NV": "3",
+      "NW": "2",
+      "LV": "o, e",
+      "S2_0": "2",
+      "S2_1": "1",
+      "S3_0": "3",
+      "S3_1": "2",
+      "S3_2": "1"
+     },
+     {
+      "P": "Le langage C",
+      "W": "octet",
+      "NV": "4",
+      "NW": "2",
+      "LV": "o, e",
+      "S2_0": "2",
+      "S2_1": "1",
+      "S3_0": "4",
+      "S3_1": "2",
+      "S3_2": "1"
+     },
+     {
+      "P": "bonjour tout le monde",
+      "W": "langage",
+      "NV": "8",
+      "NW": "3",
+      "LV": "a, a, e",
+      "S2_0": "2",
+      "S2_1": "1",
+      "S3_0": "8",
+      "S3_1": "2",
+      "S3_2": "1"
+     },
+     {
+      "P": "Partiel de C demain",
+      "W": "bonjour",
+      "NV": "7",
+      "NW": "3",
+      "LV": "o, o, u",
+      "S2_0": "3",
+      "S2_1": "1",
+      "S3_0": "7",
+      "S3_1": "2",
+      "S3_2": "1"
+     },
+     {
+      "P": "Le C, C'EST BIEN !",
+      "W": "langage",
+      "NV": "1",
+      "NW": "3",
+      "LV": "a, a, e",
+      "S2_0": "1",
+      "S2_1": "1",
+      "S3_0": "1",
+      "S3_1": "2",
+      "S3_2": "1"
+     },
+     {
+      "P": "Le langage C",
+      "W": "ecran",
+      "NV": "4",
+      "NW": "2",
+      "LV": "e, a",
+      "S2_0": "2",
+      "S2_1": "1",
+      "S3_0": "4",
+      "S3_1": "2",
+      "S3_2": "1"
+     },
+     {
+      "P": "bonjour tout le monde",
+      "W": "esilv",
+      "NV": "8",
+      "NW": "2",
+      "LV": "e, i",
+      "S2_0": "2",
+      "S2_1": "1",
+      "S3_0": "8",
+      "S3_1": "2",
+      "S3_2": "1"
+     },
+     {
+      "P": "Je code en C",
+      "W": "tableau",
+      "NV": "4",
+      "NW": "4",
+      "LV": "a, e, a, u",
+      "S2_0": "3",
+      "S2_1": "1",
+      "S3_0": "4",
+      "S3_1": "2",
+      "S3_2": "1"
+     }
+    ]
+   },
+   "guidage": "**Plan** : parcourir la ligne ; pour chaque caractère, tester s'il vaut l'une des six voyelles (`||`) ; compter.",
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Combien de voyelles (`a e i o u y`) contient `[[W]]` ?",
+     "question": "Voyelles de `bonjour` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[NW]]"
+     },
+     "indices": [
+      "N'oublie pas le `y`.",
+      "[[NW]]"
+     ],
+     "corrige": "**[[NW]]** voyelle(s) : [[LV]].",
+     "guide": true,
+     "duree": 0.32
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Écris la condition vraie quand le caractère `c` est la lettre `a` **ou** la lettre `e` (« ou » s'écrit `||`). Pour les six voyelles, il suffira d'allonger la liste.",
+     "question": "Condition `a` ou `e` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*c\\s*==\\s*'a'\\s*\\|\\|\\s*c\\s*==\\s*'e'\\s*\\)?|\\(?\\s*c\\s*==\\s*'e'\\s*\\|\\|\\s*c\\s*==\\s*'a'\\s*\\)?",
+      "exemple": "c == 'a' || c == 'e'"
+     },
+     "indices": [
+      "Chaque lettre est entre apostrophes.",
+      "`c == 'a' || c == 'e'`"
+     ],
+     "corrige": "Deux égalités reliées par `||`.",
+     "guide": true,
+     "duree": 0.48
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Premier jalon, une seule voyelle :\n1. lis la ligne : `char s[100];` puis `fgets(s, sizeof(s), stdin);` ;\n2. parcours-la jusqu'au `'\\0'` et compte les `'e'` ;\n3. affiche ce nombre.",
+     "question": "Compte les `e`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P]]\n",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "rythme\n",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    int nb = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] == 'e') nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}"
+     },
+     "indices": [
+      "Une boucle jusqu'au `'\\0'` avec un `if (s[i] == 'e')`.",
+      "`nb++;` dans le `if`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    int nb = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] == 'e') nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.2
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Toutes les voyelles :\n1. élargis la condition : `c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u' || c == 'y'` (avec `c = s[i]`) ;\n2. le reste ne change pas.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P]]\n",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "rythme\n",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "xyz\n",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    s[strcspn(s, \"\\n\")] = '\\0';\n    int nb = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        char c = s[i];\n        if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u' || c == 'y') nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "Range le caractère courant dans `char c = s[i];` puis combine six égalités avec `||`.",
+      "`if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u' || c == 'y') nb++;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    s[strcspn(s, \"\\n\")] = '\\0';\n    int nb = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        char c = s[i];\n        if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u' || c == 'y') nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    int nb = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] == 'e') nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}",
+     "duree": 2
+    }
+   ]
+  },
+  {
+   "id": "c6-109",
+   "notion": "6.4",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Tout en majuscules",
+   "forme": "exo",
+   "enonce": "Le but : transformer les lettres d'une chaîne grâce à leurs codes, **sans `toupper`**.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. une ligne de texte.\n\n**Ce qu'il affiche** : la même ligne, avec les lettres minuscules passées en majuscules (les autres caractères ne changent pas).\n\n**Exemple**\n```text\nEntrée :\n[[P]]\nSortie :\n[[UP]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "P": "Vive les TD",
+      "Q": "Partiel de C demain",
+      "C": "h",
+      "UP": "VIVE LES TD",
+      "PC": "7",
+      "PC1": "8",
+      "S2_0": "Vive les TD",
+      "S2_1": "Partiel de C demain",
+      "S3_0": "VIVE LES TD",
+      "S3_1": "PARTIEL DE C DEMAIN"
+     },
+     {
+      "P": "Le langage C",
+      "Q": "Salut le monde",
+      "C": "h",
+      "UP": "LE LANGAGE C",
+      "PC": "7",
+      "PC1": "8",
+      "S2_0": "Le langage C",
+      "S2_1": "Salut le monde",
+      "S3_0": "LE LANGAGE C",
+      "S3_1": "SALUT LE MONDE"
+     },
+     {
+      "P": "Je code en C",
+      "Q": "Bonjour ESILV",
+      "C": "k",
+      "UP": "JE CODE EN C",
+      "PC": "10",
+      "PC1": "11",
+      "S2_0": "Je code en C",
+      "S2_1": "Bonjour ESILV",
+      "S3_0": "JE CODE EN C",
+      "S3_1": "BONJOUR ESILV"
+     },
+     {
+      "P": "Hello World",
+      "Q": "Vive les TD",
+      "C": "w",
+      "UP": "HELLO WORLD",
+      "PC": "22",
+      "PC1": "23",
+      "S2_0": "Hello World",
+      "S2_1": "Vive les TD",
+      "S3_0": "HELLO WORLD",
+      "S3_1": "VIVE LES TD"
+     },
+     {
+      "P": "Vive les TD",
+      "Q": "bonjour tout le monde",
+      "C": "f",
+      "UP": "VIVE LES TD",
+      "PC": "5",
+      "PC1": "6",
+      "S2_0": "Vive les TD",
+      "S2_1": "bonjour tout le monde",
+      "S3_0": "VIVE LES TD",
+      "S3_1": "BONJOUR TOUT LE MONDE"
+     },
+     {
+      "P": "Bonjour ESILV",
+      "Q": "Le langage C",
+      "C": "k",
+      "UP": "BONJOUR ESILV",
+      "PC": "10",
+      "PC1": "11",
+      "S2_0": "Bonjour ESILV",
+      "S2_1": "Le langage C",
+      "S3_0": "BONJOUR ESILV",
+      "S3_1": "LE LANGAGE C"
+     },
+     {
+      "P": "bonjour tout le monde",
+      "Q": "Je code en C",
+      "C": "t",
+      "UP": "BONJOUR TOUT LE MONDE",
+      "PC": "19",
+      "PC1": "20",
+      "S2_0": "bonjour tout le monde",
+      "S2_1": "Je code en C",
+      "S3_0": "BONJOUR TOUT LE MONDE",
+      "S3_1": "JE CODE EN C"
+     },
+     {
+      "P": "Salut le monde",
+      "Q": "bonjour tout le monde",
+      "C": "m",
+      "UP": "SALUT LE MONDE",
+      "PC": "12",
+      "PC1": "13",
+      "S2_0": "Salut le monde",
+      "S2_1": "bonjour tout le monde",
+      "S3_0": "SALUT LE MONDE",
+      "S3_1": "BONJOUR TOUT LE MONDE"
+     }
+    ]
+   },
+   "guidage": "**Plan** : parcourir la ligne ; si `s[i]` est une minuscule, la transformer avec `s[i] - 'a' + 'A'` ; afficher la chaîne.\n\n**Astuce** : l'écart entre `'a'` et `'A'` est le même pour toutes les lettres.",
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Que vaut `'[[C]]' - 'a'` ? (C'est la position de la lettre dans l'alphabet, en partant de 0.)",
+     "question": "Valeur de `'c' - 'a'` ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[PC]]"
+     },
+     "indices": [
+      "`'a' - 'a'` vaut 0, `'b' - 'a'` vaut 1…",
+      "[[PC]]"
+     ],
+     "corrige": "`'[[C]]'` est la lettre n° [[PC1]], donc **[[PC]]** en partant de 0.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "En ajoutant cette position à `'A'`, on tombe sur la majuscule correspondante. Écris l'expression qui donne la majuscule de la minuscule `s[i]`.",
+     "question": "Minuscule → majuscule ?",
+     "rep": {
+      "type": "texte",
+      "motif": "s\\[i\\]\\s*-\\s*'a'\\s*\\+\\s*'A'|'A'\\s*\\+\\s*s\\[i\\]\\s*-\\s*'a'|s\\[i\\]\\s*\\+\\s*'A'\\s*-\\s*'a'|s\\[i\\]\\s*-\\s*\\(\\s*'a'\\s*-\\s*'A'\\s*\\)|s\\[i\\]\\s*-\\s*32",
+      "exemple": "s[i] - 'a' + 'A'",
+      "flags": ""
+     },
+     "indices": [
+      "Retire `'a'`, ajoute `'A'`.",
+      "`s[i] - 'a' + 'A'`"
+     ],
+     "corrige": "On calcule le rang dans l'alphabet (`s[i] - 'a'`) puis on repart de `'A'`.",
+     "guide": true,
+     "duree": 0.8
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Premier jalon :\n1. lis la ligne : `char s[100];` puis `fgets(s, sizeof(s), stdin);` ;\n2. retire le `'\\n'` : `s[strcspn(s, \"\\n\")] = '\\0';` ;\n3. affiche la ligne telle quelle.",
+     "question": "Réaffiche la ligne.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P]]\n",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[Q]]\n",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    s[strcspn(s, \"\\n\")] = '\\0';\n    printf(\"%s\\n\", s);\n    return 0;\n}"
+     },
+     "indices": [
+      "`fgets` puis `s[strcspn(s, \"\\n\")] = '\\0';`",
+      "`printf(\"%s\\n\", s);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    s[strcspn(s, \"\\n\")] = '\\0';\n    printf(\"%s\\n\", s);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Passe en majuscules avant d'afficher :\n1. parcours la ligne jusqu'au `'\\0'` ;\n2. si `s[i]` est entre `'a'` et `'z'`, remplace-le par `s[i] - 'a' + 'A'` ;\n3. l'affichage ne change pas.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[P]]\n",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "[[Q]]\n",
+        "sortie": "[[S3_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    s[strcspn(s, \"\\n\")] = '\\0';\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= 'a' && s[i] <= 'z') {\n            s[i] = s[i] - 'a' + 'A';\n        }\n    }\n    printf(\"%s\\n\", s);\n    return 0;\n}",
+      "interdit": [
+       {
+        "motif": "\\btoupper\\b",
+        "msg": "toupper est interdit ici : utilise c - 'a' + 'A'."
+       }
+      ]
+     },
+     "indices": [
+      "Une boucle jusqu'au `'\\0'`, avec `if (s[i] >= 'a' && s[i] <= 'z')`.",
+      "`s[i] = s[i] - 'a' + 'A';` dans le `if`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    s[strcspn(s, \"\\n\")] = '\\0';\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] >= 'a' && s[i] <= 'z') {\n            s[i] = s[i] - 'a' + 'A';\n        }\n    }\n    printf(\"%s\\n\", s);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char s[100];\n    fgets(s, sizeof(s), stdin);\n    s[strcspn(s, \"\\n\")] = '\\0';\n    printf(\"%s\\n\", s);\n    return 0;\n}",
+     "duree": 2.8
+    }
+   ]
+  },
+  {
+   "id": "c6-110",
+   "notion": "6.5",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Le mot de passe jamais accepté",
+   "forme": "exo",
+   "enonce": "Ce programme lit un mot et doit afficher `ok` si c'est `secret`, `refuse` sinon. Il refuse toujours, même quand on tape `secret`.\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char mot[50];\n    scanf(\"%49s\", mot);\n    if (mot == \"secret\") {\n        printf(\"ok\\n\");\n    } else {\n        printf(\"refuse\\n\");\n    }\n    return 0;\n}\n```\n\n**À corriger** : la condition du `if`, avec `strcmp`.",
+   "duree": 3,
+   "variantes": {
+    "liste": [
+     {
+      "X": "admin",
+      "S3_0": "ok",
+      "S3_1": "refuse",
+      "S3_2": "refuse"
+     },
+     {
+      "X": "1234",
+      "S3_0": "ok",
+      "S3_1": "refuse",
+      "S3_2": "refuse"
+     },
+     {
+      "X": "secre",
+      "S3_0": "ok",
+      "S3_1": "refuse",
+      "S3_2": "refuse"
+     },
+     {
+      "X": "SECRET",
+      "S3_0": "ok",
+      "S3_1": "refuse",
+      "S3_2": "refuse"
+     },
+     {
+      "X": "secrets",
+      "S3_0": "ok",
+      "S3_1": "refuse",
+      "S3_2": "refuse"
+     },
+     {
+      "X": "motdepasse",
+      "S3_0": "ok",
+      "S3_1": "refuse",
+      "S3_2": "refuse"
+     }
+    ]
+   },
+   "guidage": "**Diagnostic** : 1. que compare `mot == \"secret\"` ? → 2. quelle fonction compare le **contenu** ? → 3. que renvoie-t-elle si les chaînes sont égales ?",
+   "etapes": [
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Un nom de tableau seul, comme une chaîne entre guillemets, désigne en réalité l'endroit où les caractères sont rangés. Alors que compare `mot == \"secret\"` ? (réponse courte)",
+     "question": "Que compare `==` sur deux chaînes ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*adresse.*",
+      "exemple": "les adresses"
+     },
+     "indices": [
+      "Pense à ce que représente un nom de tableau.",
+      "Les adresses."
+     ],
+     "corrige": "`==` compare les **adresses** des deux chaînes, jamais leur contenu.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Quelle fonction de `string.h` compare le **contenu** de deux chaînes, caractère par caractère ?",
+     "question": "Fonction de comparaison ?",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "strcmp"
+      ]
+     },
+     "indices": [
+      "Ses lettres : `str` + `cmp`.",
+      "strcmp"
+     ],
+     "corrige": "`strcmp(a, b)`.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "Que renvoie cette fonction quand les deux chaînes sont **égales** ?",
+     "question": "Valeur renvoyée si égales ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0
+     },
+     "indices": [
+      "Ni positif ni négatif.",
+      "0"
+     ],
+     "corrige": "0 : on teste donc `strcmp(…) == 0`.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "6.5"
+     ],
+     "consigne": "**À faire** :\n1. remplace `mot == \"secret\"` par `strcmp(mot, \"secret\") == 0` ;\n2. ne change rien d'autre (`Secret` avec une majuscule doit toujours être refusé).",
+     "question": "Corrige le programme.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "secret",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "Secret",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[X]]",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char mot[50];\n    scanf(\"%49s\", mot);\n    if (strcmp(mot, \"secret\") == 0) {\n        printf(\"ok\\n\");\n    } else {\n        printf(\"refuse\\n\");\n    }\n    return 0;\n}",
+      "interdit": [
+       {
+        "motif": "mot\\s*==",
+        "msg": "== compare des adresses : utilise strcmp."
+       }
+      ]
+     },
+     "indices": [
+      "Remplace `mot == \"secret\"` par un appel à la fonction de comparaison.",
+      "`if (strcmp(mot, \"secret\") == 0)`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char mot[50];\n    scanf(\"%49s\", mot);\n    if (strcmp(mot, \"secret\") == 0) {\n        printf(\"ok\\n\");\n    } else {\n        printf(\"refuse\\n\");\n    }\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n#include <string.h>\n\nint main(void) {\n    char mot[50];\n    scanf(\"%49s\", mot);\n    if (mot == \"secret\") {\n        printf(\"ok\\n\");\n    } else {\n        printf(\"refuse\\n\");\n    }\n    return 0;\n}",
+     "duree": 1.7
+    }
+   ]
+  },
+  {
+   "id": "c6-111",
+   "notion": "6.4",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "generee",
+   "titre": "Compter un caractère",
+   "forme": "exo",
+   "enonce": "Le but : lire un caractère, puis une ligne, et compter ce caractère dans la ligne.\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. un caractère `c` (sur la première ligne) ;\n2. une ligne de texte (sur la ligne suivante).\n\n**Ce qu'il affiche** : le nombre de fois où `c` apparaît dans la ligne.\n\n**Exemple**\n```text\nEntrée :\n[[C]]\n[[P]]\nSortie :\n[[N]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "P": "Hello World",
+      "Q": "Une ligne de texte",
+      "C": "r",
+      "C2": "a",
+      "N": "1",
+      "S2_0": "H",
+      "S2_1": "a",
+      "S3_0": "1",
+      "S3_1": "0",
+      "S3_2": "0"
+     },
+     {
+      "P": "Bonjour ESILV",
+      "Q": "Le C, C'EST BIEN !",
+      "C": "r",
+      "C2": "e",
+      "N": "1",
+      "S2_0": "B",
+      "S2_1": "a",
+      "S3_0": "1",
+      "S3_1": "0",
+      "S3_2": "1"
+     },
+     {
+      "P": "bonjour tout le monde",
+      "Q": "Le C, C'EST BIEN !",
+      "C": "n",
+      "C2": "a",
+      "N": "2",
+      "S2_0": "b",
+      "S2_1": "a",
+      "S3_0": "2",
+      "S3_1": "0",
+      "S3_2": "0"
+     },
+     {
+      "P": "Salut le monde",
+      "Q": "bonjour tout le monde",
+      "C": "m",
+      "C2": "a",
+      "N": "1",
+      "S2_0": "S",
+      "S2_1": "a",
+      "S3_0": "1",
+      "S3_1": "0",
+      "S3_2": "0"
+     },
+     {
+      "P": "Le langage C",
+      "Q": "Vive les TD",
+      "C": "l",
+      "C2": "a",
+      "N": "1",
+      "S2_0": "L",
+      "S2_1": "a",
+      "S3_0": "1",
+      "S3_1": "0",
+      "S3_2": "0"
+     },
+     {
+      "P": "Le langage C",
+      "Q": "Une ligne de texte",
+      "C": "a",
+      "C2": "e",
+      "N": "2",
+      "S2_0": "L",
+      "S2_1": "a",
+      "S3_0": "2",
+      "S3_1": "0",
+      "S3_2": "5"
+     },
+     {
+      "P": "Vive les TD",
+      "Q": "Je code en C",
+      "C": "i",
+      "C2": "o",
+      "N": "1",
+      "S2_0": "V",
+      "S2_1": "a",
+      "S3_0": "1",
+      "S3_1": "0",
+      "S3_2": "1"
+     },
+     {
+      "P": "Le langage C",
+      "Q": "Je code en C",
+      "C": "l",
+      "C2": "o",
+      "N": "1",
+      "S2_0": "L",
+      "S2_1": "a",
+      "S3_0": "1",
+      "S3_1": "0",
+      "S3_2": "1"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. lire `c` avec `scanf(\" %c\", &c)` → 2. `getchar()` pour consommer le `'\\n'` resté → 3. `fgets` pour la ligne → 4. compter `s[i] == c`.\n\n**Piège** : sans le `getchar()`, `fgets` lirait une ligne vide.",
+   "etapes": [
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Après `scanf(\" %c\", &c)`, la touche Entrée tapée après le caractère est restée en attente. Quel caractère est-ce ? (`fgets` s'arrêterait dessus immédiatement si on ne le consommait pas.)",
+     "question": "Caractère resté dans le tampon ?",
+     "rep": {
+      "type": "texte",
+      "motif": ".*(\\\\n|retour|saut|entr[ée]e|ligne).*",
+      "exemple": "\\n"
+     },
+     "indices": [
+      "Pense à la touche que tu as tapée après le caractère.",
+      "Le `'\\n'`."
+     ],
+     "corrige": "Le `'\\n'` de la touche Entrée n'est pas lu : `fgets` le lirait aussitôt et s'arrêterait.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Écris la condition (sans `if`) vraie quand le caractère `s[i]` est égal au caractère cherché `c`.",
+     "question": "Condition d'égalité ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*s\\[i\\]\\s*==\\s*c\\s*\\)?|\\(?\\s*c\\s*==\\s*s\\[i\\]\\s*\\)?",
+      "exemple": "s[i] == c"
+     },
+     "indices": [
+      "Compare deux `char` avec `==`.",
+      "`s[i] == c`"
+     ],
+     "corrige": "`s[i] == c`",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Premier jalon :\n1. lis le caractère : `scanf(\" %c\", &c);` ;\n2. consomme la touche Entrée restée en attente : `getchar();` ;\n3. lis la ligne : `char s[100];` puis `fgets(s, sizeof(s), stdin);` ;\n4. affiche son premier caractère, `s[0]`.",
+     "question": "Lis `c` puis la ligne.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[C]]\n[[P]]\n",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "z\nabc\n",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char c, s[200];\n    scanf(\" %c\", &c);\n    getchar();\n    fgets(s, sizeof(s), stdin);\n    printf(\"%c\\n\", s[0]);\n    return 0;\n}"
+     },
+     "indices": [
+      "`scanf(\" %c\", &c);` puis `getchar();` puis `fgets(s, sizeof(s), stdin);`",
+      "`printf(\"%c\\n\", s[0]);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char c, s[200];\n    scanf(\" %c\", &c);\n    getchar();\n    fgets(s, sizeof(s), stdin);\n    printf(\"%c\\n\", s[0]);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.3
+    },
+    {
+     "notions": [
+      "6.4"
+     ],
+     "consigne": "Compte les occurrences :\n1. parcours la ligne jusqu'au `'\\0'` ;\n2. à chaque `s[i] == c`, ajoute 1 à un compteur ;\n3. affiche le compteur (à la place de `s[0]`).",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[C]]\n[[P]]\n",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "z\nabc\n",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[C2]]\n[[Q]]\n",
+        "sortie": "[[S3_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char c, s[200];\n    scanf(\" %c\", &c);\n    getchar();\n    fgets(s, sizeof(s), stdin);\n    int nb = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] == c) nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}",
+      "nombres": true
+     },
+     "indices": [
+      "`int nb = 0;` puis une boucle `for (int i = 0; s[i] != '\\0'; i++)` avec `if (s[i] == c) nb++;`.",
+      "`printf(\"%d\\n\", nb);` après la boucle."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char c, s[200];\n    scanf(\" %c\", &c);\n    getchar();\n    fgets(s, sizeof(s), stdin);\n    int nb = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] == c) nb++;\n    }\n    printf(\"%d\\n\", nb);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    char c, s[200];\n    scanf(\" %c\", &c);\n    getchar();\n    fgets(s, sizeof(s), stdin);\n    printf(\"%c\\n\", s[0]);\n    return 0;\n}",
+     "duree": 2.8
+    }
+   ]
+  },
+  {
+   "id": "c6-112",
+   "notion": "6.1",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Où s'arrête la chaîne ?",
+   "forme": "exo",
+   "enonce": "Le but : voir que c'est le `'\\0'` qui marque la fin d'une chaîne, en comptant ses caractères **soi-même** (sans `strlen`).\n\n**Au clavier** : rien, le programme ne lit aucune donnée.\n\n**La chaîne**, à recopier : `char mot[] = \"[[MOT]]\";`\n\n**Ce qu'il affiche** : le nombre de caractères visibles, puis le nombre de cases occupées (une de plus, pour le `'\\0'`).\n\n**Sortie attendue**\n```text\n[[SORTIE]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "MOT": "binaire",
+      "N": "7",
+      "N1": "8",
+      "SORTIE": "7 caracteres, 8 cases",
+      "S2_0": "7",
+      "S3_0": "7 caracteres, 8 cases"
+     },
+     {
+      "MOT": "clavier",
+      "N": "7",
+      "N1": "8",
+      "SORTIE": "7 caracteres, 8 cases",
+      "S2_0": "7",
+      "S3_0": "7 caracteres, 8 cases"
+     },
+     {
+      "MOT": "reseau",
+      "N": "6",
+      "N1": "7",
+      "SORTIE": "6 caracteres, 7 cases",
+      "S2_0": "6",
+      "S3_0": "6 caracteres, 7 cases"
+     },
+     {
+      "MOT": "fichier",
+      "N": "7",
+      "N1": "8",
+      "SORTIE": "7 caracteres, 8 cases",
+      "S2_0": "7",
+      "S3_0": "7 caracteres, 8 cases"
+     },
+     {
+      "MOT": "octet",
+      "N": "5",
+      "N1": "6",
+      "SORTIE": "5 caracteres, 6 cases",
+      "S2_0": "5",
+      "S3_0": "5 caracteres, 6 cases"
+     },
+     {
+      "MOT": "variable",
+      "N": "8",
+      "N1": "9",
+      "SORTIE": "8 caracteres, 9 cases",
+      "S2_0": "8",
+      "S3_0": "8 caracteres, 9 cases"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. combien de cases pour ce mot ? → 2. quelle condition arrête le parcours ? → 3. compter, puis afficher les deux nombres.\n\n**À retenir** : le `'\\0'` est la seule façon de savoir où finit le texte.",
+   "etapes": [
+    {
+     "notions": [
+      "6.1"
+     ],
+     "consigne": "Le mot `\"[[MOT]]\"` a [[N]] lettres. Combien de **cases** occupe-t-il dans le tableau `mot` ?",
+     "question": "Nombre de cases occupées ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[N1]]"
+     },
+     "indices": [
+      "N'oublie pas le caractère invisible de la fin.",
+      "[[N]] + 1."
+     ],
+     "corrige": "[[N]] lettres + le `'\\0'` final = **[[N1]]** cases.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "6.1"
+     ],
+     "consigne": "On avance avec un indice `n` tant qu'on n'a pas atteint la fin du texte. Écris seulement la **condition** du `while` qui continue tant que la case `mot[n]` n'est pas le caractère de fin.",
+     "question": "Condition du `while` ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*mot\\s*\\[\\s*n\\s*\\]\\s*!=\\s*('\\\\0'|0)\\s*\\)?|\\(?\\s*mot\\s*\\[\\s*n\\s*\\]\\s*\\)?",
+      "exemple": "mot[n] != '\\0'"
+     },
+     "indices": [
+      "Le caractère de fin s'écrit `'\\0'`.",
+      "`mot[n] != '\\0'`"
+     ],
+     "corrige": "`mot[n] != '\\0'` : on continue tant qu'on n'est pas sur le marqueur de fin.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "6.1"
+     ],
+     "consigne": "Premier jalon :\n1. déclare la chaîne ; `int n = 0;` ;\n2. `while (mot[n] != '\\0') n++;` ;\n3. affiche `n`.",
+     "question": "Compte les caractères.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char mot[] = \"[[MOT]]\";\n    int n = 0;\n    while (mot[n] != '\\0') {\n        n++;\n    }\n    printf(\"%d\\n\", n);\n    return 0;\n}",
+      "interdit": [
+       {
+        "motif": "strlen",
+        "msg": "Sans strlen : avance case par case jusqu'au '\\0'."
+       }
+      ]
+     },
+     "indices": [
+      "`int n = 0;` puis `while (…) { n++; }`.",
+      "`while (mot[n] != '\\0') { n++; }` puis `printf(\"%d\\n\", n);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char mot[] = \"[[MOT]]\";\n    int n = 0;\n    while (mot[n] != '\\0') {\n        n++;\n    }\n    printf(\"%d\\n\", n);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1.3
+    },
+    {
+     "notions": [
+      "6.1"
+     ],
+     "consigne": "Complète l'affichage :\n1. remplace le `printf` par `printf(\"%d caracteres, %d cases\\n\", n, n + 1);`.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S3_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char mot[] = \"[[MOT]]\";\n    int n = 0;\n    while (mot[n] != '\\0') {\n        n++;\n    }\n    printf(\"%d caracteres, %d cases\\n\", n, n + 1);\n    return 0;\n}",
+      "interdit": [
+       {
+        "motif": "strlen",
+        "msg": "Sans strlen : avance case par case jusqu'au '\\0'."
+       }
+      ]
+     },
+     "indices": [
+      "Le nombre de cases, c'est `n + 1`.",
+      "`printf(\"%d caracteres, %d cases\\n\", n, n + 1);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char mot[] = \"[[MOT]]\";\n    int n = 0;\n    while (mot[n] != '\\0') {\n        n++;\n    }\n    printf(\"%d caracteres, %d cases\\n\", n, n + 1);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    char mot[] = \"[[MOT]]\";\n    int n = 0;\n    while (mot[n] != '\\0') {\n        n++;\n    }\n    printf(\"%d\\n\", n);\n    return 0;\n}",
+     "duree": 1.8
+    }
+   ]
+  },
+  {
+   "id": "c6-113",
+   "notion": "6.2",
+   "brique": "c-6-chaines-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Un sigle lettre par lettre",
+   "forme": "exo",
+   "enonce": "Le but : construire une chaîne **case par case**, sans oublier le `'\\0'` final.\n\n**Au clavier** : rien, le programme ne lit aucune donnée.\n\n**Ce qu'il fait** :\n1. déclare `char sigle[4];` ;\n2. range une lettre dans chacune des cases 0, 1 et 2, pour former `\"[[S]]\"` ;\n3. met le `'\\0'` dans la case 3 ;\n4. affiche `sigle` avec `printf(\"%s\\n\", sigle);`.\n\nInterdit d'écrire `sigle = \"[[S]]\"` ou d'utiliser `strcpy`.\n\n**Sortie attendue**\n```text\n[[S]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "S": "SSD",
+      "C0": "S",
+      "C1": "S",
+      "C2": "D",
+      "S2_0": "SSD",
+      "S3_0": "SSD"
+     },
+     {
+      "S": "PDF",
+      "C0": "P",
+      "C1": "D",
+      "C2": "F",
+      "S2_0": "PDF",
+      "S3_0": "PDF"
+     },
+     {
+      "S": "DNS",
+      "C0": "D",
+      "C1": "N",
+      "C2": "S",
+      "S2_0": "DNS",
+      "S3_0": "DNS"
+     },
+     {
+      "S": "TCP",
+      "C0": "T",
+      "C1": "C",
+      "C2": "P",
+      "S2_0": "TCP",
+      "S3_0": "TCP"
+     },
+     {
+      "S": "CPU",
+      "C0": "C",
+      "C1": "P",
+      "C2": "U",
+      "S2_0": "CPU",
+      "S3_0": "CPU"
+     },
+     {
+      "S": "SQL",
+      "C0": "S",
+      "C1": "Q",
+      "C2": "L",
+      "S2_0": "SQL",
+      "S3_0": "SQL"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. combien de cases faut-il ? → 2. que mettre dans la dernière ? → 3. remplir les cases une par une, puis afficher.\n\n**Piège** : sans le `'\\0'` final, `printf` ne sait pas où s'arrêter.",
+   "etapes": [
+    {
+     "notions": [
+      "6.2"
+     ],
+     "consigne": "La chaîne `\"[[S]]\"` a 3 lettres. Combien de cases faut-il **au minimum** pour la ranger dans un tableau de `char` ?",
+     "question": "Nombre minimum de cases ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 4
+     },
+     "indices": [
+      "Une chaîne se termine toujours par un caractère invisible.",
+      "3 + 1."
+     ],
+     "corrige": "3 lettres + le `'\\0'` = **4** cases.",
+     "guide": true,
+     "duree": 0.4
+    },
+    {
+     "notions": [
+      "6.2"
+     ],
+     "consigne": "Après avoir rangé les 3 lettres dans `sigle[0]`, `sigle[1]` et `sigle[2]`, il faut marquer la fin de la chaîne dans la dernière case. Écris cette instruction.",
+     "question": "Instruction qui termine la chaîne ?",
+     "rep": {
+      "type": "texte",
+      "motif": "sigle\\s*\\[\\s*3\\s*\\]\\s*=\\s*('\\\\0'|0)\\s*;",
+      "exemple": "sigle[3] = '\\0';"
+     },
+     "indices": [
+      "La dernière case a l'indice 3.",
+      "`sigle[3] = '\\0';`"
+     ],
+     "corrige": "`sigle[3] = '\\0';` : la case d'indice 3 reçoit le caractère nul.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "6.2"
+     ],
+     "consigne": "Premier jalon, pour voir le résultat attendu :\n1. déclare `char sigle[] = \"[[S]]\";` (le compilateur ajoute le `'\\0'` tout seul) ;\n2. affiche-la avec `%s`.",
+     "question": "Déclare et affiche le sigle.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S2_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char sigle[] = \"[[S]]\";\n    printf(\"%s\\n\", sigle);\n    return 0;\n}"
+     },
+     "indices": [
+      "`%s` affiche une chaîne.",
+      "`printf(\"%s\\n\", sigle);`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char sigle[] = \"[[S]]\";\n    printf(\"%s\\n\", sigle);\n    return 0;\n}\n```",
+     "guide": true,
+     "duree": 1
+    },
+    {
+     "notions": [
+      "6.2"
+     ],
+     "consigne": "Construis-la à la main :\n1. remplace la déclaration par `char sigle[4];` ;\n2. `sigle[0] = '[[C0]]';`, `sigle[1] = '[[C1]]';`, `sigle[2] = '[[C2]]';` (un caractère s'écrit entre **apostrophes**) ;\n3. `sigle[3] = '\\0';` ;\n4. garde l'affichage.",
+     "question": "Écris le programme complet.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "",
+        "sortie": "[[S3_0]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n\nint main(void) {\n    char sigle[4];\n    sigle[0] = '[[C0]]';\n    sigle[1] = '[[C1]]';\n    sigle[2] = '[[C2]]';\n    sigle[3] = '\\0';\n    printf(\"%s\\n\", sigle);\n    return 0;\n}",
+      "exige": [
+       {
+        "motif": "\\[\\s*3\\s*\\]\\s*=\\s*('\\\\0'|0)\\s*;",
+        "brut": true,
+        "msg": "N'oublie pas de terminer la chaîne : sigle[3] = '\\0';"
+       }
+      ],
+      "interdit": [
+       {
+        "motif": "sigle\\s*\\[\\s*\\d*\\s*\\]\\s*=\\s*\"",
+        "brut": true,
+        "msg": "Remplis le tableau case par case, sans = \"…\"."
+       },
+       {
+        "motif": "strcpy",
+        "msg": "Remplis le tableau case par case, sans strcpy."
+       }
+      ]
+     },
+     "indices": [
+      "Quatre affectations : trois lettres, puis `sigle[3] = '\\0';`.",
+      "`sigle[0] = '[[C0]]'; sigle[1] = '[[C1]]'; sigle[2] = '[[C2]]'; sigle[3] = '\\0';`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n\nint main(void) {\n    char sigle[4];\n    sigle[0] = '[[C0]]';\n    sigle[1] = '[[C1]]';\n    sigle[2] = '[[C2]]';\n    sigle[3] = '\\0';\n    printf(\"%s\\n\", sigle);\n    return 0;\n}\n```",
+     "depart": "#include <stdio.h>\n\nint main(void) {\n    char sigle[] = \"[[S]]\";\n    printf(\"%s\\n\", sigle);\n    return 0;\n}",
+     "duree": 2.1
+    }
+   ]
+  }
+ ]
+}

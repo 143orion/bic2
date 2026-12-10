@@ -1,0 +1,1573 @@
+{
+ "id": "sdd-3-insertions",
+ "module": "langage-c",
+ "titre": "Insertions",
+ "ordre": 14,
+ "sources": [
+  "Implémentation des listes chaînées en langage C (S. Chendeb), p. 11 à 13",
+  "TD applicatif, Q3.3 (insertion triée)"
+ ],
+ "tldr": [
+  "**En tête**, $O(1)$ : `new_node->next = list->head;` **puis** `list->head = new_node;` · ordre inverse des ajouts.",
+  "**En fin**, $O(n)$ : cas vide → tête ; sinon `while (current->next != NULL)` puis `current->next = new_node;`.",
+  "**Après une valeur** : recherche `current != NULL && current->value != t` → si `NULL` : absent → `new_node->next = current->next;` **puis** `current->next = new_node;`.",
+  "**Triée** : en tête si vide ou `value < head->value` ; sinon `prev` avance tant que `prev->next->value <= value`, insérer après `prev`.",
+  "Piège commun : écraser un `next` avant d'avoir sauvé la suite → boucle sur soi-même, fin de liste perdue."
+ ],
+ "notions": [
+  {
+   "id": "14.1",
+   "titre": "Insérer en tête",
+   "pre": [
+    "13.1",
+    "13.2"
+   ],
+   "corps": "C'est l'insertion la plus simple et la plus rapide : $O(1)$, aucun parcours.\n\n```c\nvoid add_at_head(List* list, int value) {\n    Node* new_node = create_node(value);   // 1. créer\n    new_node->next = list->head;           // 2. accrocher à l'ancienne tête\n    list->head = new_node;                 // 3. déplacer la tête\n}\n```\n\nL'ordre des étapes 2 et 3 compte : si on déplace `head` d'abord, l'adresse de l'ancienne tête est perdue et `new_node->next = list->head` ferait pointer le maillon **sur lui-même**.\n\n```c\nList* my_list = create_list();\nadd_at_head(my_list, 10);   // Liste : 10 -> NULL\nadd_at_head(my_list, 20);   // Liste : 20 -> 10 -> NULL\nadd_at_head(my_list, 30);   // Liste : 30 -> 20 -> 10 -> NULL\n```\n\nLes valeurs ressortent **dans l'ordre inverse** de leur ajout.\n\n> **Astuce** : la fonction marche aussi sur une liste vide : `list->head` vaut `NULL`, donc `new_node->next = NULL` et le nouveau maillon devient le seul.",
+   "figure": {
+    "type": "labo",
+    "id": "maillons-insertion"
+   },
+   "bloques": {
+    "rappel": "`create_node` renvoie un maillon prêt, avec `next = NULL` ({{13.1}}) ; la liste est tenue par `list->head` ({{13.2}}).",
+    "autre": "Ajouter un wagon à l'avant du train : on attelle le nouveau wagon au premier wagon actuel, **puis** on dit à la locomotive que c'est lui le premier. Dans l'autre sens, on lâche le train."
+   },
+   "pasapas": [
+    {
+     "titre": "1. Créer",
+     "texte": "```c\nNode* new_node = create_node(value);\n```\nUn maillon neuf, isolé (`next = NULL`)."
+    },
+    {
+     "titre": "2. Accrocher",
+     "texte": "```c\nnew_node->next = list->head;\n```\nLe nouveau maillon pointe vers l'ancienne tête. La liste n'a pas encore changé."
+    },
+    {
+     "titre": "3. Déplacer la tête",
+     "texte": "```c\nlist->head = new_node;\n```\nLa tête est maintenant le nouveau maillon. Deux pointeurs modifiés : $O(1)$."
+    },
+    {
+     "titre": "Ordre inverse",
+     "texte": "Ajouter 10, 20, 30 en tête donne `30 -> 20 -> 10 -> NULL`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-3-insertions-ctl-0",
+      "question": "On fait `add_at_head` avec 4, puis 8, puis 2 sur une liste vide. Que donne l'affichage ?",
+      "rep": {
+       "type": "choix",
+       "bon": "Liste : 2 -> 8 -> 4 -> NULL",
+       "pieges": [
+        {
+         "t": "Liste : 4 -> 8 -> 2 -> NULL"
+        },
+        {
+         "t": "Liste : 2 -> NULL"
+        },
+        {
+         "t": "Liste : 8 -> 4 -> 2 -> NULL"
+        }
+       ]
+      },
+      "corrige": "Chaque ajout passe devant : le dernier ajouté (2) est en tête."
+     }
+    }
+   ]
+  },
+  {
+   "id": "14.2",
+   "titre": "Insérer en fin",
+   "pre": [
+    "14.1",
+    "13.4"
+   ],
+   "corps": "Pour ajouter à la fin, il faut d'abord **trouver le dernier maillon** (celui dont `next == NULL`) : parcours complet, $O(n)$.\n\nDeux cas :\n\n| Cas | Que faire |\n|---|---|\n| liste vide | le nouveau maillon devient la tête |\n| liste non vide | parcourir jusqu'au dernier, puis accrocher |\n\n```c\nvoid add_at_tail(List* list, int value) {\n    Node* new_node = create_node(value);\n    if (list->head == NULL) {               // cas 1 : liste vide\n        list->head = new_node;\n        return;\n    }\n    Node* current = list->head;             // cas 2 : chercher le dernier\n    while (current->next != NULL) {\n        current = current->next;\n    }\n    current->next = new_node;               // accrocher à la fin\n}\n```\n\nIci, la condition est `current->next != NULL` (et pas `current != NULL`) : on veut **s'arrêter sur** le dernier maillon pour modifier son `next`.\n\nLes valeurs restent **dans l'ordre** des ajouts : `add_at_tail` avec 5, 10, 15 donne `5 -> 10 -> 15 -> NULL`.\n\n> **Piège** : sans le cas 1, `current = list->head` vaut `NULL` et `current->next` plante.",
+   "bloques": {
+    "rappel": "Le parcours de {{13.4}} s'arrête **après** le dernier (`current != NULL`) ; ici on veut s'arrêter **sur** lui. Revois aussi le cas vide ({{13.3}}).",
+    "autre": "Pour ajouter un wagon à l'arrière, tu longes le train jusqu'au wagon qui n'a rien derrière lui, et tu attelles là. Si le train n'a aucun wagon, le nouveau devient le premier."
+   },
+   "pasapas": [
+    {
+     "titre": "Cas vide",
+     "texte": "```c\nif (list->head == NULL) {\n    list->head = new_node;\n    return;\n}\n```\nPas de dernier maillon : le nouveau devient la tête."
+    },
+    {
+     "titre": "Trouver le dernier",
+     "texte": "```c\nNode* current = list->head;\nwhile (current->next != NULL) {\n    current = current->next;\n}\n```\nOn s'arrête **sur** le maillon dont `next` vaut `NULL`."
+    },
+    {
+     "titre": "Accrocher",
+     "texte": "```c\ncurrent->next = new_node;\n```\n`new_node->next` vaut déjà `NULL` (grâce à `create_node`) : c'est le nouveau dernier."
+    },
+    {
+     "titre": "Coût",
+     "texte": "On visite tous les maillons : $O(n)$. On verra en {{16.1}} comment faire mieux avec un pointeur `tail`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-3-insertions-ctl-1",
+      "question": "Dans `add_at_tail`, pourquoi la boucle teste-t-elle `current->next != NULL` ?",
+      "rep": {
+       "type": "choix",
+       "bon": "pour s'arrêter sur le dernier maillon et modifier son next",
+       "pieges": [
+        {
+         "t": "pour aller plus vite"
+        },
+        {
+         "t": "pour ignorer la tête"
+        },
+        {
+         "t": "pour éviter le cas vide"
+        }
+       ]
+      },
+      "corrige": "On doit modifier le `next` du dernier : il faut donc que `current` soit **sur** lui à la sortie de la boucle."
+     }
+    }
+   ]
+  },
+  {
+   "id": "14.3",
+   "titre": "Insérer après une valeur",
+   "pre": [
+    "14.2"
+   ],
+   "corps": "On cherche le maillon qui contient la valeur cible, puis on **recâble** deux pointeurs.\n\n```c\nvoid insert_after(List* list, int target_value, int new_value) {\n    Node* current = list->head;\n    while (current != NULL && current->value != target_value) {\n        current = current->next;              // 1. recherche\n    }\n    if (current == NULL) {                    // 2. validation\n        printf(\"Valeur %d non trouvee dans la liste\\n\", target_value);\n        return;\n    }\n    Node* new_node = create_node(new_value);  // 3. chaînage\n    new_node->next = current->next;           //    le nouveau pointe vers le suivant\n    current->next = new_node;                 //    le courant pointe vers le nouveau\n}\n```\n\nSur `1 -> 3 -> 5`, `insert_after(list, 3, 4)` donne `1 -> 3 -> 4 -> 5`.\n\n| Ligne | Rôle |\n|---|---|\n| `current != NULL && ...` | l'ordre compte : si `current` vaut `NULL`, on ne lit pas `current->value` |\n| `new_node->next = current->next` | **d'abord** : on garde la suite de la liste |\n| `current->next = new_node` | **ensuite** : on insère |\n\n> **Piège** : dans l'autre ordre, `current->next = new_node` écrase l'adresse du suivant ; `new_node->next = current->next` fait alors pointer le maillon sur lui-même, et la fin de la liste est perdue.",
+   "bloques": {
+    "rappel": "`&&` n'évalue pas sa partie droite si la gauche est fausse : `current != NULL && current->value ...` est sans danger. Revois la recherche ({{13.5}}).",
+    "autre": "Insérer quelqu'un dans une ronde après Léa : la nouvelle personne prend d'abord la main du voisin de Léa, **puis** Léa lâche ce voisin pour prendre la main de la nouvelle. Si Léa lâche en premier, la suite de la ronde s'en va."
+   },
+   "pasapas": [
+    {
+     "titre": "Recherche",
+     "texte": "```c\nwhile (current != NULL && current->value != target_value)\n    current = current->next;\n```\nOn s'arrête sur la cible, ou sur `NULL` si elle est absente."
+    },
+    {
+     "titre": "Validation",
+     "texte": "```c\nif (current == NULL) { ...; return; }\n```\nValeur absente : on ne touche à rien."
+    },
+    {
+     "titre": "Chaînage, étape 1",
+     "texte": "```c\nnew_node->next = current->next;\n```\nLe nouveau maillon pointe vers ce qui suivait la cible."
+    },
+    {
+     "titre": "Chaînage, étape 2",
+     "texte": "```c\ncurrent->next = new_node;\n```\nLa cible pointe vers le nouveau. `1 -> 3 -> 4 -> 5`."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-3-insertions-ctl-2",
+      "question": "Dans `insert_after`, quelle affectation fait-on **en premier** ?",
+      "rep": {
+       "type": "choix",
+       "bon": "new_node->next = current->next;",
+       "pieges": [
+        {
+         "t": "current->next = new_node;"
+        },
+        {
+         "t": "list->head = new_node;"
+        },
+        {
+         "t": "current = current->next;"
+        }
+       ]
+      },
+      "corrige": "On sauve la suite de la liste dans `new_node->next` avant d'écraser `current->next`."
+     }
+    }
+   ]
+  },
+  {
+   "id": "14.4",
+   "titre": "Insertion triée",
+   "pre": [
+    "14.3"
+   ],
+   "corps": "Pour garder une liste **toujours triée** (ordre croissant), on insère chaque valeur à sa place au lieu de trier à la fin. C'est ce qu'utilise le classifieur KNN du TD ({{16.5}}).\n\nDeux cas, comme pour l'insertion en tête :\n\n```c\nvoid insert_sorted(List* list, int value) {\n    Node* new_node = create_node(value);\n    if (list->head == NULL || value < list->head->value) {\n        new_node->next = list->head;         // cas 1 : nouvelle tête\n        list->head = new_node;\n        return;\n    }\n    Node* prev = list->head;                 // cas 2 : chercher la place\n    while (prev->next != NULL && prev->next->value <= value) {\n        prev = prev->next;\n    }\n    new_node->next = prev->next;             // insérer après prev\n    prev->next = new_node;\n}\n```\n\nOn s'arrête sur `prev`, **le dernier maillon plus petit ou égal** à la valeur : on insère juste après lui (comme {{14.3}}).\n\n| Valeur insérée dans `2 -> 5 -> 9` | Résultat |\n|---|---|\n| 1 | `1 -> 2 -> 5 -> 9` (cas 1) |\n| 6 | `2 -> 5 -> 6 -> 9` |\n| 12 | `2 -> 5 -> 9 -> 12` (après le dernier) |\n\n> **Remarque** : avec `<=`, une valeur égale se place **après** ses égales : l'ordre d'arrivée est conservé.",
+   "bloques": {
+    "rappel": "Le cas « nouvelle tête » reprend {{14.1}} ; l'insertion après `prev` reprend {{14.3}}.",
+    "autre": "Ranger une carte dans une main déjà triée : tu glisses la carte juste après la dernière carte qui n'est pas plus grande qu'elle. Si elle est plus petite que toutes, elle va devant."
+   },
+   "pasapas": [
+    {
+     "titre": "Garder trié",
+     "texte": "On insère chaque valeur à sa place : la liste reste triée à tout moment, pas besoin de trier à la fin."
+    },
+    {
+     "titre": "Cas 1 : en tête",
+     "texte": "```c\nif (list->head == NULL || value < list->head->value)\n```\nListe vide, ou valeur plus petite que la tête : c'est une insertion en tête."
+    },
+    {
+     "titre": "Cas 2 : chercher prev",
+     "texte": "```c\nwhile (prev->next != NULL && prev->next->value <= value)\n    prev = prev->next;\n```\n`prev` s'arrête sur le dernier maillon ≤ valeur."
+    },
+    {
+     "titre": "Insérer après prev",
+     "texte": "```c\nnew_node->next = prev->next;\nprev->next = new_node;\n```"
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "sdd-3-insertions-ctl-3",
+      "question": "On insère 7 dans la liste triée `3 -> 7 -> 10` avec `insert_sorted` (`<=` dans la boucle). Où va le nouveau 7 ?",
+      "rep": {
+       "type": "choix",
+       "bon": "entre le 7 existant et 10",
+       "pieges": [
+        {
+         "t": "avant le 7 existant"
+        },
+        {
+         "t": "en tête"
+        },
+        {
+         "t": "en fin"
+        }
+       ]
+      },
+      "corrige": "`prev` avance tant que `prev->next->value <= 7` : il s'arrête sur l'ancien 7, et le nouveau va juste après."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "sdd-3-insertions-b-01",
+   "titre": "Insertions",
+   "notions": [
+    "14.1",
+    "14.2",
+    "14.3",
+    "14.4"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "s3-001",
+   "notion": "14.1",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "14.1"
+     ],
+     "question": "void add_at_head(List* list, int value) {\n    Node* new_node = create_node(value);\n    new_node->next = [_];\n    list->head = [_];\n}",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "list->head",
+       "new_node",
+       "NULL",
+       "value",
+       "list->head->next"
+      ],
+      "attendu": [
+       "list->head",
+       "new_node"
+      ]
+     },
+     "corrige": "Le nouveau maillon pointe vers l'ancienne tête, puis devient la tête."
+    }
+   ]
+  },
+  {
+   "id": "s3-002",
+   "notion": "14.1",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "A": "5",
+      "B": "20",
+      "C": "60"
+     },
+     {
+      "A": "5",
+      "B": "10",
+      "C": "40"
+     },
+     {
+      "A": "5",
+      "B": "20",
+      "C": "25"
+     },
+     {
+      "A": "25",
+      "B": "30",
+      "C": "15"
+     },
+     {
+      "A": "30",
+      "B": "20",
+      "C": "15"
+     },
+     {
+      "A": "25",
+      "B": "40",
+      "C": "10"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "14.1"
+     ],
+     "question": "Liste vide. On appelle `add_at_head` avec [[A]], puis [[B]], puis [[C]]. Écris la liste obtenue sous la forme `a -> b -> c`.",
+     "rep": {
+      "type": "texte",
+      "motif": "[[C]]\\s*->\\s*[[B]]\\s*->\\s*[[A]](\\s*->\\s*NULL)?",
+      "exemple": "[[C]] -> [[B]] -> [[A]]"
+     },
+     "indices": [
+      "Le dernier ajouté est en tête.",
+      "[[C]] -> [[B]] -> [[A]]"
+     ],
+     "corrige": "Chaque ajout passe devant : **[[C]] -> [[B]] -> [[A]]**."
+    }
+   ]
+  },
+  {
+   "id": "s3-003",
+   "notion": "14.1",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "14.1"
+     ],
+     "question": "On inverse les deux dernières lignes de `add_at_head` :\n```c\nlist->head = new_node;\nnew_node->next = list->head;\n```\nQue se passe-t-il ?",
+     "rep": {
+      "type": "choix",
+      "bon": "le nouveau maillon pointe sur lui-même et l'ancienne liste est perdue",
+      "pieges": [
+       {
+        "t": "ça marche pareil"
+       },
+       {
+        "t": "le nouveau maillon est ajouté en fin"
+       },
+       {
+        "t": "erreur de compilation"
+       }
+      ]
+     },
+     "corrige": "Après la 1re ligne, `list->head` **est** `new_node` : la 2e ligne écrit `new_node->next = new_node`. L'ancienne tête n'est plus référencée."
+    }
+   ]
+  },
+  {
+   "id": "s3-004",
+   "notion": "14.1",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "14.1"
+     ],
+     "question": "Quelle est la complexité de `add_at_head` sur une liste de $n$ maillons ? (forme `O(...)`)",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "O(1)",
+       "o(1)"
+      ]
+     },
+     "corrige": "Aucun parcours, deux pointeurs modifiés : **O(1)**."
+    }
+   ]
+  },
+  {
+   "id": "s3-005",
+   "notion": "14.2",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "14.2"
+     ],
+     "question": "Node* current = list->head;\nwhile ([_]) {\n    current = current->next;\n}\n[_] = new_node;",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "current->next != NULL",
+       "current != NULL",
+       "current->next",
+       "current",
+       "list->head"
+      ],
+      "attendu": [
+       "current->next != NULL",
+       "current->next"
+      ]
+     },
+     "corrige": "On s'arrête **sur** le dernier maillon (`current->next != NULL`), puis on modifie son `next`."
+    }
+   ]
+  },
+  {
+   "id": "s3-006",
+   "notion": "14.2",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "A": "15",
+      "B": "25",
+      "C": "20"
+     },
+     {
+      "A": "60",
+      "B": "50",
+      "C": "25"
+     },
+     {
+      "A": "10",
+      "B": "20",
+      "C": "15"
+     },
+     {
+      "A": "60",
+      "B": "30",
+      "C": "70"
+     },
+     {
+      "A": "60",
+      "B": "30",
+      "C": "40"
+     },
+     {
+      "A": "40",
+      "B": "70",
+      "C": "10"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "14.2"
+     ],
+     "question": "Liste vide. On appelle `add_at_tail` avec [[A]], puis [[B]], puis [[C]]. Écris la liste obtenue sous la forme `a -> b -> c`.",
+     "rep": {
+      "type": "texte",
+      "motif": "[[A]]\\s*->\\s*[[B]]\\s*->\\s*[[C]](\\s*->\\s*NULL)?",
+      "exemple": "[[A]] -> [[B]] -> [[C]]"
+     },
+     "corrige": "Chaque ajout va derrière : l'ordre est conservé, **[[A]] -> [[B]] -> [[C]]**."
+    }
+   ]
+  },
+  {
+   "id": "s3-007",
+   "notion": "14.2",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "14.2"
+     ],
+     "question": "Que se passe-t-il si on enlève le cas « liste vide » de `add_at_tail` et qu'on l'appelle sur une liste vide ?",
+     "rep": {
+      "type": "choix",
+      "bon": "current vaut NULL et current->next plante",
+      "pieges": [
+       {
+        "t": "le maillon est ajouté en tête"
+       },
+       {
+        "t": "rien ne se passe"
+       },
+       {
+        "t": "boucle infinie"
+       }
+      ]
+     },
+     "corrige": "`current = list->head` vaut `NULL` : la condition `current->next != NULL` déréférence `NULL`."
+    }
+   ]
+  },
+  {
+   "id": "s3-008",
+   "notion": "14.2",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "14.2"
+     ],
+     "question": "Charger $n$ valeurs avec `add_at_tail` (sans pointeur de fin) coûte en tout…",
+     "rep": {
+      "type": "choix",
+      "bon": "environ n²/2 étapes",
+      "pieges": [
+       {
+        "t": "n étapes"
+       },
+       {
+        "t": "1 étape"
+       },
+       {
+        "t": "2n étapes"
+       }
+      ]
+     },
+     "corrige": "Chaque ajout parcourt toute la liste : $0 + 1 + \\dots + (n-1) = \\frac{n(n-1)}{2}$ ({{12.3}})."
+    }
+   ]
+  },
+  {
+   "id": "s3-009",
+   "notion": "14.3",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "L": "16 → 2 → 6 → 3 → NULL",
+      "T": "6",
+      "V": "35",
+      "RE": "16 -> 2 -> 6 -> 35 -> 3",
+      "R": "16\\s*->\\s*2\\s*->\\s*6\\s*->\\s*35\\s*->\\s*3"
+     },
+     {
+      "L": "8 → 16 → 29 → 7 → NULL",
+      "T": "29",
+      "V": "60",
+      "RE": "8 -> 16 -> 29 -> 60 -> 7",
+      "R": "8\\s*->\\s*16\\s*->\\s*29\\s*->\\s*60\\s*->\\s*7"
+     },
+     {
+      "L": "26 → 18 → 29 → 6 → NULL",
+      "T": "29",
+      "V": "53",
+      "RE": "26 -> 18 -> 29 -> 53 -> 6",
+      "R": "26\\s*->\\s*18\\s*->\\s*29\\s*->\\s*53\\s*->\\s*6"
+     },
+     {
+      "L": "25 → 20 → 11 → 28 → NULL",
+      "T": "25",
+      "V": "34",
+      "RE": "25 -> 34 -> 20 -> 11 -> 28",
+      "R": "25\\s*->\\s*34\\s*->\\s*20\\s*->\\s*11\\s*->\\s*28"
+     },
+     {
+      "L": "3 → 30 → 5 → 27 → NULL",
+      "T": "3",
+      "V": "35",
+      "RE": "3 -> 35 -> 30 -> 5 -> 27",
+      "R": "3\\s*->\\s*35\\s*->\\s*30\\s*->\\s*5\\s*->\\s*27"
+     },
+     {
+      "L": "9 → 29 → 4 → 7 → NULL",
+      "T": "7",
+      "V": "41",
+      "RE": "9 -> 29 -> 4 -> 7 -> 41",
+      "R": "9\\s*->\\s*29\\s*->\\s*4\\s*->\\s*7\\s*->\\s*41"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "14.3"
+     ],
+     "question": "Liste : [[L]]. Écris la liste après `insert_after(list, [[T]], [[V]])` (forme `a -> b -> ...`, sans NULL).",
+     "rep": {
+      "type": "texte",
+      "motif": "[[R]](\\s*->\\s*NULL)?",
+      "exemple": "[[RE]]"
+     },
+     "corrige": "On repère le maillon [[T]] et on accroche [[V]] juste après : **[[RE]]**."
+    }
+   ]
+  },
+  {
+   "id": "s3-010",
+   "notion": "14.3",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "14.3"
+     ],
+     "question": "Pourquoi écrire `current != NULL && current->value != target_value` dans **cet** ordre ?",
+     "rep": {
+      "type": "choix",
+      "bon": "si current vaut NULL, && n'évalue pas current->value",
+      "pieges": [
+       {
+        "t": "c'est plus lisible"
+       },
+       {
+        "t": "l'autre ordre est une erreur de syntaxe"
+       },
+       {
+        "t": "pour trouver la dernière occurrence"
+       }
+      ]
+     },
+     "corrige": "`&&` s'arrête dès que la gauche est fausse : on ne déréférence jamais `NULL`."
+    }
+   ]
+  },
+  {
+   "id": "s3-011",
+   "notion": "14.3",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "14.3"
+     ],
+     "question": "On écrit le chaînage dans le mauvais ordre :\n```c\ncurrent->next = new_node;\nnew_node->next = current->next;\n```\nQue devient la liste `1 -> 3 -> 5` après `insert_after(list, 3, 4)` ?",
+     "rep": {
+      "type": "choix",
+      "bon": "1 -> 3 -> 4 -> 4 -> 4 … (4 pointe sur lui-même, 5 est perdu)",
+      "pieges": [
+       {
+        "t": "1 -> 3 -> 4 -> 5"
+       },
+       {
+        "t": "1 -> 4 -> 3 -> 5"
+       },
+       {
+        "t": "1 -> 3 -> 5"
+       }
+      ]
+     },
+     "corrige": "Après la 1re ligne, `current->next` **est** `new_node` : la 2e fait `new_node->next = new_node`. Le 5 n'est plus atteignable."
+    }
+   ]
+  },
+  {
+   "id": "s3-012",
+   "notion": "14.4",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "liste": [
+     {
+      "L": "14 → 19 → 27 → 38 → NULL",
+      "V": "5",
+      "RE": "5 -> 14 -> 19 -> 27 -> 38",
+      "R": "5\\s*->\\s*14\\s*->\\s*19\\s*->\\s*27\\s*->\\s*38"
+     },
+     {
+      "L": "17 → 22 → 34 → 39 → NULL",
+      "V": "33",
+      "RE": "17 -> 22 -> 33 -> 34 -> 39",
+      "R": "17\\s*->\\s*22\\s*->\\s*33\\s*->\\s*34\\s*->\\s*39"
+     },
+     {
+      "L": "6 → 13 → 31 → 32 → NULL",
+      "V": "18",
+      "RE": "6 -> 13 -> 18 -> 31 -> 32",
+      "R": "6\\s*->\\s*13\\s*->\\s*18\\s*->\\s*31\\s*->\\s*32"
+     },
+     {
+      "L": "3 → 9 → 12 → 15 → NULL",
+      "V": "7",
+      "RE": "3 -> 7 -> 9 -> 12 -> 15",
+      "R": "3\\s*->\\s*7\\s*->\\s*9\\s*->\\s*12\\s*->\\s*15"
+     },
+     {
+      "L": "2 → 12 → 24 → 39 → NULL",
+      "V": "28",
+      "RE": "2 -> 12 -> 24 -> 28 -> 39",
+      "R": "2\\s*->\\s*12\\s*->\\s*24\\s*->\\s*28\\s*->\\s*39"
+     },
+     {
+      "L": "9 → 19 → 22 → 36 → NULL",
+      "V": "42",
+      "RE": "9 -> 19 -> 22 -> 36 -> 42",
+      "R": "9\\s*->\\s*19\\s*->\\s*22\\s*->\\s*36\\s*->\\s*42"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "14.4"
+     ],
+     "question": "Liste triée : [[L]]. On appelle `insert_sorted(list, [[V]])`. Écris la liste obtenue (forme `a -> b -> ...`, sans NULL).",
+     "rep": {
+      "type": "texte",
+      "motif": "[[R]](\\s*->\\s*NULL)?",
+      "exemple": "[[RE]]"
+     },
+     "corrige": "La valeur prend sa place dans l'ordre croissant : **[[RE]]**."
+    }
+   ]
+  },
+  {
+   "id": "s3-013",
+   "notion": "14.4",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "14.4"
+     ],
+     "question": "Dans `insert_sorted`, quand insère-t-on **en tête** ?",
+     "rep": {
+      "type": "choix",
+      "bon": "liste vide, ou valeur plus petite que la tête",
+      "pieges": [
+       {
+        "t": "seulement si la liste est vide"
+       },
+       {
+        "t": "si la valeur est la plus grande"
+       },
+       {
+        "t": "jamais"
+       }
+      ]
+     },
+     "corrige": "`if (list->head == NULL || value < list->head->value)` : les deux situations où le nouveau maillon devient le premier."
+    }
+   ]
+  },
+  {
+   "id": "s3-014",
+   "notion": "14.4",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "14.4"
+     ],
+     "question": "Insérer $n$ valeurs une par une avec `insert_sorted` coûte au pire…",
+     "rep": {
+      "type": "choix",
+      "bon": "O(n²)",
+      "pieges": [
+       {
+        "t": "O(n)"
+       },
+       {
+        "t": "O(1)"
+       },
+       {
+        "t": "O(log n)"
+       }
+      ]
+     },
+     "corrige": "Chaque insertion peut parcourir toute la liste : $n$ insertions × $O(n)$."
+    }
+   ]
+  },
+  {
+   "id": "s3-101",
+   "notion": "14.1",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Écrire add_at_head",
+   "forme": "exo",
+   "enonce": "Le but : ajouter un maillon en tête de liste, en $O(1)$.\n\n**La fonction** à écrire :\n```c\nvoid add_at_head(List* list, int value);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (0 possible) ;\n2. les `n` valeurs.\n\n**Ce qu'il fait** :\n1. ajoute chaque valeur **en tête** d'une liste vide au départ ;\n2. affiche la liste.\n\n**Ce qu'il affiche** : la liste avec `display_list` : les valeurs apparaissent dans l'ordre inverse de la saisie.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "duree": 4,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "4\n43 45 37 27",
+      "E1": "1\n31",
+      "E2": "4\n-12 -4 -13 -6",
+      "S2_0": "Liste : 27 -> 37 -> 45 -> 43 -> NULL",
+      "S2_1": "Liste vide",
+      "S2_2": "Liste : 31 -> NULL",
+      "S2_3": "Liste : -6 -> -13 -> -4 -> -12 -> NULL"
+     },
+     {
+      "E0": "5\n15 24 43 20 45",
+      "E1": "1\n38",
+      "E2": "5\n11 -13 8 1 -10",
+      "S2_0": "Liste : 45 -> 20 -> 43 -> 24 -> 15 -> NULL",
+      "S2_1": "Liste vide",
+      "S2_2": "Liste : 38 -> NULL",
+      "S2_3": "Liste : -10 -> 1 -> 8 -> -13 -> 11 -> NULL"
+     },
+     {
+      "E0": "3\n19 34 11",
+      "E1": "1\n21",
+      "E2": "3\n-17 -9 -18",
+      "S2_0": "Liste : 11 -> 34 -> 19 -> NULL",
+      "S2_1": "Liste vide",
+      "S2_2": "Liste : 21 -> NULL",
+      "S2_3": "Liste : -18 -> -9 -> -17 -> NULL"
+     },
+     {
+      "E0": "6\n30 22 34 12 35 12",
+      "E1": "1\n43",
+      "E2": "3\n2 -9 12",
+      "S2_0": "Liste : 12 -> 35 -> 12 -> 34 -> 22 -> 30 -> NULL",
+      "S2_1": "Liste vide",
+      "S2_2": "Liste : 43 -> NULL",
+      "S2_3": "Liste : 12 -> -9 -> 2 -> NULL"
+     },
+     {
+      "E0": "5\n42 25 12 46 3",
+      "E1": "1\n13",
+      "E2": "3\n-11 -6 2",
+      "S2_0": "Liste : 3 -> 46 -> 12 -> 25 -> 42 -> NULL",
+      "S2_1": "Liste vide",
+      "S2_2": "Liste : 13 -> NULL",
+      "S2_3": "Liste : 2 -> -6 -> -11 -> NULL"
+     },
+     {
+      "E0": "6\n3 2 10 14 6 24",
+      "E1": "1\n44",
+      "E2": "2\n0 -15",
+      "S2_0": "Liste : 24 -> 6 -> 14 -> 10 -> 2 -> 3 -> NULL",
+      "S2_1": "Liste vide",
+      "S2_2": "Liste : 44 -> NULL",
+      "S2_3": "Liste : -15 -> 0 -> NULL"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. `create_node(value)` → 2. le nouveau pointe vers l'ancienne tête → 3. la tête devient le nouveau maillon.",
+   "etapes": [
+    {
+     "notions": [
+      "14.1"
+     ],
+     "consigne": "Écris l'instruction qui accroche `new_node` devant l'ancienne tête (sans encore changer la tête).",
+     "question": "Accrocher ?",
+     "rep": {
+      "type": "texte",
+      "motif": "new_node\\s*->\\s*next\\s*=\\s*list\\s*->\\s*head\\s*;",
+      "exemple": "new_node->next = list->head;"
+     },
+     "indices": [
+      "Le suivant du nouveau, c'est l'ancienne tête.",
+      "`new_node->next = list->head;`"
+     ],
+     "corrige": "`new_node->next = list->head;`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "14.1"
+     ],
+     "consigne": "Écris l'instruction qui fait du nouveau maillon la tête.",
+     "question": "Nouvelle tête ?",
+     "rep": {
+      "type": "texte",
+      "motif": "list\\s*->\\s*head\\s*=\\s*new_node\\s*;",
+      "exemple": "list->head = new_node;"
+     },
+     "indices": [
+      "On modifie `list->head`.",
+      "`list->head = new_node;`"
+     ],
+     "corrige": "`list->head = new_node;` (en **dernier**).",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "14.1"
+     ],
+     "consigne": "Complète `add_at_head` en trois lignes : créer, accrocher, déplacer la tête.",
+     "question": "Écris `add_at_head`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_2]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S2_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid add_at_head(List* list, int value) {\n    Node* new_node = create_node(value);\n    new_node->next = list->head;\n    list->head = new_node;\n}\n\nint main() {\n    List* list = create_list();\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        add_at_head(list, v);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n",
+      "interdit": [
+       {
+        "motif": "list\\s*->\\s*head\\s*=\\s*new_node\\s*;\\s*new_node\\s*->\\s*next\\s*=\\s*list\\s*->\\s*head",
+        "msg": "Accroche le nouveau maillon AVANT de déplacer la tête."
+       }
+      ]
+     },
+     "indices": [
+      "`Node* new_node = create_node(value);` puis deux affectations.",
+      "`new_node->next = list->head;` puis `list->head = new_node;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid add_at_head(List* list, int value) {\n    Node* new_node = create_node(value);\n    new_node->next = list->head;\n    list->head = new_node;\n}\n\nint main() {\n    List* list = create_list();\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        add_at_head(list, v);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid add_at_head(List* list, int value) {\n    // à compléter\n}\n\nint main() {\n    List* list = create_list();\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        add_at_head(list, v);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n",
+     "duree": 2.5
+    }
+   ]
+  },
+  {
+   "id": "s3-102",
+   "notion": "14.2",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Écrire add_at_tail",
+   "forme": "exo",
+   "enonce": "Le but : ajouter un maillon en fin de liste en conservant l'ordre de saisie.\n\n**La fonction** à écrire :\n```c\nvoid add_at_tail(List* list, int value);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (0 possible) ;\n2. les `n` valeurs.\n\n**Ce qu'il fait** :\n1. ajoute chaque valeur **en fin** d'une liste vide au départ ;\n2. affiche la liste.\n\n**Ce qu'il affiche** : la liste avec `display_list`, dans l'ordre de saisie.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S3_0]]\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "5\n39 16 30 12 37",
+      "E1": "1\n18",
+      "E2": "2\n19 18",
+      "S2_0": "Liste : 18 -> NULL",
+      "S2_1": "Liste vide",
+      "S3_0": "Liste : 39 -> 16 -> 30 -> 12 -> 37 -> NULL",
+      "S3_1": "Liste vide",
+      "S3_2": "Liste : 18 -> NULL",
+      "S3_3": "Liste : 19 -> 18 -> NULL"
+     },
+     {
+      "E0": "6\n47 45 45 5 1 38",
+      "E1": "1\n22",
+      "E2": "2\n-5 0",
+      "S2_0": "Liste : 22 -> NULL",
+      "S2_1": "Liste vide",
+      "S3_0": "Liste : 47 -> 45 -> 45 -> 5 -> 1 -> 38 -> NULL",
+      "S3_1": "Liste vide",
+      "S3_2": "Liste : 22 -> NULL",
+      "S3_3": "Liste : -5 -> 0 -> NULL"
+     },
+     {
+      "E0": "5\n13 13 32 2 3",
+      "E1": "1\n45",
+      "E2": "6\n-3 -5 17 9 8 11",
+      "S2_0": "Liste : 45 -> NULL",
+      "S2_1": "Liste vide",
+      "S3_0": "Liste : 13 -> 13 -> 32 -> 2 -> 3 -> NULL",
+      "S3_1": "Liste vide",
+      "S3_2": "Liste : 45 -> NULL",
+      "S3_3": "Liste : -3 -> -5 -> 17 -> 9 -> 8 -> 11 -> NULL"
+     },
+     {
+      "E0": "4\n20 11 29 23",
+      "E1": "1\n33",
+      "E2": "3\n15 -2 14",
+      "S2_0": "Liste : 33 -> NULL",
+      "S2_1": "Liste vide",
+      "S3_0": "Liste : 20 -> 11 -> 29 -> 23 -> NULL",
+      "S3_1": "Liste vide",
+      "S3_2": "Liste : 33 -> NULL",
+      "S3_3": "Liste : 15 -> -2 -> 14 -> NULL"
+     },
+     {
+      "E0": "4\n34 24 44 35",
+      "E1": "1\n15",
+      "E2": "6\n16 -3 13 7 -1 -12",
+      "S2_0": "Liste : 15 -> NULL",
+      "S2_1": "Liste vide",
+      "S3_0": "Liste : 34 -> 24 -> 44 -> 35 -> NULL",
+      "S3_1": "Liste vide",
+      "S3_2": "Liste : 15 -> NULL",
+      "S3_3": "Liste : 16 -> -3 -> 13 -> 7 -> -1 -> -12 -> NULL"
+     },
+     {
+      "E0": "4\n23 32 30 1",
+      "E1": "1\n41",
+      "E2": "4\n-14 -6 19 -3",
+      "S2_0": "Liste : 41 -> NULL",
+      "S2_1": "Liste vide",
+      "S3_0": "Liste : 23 -> 32 -> 30 -> 1 -> NULL",
+      "S3_1": "Liste vide",
+      "S3_2": "Liste : 41 -> NULL",
+      "S3_3": "Liste : -14 -> -6 -> 19 -> -3 -> NULL"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. créer le maillon → 2. cas vide : il devient la tête → 3. sinon, `current` avance tant que `current->next != NULL` → 4. `current->next = new_node;`.",
+   "etapes": [
+    {
+     "notions": [
+      "14.2"
+     ],
+     "consigne": "Écris la condition de la boucle qui arrête `current` **sur** le dernier maillon.",
+     "question": "Condition de boucle ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*current\\s*->\\s*next\\s*!=\\s*NULL\\s*\\)?|\\(?\\s*current\\s*->\\s*next\\s*\\)?",
+      "exemple": "current->next != NULL"
+     },
+     "indices": [
+      "Le dernier est celui dont `next` vaut `NULL`.",
+      "`current->next != NULL`"
+     ],
+     "corrige": "`current->next != NULL` : à la sortie, `current` est sur le dernier.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "14.2"
+     ],
+     "consigne": "Écris l'instruction qui accroche `new_node` derrière le dernier maillon `current`.",
+     "question": "Accrocher à la fin ?",
+     "rep": {
+      "type": "texte",
+      "motif": "current\\s*->\\s*next\\s*=\\s*new_node\\s*;",
+      "exemple": "current->next = new_node;"
+     },
+     "indices": [
+      "On modifie le `next` du dernier.",
+      "`current->next = new_node;`"
+     ],
+     "corrige": "`current->next = new_node;`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "14.2"
+     ],
+     "consigne": "Premier jalon : gère seulement le **cas vide** (si `list->head == NULL`, le nouveau maillon devient la tête). Teste avec une seule valeur.",
+     "question": "Cas vide.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S2_1]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid add_at_tail(List* list, int value) {\n    Node* new_node = create_node(value);\n    if (list->head == NULL) {\n        list->head = new_node;\n        return;\n    }\n}\n\nint main() {\n    List* list = create_list();\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        add_at_tail(list, v);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+     },
+     "indices": [
+      "`if (list->head == NULL) { list->head = new_node; return; }`",
+      "N'oublie pas de créer le maillon d'abord."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid add_at_tail(List* list, int value) {\n    Node* new_node = create_node(value);\n    if (list->head == NULL) {\n        list->head = new_node;\n        return;\n    }\n}\n\nint main() {\n    List* list = create_list();\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        add_at_tail(list, v);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid add_at_tail(List* list, int value) {\n    // jalon : gère seulement la liste vide\n}\n\nint main() {\n    List* list = create_list();\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        add_at_tail(list, v);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n",
+     "guide": true,
+     "duree": 1.5
+    },
+    {
+     "notions": [
+      "14.2"
+     ],
+     "consigne": "Ajoute le cas « liste non vide » :\n1. `Node* current = list->head;` ;\n2. `while (current->next != NULL)` : `current = current->next;` ;\n3. `current->next = new_node;`.\nGarde le cas vide tel quel.",
+     "question": "Écris `add_at_tail`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S3_0]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S3_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S3_2]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S3_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid add_at_tail(List* list, int value) {\n    Node* new_node = create_node(value);\n    if (list->head == NULL) {\n        list->head = new_node;\n        return;\n    }\n    Node* current = list->head;\n    while (current->next != NULL) {\n        current = current->next;\n    }\n    current->next = new_node;\n}\n\nint main() {\n    List* list = create_list();\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        add_at_tail(list, v);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+     },
+     "indices": [
+      "Après le cas vide : un parcours qui s'arrête sur le dernier.",
+      "`while (current->next != NULL) current = current->next;` puis `current->next = new_node;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid add_at_tail(List* list, int value) {\n    Node* new_node = create_node(value);\n    if (list->head == NULL) {\n        list->head = new_node;\n        return;\n    }\n    Node* current = list->head;\n    while (current->next != NULL) {\n        current = current->next;\n    }\n    current->next = new_node;\n}\n\nint main() {\n    List* list = create_list();\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        add_at_tail(list, v);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid add_at_tail(List* list, int value) {\n    // à compléter\n}\n\nint main() {\n    List* list = create_list();\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        add_at_tail(list, v);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n",
+     "duree": 3
+    }
+   ]
+  },
+  {
+   "id": "s3-103",
+   "notion": "14.3",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Écrire insert_after",
+   "forme": "exo",
+   "enonce": "Le but : insérer une valeur juste après une valeur cible, en recâblant deux pointeurs dans le bon ordre.\n\n**La fonction** à écrire :\n```c\nvoid insert_after(List* list, int target_value, int new_value);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` puis les `n` valeurs ;\n2. la valeur cible, puis la nouvelle valeur.\n\n**Ce qu'il fait** :\n1. insère la nouvelle valeur après la **première** occurrence de la cible ;\n2. si la cible est absente, affiche `Valeur t non trouvee dans la liste` et ne change rien.\n\n**Ce qu'il affiche** : éventuellement le message, puis la liste.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "duree": 6,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "5\n2 18 3 23 4\n3 97",
+      "E1": "5\n2 18 3 23 4\n4 82",
+      "E2": "5\n2 18 3 23 4\n48 98",
+      "S2_0": "Liste : 2 -> 18 -> 3 -> 97 -> 23 -> 4 -> NULL",
+      "S2_1": "Liste : 2 -> 18 -> 3 -> 23 -> 4 -> 82 -> NULL",
+      "S2_2": "Valeur 48 non trouvee dans la liste\nListe : 2 -> 18 -> 3 -> 23 -> 4 -> NULL",
+      "S2_3": "Valeur 3 non trouvee dans la liste\nListe vide"
+     },
+     {
+      "E0": "4\n1 12 25 27\n27 70",
+      "E1": "4\n1 12 25 27\n27 80",
+      "E2": "4\n1 12 25 27\n34 65",
+      "S2_0": "Liste : 1 -> 12 -> 25 -> 27 -> 70 -> NULL",
+      "S2_1": "Liste : 1 -> 12 -> 25 -> 27 -> 80 -> NULL",
+      "S2_2": "Valeur 34 non trouvee dans la liste\nListe : 1 -> 12 -> 25 -> 27 -> NULL",
+      "S2_3": "Valeur 3 non trouvee dans la liste\nListe vide"
+     },
+     {
+      "E0": "4\n8 20 25 4\n4 79",
+      "E1": "4\n8 20 25 4\n4 97",
+      "E2": "4\n8 20 25 4\n59 79",
+      "S2_0": "Liste : 8 -> 20 -> 25 -> 4 -> 79 -> NULL",
+      "S2_1": "Liste : 8 -> 20 -> 25 -> 4 -> 97 -> NULL",
+      "S2_2": "Valeur 59 non trouvee dans la liste\nListe : 8 -> 20 -> 25 -> 4 -> NULL",
+      "S2_3": "Valeur 3 non trouvee dans la liste\nListe vide"
+     },
+     {
+      "E0": "5\n15 9 13 16 7\n15 83",
+      "E1": "5\n15 9 13 16 7\n7 84",
+      "E2": "5\n15 9 13 16 7\n45 68",
+      "S2_0": "Liste : 15 -> 83 -> 9 -> 13 -> 16 -> 7 -> NULL",
+      "S2_1": "Liste : 15 -> 9 -> 13 -> 16 -> 7 -> 84 -> NULL",
+      "S2_2": "Valeur 45 non trouvee dans la liste\nListe : 15 -> 9 -> 13 -> 16 -> 7 -> NULL",
+      "S2_3": "Valeur 3 non trouvee dans la liste\nListe vide"
+     },
+     {
+      "E0": "3\n4 10 8\n8 70",
+      "E1": "3\n4 10 8\n8 93",
+      "E2": "3\n4 10 8\n39 98",
+      "S2_0": "Liste : 4 -> 10 -> 8 -> 70 -> NULL",
+      "S2_1": "Liste : 4 -> 10 -> 8 -> 93 -> NULL",
+      "S2_2": "Valeur 39 non trouvee dans la liste\nListe : 4 -> 10 -> 8 -> NULL",
+      "S2_3": "Valeur 3 non trouvee dans la liste\nListe vide"
+     },
+     {
+      "E0": "5\n25 2 29 17 19\n29 82",
+      "E1": "5\n25 2 29 17 19\n19 81",
+      "E2": "5\n25 2 29 17 19\n46 63",
+      "S2_0": "Liste : 25 -> 2 -> 29 -> 82 -> 17 -> 19 -> NULL",
+      "S2_1": "Liste : 25 -> 2 -> 29 -> 17 -> 19 -> 81 -> NULL",
+      "S2_2": "Valeur 46 non trouvee dans la liste\nListe : 25 -> 2 -> 29 -> 17 -> 19 -> NULL",
+      "S2_3": "Valeur 3 non trouvee dans la liste\nListe vide"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. recherche avec `current != NULL && current->value != target_value` → 2. si `current == NULL` : message et `return` → 3. `new_node->next = current->next;` → 4. `current->next = new_node;`.",
+   "etapes": [
+    {
+     "notions": [
+      "14.3"
+     ],
+     "consigne": "Écris la condition complète de la boucle de recherche (sans `while`).",
+     "question": "Condition de recherche ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*current\\s*!=\\s*NULL\\s*&&\\s*current\\s*->\\s*value\\s*!=\\s*target_value\\s*\\)?",
+      "exemple": "current != NULL && current->value != target_value"
+     },
+     "indices": [
+      "Deux conditions reliées par `&&`, le `NULL` en premier.",
+      "`current != NULL && current->value != target_value`"
+     ],
+     "corrige": "`current != NULL && current->value != target_value` : le test de `NULL` d'abord.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "14.3"
+     ],
+     "consigne": "Écris la **première** des deux affectations de chaînage.",
+     "question": "Premier chaînage ?",
+     "rep": {
+      "type": "texte",
+      "motif": "new_node\\s*->\\s*next\\s*=\\s*current\\s*->\\s*next\\s*;",
+      "exemple": "new_node->next = current->next;"
+     },
+     "indices": [
+      "Le nouveau pointe vers le suivant de la cible.",
+      "`new_node->next = current->next;`"
+     ],
+     "corrige": "`new_node->next = current->next;` : on garde la suite avant d'écraser `current->next`.",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "14.3"
+     ],
+     "consigne": "Complète `insert_after` : recherche, validation (message exact `Valeur %d non trouvee dans la liste`), puis les deux affectations dans l'ordre.",
+     "question": "Écris `insert_after`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S2_2]]"
+       },
+       {
+        "entree": "0\n\n3 4",
+        "sortie": "[[S2_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid insert_after(List* list, int target_value, int new_value) {\n    Node* current = list->head;\n    while (current != NULL && current->value != target_value) {\n        current = current->next;\n    }\n    if (current == NULL) {\n        printf(\"Valeur %d non trouvee dans la liste\\n\", target_value);\n        return;\n    }\n    Node* new_node = create_node(new_value);\n    new_node->next = current->next;\n    current->next = new_node;\n}\n\nint main() {\n    List* list = read_list();\n    int target, v;\n    scanf(\"%d %d\", &target, &v);\n    insert_after(list, target, v);\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+     },
+     "indices": [
+      "Ne crée le maillon qu'**après** avoir trouvé la cible.",
+      "`new_node->next = current->next;` puis `current->next = new_node;`"
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid insert_after(List* list, int target_value, int new_value) {\n    Node* current = list->head;\n    while (current != NULL && current->value != target_value) {\n        current = current->next;\n    }\n    if (current == NULL) {\n        printf(\"Valeur %d non trouvee dans la liste\\n\", target_value);\n        return;\n    }\n    Node* new_node = create_node(new_value);\n    new_node->next = current->next;\n    current->next = new_node;\n}\n\nint main() {\n    List* list = read_list();\n    int target, v;\n    scanf(\"%d %d\", &target, &v);\n    insert_after(list, target, v);\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid insert_after(List* list, int target_value, int new_value) {\n    // à compléter\n}\n\nint main() {\n    List* list = read_list();\n    int target, v;\n    scanf(\"%d %d\", &target, &v);\n    insert_after(list, target, v);\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n",
+     "duree": 3.5
+    }
+   ]
+  },
+  {
+   "id": "s3-104",
+   "notion": "14.4",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Écrire insert_sorted",
+   "forme": "exo",
+   "enonce": "Le but : construire une liste **toujours triée** en insérant chaque valeur à sa place.\n\n**La fonction** à écrire :\n```c\nvoid insert_sorted(List* list, int value);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (0 possible) ;\n2. les `n` valeurs, dans n'importe quel ordre.\n\n**Ce qu'il fait** :\n1. insère chaque valeur avec `insert_sorted` dans une liste vide au départ.\n\n**Ce qu'il affiche** : la liste triée par ordre croissant.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S2_0]]\n```",
+   "duree": 7,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "7\n23 9 30 19 38 16 4",
+      "E1": "5\n5 1 2 4 3",
+      "E2": "6\n0 -9 -6 6 2 -4",
+      "S2_0": "Liste : 4 -> 9 -> 16 -> 19 -> 23 -> 30 -> 38 -> NULL",
+      "S2_1": "Liste vide",
+      "S2_2": "Liste : 1 -> 2 -> 3 -> 4 -> 5 -> NULL",
+      "S2_3": "Liste : -9 -> -6 -> -4 -> 0 -> 2 -> 6 -> NULL"
+     },
+     {
+      "E0": "5\n8 27 28 17 33",
+      "E1": "5\n1 5 2 4 3",
+      "E2": "6\n0 -3 5 5 -1 0",
+      "S2_0": "Liste : 8 -> 17 -> 27 -> 28 -> 33 -> NULL",
+      "S2_1": "Liste vide",
+      "S2_2": "Liste : 1 -> 2 -> 3 -> 4 -> 5 -> NULL",
+      "S2_3": "Liste : -3 -> -1 -> 0 -> 0 -> 5 -> 5 -> NULL"
+     },
+     {
+      "E0": "6\n23 21 28 9 6 2",
+      "E1": "5\n4 2 3 1 5",
+      "E2": "6\n2 -8 3 9 -1 -3",
+      "S2_0": "Liste : 2 -> 6 -> 9 -> 21 -> 23 -> 28 -> NULL",
+      "S2_1": "Liste vide",
+      "S2_2": "Liste : 1 -> 2 -> 3 -> 4 -> 5 -> NULL",
+      "S2_3": "Liste : -8 -> -3 -> -1 -> 2 -> 3 -> 9 -> NULL"
+     },
+     {
+      "E0": "5\n5 17 38 36 5",
+      "E1": "5\n2 3 1 4 5",
+      "E2": "8\n3 9 -5 -8 6 -1 -9 -7",
+      "S2_0": "Liste : 5 -> 5 -> 17 -> 36 -> 38 -> NULL",
+      "S2_1": "Liste vide",
+      "S2_2": "Liste : 1 -> 2 -> 3 -> 4 -> 5 -> NULL",
+      "S2_3": "Liste : -9 -> -8 -> -7 -> -5 -> -1 -> 3 -> 6 -> 9 -> NULL"
+     },
+     {
+      "E0": "5\n26 15 18 5 14",
+      "E1": "5\n1 3 5 2 4",
+      "E2": "8\n1 0 5 -6 -3 4 5 0",
+      "S2_0": "Liste : 5 -> 14 -> 15 -> 18 -> 26 -> NULL",
+      "S2_1": "Liste vide",
+      "S2_2": "Liste : 1 -> 2 -> 3 -> 4 -> 5 -> NULL",
+      "S2_3": "Liste : -6 -> -3 -> 0 -> 0 -> 1 -> 4 -> 5 -> 5 -> NULL"
+     },
+     {
+      "E0": "4\n2 12 18 25",
+      "E1": "5\n2 5 3 1 4",
+      "E2": "8\n1 1 3 -7 7 6 -7 -2",
+      "S2_0": "Liste : 2 -> 12 -> 18 -> 25 -> NULL",
+      "S2_1": "Liste vide",
+      "S2_2": "Liste : 1 -> 2 -> 3 -> 4 -> 5 -> NULL",
+      "S2_3": "Liste : -7 -> -7 -> -2 -> 1 -> 1 -> 3 -> 6 -> 7 -> NULL"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. cas tête : liste vide **ou** `value < list->head->value` → 2. sinon `prev` avance tant que `prev->next != NULL && prev->next->value <= value` → 3. insérer après `prev`.",
+   "etapes": [
+    {
+     "notions": [
+      "14.4"
+     ],
+     "consigne": "Écris la condition (sans `if`) du cas où le nouveau maillon devient la tête.",
+     "question": "Condition « en tête » ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*list\\s*->\\s*head\\s*==\\s*NULL\\s*\\|\\|\\s*value\\s*<\\s*list\\s*->\\s*head\\s*->\\s*value\\s*\\)?",
+      "exemple": "list->head == NULL || value < list->head->value"
+     },
+     "indices": [
+      "Deux situations reliées par `||`.",
+      "`list->head == NULL || value < list->head->value`"
+     ],
+     "corrige": "`list->head == NULL || value < list->head->value` (le test de `NULL` d'abord).",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "14.4"
+     ],
+     "consigne": "Écris la condition de la boucle qui fait avancer `prev` (sans `while`).",
+     "question": "Condition d'avance ?",
+     "rep": {
+      "type": "texte",
+      "motif": "\\(?\\s*prev\\s*->\\s*next\\s*!=\\s*NULL\\s*&&\\s*prev\\s*->\\s*next\\s*->\\s*value\\s*<=?\\s*value\\s*\\)?",
+      "exemple": "prev->next != NULL && prev->next->value <= value"
+     },
+     "indices": [
+      "On regarde le maillon **suivant** de `prev`.",
+      "`prev->next != NULL && prev->next->value <= value`"
+     ],
+     "corrige": "`prev->next != NULL && prev->next->value <= value`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "14.4"
+     ],
+     "consigne": "Complète `insert_sorted` :\n1. crée le maillon ;\n2. cas tête : `new_node->next = list->head; list->head = new_node; return;` ;\n3. sinon : `Node* prev = list->head;` et la boucle ;\n4. `new_node->next = prev->next; prev->next = new_node;`.",
+     "question": "Écris `insert_sorted`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S2_0]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S2_1]]"
+       },
+       {
+        "entree": "[[E1]]",
+        "sortie": "[[S2_2]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S2_3]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid insert_sorted(List* list, int value) {\n    Node* new_node = create_node(value);\n    if (list->head == NULL || value < list->head->value) {\n        new_node->next = list->head;\n        list->head = new_node;\n        return;\n    }\n    Node* prev = list->head;\n    while (prev->next != NULL && prev->next->value <= value) {\n        prev = prev->next;\n    }\n    new_node->next = prev->next;\n    prev->next = new_node;\n}\n\nint main() {\n    List* list = create_list();\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        insert_sorted(list, v);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n"
+     },
+     "indices": [
+      "Le cas « en tête » ressemble à `add_at_head`.",
+      "Après la boucle, c'est un `insert_after` sur `prev`."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid insert_sorted(List* list, int value) {\n    Node* new_node = create_node(value);\n    if (list->head == NULL || value < list->head->value) {\n        new_node->next = list->head;\n        list->head = new_node;\n        return;\n    }\n    Node* prev = list->head;\n    while (prev->next != NULL && prev->next->value <= value) {\n        prev = prev->next;\n    }\n    new_node->next = prev->next;\n    prev->next = new_node;\n}\n\nint main() {\n    List* list = create_list();\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        insert_sorted(list, v);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\n/* ---------- à écrire ---------- */\nvoid insert_sorted(List* list, int value) {\n    // à compléter\n}\n\nint main() {\n    List* list = create_list();\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        insert_sorted(list, v);\n    }\n    display_list(list);\n    free_list(list);\n    return 0;\n}\n",
+     "duree": 4
+    }
+   ]
+  },
+  {
+   "id": "s3-105",
+   "notion": "14.1",
+   "brique": "sdd-3-insertions-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Copie inversée",
+   "forme": "exo",
+   "enonce": "Le but : profiter du fait que `add_at_head` inverse l'ordre pour fabriquer une **copie à l'envers** d'une liste, sans toucher à l'originale.\n\n**La fonction** à écrire :\n```c\nList* reversed_copy(List* list);\n```\n\n**Au clavier**, le programme reçoit dans l'ordre :\n1. le nombre de valeurs `n` (0 possible) puis les `n` valeurs.\n\n**Ce qu'il fait** :\n1. crée une nouvelle liste vide ;\n2. parcourt la liste d'origine et ajoute chaque valeur **en tête** de la copie.\n\n**Ce qu'il affiche** : la liste d'origine, puis la copie.\n\n**Exemple**\n```text\nEntrée :\n[[E0]]\nSortie :\n[[S1_0]]\n```",
+   "duree": 5,
+   "variantes": {
+    "liste": [
+     {
+      "E0": "6\n4 22 4 30 42 19",
+      "E1": "1\n12",
+      "E2": "2\n1 14",
+      "S1_0": "Liste : 4 -> 22 -> 4 -> 30 -> 42 -> 19 -> NULL\nListe : 19 -> 42 -> 30 -> 4 -> 22 -> 4 -> NULL",
+      "S1_1": "Liste vide\nListe vide",
+      "S1_2": "Liste : 1 -> 14 -> NULL\nListe : 14 -> 1 -> NULL"
+     },
+     {
+      "E0": "5\n38 27 26 43 40",
+      "E1": "1\n38",
+      "E2": "2\n-12 6",
+      "S1_0": "Liste : 38 -> 27 -> 26 -> 43 -> 40 -> NULL\nListe : 40 -> 43 -> 26 -> 27 -> 38 -> NULL",
+      "S1_1": "Liste vide\nListe vide",
+      "S1_2": "Liste : -12 -> 6 -> NULL\nListe : 6 -> -12 -> NULL"
+     },
+     {
+      "E0": "5\n35 5 3 15 50",
+      "E1": "1\n31",
+      "E2": "4\n-20 1 2 13",
+      "S1_0": "Liste : 35 -> 5 -> 3 -> 15 -> 50 -> NULL\nListe : 50 -> 15 -> 3 -> 5 -> 35 -> NULL",
+      "S1_1": "Liste vide\nListe vide",
+      "S1_2": "Liste : -20 -> 1 -> 2 -> 13 -> NULL\nListe : 13 -> 2 -> 1 -> -20 -> NULL"
+     },
+     {
+      "E0": "3\n42 34 50",
+      "E1": "1\n41",
+      "E2": "5\n-17 -1 -1 -6 -1",
+      "S1_0": "Liste : 42 -> 34 -> 50 -> NULL\nListe : 50 -> 34 -> 42 -> NULL",
+      "S1_1": "Liste vide\nListe vide",
+      "S1_2": "Liste : -17 -> -1 -> -1 -> -6 -> -1 -> NULL\nListe : -1 -> -6 -> -1 -> -1 -> -17 -> NULL"
+     },
+     {
+      "E0": "6\n43 5 45 7 35 6",
+      "E1": "1\n48",
+      "E2": "2\n9 -11",
+      "S1_0": "Liste : 43 -> 5 -> 45 -> 7 -> 35 -> 6 -> NULL\nListe : 6 -> 35 -> 7 -> 45 -> 5 -> 43 -> NULL",
+      "S1_1": "Liste vide\nListe vide",
+      "S1_2": "Liste : 9 -> -11 -> NULL\nListe : -11 -> 9 -> NULL"
+     },
+     {
+      "E0": "4\n24 35 36 16",
+      "E1": "1\n23",
+      "E2": "2\n-1 15",
+      "S1_0": "Liste : 24 -> 35 -> 36 -> 16 -> NULL\nListe : 16 -> 36 -> 35 -> 24 -> NULL",
+      "S1_1": "Liste vide\nListe vide",
+      "S1_2": "Liste : -1 -> 15 -> NULL\nListe : 15 -> -1 -> NULL"
+     }
+    ]
+   },
+   "guidage": "**Plan** : `List* copy = create_list();` puis un parcours classique avec `add_at_head(copy, current->value);`, et `return copy;`. `add_at_head` est fournie.",
+   "etapes": [
+    {
+     "notions": [
+      "14.1"
+     ],
+     "consigne": "Dans le parcours de la liste d'origine, écris l'appel qui ajoute la valeur courante en tête de `copy`.",
+     "question": "Ajout dans la copie ?",
+     "rep": {
+      "type": "texte",
+      "motif": "add_at_head\\s*\\(\\s*copy\\s*,\\s*current\\s*->\\s*value\\s*\\)\\s*;",
+      "exemple": "add_at_head(copy, current->value);"
+     },
+     "indices": [
+      "On ajoute une **valeur**, pas le maillon.",
+      "`add_at_head(copy, current->value);`"
+     ],
+     "corrige": "`add_at_head(copy, current->value);`",
+     "guide": true,
+     "duree": 0.5
+    },
+    {
+     "notions": [
+      "14.1"
+     ],
+     "consigne": "Complète `reversed_copy` :\n1. `List* copy = create_list();` ;\n2. parcours de `list` avec `current` ;\n3. `add_at_head(copy, current->value);` à chaque maillon ;\n4. `return copy;`.",
+     "question": "Écris `reversed_copy`.",
+     "rep": {
+      "type": "c",
+      "tests": [
+       {
+        "entree": "[[E0]]",
+        "sortie": "[[S1_0]]"
+       },
+       {
+        "entree": "0",
+        "sortie": "[[S1_1]]"
+       },
+       {
+        "entree": "[[E2]]",
+        "sortie": "[[S1_2]]"
+       }
+      ],
+      "exemple": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\nvoid add_at_head(List* list, int value) {\n    Node* new_node = create_node(value);\n    new_node->next = list->head;\n    list->head = new_node;\n}\n\n/* ---------- à écrire ---------- */\nList* reversed_copy(List* list) {\n    List* copy = create_list();\n    Node* current = list->head;\n    while (current != NULL) {\n        add_at_head(copy, current->value);\n        current = current->next;\n    }\n    return copy;\n}\n\nint main() {\n    List* list = read_list();\n    List* copy = reversed_copy(list);\n    display_list(list);\n    display_list(copy);\n    free_list(list);\n    free_list(copy);\n    return 0;\n}\n"
+     },
+     "indices": [
+      "Parcours classique de `list`.",
+      "`add_at_head(copy, current->value);` dans la boucle."
+     ],
+     "corrige": "Une solution possible :\n```c\n#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\nvoid add_at_head(List* list, int value) {\n    Node* new_node = create_node(value);\n    new_node->next = list->head;\n    list->head = new_node;\n}\n\n/* ---------- à écrire ---------- */\nList* reversed_copy(List* list) {\n    List* copy = create_list();\n    Node* current = list->head;\n    while (current != NULL) {\n        add_at_head(copy, current->value);\n        current = current->next;\n    }\n    return copy;\n}\n\nint main() {\n    List* list = read_list();\n    List* copy = reversed_copy(list);\n    display_list(list);\n    display_list(copy);\n    free_list(list);\n    free_list(copy);\n    return 0;\n}\n\n```",
+     "depart": "#include <stdio.h>\n#include <stdlib.h>\n\ntypedef struct Node {\n    int value;\n    struct Node* next;\n} Node;\n\ntypedef struct List {\n    Node* head;\n} List;\n\n/* ---------- fourni ---------- */\nNode* create_node(int value) {\n    Node* new_node = malloc(sizeof(Node));\n    if (new_node == NULL) {\n        fprintf(stderr, \"Erreur : allocation memoire echouee\\n\");\n        exit(EXIT_FAILURE);\n    }\n    new_node->value = value;\n    new_node->next = NULL;\n    return new_node;\n}\n\nList* create_list() {\n    List* list = malloc(sizeof(List));\n    list->head = NULL;\n    return list;\n}\n\nvoid display_list(List* list) {\n    if (list->head == NULL) {\n        printf(\"Liste vide\\n\");\n        return;\n    }\n    Node* current = list->head;\n    printf(\"Liste : \");\n    while (current != NULL) {\n        printf(\"%d -> \", current->value);\n        current = current->next;\n    }\n    printf(\"NULL\\n\");\n}\n\n/* fourni : lit n, puis n valeurs, et les range dans cet ordre */\nList* read_list() {\n    List* list = create_list();\n    Node* last = NULL;\n    int n, v;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &v);\n        Node* node = create_node(v);\n        if (last == NULL) list->head = node;\n        else last->next = node;\n        last = node;\n    }\n    return list;\n}\n\nvoid free_list(List* list) {\n    Node* current = list->head;\n    Node* next;\n    while (current != NULL) {\n        next = current->next;\n        free(current);\n        current = next;\n    }\n    list->head = NULL;\n    free(list);\n}\n\nvoid add_at_head(List* list, int value) {\n    Node* new_node = create_node(value);\n    new_node->next = list->head;\n    list->head = new_node;\n}\n\n/* ---------- à écrire ---------- */\nList* reversed_copy(List* list) {\n    // à compléter\n    return create_list();\n}\n\nint main() {\n    List* list = read_list();\n    List* copy = reversed_copy(list);\n    display_list(list);\n    display_list(copy);\n    free_list(list);\n    free_list(copy);\n    return 0;\n}\n",
+     "duree": 3
+    }
+   ]
+  }
+ ]
+}

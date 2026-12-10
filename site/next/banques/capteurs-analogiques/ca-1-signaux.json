@@ -1,0 +1,1290 @@
+{
+ "id": "ca-1-signaux",
+ "module": "capteurs-analogiques",
+ "titre": "Les signaux",
+ "ordre": 1,
+ "sources": [
+  "Cours 1 · §1 (+ annotations)",
+  "Devoir maison · exercice d'entraînement"
+ ],
+ "tldr": [
+  "**Analogique** : continu en valeur (toutes les valeurs) · **numérique** : quelques valeurs codées en bits.",
+  "**Continu** dans le temps : défini à chaque instant · **discret** : seulement à chaque période d'échantillonnage $T_e$.",
+  "**Période** $T$ (s) : durée du motif · **fréquence** $F = \\dfrac{1}{T}$ (Hz).",
+  "**Valeur moyenne** = composante continue (offset). Moyenne nulle → signal **alternatif**.",
+  "**Rapport cyclique** $\\alpha = \\dfrac{t_h}{T}$ · moyenne d'un rectangulaire 0 / $U$ : $\\alpha U$ · $\\alpha = 0{,}5$ → **carré** · PWM = on fait varier $\\alpha$.",
+  "**Octet** = 8 bits · **MSB** (poids fort) à gauche, **LSB** (poids faible) à droite.",
+  "**Décimal → binaire** : décomposer en puissances de 2 ($12 = 2^3 + 2^2 \\to 1100$) ou divisions successives par 2 (restes lus de bas en haut)."
+ ],
+ "notions": [
+  {
+   "id": "1.1",
+   "titre": "Analogique, numérique, continu, discret",
+   "pre": [],
+   "corps": "Un capteur doit traiter des **signaux** : des grandeurs qui varient au cours du temps. Deux questions les classent.\n\n**1. Quelles valeurs le signal peut-il prendre ?**\n- **analogique** : toutes les valeurs d'un intervalle (une tension de 2,317 V est possible) ;\n- **numérique** : seulement quelques valeurs, codées en **bits** (0 ou 1).\n\n**2. Quand est-il défini ?**\n- **continu** dans le temps : à chaque instant ;\n- **discret** : seulement à des instants réguliers, espacés de la **période d'échantillonnage** $T_e$.\n\n| | continu dans le temps | discret (échantillonné) |\n|---|---|---|\n| **analogique** | ① une courbe lisse | ③ des « bâtons » de hauteur quelconque |\n| **numérique** | ② des paliers (niveaux 0 / 1…) | ④ des bâtons qui ne prennent que quelques hauteurs |\n\nLe monde physique est analogique et continu (case ①) ; un calculateur ne manipule que la case ④. Passer de l'un à l'autre est le travail du **CAN** ({{ch3}}).",
+   "bloques": {
+    "rappel": "Un **signal** = une grandeur (souvent une tension) qui varie dans le temps.",
+    "autre": "Pense à un thermomètre à mercure (analogique, continu) et à une station météo qui affiche la température toutes les minutes, à 0,1 °C près (numérique, discret)."
+   },
+   "pasapas": [
+    {
+     "titre": "Analogique et continu",
+     "texte": "Le signal prend toutes les valeurs, à tout instant : c'est ce que fournit la nature.",
+     "figure": {
+      "type": "modele",
+      "modele": "signal",
+      "vals": {
+       "forme": "sin",
+       "U": "2",
+       "O": "0",
+       "T": "4",
+       "A": "0.5"
+      }
+     }
+    },
+    {
+     "titre": "Échantillonner",
+     "texte": "On ne garde qu'une valeur toutes les $T_e$ secondes : le signal devient **discret**."
+    },
+    {
+     "titre": "Quantifier",
+     "texte": "On arrondit chaque valeur à un nombre fini de niveaux : le signal devient **numérique**. Les deux ensemble donnent ce qu'un calculateur sait traiter."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-1-signaux-ctl-0",
+      "question": "Un signal défini seulement toutes les $T_e$ secondes est…",
+      "rep": {
+       "type": "choix",
+       "bon": "discret",
+       "pieges": [
+        {
+         "t": "continu"
+        },
+        {
+         "t": "analogique"
+        },
+        {
+         "t": "alternatif"
+        }
+       ]
+      },
+      "corrige": "« Discret » parle du temps : on n'a de valeur qu'aux instants d'échantillonnage."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1.2",
+   "titre": "Période et fréquence",
+   "pre": [
+    "1.1"
+   ],
+   "corps": "Un signal **périodique** répète le même motif à chaque durée $T$, la **période** (en secondes). Exemples du cours : battements de cœur ($V_0$), sinusoïde ($V_1$), triangles ($V_2$, $V_3$), rectangles ($V_4$).\n\nLa **fréquence** $F$ est le nombre de motifs par seconde, en hertz (Hz) :\n$$F = \\frac{1}{T}$$\n\n> **Exemple** : $T = 4\\ \\text{ms} = 4 \\times 10^{-3}\\ \\text{s}$ donne $F = \\frac{1}{4 \\times 10^{-3}} = 250\\ \\text{Hz}$.\n\n> **Piège** : convertir $T$ en **secondes** avant de calculer $F$ (ms → $\\times 10^{-3}$).",
+   "bloques": {
+    "rappel": "Préfixes : m = $10^{-3}$, µ = $10^{-6}$, k = $10^{3}$.",
+    "autre": "Si le motif dure 1 ms, il en tient 1000 dans une seconde : $F = 1000\\ \\text{Hz} = 1\\ \\text{kHz}$."
+   },
+   "pasapas": [
+    {
+     "titre": "Repérer le motif",
+     "texte": "Sur le graphe, le motif se répète toutes les 4 ms : $T = 4\\ \\text{ms}$.",
+     "figure": {
+      "type": "modele",
+      "modele": "signal",
+      "vals": {
+       "forme": "tri",
+       "U": "2",
+       "O": "0",
+       "T": "4",
+       "A": "0.5"
+      }
+     }
+    },
+    {
+     "titre": "Inverser",
+     "texte": "$$F = \\frac{1}{T} = \\frac{1}{4\\times 10^{-3}} = 250\\ \\text{Hz}$$"
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-1-signaux-ctl-1",
+      "question": "$T = 2\\ \\text{ms}$. $F$ = ?",
+      "rep": {
+       "type": "choix",
+       "bon": "500 Hz",
+       "pieges": [
+        {
+         "t": "2 Hz"
+        },
+        {
+         "t": "50 Hz"
+        },
+        {
+         "t": "2 kHz"
+        }
+       ]
+      },
+      "corrige": "$F = 1/(2\\times 10^{-3}) = 500\\ \\text{Hz}$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1.3",
+   "titre": "Valeur moyenne, offset, signal alternatif",
+   "pre": [
+    "1.2"
+   ],
+   "corps": "La **valeur moyenne** $\\langle v \\rangle$ d'un signal périodique est la hauteur moyenne de la courbe sur une période. On l'appelle aussi **composante continue** ou **offset** : c'est le décalage du signal vers le haut (ou le bas) par rapport à l'axe du temps.\n\n- Un signal de valeur moyenne **nulle** est **alternatif** : il passe autant de temps (et de surface) au-dessus qu'en dessous de 0. C'est le cas du triangle $V_2$ du cours (entre $-U$ et $+U$).\n- Le triangle $V_3$ (entre 0 et $2U$) a la **même forme** mais il est décalé de $U$ : sa moyenne vaut $U$, il n'est pas alternatif. Comme l'annotation du cours : $V_3 = V_2 + U$.\n\n> **À retenir** : sinus et triangle symétriques → moyenne = offset. Dents de scie de 0 à $U$ → moyenne $\\frac{U}{2}$.\n\nJoue avec l'offset dans le labo : la ligne pointillée suit la valeur moyenne.",
+   "figure": {
+    "type": "labo",
+    "id": "oscillo"
+   },
+   "bloques": {
+    "rappel": "Une moyenne, c'est la hauteur d'un rectangle qui aurait la même surface que la courbe sur une période.",
+    "autre": "Ajouter un offset, c'est soulever toute la courbe d'un bloc : la forme ne change pas, la moyenne monte d'autant."
+   },
+   "pasapas": [
+    {
+     "titre": "Signal alternatif",
+     "texte": "Triangle entre $-2$ et $+2$ V : autant au-dessus qu'en dessous, moyenne nulle.",
+     "figure": {
+      "type": "modele",
+      "modele": "signal",
+      "vals": {
+       "forme": "tri",
+       "U": "2",
+       "O": "0",
+       "T": "4",
+       "A": "0.5",
+       "moy": "1"
+      }
+     }
+    },
+    {
+     "titre": "Avec un offset",
+     "texte": "On soulève tout de 2 V : moyenne = 2 V, le signal n'est plus alternatif.",
+     "figure": {
+      "type": "modele",
+      "modele": "signal",
+      "vals": {
+       "forme": "tri",
+       "U": "2",
+       "O": "2",
+       "T": "4",
+       "A": "0.5",
+       "moy": "1"
+      }
+     }
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-1-signaux-ctl-2",
+      "question": "Un signal qui varie entre 0 et 10 V en triangle symétrique a pour valeur moyenne…",
+      "rep": {
+       "type": "choix",
+       "bon": "5 V",
+       "pieges": [
+        {
+         "t": "0 V"
+        },
+        {
+         "t": "10 V"
+        },
+        {
+         "t": "2,5 V"
+        }
+       ]
+      },
+      "corrige": "Il est symétrique autour de 5 V : $\\langle v \\rangle = 5\\ \\text{V}$, il n'est pas alternatif."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1.4",
+   "titre": "Rapport cyclique et PWM",
+   "pre": [
+    "1.3"
+   ],
+   "corps": "Pour un signal **rectangulaire** (0 ou $U$), le **rapport cyclique** $\\alpha$ est la fraction de la période passée à l'état haut :\n$$\\alpha = \\frac{t_h}{T}$$\noù $t_h$ est la durée de l'état haut. $\\alpha$ est entre 0 et 1 (ou en %).\n\n- $\\alpha = 0{,}5$ : autant de haut que de bas, le signal est **carré**.\n- La valeur moyenne vaut $\\langle v \\rangle = \\alpha\\,U$ : plus $\\alpha$ est grand, plus la moyenne monte.\n\nLa **PWM** (*Pulse Width Modulation*, modulation de largeur d'impulsion) consiste à faire varier $\\alpha$ à fréquence fixe. Ça permet de régler une puissance « moyenne » avec un signal numérique tout ou rien : vitesse d'un moteur, luminosité d'une LED. Les broches marquées `~` de l'Arduino ({{7.1}}) savent le faire.",
+   "bloques": {
+    "rappel": "Période $T$ et fréquence : {{1.2}}. Valeur moyenne : {{1.3}}.",
+    "autre": "Allume une lampe 1 seconde sur 4 : elle est allumée 25 % du temps, $\\alpha = 0{,}25$. Si on fait ça très vite, l'œil voit une lampe à 25 % de sa puissance."
+   },
+   "pasapas": [
+    {
+     "titre": "Le signal",
+     "texte": "Rectangulaire de 0 à 5 V, haut pendant $t_h$.",
+     "figure": {
+      "type": "modele",
+      "modele": "signal",
+      "vals": {
+       "forme": "carre",
+       "U": "5",
+       "O": "0",
+       "T": "4",
+       "A": "0.25",
+       "moy": "1"
+      }
+     }
+    },
+    {
+     "titre": "Le rapport cyclique",
+     "texte": "$\\alpha = \\frac{t_h}{T} = \\frac{1}{4} = 0{,}25$."
+    },
+    {
+     "titre": "La moyenne",
+     "texte": "$\\langle v\\rangle = \\alpha U = 0{,}25 \\times 5 = 1{,}25\\ \\text{V}$ (pointillés)."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-1-signaux-ctl-3",
+      "question": "Un signal 0 / 5 V a $\\alpha = 0{,}5$. Il est…",
+      "rep": {
+       "type": "choix",
+       "bon": "carré, de moyenne 2,5 V",
+       "pieges": [
+        {
+         "t": "carré, de moyenne 5 V"
+        },
+        {
+         "t": "triangulaire"
+        },
+        {
+         "t": "alternatif"
+        }
+       ]
+      },
+      "corrige": "$\\alpha = 0{,}5$ : autant de haut que de bas, donc carré ; moyenne $0{,}5 \\times 5 = 2{,}5\\ \\text{V}$."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1.5",
+   "titre": "Bits, octets, MSB et LSB",
+   "pre": [
+    "1.1"
+   ],
+   "corps": "Un signal numérique est une suite de **bits** (*binary digit*) : 0 ou 1.\n\n- Un **octet** (*byte*) = **8 bits**.\n- Le bit de **poids fort**, **MSB** (*Most Significant Bit*), est le premier, **à gauche** : il vaut le plus.\n- Le bit de **poids faible**, **LSB** (*Least Significant Bit*), est le dernier, **à droite**.\n\nDans `1001 1100` : le MSB est le 1 de gauche (il vaut $2^7 = 128$), le LSB est le 0 de droite (il vaut $2^0 = 1$).\n\nAvec $N$ bits, on écrit $2^N$ nombres différents, de 0 à $2^N - 1$ (un octet : 0 à 255).",
+   "bloques": {
+    "rappel": "Comme en décimal : dans 352, le 3 (à gauche) pèse le plus (centaines), le 2 (à droite) le moins (unités).",
+    "autre": "Chaque position vaut le double de celle à sa droite : 1, 2, 4, 8, 16, 32, 64, 128."
+   },
+   "pasapas": [
+    {
+     "titre": "Un octet",
+     "texte": "8 cases : de gauche à droite elles valent $2^7, 2^6, \\dots, 2^0$."
+    },
+    {
+     "titre": "MSB, LSB",
+     "texte": "Gauche = MSB (poids fort), droite = LSB (poids faible)."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-1-signaux-ctl-4",
+      "question": "Dans 10110010, le LSB vaut…",
+      "rep": {
+       "type": "choix",
+       "bon": "0",
+       "pieges": [
+        {
+         "t": "1"
+        },
+        {
+         "t": "10"
+        },
+        {
+         "t": "on ne peut pas savoir"
+        }
+       ]
+      },
+      "corrige": "Le LSB est le bit de droite : 0."
+     }
+    }
+   ]
+  },
+  {
+   "id": "1.6",
+   "titre": "Passer du décimal au binaire (et retour)",
+   "pre": [
+    "1.5"
+   ],
+   "corps": "**Méthode A — puissances de 2** (la plus rapide de tête) : on retire la plus grande puissance de 2 possible, puis on recommence ; chaque puissance utilisée donne un 1 à sa position, les autres un 0.\n$$12 = 8 + 4 = 2^3 + 2^2 \\quad\\Rightarrow\\quad (12)_{10} = (1100)_2$$\n\n**Méthode B — divisions successives** : on divise par 2 jusqu'à un quotient nul et on note les restes. Le binaire se lit **de bas en haut** : le dernier reste trouvé est le MSB.\n\n| division | quotient | reste |\n|---|---|---|\n| 12 ÷ 2 | 6 | 0 |\n| 6 ÷ 2 | 3 | 0 |\n| 3 ÷ 2 | 1 | 1 |\n| 1 ÷ 2 | 0 | 1 |\n\nOn lit 1100.\n\n**Retour au décimal** : on additionne les puissances de 2 des bits à 1 : $(101101)_2 = 32 + 8 + 4 + 1 = 45$.",
+   "bloques": {
+    "rappel": "Puissances de 2 à connaître : 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024.",
+    "autre": "Pense à des pièces de 1, 2, 4, 8… centimes : pour faire 12, tu prends la pièce de 8 et celle de 4. Une pièce prise = 1, une pièce laissée = 0."
+   },
+   "pasapas": [
+    {
+     "titre": "La plus grande puissance",
+     "texte": "Dans 12, la plus grande puissance de 2 est $8 = 2^3$ : un 1 en position 3. Reste 4."
+    },
+    {
+     "titre": "On recommence",
+     "texte": "$4 = 2^2$ : un 1 en position 2. Reste 0 : positions 1 et 0 à 0."
+    },
+    {
+     "titre": "On écrit",
+     "texte": "Positions 3, 2, 1, 0 : **1 1 0 0**."
+    },
+    {
+     "titre": "Vérifie",
+     "texte": "",
+     "q": {
+      "id": "ca-1-signaux-ctl-5",
+      "question": "$(13)_{10}$ en binaire ?",
+      "rep": {
+       "type": "choix",
+       "bon": "1101",
+       "pieges": [
+        {
+         "t": "1011"
+        },
+        {
+         "t": "1110"
+        },
+        {
+         "t": "1100"
+        }
+       ]
+      },
+      "corrige": "$13 = 8 + 4 + 1 = 2^3 + 2^2 + 2^0$ → 1101."
+     }
+    }
+   ]
+  }
+ ],
+ "briques": [
+  {
+   "id": "ca-1-signaux-b-01",
+   "titre": "Les signaux",
+   "notions": [
+    "1.1",
+    "1.2",
+    "1.3",
+    "1.4",
+    "1.5",
+    "1.6"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "ca1-001",
+   "notion": "1.1",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.1"
+     ],
+     "question": "Un signal qui ne prend que quelques valeurs, codées en bits, est…",
+     "rep": {
+      "type": "choix",
+      "bon": "numérique",
+      "pieges": [
+       {
+        "t": "analogique"
+       },
+       {
+        "t": "continu"
+       },
+       {
+        "t": "alternatif"
+       }
+      ]
+     },
+     "corrige": "Peu de valeurs possibles, codées : numérique."
+    }
+   ]
+  },
+  {
+   "id": "ca1-002",
+   "notion": "1.1",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "1.1"
+     ],
+     "question": "Coche les affirmations vraies.",
+     "rep": {
+      "type": "choix",
+      "bon": [
+       "Une grandeur physique (température, pression) est analogique.",
+       "Un signal discret n'est défini qu'à certains instants.",
+       "Un calculateur traite des signaux numériques."
+      ],
+      "multi": true,
+      "pieges": [
+       {
+        "t": "Un signal numérique peut prendre toutes les valeurs."
+       }
+      ]
+     },
+     "corrige": "Le numérique ne prend que quelques valeurs ; le reste est vrai."
+    }
+   ]
+  },
+  {
+   "id": "ca1-003",
+   "notion": "1.2",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Un signal a une période $T = [[T]]\\ \\text{ms}$. Sa fréquence $F$ ?",
+   "duree": 0.67,
+   "variantes": {
+    "gen": "periode",
+    "liste": [
+     {
+      "T": "25",
+      "F": "40",
+      "FN": "40",
+      "FT": "40",
+      "TT": "25"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "1.2"
+     ],
+     "question": "Un signal a une période $T = [[T]]\\ \\text{ms}$. Sa fréquence $F$ ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[FN]]",
+      "unite": "Hz"
+     },
+     "corrige": "$F = \\dfrac{1}{T} = \\dfrac{1}{[[TT]] \\times 10^{-3}} = [[FT]]\\ \\text{Hz}$."
+    }
+   ]
+  },
+  {
+   "id": "ca1-004",
+   "notion": "1.2",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Un signal a une fréquence $F = [[F]]\\ \\text{Hz}$. Sa période $T$ ?",
+   "duree": 0.67,
+   "variantes": {
+    "gen": "frequence",
+    "liste": [
+     {
+      "F": "50",
+      "T": "20",
+      "TN": "0.02",
+      "TT": "20"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "1.2"
+     ],
+     "question": "Un signal a une fréquence $F = [[F]]\\ \\text{Hz}$. Sa période $T$ ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[TN]]",
+      "unite": "s"
+     },
+     "corrige": "$T = \\dfrac{1}{F} = \\dfrac{1}{[[F]]}\\ \\text{s} = [[TT]]\\ \\text{ms}$."
+    }
+   ]
+  },
+  {
+   "id": "ca1-005",
+   "notion": "1.3",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "figure": {
+    "type": "modele",
+    "modele": "signal",
+    "vals": {
+     "forme": "tri",
+     "U": "2",
+     "O": "2",
+     "T": "4",
+     "A": "0.5"
+    }
+   },
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.3"
+     ],
+     "question": "Le signal du schéma est-il alternatif ?",
+     "rep": {
+      "type": "choix",
+      "bon": "non : sa valeur moyenne vaut 2 V",
+      "pieges": [
+       {
+        "t": "oui : il est périodique"
+       },
+       {
+        "t": "oui : il est triangulaire"
+       },
+       {
+        "t": "non : il est numérique"
+       }
+      ]
+     },
+     "corrige": "Il oscille entre 0 et 4 V : sa moyenne vaut 2 V, pas 0. Il n'est pas alternatif."
+    }
+   ]
+  },
+  {
+   "id": "ca1-006",
+   "notion": "1.3",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Un signal sinusoïdal oscille entre 1 V et 7 V. Sa valeur moyenne ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.3"
+     ],
+     "question": "Un signal sinusoïdal oscille entre 1 V et 7 V. Sa valeur moyenne ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 4,
+      "unite": "V"
+     },
+     "corrige": "Sinus symétrique : la moyenne est au milieu, $\\frac{1 + 7}{2} = 4\\ \\text{V}$ (c'est l'offset)."
+    }
+   ]
+  },
+  {
+   "id": "ca1-007",
+   "notion": "1.4",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Signal rectangulaire 0 / [[U]] V, rapport cyclique $\\alpha = [[A]]$. Valeur moyenne ?",
+   "duree": 0.67,
+   "variantes": {
+    "gen": "pwm-moy",
+    "liste": [
+     {
+      "U": "5",
+      "UT": "5",
+      "A": "0,4",
+      "AT": "0{,}4",
+      "M": "2",
+      "MN": "2",
+      "MT": "2",
+      "APC": "40"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "1.4"
+     ],
+     "question": "Signal rectangulaire 0 / [[U]] V, rapport cyclique $\\alpha = [[A]]$. Valeur moyenne ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[MN]]",
+      "unite": "V"
+     },
+     "corrige": "$\\langle v \\rangle = \\alpha U = [[AT]] \\times [[UT]] = [[MT]]\\ \\text{V}$."
+    }
+   ]
+  },
+  {
+   "id": "ca1-008",
+   "notion": "1.4",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "exo",
+   "enonce": "Un signal rectangulaire reste à l'état haut 3 ms sur une période de 12 ms. Rapport cyclique $\\alpha$ (nombre entre 0 et 1) ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.4"
+     ],
+     "question": "Un signal rectangulaire reste à l'état haut 3 ms sur une période de 12 ms. Rapport cyclique $\\alpha$ (nombre entre 0 et 1) ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.25,
+      "tol": 0.005
+     },
+     "corrige": "$\\alpha = \\dfrac{t_h}{T} = \\dfrac{3}{12} = 0{,}25$ (25 %)."
+    }
+   ]
+  },
+  {
+   "id": "ca1-009",
+   "notion": "1.4",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "1.4"
+     ],
+     "question": "$\\alpha = \\dfrac{[_]}{[_]}$ ; pour $\\alpha = 0{,}5$ le signal est [_].",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "$t_h$",
+       "$T$",
+       "carré",
+       "triangulaire",
+       "$F$"
+      ],
+      "attendu": [
+       "$t_h$",
+       "$T$",
+       "carré"
+      ]
+     },
+     "corrige": "$\\alpha = t_h/T$ ; à 0,5, autant de haut que de bas : carré."
+    }
+   ]
+  },
+  {
+   "id": "ca1-010",
+   "notion": "1.4",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.4"
+     ],
+     "question": "Que signifie PWM ?",
+     "rep": {
+      "type": "choix",
+      "bon": "Pulse Width Modulation : modulation de largeur d'impulsion",
+      "pieges": [
+       {
+        "t": "Power Wave Meter : mesure de puissance"
+       },
+       {
+        "t": "Période Variable Modulée"
+       },
+       {
+        "t": "Pulse Wave Memory"
+       }
+      ]
+     },
+     "corrige": "On fait varier la largeur de l'impulsion (donc $\\alpha$) à fréquence fixe."
+    }
+   ]
+  },
+  {
+   "id": "ca1-011",
+   "notion": "1.5",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "source": "Quiz 1 · partie B",
+   "forme": "exo",
+   "enonce": "Combien de bits dans un octet ?",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.5"
+     ],
+     "question": "Combien de bits dans un octet ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": 8,
+      "tol": 0
+     },
+     "corrige": "Un octet (byte) = 8 bits."
+    }
+   ]
+  },
+  {
+   "id": "ca1-012",
+   "notion": "1.5",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "gen": "bin-octet",
+    "liste": [
+     {
+      "B8": "11110011",
+      "MSB": "1",
+      "LSB": "1",
+      "N": "243"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "1.5"
+     ],
+     "question": "Dans l'octet \\`[[B8]]\\`, quelle est la valeur du **MSB** ? (0 ou 1)",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "[[MSB]]"
+      ]
+     },
+     "corrige": "Le MSB est le bit de gauche : **[[MSB]]**."
+    }
+   ]
+  },
+  {
+   "id": "ca1-013",
+   "notion": "1.5",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 0.5,
+   "etapes": [
+    {
+     "notions": [
+      "1.5"
+     ],
+     "question": "Le [_] est le bit de gauche (poids fort), le [_] celui de droite (poids faible).",
+     "rep": {
+      "type": "fragments",
+      "fragments": [
+       "MSB",
+       "LSB",
+       "octet",
+       "bit"
+      ],
+      "attendu": [
+       "MSB",
+       "LSB"
+      ]
+     },
+     "corrige": "Most / Least Significant Bit."
+    }
+   ]
+  },
+  {
+   "id": "ca1-014",
+   "notion": "1.5",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "source": "Quiz 1 · partie B",
+   "forme": "exo",
+   "enonce": "Avec 8 bits, quel est le plus grand nombre que l'on peut écrire ? (réponds en base 10)",
+   "duree": 0.67,
+   "etapes": [
+    {
+     "notions": [
+      "1.5"
+     ],
+     "question": "Avec 8 bits, quel est le plus grand nombre que l'on peut écrire ? (réponds en base 10)",
+     "rep": {
+      "type": "nombre",
+      "attendu": 255,
+      "tol": 0
+     },
+     "corrige": "$2^8 - 1 = 255$ (de 0 à 255, soit 256 valeurs)."
+    }
+   ]
+  },
+  {
+   "id": "ca1-015",
+   "notion": "1.6",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "source": "Quiz 1 · partie B",
+   "forme": "question",
+   "duree": 0.67,
+   "variantes": {
+    "gen": "bin-tete",
+    "liste": [
+     {
+      "N": "7",
+      "B": "111",
+      "BRX": "1 ?1 ?1",
+      "PUIS": "2^{2} + 2^{1} + 2^{0}",
+      "SOMME": "4 + 2 + 1"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "1.6"
+     ],
+     "question": "Écris $([[N]])_{10}$ en binaire (les zéros devant et les espaces entre groupes de bits sont acceptés). *De tête : au plus 4 bits à 1.*",
+     "rep": {
+      "type": "texte",
+      "motif": "(?:0 ?)*[[BRX]]",
+      "exemple": "[[B]]"
+     },
+     "corrige": "$[[N]] = [[PUIS]] = [[SOMME]]$, donc $([[N]])_{10} = ([[B]])_2$."
+    }
+   ]
+  },
+  {
+   "id": "ca1-016",
+   "notion": "1.6",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "forme": "question",
+   "duree": 1.5,
+   "variantes": {
+    "gen": "bin-dm",
+    "liste": [
+     {
+      "N": "384",
+      "DIV": "| division | quotient | reste |\n|---|---|---|\n| 384 ÷ 2 | 192 | **0** |\n| 192 ÷ 2 | 96 | **0** |\n| 96 ÷ 2 | 48 | **0** |\n| 48 ÷ 2 | 24 | **0** |\n| 24 ÷ 2 | 12 | **0** |\n| 12 ÷ 2 | 6 | **0** |\n| 6 ÷ 2 | 3 | **0** |\n| 3 ÷ 2 | 1 | **1** |\n| 1 ÷ 2 | 0 | **1** |",
+      "B": "110000000",
+      "PUIS": "2^{8} + 2^{7}",
+      "SOMME": "256 + 128"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "1.6"
+     ],
+     "question": "Écris $([[N]])_{10}$ en binaire (sans espace ; les zéros devant sont acceptés).",
+     "rep": {
+      "type": "texte",
+      "motif": "0*[[B]]",
+      "exemple": "[[B]]"
+     },
+     "corrige": "$[[N]] = [[PUIS]]$, donc $([[N]])_{10} = ([[B]])_2$. Par divisions successives :\n\n[[DIV]]"
+    }
+   ]
+  },
+  {
+   "id": "ca1-017",
+   "notion": "1.6",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "source": "Quiz 1 · partie B",
+   "forme": "exo",
+   "enonce": "Que vaut $([[B]])_2$ en base 10 ?",
+   "duree": 0.67,
+   "variantes": {
+    "gen": "bin-dec",
+    "liste": [
+     {
+      "N": "6",
+      "B": "110",
+      "PUIS": "2^{2} + 2^{1}",
+      "SOMME": "4 + 2"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "1.6"
+     ],
+     "question": "Que vaut $([[B]])_2$ en base 10 ?",
+     "rep": {
+      "type": "nombre",
+      "attendu": "[[N]]",
+      "tol": 0
+     },
+     "corrige": "$([[B]])_2 = [[PUIS]] = [[SOMME]] = [[N]]$."
+    }
+   ]
+  },
+  {
+   "id": "ca1-018",
+   "notion": "1.5",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "annale",
+   "source": "Quiz 1 · partie B",
+   "forme": "question",
+   "duree": 0.33,
+   "etapes": [
+    {
+     "notions": [
+      "1.5"
+     ],
+     "question": "Quiz 1 · Quelle est la différence entre un **bit** et un **byte** (octet) ?",
+     "rep": {
+      "type": "choix",
+      "bon": "un bit est un chiffre binaire (0 ou 1) ; un byte (octet) est un groupe de 8 bits",
+      "pieges": [
+       {
+        "t": "un byte est un groupe de 2 bits"
+       },
+       {
+        "t": "aucune : ce sont deux noms pour la même chose"
+       },
+       {
+        "t": "un bit est un groupe de 8 bytes"
+       }
+      ]
+     },
+     "corrige": "Le **bit** (*binary digit*) est la plus petite information : 0 ou 1. Un **byte** = un **octet** = **8 bits** (valeurs de 0 à 255)."
+    }
+   ]
+  },
+  {
+   "id": "ca1-019",
+   "notion": "1.5",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "source": "Quiz 1 · partie B",
+   "forme": "question",
+   "duree": 0.33,
+   "variantes": {
+    "gen": "oct-bits",
+    "liste": [
+     {
+      "C0": "8 octets",
+      "C1": "64 octets",
+      "C2": "16 octets",
+      "C3": "32 octets",
+      "Q": "64 bits, c'est combien d'octets ?",
+      "EXP": "1 octet = 8 bits, donc 64 bits = 64 ÷ 8 = 8 octets."
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "1.5"
+     ],
+     "question": "[[Q]]",
+     "rep": {
+      "type": "choix",
+      "bon": "[[C0]]",
+      "pieges": [
+       {
+        "t": "[[C1]]"
+       },
+       {
+        "t": "[[C2]]"
+       },
+       {
+        "t": "[[C3]]"
+       }
+      ]
+     },
+     "corrige": "[[EXP]]"
+    }
+   ]
+  },
+  {
+   "id": "ca1-020",
+   "notion": "1.6",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "annale",
+   "source": "Quiz 1 · partie B",
+   "forme": "question",
+   "duree": 0.5,
+   "variantes": {
+    "gen": "bin-qcm",
+    "liste": [
+     {
+      "C0": "0011 0111",
+      "C1": "1011 0111",
+      "C2": "0001 0111",
+      "C3": "0011 1110",
+      "N": "55",
+      "PUIS": "2^{5} + 2^{4} + 2^{2} + 2^{1} + 2^{0}",
+      "SOMME": "32 + 16 + 4 + 2 + 1"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "1.6"
+     ],
+     "question": "Quiz 1 · En binaire, $([[N]])_{10}$ s'écrit :",
+     "rep": {
+      "type": "choix",
+      "bon": "[[C0]]",
+      "pieges": [
+       {
+        "t": "[[C1]]"
+       },
+       {
+        "t": "[[C2]]"
+       },
+       {
+        "t": "[[C3]]"
+       }
+      ]
+     },
+     "corrige": "On décompose en puissances de 2 : $[[N]] = [[PUIS]]$ ($= [[SOMME]]$). On met un 1 à ces rangs et 0 ailleurs, sur 8 bits : `[[C0]]`. Les autres choix ont un ou deux bits faux : vérifie toujours en refaisant la somme."
+    }
+   ]
+  },
+  {
+   "id": "ca1-021",
+   "notion": "1.6",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "source": "Quiz 1 · partie B",
+   "forme": "question",
+   "duree": 0.5,
+   "variantes": {
+    "gen": "bin-qcm-inv",
+    "liste": [
+     {
+      "C0": "36",
+      "C1": "37",
+      "C2": "4",
+      "C3": "35",
+      "B": "0010 0100",
+      "PUIS": "2^{5} + 2^{2}",
+      "SOMME": "32 + 4"
+     }
+    ]
+   },
+   "etapes": [
+    {
+     "notions": [
+      "1.6"
+     ],
+     "question": "Que vaut l'octet `[[B]]` en décimal ?",
+     "rep": {
+      "type": "choix",
+      "bon": "[[C0]]",
+      "pieges": [
+       {
+        "t": "[[C1]]"
+       },
+       {
+        "t": "[[C2]]"
+       },
+       {
+        "t": "[[C3]]"
+       }
+      ]
+     },
+     "corrige": "Les bits à 1 sont aux rangs $[[PUIS]]$ (le bit de droite est le rang 0) : $[[SOMME]] = \\mathbf{[[C0]]}$. Piège : lire l'octet à l'envers (de droite à gauche)."
+    }
+   ]
+  },
+  {
+   "id": "ca1-101",
+   "notion": "1.4",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "cours",
+   "titre": "Signal PWM",
+   "forme": "exo",
+   "enonce": "Le but : caractériser un signal PWM. Un signal rectangulaire vaut $U = [[U]]\\ \\text{V}$ pendant $t_h = [[TH]]\\ \\text{ms}$, puis 0 V, avec une période $T = [[T]]\\ \\text{ms}$.",
+   "duree": 4,
+   "variantes": {
+    "gen": "pwm",
+    "liste": [
+     {
+      "T": "5",
+      "TH": "4",
+      "U": "12"
+     }
+    ]
+   },
+   "guidage": "**Plan** : 1. rapport cyclique $\\alpha = t_h/T$ · 2. fréquence $F = 1/T$ (en secondes !) · 3. valeur moyenne $\\alpha U$.",
+   "etapes": [
+    {
+     "notions": [
+      "1.4"
+     ],
+     "consigne": "Le rapport cyclique est la part de la période passée à l'état haut.",
+     "question": "$\\alpha = ?$ (entre 0 et 1)",
+     "rep": {
+      "type": "nombre",
+      "attendu": 0.8,
+      "tol": 0.005
+     },
+     "indices": [
+      "$\\alpha = \\dfrac{t_h}{T}$",
+      "$\\alpha = \\dfrac{[[TH]]}{[[T]]}$"
+     ],
+     "corrige": "$\\alpha = \\dfrac{t_h}{T} = \\dfrac{4}{5} = \\mathbf{0{,}8}$ (soit 80 %)"
+    },
+    {
+     "notions": [
+      "1.4"
+     ],
+     "consigne": "La fréquence est l'inverse de la période. Convertis d'abord $T$ en secondes.",
+     "question": "$F = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 200,
+      "unite": "Hz"
+     },
+     "indices": [
+      "$[[T]]\\ \\text{ms} = [[T]] \\times 10^{-3}\\ \\text{s}$",
+      "$F = \\dfrac{1}{[[T]] \\times 10^{-3}}$"
+     ],
+     "corrige": "$F = \\dfrac{1}{T} = \\dfrac{1}{5 \\times 10^{-3}\\ \\text{s}} = \\mathbf{200\\ \\text{Hz}}$"
+    },
+    {
+     "notions": [
+      "1.4"
+     ],
+     "consigne": "Sur une période, le signal vaut $U$ pendant une fraction $\\alpha$ du temps et 0 le reste.",
+     "question": "$\\langle v \\rangle = ?$",
+     "rep": {
+      "type": "nombre",
+      "attendu": 9.600000000000001,
+      "unite": "V"
+     },
+     "indices": [
+      "La moyenne d'un rectangulaire 0 / $U$ est $\\alpha U$.",
+      "$\\langle v \\rangle = \\alpha \\times [[U]]$"
+     ],
+     "corrige": "Le signal vaut $U$ pendant $t_h$ et 0 le reste du temps : $\\langle v \\rangle = \\alpha U = 0{,}8 \\times 12 = \\mathbf{9{,}6\\ \\text{V}}$"
+    }
+   ]
+  },
+  {
+   "id": "ca1-102",
+   "notion": "1.6",
+   "brique": "ca-1-signaux-b-01",
+   "niveau": 2,
+   "origine": "td",
+   "titre": "DM · Écrire des nombres en binaire",
+   "forme": "exo",
+   "enonce": "Le but : convertir quatre nombres décimaux en binaire, comme dans le devoir maison : $[[N0]]$, $[[N1]]$, $[[N2]]$ et $[[N3]]$. Rappel : $12 = 2^3 + 2^2 \\to 1100$.",
+   "duree": 8,
+   "variantes": {
+    "gen": "bin-exo",
+    "liste": [
+     {
+      "N0": "33",
+      "N1": "158",
+      "N2": "467",
+      "N3": "2023"
+     }
+    ]
+   },
+   "guidage": "**Méthode A** : liste les puissances de 2 (1, 2, 4… 1024), retire la plus grande possible, recommence. **Méthode B** : divisions successives par 2, restes lus de bas en haut. Vérifie à la fin en additionnant.",
+   "etapes": [
+    {
+     "notions": [
+      "1.6"
+     ],
+     "consigne": "Commence par le plus petit.",
+     "question": "$([[N0]])_{10} = (?)_2$",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "100001"
+      ]
+     },
+     "indices": [
+      "Quelle est la plus grande puissance de 2 inférieure ou égale à [[N0]] ?",
+      "Retire-la et recommence avec le reste."
+     ],
+     "corrige": "$33 = 2^{5} + 2^{0}$, donc $(33)_{10} = (\\mathbf{100001})_2$ (6 bits)"
+    },
+    {
+     "notions": [
+      "1.6"
+     ],
+     "consigne": "Même méthode : la plus grande puissance de 2 ici est 64 ou 128.",
+     "question": "$([[N1]])_{10} = (?)_2$",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "10011110"
+      ]
+     },
+     "indices": [
+      "Liste : 128, 64, 32, 16, 8, 4, 2, 1.",
+      "Un 1 pour chaque puissance utilisée, un 0 sinon."
+     ],
+     "corrige": "$158 = 2^{7} + 2^{4} + 2^{3} + 2^{2} + 2^{1}$, donc $(158)_{10} = (\\mathbf{10011110})_2$ (8 bits)"
+    },
+    {
+     "notions": [
+      "1.6"
+     ],
+     "consigne": "Plus grand : commence à 256 ou 512.",
+     "question": "$([[N2]])_{10} = (?)_2$",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "111010011"
+      ]
+     },
+     "indices": [
+      "512 et 256 sont les premières puissances à tester.",
+      "Les divisions successives sont plus sûres pour un grand nombre."
+     ],
+     "corrige": "$467 = 2^{8} + 2^{7} + 2^{6} + 2^{4} + 2^{1} + 2^{0}$, donc $(467)_{10} = (\\mathbf{111010011})_2$ (9 bits)"
+    },
+    {
+     "notions": [
+      "1.6"
+     ],
+     "consigne": "Le dernier dépasse 1024 : il aura 11 bits.",
+     "question": "$([[N3]])_{10} = (?)_2$",
+     "rep": {
+      "type": "texte",
+      "accepte": [
+       "11111100111"
+      ]
+     },
+     "indices": [
+      "Commence par $1024 = 2^{10}$.",
+      "Vérifie en additionnant les puissances utilisées."
+     ],
+     "corrige": "$2023 = 2^{10} + 2^{9} + 2^{8} + 2^{7} + 2^{6} + 2^{5} + 2^{2} + 2^{1} + 2^{0}$, donc $(2023)_{10} = (\\mathbf{11111100111})_2$ (11 bits)"
+    }
+   ]
+  }
+ ]
+}
