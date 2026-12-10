@@ -516,6 +516,20 @@ const SCENARIOS = {
   }
 };
 
+/* v2 (site/next/) : invisible tant que la bascule n'a pas eu lieu (claude/REFONTE.md) */
+SCENARIOS.next = async app => {
+  const pg = await page(app); await pg.goto(URL0 + "next/index.html?mock=adam&reset");
+  await pg.waitForSelector('#next-etat[data-pret="1"]');
+  if(!(await pg.$('meta[name="robots"][content*="noindex"]'))) erreurs.push(`[${app}] next : balise noindex absente`);
+  if(await pg.evaluate(() => !!window.moteur)) erreurs.push(`[${app}] next : xp.js chargé (publierait le classement)`);
+  await capture(pg, `next-admin-${app}`);
+  /* un membre qui n'est pas admin est renvoyé vers l'ancien site */
+  await pg.goto(URL0 + "next/index.html?mock=mia");
+  await pg.waitForURL(u => !/\/next\//.test(u.pathname), {timeout:8000});
+  if(!/\/index\.html$/.test(new URL(pg.url()).pathname)) erreurs.push(`[${app}] next : membre non admin pas renvoyé vers l'ancien site (${pg.url()})`);
+  return pg;
+};
+
 const choisis = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENARIOS);
 for(const s of choisis) for(const app of ["ordi", "tel"]){
   try{ const pg = await SCENARIOS[s](app); await pg.context().close(); console.log("✓", s, app); }
