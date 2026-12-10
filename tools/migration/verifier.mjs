@@ -18,7 +18,8 @@ const index = lire(path.join(V2, "modules.json"));
 const snap = lire(path.join(V2, "migration.json"));
 const mods = {};
 
-for (const [mod, { sources, chapitres }] of Object.entries(index)) {
+for (const [mod, { sources, chapitres, elo }] of Object.entries(index)) {
+  if (elo !== undefined && typeof elo !== "boolean") err(mod, "elo : true ou false attendu");
   const M = mods[mod] = { chaps: [], notions: new Set(), ordres: new Set(), briques: new Set(), items: new Map(), qs: new Set(), controles: [] };
   for (const id of chapitres) {
     const f = path.join(V2, mod, `${id}.json`);
@@ -105,6 +106,14 @@ for (const [mod, M] of Object.entries(mods)) {
       if (it.final) repOk(it.final.rep, `${ou} final`);
       (it.etapes || []).forEach((e, j) => {
         repOk(e.rep, `${ou} étape ${j}`);
+        if (e.poids !== undefined && ![1, 2, 3].includes(e.poids)) err(`${ou} étape ${j}`, "poids hors 1-3 (Elo)");
+        if (e.erreurs !== undefined) {
+          if (!Array.isArray(e.erreurs)) err(`${ou} étape ${j}`, "erreurs : liste attendue");
+          else e.erreurs.forEach((x, k) => {
+            if (!x || x.si === undefined || typeof x.msg !== "string" || !x.msg || !(typeof x.score === "number" && x.score >= 0 && x.score < 1))
+              err(`${ou} étape ${j}`, `erreur typique ${k} : {si, score (0 ≤ score < 1), msg} attendus`);
+          });
+        }
         (e.notions || []).forEach(x => notion(x, `${ou} étape ${j}`));
         const calcul = e.rep && ["nombre", "expr"].includes(e.rep.type);
         if (calcul && (it.forme === "question" || (it.forme === "situation" && j < it.etapes.length - 1)))

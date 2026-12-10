@@ -278,7 +278,7 @@ for (const [mod, parties] of Object.entries(MODULES)) {
 
   for (const c of chapitres) sortie.set(path.join(V2, mod, `${c.id}.json`), c);
   if (controles.length) sortie.set(path.join(V2, mod, "controles.json"), controles);
-  index[mod] = { sources: parties.map(p => p.v1), chapitres: chapitres.map(c => c.id) };
+  index[mod] = { sources: parties.map(p => p.v1), chapitres: chapitres.map(c => c.id), elo: false };
   instantane.modules[mod] = snap;
 }
 

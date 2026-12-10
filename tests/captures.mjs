@@ -516,6 +516,70 @@ const SCENARIOS = {
   }
 };
 
+/* moteur v2 : vérifie chaque règle fixe sur un catalogue factice (exécuté dans la page, renvoie les écarts) */
+function testMoteurV2(){
+  const M = window.NEXT_MOTEUR, ko = [], pres = (a, b, eps = .6) => Math.abs(a - b) <= eps;
+  const ok = (cond, msg) => { if(!cond) ko.push(msg); };
+  const et = n => Array.from({length:n}, () => ({rep:{type:"nombre"}}));
+  const ch = (m, b, niveau, items) => ({id:m+"-ch", briques:[{id:b}], notions:[{id:"1.1", pasapas:[{q:{id:m+"-mini"}}]}],
+    items:items.map(([id, forme, etapes, extra]) => Object.assign({id, brique:b, niveau, forme, etapes}, extra || {}))});
+  const mj = {a:{chapitres:["a-ch"], elo:true}, b:{chapitres:["b-ch"], elo:true}, c:{chapitres:["c-ch"], elo:false}};
+  const chapitres = {
+    a:[ch("a", "a-b", 2, [["p", "exo", [{poids:1}, {poids:1}, {poids:3}], {final:{rep:{}}}], ["g", "exo", [{guide:true}, {}]],
+      ...Array.from({length:20}, (_, k) => ["x"+k, "exo", et(1)]), ["qa", "question", et(1)]])],
+    b:[ch("b", "b-b", 3, Array.from({length:8}, (_, k) => ["y"+k, "exo", et(1)]))],
+    c:[ch("c", "c-b", 1, [["z", "exo", et(2)]])]
+  };
+  const cat = M.construireCatalogue(mj, chapitres, [{items:[{id:"dd-q", type:"qcm"}]}]);
+  ok(cat.briques["a-b"].depart === 1000 && cat.briques["b-b"].depart === 1150 && cat.briques["c-b"].depart === 850, "départ des briques selon le niveau");
+  const T = Date.parse("2026-12-01T10:00:00"), now = Date.parse("2026-12-20T10:00:00"), h = 36e5;
+  const R1 = evs => M.rejouer(evs, cat, {maintenant:now});
+  /* étapes pondérées par poids + indices : (1 + 0,5 + 3) / 5 = 0,9 → 45 XP */
+  let r = R1([{i:"1", t:T, q:"p", r:"r", e:0, ok:1}, {i:"2", t:T+1, q:"p", r:"r", e:1, ok:1, h:1}, {i:"3", t:T+2, q:"p", r:"r", e:2, ok:1}]);
+  ok(r.modules.a.xp === 45 && r.modules.a.reussites === 1, `poids + indices : ${r.modules.a.xp} XP au lieu de 45`);
+  /* réponse finale juste = 1, même sans étape */
+  r = R1([{i:"1", t:T, q:"p", r:"r", e:"f", ok:1}]); ok(r.modules.a.xp === 50, `réponse finale : ${r.modules.a.xp} XP au lieu de 50`);
+  /* abandon : seule la 1re étape, plus de 20 min → 1/5 ; passage récent → en cours */
+  r = R1([{i:"1", t:T, q:"p", r:"r", e:0, ok:1}, {i:"2", t:now - 60e3, q:"p", r:"s", e:0, ok:1}]);
+  ok(r.modules.a.xp === 10 && r.enCours === 1, `abandon : ${r.modules.a.xp} XP / ${r.enCours} en cours`);
+  /* étape guide hors calcul ; score partiel s ; 1re tentative de l'étape seulement */
+  r = R1([{i:"1", t:T, q:"g", r:"r", e:1, s:.6}, {i:"2", t:T+1, q:"g", r:"r", e:1, ok:1}]);
+  ok(r.modules.a.xp === 6, `guide + score partiel : ${r.modules.a.xp} XP au lieu de 6`);
+  /* anti-triche : inconnu, futur, doublon d'id, étape inexistante ignorés ; mini-exercice 2 XP une fois ; DD 5 XP */
+  r = R1([{i:"1", t:T, q:"inconnu", ok:1}, {i:"2", t:now + 864e5, q:"qa", ok:1}, {i:"3", t:T, q:"qa", ok:1}, {i:"3", t:T+5, q:"qa", ok:1},
+    {i:"4", t:T, q:"x0", r:"r", e:7, ok:1}, {i:"5", t:T, q:"a-mini", ok:1}, {i:"6", t:T+9, q:"a-mini", ok:1}, {i:"7", t:T, q:"dd-q", ok:1}]);
+  ok(r.modules.a.xp === 7 && r.modules["dev-durable"].xp === 5 && !r.modules["dev-durable"].elo, `filtres / mini / DD : ${JSON.stringify(r.modules)}`);
+  /* placement : 5 exos à 0,5 contre 1000 → 1000 ; « placement 4/5 » avant */
+  const exo = (q, k, res, t0 = T) => ({i:q+k+"-"+res, t:t0 + k*h, q, r:"r"+k, e:0, s:res});
+  const place = Array.from({length:5}, (_, k) => exo("x"+k, k, .5));
+  r = R1(place.slice(0, 4)); ok(r.modules.a.elo.cote === null && r.modules.a.elo.placement === 4 && r.global.elo === null, "placement en cours");
+  r = R1(place); ok(r.modules.a.elo.cote === 1000 && r.global.courbe[0].reperes[0] === "a", `placement : ${r.modules.a.elo.cote} au lieu de 1000`);
+  ok(R1(Array.from({length:5}, (_, k) => exo("x"+k, k, 1))).modules.a.elo.cote === 1400, "placement parfait plafonné à brique + 400");
+  /* K = 32 pendant 10 exos, puis 20 ; QCM poids 0,3 ; plancher 600 */
+  r = R1([...place, exo("x5", 5, 1)]); ok(r.modules.a.elo.cote === 1016, `K 32 : ${r.modules.a.elo.cote} au lieu de 1016`);
+  let evs = [...place]; for(let k = 5; k < 15; k++) evs.push(exo("x"+k, k, .5));
+  r = R1([...evs, exo("x15", 15, 1)]); ok(r.modules.a.elo.cote === 1010, `K 20 : ${r.modules.a.elo.cote} au lieu de 1010`);
+  r = R1([...place, {i:"q", t:T+9*h, q:"qa", ok:1}]); ok(pres(r.modules.a.elo.cote, 1000 + 32*.3*.5), `QCM poids 0,3 : ${r.modules.a.elo.cote}`);
+  r = R1(Array.from({length:5}, (_, k) => exo("x"+k, k, 0))); ok(r.modules.a.elo.cote === 600, "plancher 600");
+  /* tout compte : refaire le même exo recompte */
+  r = R1([...place, exo("x0", 30, 1), exo("x0", 31, 1)]); ok(r.modules.a.parties === 7, "répétition comptée");
+  /* module elo:false : pas d'Elo ; publication par brique (exos seulement) */
+  r = R1([{i:"z", t:T, q:"z", r:"r", e:0, ok:1}, {i:"z2", t:T+1, q:"z", r:"r", e:1, ok:0}, {i:"q", t:T, q:"qa", ok:1}]);
+  ok(r.modules.c.elo === null && r.publication.briques["c-b"][1] === .5 && !r.publication.briques["a-b"], `elo:false / publication : ${JSON.stringify(r.publication)}`);
+  /* global = moyenne des modules placés, parts divisées par le nombre de modules */
+  const pb = Array.from({length:5}, (_, k) => exo("y"+k, k, .5, T + 864e5*2));
+  r = R1([...place, ...pb, exo("x5", 9, 1, T + 864e5*3)]);
+  const last = r.global.courbe[r.global.courbe.length - 1];
+  ok(r.global.elo === 1083 && r.global.modules.length === 2 && pres(last.parts.a, 8), `global : ${JSON.stringify(r.global)}`);
+  ok(JSON.stringify(M.partsDepuis(r.global.courbe, last.jour)) === '{"a":8}', "parts depuis un jour");
+  /* cotes des briques : 5 parties max par élève, prudence N/(N+30), ±300 */
+  let cb = M.cotesBriques(cat, [{briques:{"a-b":[40, .25]}}, {briques:{"a-b":[3, .25]}}]);
+  ok(cb["a-b"] === 1040 && cb["b-b"] === 1150, `classe : ${JSON.stringify(cb)}`);
+  cb = M.cotesBriques(cat, Array.from({length:200}, () => ({briques:{"a-b":[5, 1]}})));
+  ok(cb["a-b"] === 700, `garde-fou ±300 : ${cb["a-b"]}`);
+  return ko;
+}
+
 /* v2 (site/next/) : invisible tant que la bascule n'a pas eu lieu (claude/REFONTE.md) */
 SCENARIOS.next = async app => {
   const pg = await page(app); await pg.goto(URL0 + "next/index.html?mock=adam&reset");
@@ -523,6 +587,25 @@ SCENARIOS.next = async app => {
   if(!(await pg.$('meta[name="robots"][content*="noindex"]'))) erreurs.push(`[${app}] next : balise noindex absente`);
   if(await pg.evaluate(() => !!window.moteur)) erreurs.push(`[${app}] next : xp.js chargé (publierait le classement)`);
   await capture(pg, `next-admin-${app}`);
+  /* moteur v2 : règles fixes sur un catalogue factice, puis rejeu d'un vrai journal (banques réelles) */
+  if(app === "ordi"){
+    for(const m of await pg.evaluate(testMoteurV2)) erreurs.push(`[${app}] next moteur : ${m}`);
+    await pg.evaluate(async () => {
+      const {db} = await window.NEXT.pret, t = Date.now() - 864e5;
+      await db.doc("data/users/adam/j_test_x1").set({appareil:"x1", v:1, ev:[
+        {i:"a1", t, q:"dd-1-qcm-01", ok:1}, {i:"a2", t:t+1, q:"e4-001", ok:1}, {i:"a3", t:t+2, q:"inconnu", ok:1},
+        {i:"a4", t:t+3, q:"elec-4-thevenin-norton-ctl-3", ok:1}]});
+    });
+    await pg.goto(URL0 + "next/index.html?mock=adam"); await pg.waitForSelector('#next-moteur[data-pret="1"]');
+    const txt = await pg.textContent("#next-moteur");
+    try{
+      const r = JSON.parse(txt), mo = r.modules || {};
+      if(r.evenements !== 4) erreurs.push(`[${app}] next moteur : ${r.evenements} événements lus au lieu de 4`);
+      if(!mo["dev-durable"] || mo["dev-durable"].xp !== 5) erreurs.push(`[${app}] next moteur : XP DD ${JSON.stringify(mo["dev-durable"])} au lieu de 5`);
+      if(!mo.electronique || mo.electronique.xp !== 7 || mo.electronique.elo !== null) erreurs.push(`[${app}] next moteur : électronique ${JSON.stringify(mo.electronique)} au lieu de 7 XP sans Elo`);
+    }catch(e){ erreurs.push(`[${app}] next moteur : sortie illisible (${txt.slice(0, 80)})`); }
+    await capture(pg, `next-moteur-${app}`);
+  }
   /* un membre qui n'est pas admin est renvoyé vers l'ancien site */
   await pg.goto(URL0 + "next/index.html?mock=mia");
   await pg.waitForURL(u => !/\/next\//.test(u.pathname), {timeout:8000});
