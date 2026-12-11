@@ -614,6 +614,108 @@ async function seedHub(pg){
     await db.doc("data/users/adam/j_test_hub").set({appareil:"hub", v:1, ev});
   }, {dates:{v0:jourIso(12), v1:jourIso(20), e3:jourIso(3), e6:jourIso(6), e10:jourIso(10), e25:jourIso(25)}});
 }
+/* pièces partagées v2 (claude/REFONTE.md, sous-tâche 6) : lecteur sur le simulateur
+   (réponse juste, partielle, erreur typique, indice, passage abandonné, écriture du journal),
+   Pas à pas, carte des notions, recherche, zone Contrôles (cachée si vide, DST), champs rep, texte riche */
+const demoPrete = pg => pg.waitForFunction(() => document.documentElement.dataset.demo === "pret", null, {timeout:15000});
+async function testPieces(pg, app, err){
+  const CH = ["i", "t", "q", "ok", "s", "e", "h", "r", "mo"];
+  await pg.goto(URL0 + "next/demo/index.html?mock=adam&reset#lecteur"); await demoPrete(pg);
+  if(!(await pg.$('meta[name="robots"][content*="noindex"]'))) err("démo : noindex absent");
+  if(await pg.evaluate(() => !!window.moteur)) err("démo : xp.js chargé");
+  const ouvrir = async id => { await pg.click(".lx-tete [data-lx=choisir], .lx-actions [data-lx=choisir]"); await pg.click(`[data-ouvrir="${id}"]`); await pg.waitForSelector(`.lx[data-item="${id}"]`); await attendre(300); };
+  /* réponse finale directe avec erreur typique (score partiel + message), puis étapes à la demande */
+  await ouvrir("e4-101");
+  if(await pg.$(".lx-etapes:not([hidden])")) err("lecteur : étapes affichées avant « Je bloque »");
+  await pg.fill(".lx-reponse .rep-entree", "5"); await pg.click(".lx-reponse [data-lx=valider]");
+  await pg.waitForSelector(".lx-reponse .retour.partiel", {timeout:4000}).catch(() => err("lecteur : erreur typique de la réponse finale non reconnue"));
+  await pg.click("[data-lx=bloque]"); await pg.waitForSelector(".lx-etape[data-k='0']");
+  await pg.click(".lx-etape[data-k='0'] [data-lx=indice]");
+  if(!(await pg.$(".lx-etape[data-k='0'] .lx-indice"))) err("lecteur : indice non affiché");
+  await pg.fill(".lx-etape[data-k='0'] .rep-entree", "5"); await pg.click(".lx-etape[data-k='0'] [data-lx=valider]");
+  await pg.waitForSelector(".lx-etape[data-k='0'] .retour.juste", {timeout:4000}).catch(() => err("lecteur : réponse juste non reconnue"));
+  await pg.waitForSelector(".lx-etape[data-k='1']");
+  await pg.fill(".lx-etape[data-k='1'] .rep-entree", "250"); await pg.click(".lx-etape[data-k='1'] [data-lx=valider]");
+  await pg.waitForSelector(".lx-etape[data-k='1'] .retour.partiel", {timeout:4000}).catch(() => err("lecteur : réponse partielle (erreur typique) non reconnue"));
+  await capture(pg, `next-7-lecteur-${app}`);
+  /* passage abandonné : bilan avec les étapes non tentées à 0, placement n/5 (module activé dans la démo) */
+  await pg.click("[data-lx=abandon]"); await pg.waitForSelector(".lx-bilan:not([hidden])");
+  const bil = await pg.textContent(".lx-bilan");
+  if(!/sans répondre/.test(bil)) err("lecteur : bilan d'un passage abandonné");
+  if(!/placement\s*1\/5/.test(bil)) err(`lecteur : « placement n/5 » absent du bilan (${bil.replace(/\s+/g, " ").slice(0, 80)})`);
+  await capture(pg, `next-8-bilan-${app}`);
+  /* journal : format exact, rien d'écrit tant que l'interrupteur est coupé */
+  let L = (await pg.evaluate(() => window.NEXT_DEMO.etat().lignes)).slice().reverse();
+  if(L.length !== 3) err(`journal : ${L.length} lignes au lieu de 3`);
+  for(const l of L) if(Object.keys(l).some(k => !CH.includes(k)) || typeof l.i !== "string" || l.q !== "e4-101" || !l.r) err(`journal : ligne hors format ${JSON.stringify(l)}`);
+  const [f, e0, e1] = L;
+  if(!f || f.e !== "f" || f.s !== .25 || f.ok !== 0 || f.mo !== "libre") err(`journal : réponse finale ${JSON.stringify(f)}`);
+  if(!e0 || e0.ok !== 1 || e0.h !== 1 || "e" in e0 || e0.mo !== "guide") err(`journal : étape 0 avec indice ${JSON.stringify(e0)}`);
+  if(!e1 || e1.e !== 1 || e1.s !== .5 || e1.ok !== 0) err(`journal : étape 1 partielle ${JSON.stringify(e1)}`);
+  const docs = () => pg.evaluate(() => Object.keys(window.__mock.base()).filter(k => /^data\/users\/adam\/j_.*_n/.test(k)));
+  if((await docs()).length) err("journal : écrit alors que l'interrupteur est coupé");
+  /* question juste (choix) */
+  await ouvrir("e4-002");
+  await pg.click(".lx-etape .choix:has-text('un fil')");
+  await pg.waitForSelector(".lx-bilan:not([hidden])", {timeout:4000}).catch(() => err("lecteur : bilan de question absent"));
+  if(!(await pg.$(".lx-etape .retour.juste"))) err("lecteur : choix juste non reconnu");
+  /* écriture réelle : interrupteur, puis envoi (simulateur) */
+  await pg.click("[data-ecrire]");
+  await ouvrir("e4-003");
+  await pg.fill(".lx-reponse .rep-entree", "3"); await pg.click(".lx-reponse [data-lx=valider]");
+  await pg.waitForSelector(".lx-reponse .retour.partiel", {timeout:4000}).catch(() => err("lecteur : erreur d'unité non reconnue"));
+  await pg.fill(".lx-reponse .rep-entree", "0,003"); await pg.click(".lx-reponse [data-lx=valider]");
+  await pg.waitForSelector(".lx-bilan:not([hidden])", {timeout:4000}).catch(() => err("lecteur : bilan après la 2e réponse"));
+  await pg.evaluate(() => window.NEXT_DEMO.journal().toutEnvoyer()); await attendre(400);
+  const d = await docs();
+  if(d.length !== 1) err(`journal : ${d.length} document(s) v2 écrit(s) au lieu de 1`);
+  else {
+    const doc = await pg.evaluate(k => window.__mock.base()[k], d[0]), dev = await pg.evaluate(() => window.NEXT_DEMO.etat().appareil);
+    if(doc.appareil !== dev || !/^n/.test(dev) || doc.v !== 1 || Object.keys(doc).sort().join() !== "appareil,ev,v") err(`journal : document ${JSON.stringify(Object.keys(doc))} (${doc.appareil})`);
+    if(!d[0].endsWith("_" + dev)) err("journal : identifiant d'appareil v2 absent du nom du document");
+    const ev = doc.ev || [];
+    if(ev.length !== 2 || ev.some(x => x.q !== "e4-003" || Object.keys(x).some(k => !CH.includes(k)))) err(`journal : événements écrits ${JSON.stringify(ev)}`);
+    if(ev[0] && ev[0].s !== .75) err("journal : score de l'erreur typique (s) absent");
+  }
+  if(app === "ordi"){
+    /* Pas à pas (mini-exercice → journal {q, ok, s}), carte, recherche, contrôles, champs, texte riche */
+    await pg.click("[data-onglet=follow]"); await pg.waitForSelector(".pap");
+    const n = await pg.$$eval(".pap-points i", x => x.length);
+    for(let k = 1; k < n; k++){ await pg.click("[data-pap=suiv]"); await attendre(120); }
+    if(!(await pg.$(".pap-q .rep"))) err("Pas à pas : mini-exercice absent au dernier écran");
+    await capture(pg, `next-9-pas-a-pas-${app}`);
+    await pg.click("[data-onglet=carte]"); await pg.waitForSelector(".cn-n");
+    await pg.click('.cn-n[data-n="3.3"]'); await attendre(300);
+    if(!(await pg.$('.cn-n.prep[data-n="4.2"]'))) err("carte : « prépare » non surligné");
+    if(!/Prépare/.test(await pg.textContent(".cn-panneau"))) err("carte : panneau absent");
+    if(!(await pg.$(".cn-traits path"))) err("carte : traits absents");
+    await capture(pg, `next-10-carte-${app}`);
+    await pg.click("[data-onglet=recherche]"); await pg.fill(".recherche input", "Thévenin");
+    await pg.waitForSelector('.rech-res [data-n="4.1"]', {timeout:4000}).catch(() => err("recherche : 4.1 non trouvée"));
+    await pg.fill(".recherche input", "diviseur");
+    await pg.waitForSelector('.rech-autres a[data-module="capteurs-analogiques"]', {timeout:8000}).catch(() => err("recherche : ligne « Aussi dans » absente"));
+    await capture(pg, `next-11-recherche-${app}`);
+    await pg.click("[data-onglet=controles]"); await pg.waitForSelector(".ctl");
+    if(await pg.$eval(".zone-ctl-vide", z => !z.hidden || z.innerHTML.trim() !== "")) err("Contrôles : zone vide non cachée");
+    await pg.click("[data-lancer=dst]"); await pg.waitForSelector(".lx-chrono b");
+    if(await pg.$("[data-lx=bloque], [data-lx=indice], [data-lx=cours]")) err("DST : aide disponible");
+    await capture(pg, `next-12-dst-${app}`);
+    await pg.click("[data-onglet=champs]"); await pg.waitForSelector(".demo-champ .rep-nombre");
+    const nb = await pg.$('.demo-champ:has(.rep-nombre)');
+    await (await nb.$("input")).fill("3"); await (await nb.$("[data-v]")).click(); await attendre(400);
+    if(!/0\.75/.test(await (await nb.$(".demo-res")).textContent())) err("champs : erreur typique (score 0,75) non reconnue");
+    const fr = await pg.$('.demo-champ:has(.rep-fragments)');
+    for(const x of ["scanf", "%d", "printf"]){ await (await fr.$(`.frag[data-f="${x}"]`)).click(); }
+    await (await fr.$("[data-v]")).click(); await attendre(300);
+    if(!/0\.667/.test(await (await fr.$(".demo-res")).textContent())) err("champs : crédit partiel des fragments");
+    await capture(pg, `next-13-champs-${app}`);
+    await pg.click("[data-onglet=texte]"); await pg.waitForSelector(".notion");
+    if(!(await pg.$(".encadre.retenir")) || !(await pg.$(".encadre.bloque")) || !(await pg.$(".bloc-code .c-mot")) || !(await pg.$(".katex"))) err("texte riche : encadrés, code coloré ou KaTeX absents");
+    await pg.click('.notion[data-n="démo"] .lien-notion[data-notion="3.3"]'); await pg.waitForSelector(".demo-notion:not([hidden]) .notion", {timeout:3000}).catch(() => err("texte riche : lien {{3.3}} sans effet"));
+    await capture(pg, `next-14-texte-${app}`);
+  }
+}
+
 SCENARIOS.next = async app => {
   const pg = await page(app);
   const err = m => erreurs.push(`[${app}] next : ${m}`);
@@ -716,8 +818,15 @@ SCENARIOS.next = async app => {
     if(await p3.$(".accueil canvas.liq")) err("mouvement réduit : sillage liquide monté");
     await p3.click(".accueil .titre-bic2"); await p3.waitForFunction(() => location.hash === "#modules" && !document.getElementById("hub").hidden, null, {timeout:3000});
     if(await p3.$(".accueil")) err("mouvement réduit : voile de transition");
+    await p3.goto(URL0 + "next/demo/index.html?mock=adam#lecteur"); await demoPrete(p3); await p3.waitForSelector(".lx .choix, .lx .rep-entree");
+    await p3.click(".lx-tete [data-lx=choisir]"); await p3.click('[data-ouvrir="e4-002"]'); await p3.click(".lx-etape .choix:has-text('un fil')");
+    await p3.waitForSelector(".lx-bilan:not([hidden])");
+    if(await p3.$eval(".lx-bilan", b => b.classList.contains("entre") || getComputedStyle(b).animationName !== "none")) err("mouvement réduit : bilan animé");
     await ctx.close();
   }
+  /* ----- pièces partagées (sous-tâche 6) : page de démo admin, Électronique ch. 4 + couche de démo en mémoire ----- */
+  await testPieces(pg, app, err);
+
   /* un membre qui n'est pas admin est renvoyé vers l'ancien site (hub et page de module) */
   await pg.goto(URL0 + "next/index.html?mock=mia");
   await pg.waitForURL(u => !/\/next\//.test(u.pathname), {timeout:8000});
@@ -731,7 +840,7 @@ SCENARIOS.next = async app => {
 const choisis = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SCENARIOS);
 for(const s of choisis) for(const app of ["ordi", "tel"]){
   try{ const pg = await SCENARIOS[s](app); await pg.context().close(); console.log("✓", s, app); }
-  catch(e){ console.log("✗", s, app, e.message.split("\n")[0]); erreurs.push(`[${app}] ${s} : ${e.message.split("\n")[0]}`); }
+  catch(e){ console.log("✗", s, app, e.message.split("\n")[0], (e.stack.match(/captures\.mjs:\d+/g) || []).join(" ")); erreurs.push(`[${app}] ${s} : ${e.message.split("\n")[0]}`); }
 }
 await browser.close(); serveur.close();
 if(erreurs.length){ console.log("\nErreurs :\n" + [...new Set(erreurs)].join("\n")); process.exitCode = 1; }
