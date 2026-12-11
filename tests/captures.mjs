@@ -523,7 +523,7 @@ function testMoteurV2(){
   const et = n => Array.from({length:n}, () => ({rep:{type:"nombre"}}));
   const ch = (m, b, niveau, items) => ({id:m+"-ch", briques:[{id:b}], notions:[{id:"1.1", pasapas:[{q:{id:m+"-mini"}}]}],
     items:items.map(([id, forme, etapes, extra]) => Object.assign({id, brique:b, niveau, forme, etapes}, extra || {}))});
-  const mj = {a:{chapitres:["a-ch"], elo:true}, b:{chapitres:["b-ch"], elo:true}, c:{chapitres:["c-ch"], elo:false}};
+  const mj = {a:{chapitres:["a-ch"], elo:"2026-12-01"}, b:{chapitres:["b-ch"], elo:"2026-12-01"}, c:{chapitres:["c-ch"], elo:false}};
   const chapitres = {
     a:[ch("a", "a-b", 2, [["p", "exo", [{poids:1}, {poids:1}, {poids:3}], {final:{rep:{}}}], ["g", "exo", [{guide:true}, {}]],
       ...Array.from({length:20}, (_, k) => ["x"+k, "exo", et(1)]), ["qa", "question", et(1)]])],
@@ -565,7 +565,12 @@ function testMoteurV2(){
   r = R1([...place, exo("x0", 30, 1), exo("x0", 31, 1)]); ok(r.modules.a.parties === 7, "répétition comptée");
   /* module elo:false : pas d'Elo ; publication par brique (exos seulement) */
   r = R1([{i:"z", t:T, q:"z", r:"r", e:0, ok:1}, {i:"z2", t:T+1, q:"z", r:"r", e:1, ok:0}, {i:"q", t:T, q:"qa", ok:1}]);
-  ok(r.modules.c.elo === null && r.publication.briques["c-b"][1] === .5 && !r.publication.briques["a-b"], `elo:false / publication : ${JSON.stringify(r.publication)}`);
+  ok(r.modules.c.elo === null && !r.publication.briques["c-b"] && !r.publication.briques["a-b"], `elo:false / publication : ${JSON.stringify(r.publication)}`);
+  r = R1(place); ok(r.publication.briques["a-b"][0] === 5 && r.publication.briques["a-b"][1] === .5, `publication : ${JSON.stringify(r.publication)}`);
+  /* résultats d'avant l'activation (relecture) : XP oui, Elo et publication non */
+  const avant = Array.from({length:5}, (_, k) => Object.assign(exo("x"+k, k, 1, T - 864e5*3), {r:"av"+k}));
+  r = R1([...avant, ...place.slice(0, 4)]);
+  ok(r.modules.a.elo.cote === null && r.modules.a.elo.placement === 4 && r.modules.a.xp === 70 && r.publication.briques["a-b"][0] === 4, `avant activation : ${JSON.stringify(r.modules.a)}`);
   /* global = moyenne des modules placés, parts divisées par le nombre de modules */
   const pb = Array.from({length:5}, (_, k) => exo("y"+k, k, .5, T + 864e5*2));
   r = R1([...place, ...pb, exo("x5", 9, 1, T + 864e5*3)]);

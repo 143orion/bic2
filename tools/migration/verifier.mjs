@@ -19,7 +19,7 @@ const snap = lire(path.join(V2, "migration.json"));
 const mods = {};
 
 for (const [mod, { sources, chapitres, elo }] of Object.entries(index)) {
-  if (elo !== undefined && typeof elo !== "boolean") err(mod, "elo : true ou false attendu");
+  if (elo !== undefined && elo !== false && !(typeof elo === "string" && /^\d{4}-\d{2}-\d{2}$/.test(elo))) err(mod, "elo : false ou date d'activation \"AAAA-MM-JJ\" attendue");
   const M = mods[mod] = { chaps: [], notions: new Set(), ordres: new Set(), briques: new Set(), items: new Map(), qs: new Set(), controles: [] };
   for (const id of chapitres) {
     const f = path.join(V2, mod, `${id}.json`);

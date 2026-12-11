@@ -5,8 +5,10 @@
    - Rejoue le journal existant sans changer son format (q, ok, e, mo, h, t,
      plus s = score 0-1 et r = passage, déjà présents en v1).
    - Brique, niveau, forme et poids viennent des BANQUES, jamais du journal.
-   - Elo : un par module et par élève, seulement pour les modules
-     `elo: true` de banques/modules.json (modules relus). DD : XP seulement.
+   - Elo : un par module et par élève, seulement pour les modules relus :
+     `elo: "AAAA-MM-JJ"` dans banques/modules.json = jour d'activation ; seules
+     les réponses de ce jour et après comptent (jamais les résultats d'avant la
+     relecture). `elo: false` : hors Elo. DD : XP seulement.
    Navigateur : window.NEXT_MOTEUR · Node (tests) : globalThis.NEXT_MOTEUR
    ===================================================================== */
 (() => {
@@ -39,7 +41,7 @@ const borne = (x, a, b) => Math.max(a, Math.min(b, x));
 function construireCatalogue(modulesJson, chapitres, dd){
   const cat = {items:{}, minis:{}, briques:{}, modules:{}};
   for(const [m, def] of Object.entries(modulesJson || {})){
-    cat.modules[m] = {elo: def.elo === true};
+    cat.modules[m] = {elo: typeof def.elo === "string" && /^\d{4}-\d{2}-\d{2}$/.test(def.elo) ? def.elo : null};
     const niveaux = {};
     for(const ch of chapitres[m] || []){
       if(!ch) continue;
@@ -61,7 +63,7 @@ function construireCatalogue(modulesJson, chapitres, dd){
   /* développement durable (banque v1, non migrée) : QCM et « Coche les vérités » seulement ;
      ses questions rédigées sont des flashcards (événements « carte », sans XP en v1 comme en v2) */
   if(dd && dd.length){
-    cat.modules["dev-durable"] = {elo: false, v1: true};
+    cat.modules["dev-durable"] = {elo: null, v1: true};
     for(const ch of dd) for(const it of (ch && ch.items) || [])
       if(it && it.id && (it.type === "qcm" || it.type === "qcm-multi"))
         cat.items[it.id] = {module: "dev-durable", forme: "question", etapes: [{poids: 1, guide: false}], final: false};
@@ -174,7 +176,7 @@ function rejouer(evenements, cat, ctx = {}){
   const mods = {};
   const mod = m => mods[m] || (mods[m] = {xp: 0, reussites: 0, parties: 0, elo: cat.modules[m] && cat.modules[m].elo
     ? {cote: null, placement: 0, placementPts: [], exosApres: 0, place: null} : null});
-  const briques = {};                                            // publication future : [parties, moyenne] (exos)
+  const briques = {};                                            // publication future : [parties, moyenne] (exos, modules actifs)
   const evElo = [];                                              // pour la courbe globale
 
   /* mini-exercices du Pas à pas : 2 XP à la 1re réussite */
@@ -187,6 +189,9 @@ function rejouer(evenements, cat, ctx = {}){
     if(exo){ m.xp += R.xp.etape * p.res * p.poidsTotal; if(p.res >= R.reussiteExo) m.reussites++; }
     else { m.xp += R.xp.qcm * p.res; if(p.res >= .999) m.reussites++; }
 
+    /* Elo et publication : seulement depuis le jour d'activation du module (relu) */
+    const depuis = cat.modules[it.module] && cat.modules[it.module].elo;
+    if(!depuis || jourDe(p.t) < depuis) continue;
     if(exo && it.brique && cat.briques[it.brique]){
       const b = briques[it.brique] || (briques[it.brique] = [0, 0]); b[0]++; b[1] += p.res;
     }
