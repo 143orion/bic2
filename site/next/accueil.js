@@ -180,7 +180,7 @@ function monter(sec, opts = {}){
   titre.addEventListener("click", e => {
     if(partie) return; partie = true;
     son();
-    if(calme.matches){ opts.versHub && opts.versHub(); return; }
+    if(calme.matches){ sec.remove(); opts.versHub && opts.versHub(); return; }     // moins de mouvement : passage direct, sans voile
     const liq = liquide.clic(titre, e); if(!liq) onde.clic(titre, e);
     setTimeout(() => {
       /* le hub est rendu dessous ; l'accueil part en voile par-dessus (titre qui monte, grossit, se floute) */

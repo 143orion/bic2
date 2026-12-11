@@ -714,7 +714,7 @@ SCENARIOS.next = async app => {
     const p3 = await ctx.newPage(); p3.on("pageerror", e => err("mouvement réduit : " + e.message));
     await p3.goto(URL0 + "next/index.html?mock=adam&reset"); await hubPret(p3); await p3.waitForSelector(".accueil .titre-bic2"); await attendre(300);
     if(await p3.$(".accueil canvas.liq")) err("mouvement réduit : sillage liquide monté");
-    await p3.click(".accueil .titre-bic2"); await p3.waitForFunction(() => location.hash === "#modules", null, {timeout:2000});
+    await p3.click(".accueil .titre-bic2"); await p3.waitForFunction(() => location.hash === "#modules" && !document.getElementById("hub").hidden, null, {timeout:3000});
     if(await p3.$(".accueil")) err("mouvement réduit : voile de transition");
     await ctx.close();
   }
