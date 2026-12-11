@@ -60,7 +60,7 @@ jobs:
       - name: Anti-cache (version du commit sur les scripts et le CSS locaux)
         run: |
           sed -i -E "s#(src|href)=\"((firebase-config|firebase-adapter|xp|expr)\.js|theme\.css)\"#\1=\"\2?v=${GITHUB_SHA::8}\"#g" site/*.html
-          sed -i -E "s#(src|href)=\"([^\":?]+\.(js|css))\"#\1=\"\2?v=${GITHUB_SHA::8}\"#g" site/next/*.html
+          find site/next -name '*.html' -exec sed -i -E "s#(src|href)=\"([^\":?]+\.(js|css))\"#\1=\"\2?v=${GITHUB_SHA::8}\"#g" {} +
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

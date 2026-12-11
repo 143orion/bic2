@@ -13,7 +13,8 @@ const SITE = join(RACINE, "site"), KATEX = join(RACINE, "node_modules/katex/dist
 const TYPES = {".html":"text/html; charset=utf-8", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".mp3":"audio/mpeg", ".woff2":"font/woff2", ".svg":"image/svg+xml", ".wasm":"application/wasm"};
 const serveur = createServer(async (req, res) => {
   const p = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^\/+/, "") || "index.html";
-  try{ const b = await readFile(join(SITE, p)); res.writeHead(200, {"content-type":TYPES[extname(p)] || "application/octet-stream"}); res.end(b); }
+  const fichier = p.endsWith("/") ? p + "index.html" : p;                  // dossier → index.html (comme GitHub Pages)
+  try{ const b = await readFile(join(SITE, fichier)); res.writeHead(200, {"content-type":TYPES[extname(fichier)] || "application/octet-stream"}); res.end(b); }
   catch(e){ res.writeHead(404); res.end("404"); }
 }).listen(0);
 const PORT = serveur.address().port, URL0 = `http://127.0.0.1:${PORT}/`;
@@ -586,35 +587,144 @@ function testMoteurV2(){
 }
 
 /* v2 (site/next/) : invisible tant que la bascule n'a pas eu lieu (claude/REFONTE.md) */
+const jourIso = k => { const d = new Date(Date.now() + k*864e5); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const hubPret = pg => pg.waitForFunction(() => document.documentElement.dataset.hub === "pret", null, {timeout:15000});
+/* données de démo du hub v2 : calendrier (évals aux noms v1), Elo publié par d'autres (champ futur « elo »),
+   et un journal d'Adam : 9 exos d'Électronique sur 4 jours (placement, puis variations) */
+async function seedHub(pg){
+  await pg.evaluate(async ({dates}) => {
+    const {db} = await window.NEXT.pret, M = window.NEXT_MOTEUR;
+    await db.doc("calendrier/principal").set({maj:1, vacances:[{debut:dates.v0, fin:dates.v1}], evals:[
+      {id:"t1", date:dates.e3, module:"complement-electronique", nom:"DS", chapitres:[]},
+      {id:"t2", date:dates.e6, module:"programmation-c", nom:"DS1", chapitres:[]},
+      {id:"t3", date:dates.e10, module:"maths-analyse", nom:"CC", chapitres:[]},
+      {id:"t4", date:dates.e25, module:"php", nom:"Partiel", chapitres:[]}]});
+    const elo = {kenza:[1290, 1310], yanis:[1150, 1170], sami:[1040, 990], lucas:[1105, 1120]};
+    for(const [uid, [g, el]] of Object.entries(elo)){
+      const s = await db.doc("classement/" + uid).get();
+      await db.doc("classement/" + uid).set(Object.assign({}, s.exists ? s.data() : {}, {elo:{global:g, modules:{electronique:el}}}));
+    }
+    const cat = await M.chargerCatalogue();
+    const exos = Object.entries(cat.items).filter(([id, it]) => it.module === "electronique" && it.forme === "exo" && it.brique).slice(0, 9);
+    const ev = []; let n = 0;
+    exos.forEach(([id, it], k) => {
+      const jour = [3, 3, 3, 3, 3, 2, 2, 1, 0][k], t0 = Date.now() - jour*864e5 - 3600e3 + k*60e3;
+      it.etapes.forEach((e, ei) => ev.push({i:"h" + (n++), t:t0 + ei*1000, q:id, ok:k % 3 ? 1 : 0, e:ei, r:"run" + k}));
+    });
+    await db.doc("data/users/adam/j_test_hub").set({appareil:"hub", v:1, ev});
+  }, {dates:{v0:jourIso(12), v1:jourIso(20), e3:jourIso(3), e6:jourIso(6), e10:jourIso(10), e25:jourIso(25)}});
+}
 SCENARIOS.next = async app => {
-  const pg = await page(app); await pg.goto(URL0 + "next/index.html?mock=adam&reset");
-  await pg.waitForSelector('#next-etat[data-pret="1"]');
-  if(!(await pg.$('meta[name="robots"][content*="noindex"]'))) erreurs.push(`[${app}] next : balise noindex absente`);
-  if(await pg.evaluate(() => !!window.moteur)) erreurs.push(`[${app}] next : xp.js chargé (publierait le classement)`);
-  await capture(pg, `next-admin-${app}`);
-  /* moteur v2 : règles fixes sur un catalogue factice, puis rejeu d'un vrai journal (banques réelles) */
+  const pg = await page(app);
+  const err = m => erreurs.push(`[${app}] next : ${m}`);
+  /* Électronique « relu » depuis 30 jours (modules.json réécrit à la volée) : Elo, placement, courbe */
+  await pg.route(/\/next\/banques\/modules\.json/, async r => { const res = await r.fetch(); const j = await res.json(); j.electronique.elo = jourIso(-30); r.fulfill({response:res, json:j}); });
+  await pg.goto(URL0 + "next/index.html?mock=adam&reset"); await hubPret(pg);
+  if(!(await pg.$('meta[name="robots"][content*="noindex"]'))) err("balise noindex absente");
+  if(await pg.evaluate(() => !!window.moteur)) err("xp.js chargé (publierait le classement)");
+  await seedHub(pg);
+
+  /* ----- accueil : pas de barre de statut, titre-bouton, éval la plus proche + flamme ----- */
+  await pg.goto(URL0 + "next/index.html?mock=adam"); await hubPret(pg);
+  await pg.waitForSelector(".accueil .titre-bic2");
+  if(await pg.$(".statut")) err("barre de statut sur l'accueil");
+  const haut = await pg.textContent(".accueil .acc-haut").catch(() => "");
+  if(!/DS Électronique dans 3 jours/.test(haut)) err(`accueil : éval la plus proche absente (${haut})`);
+  if(!(await pg.$(".accueil .acc-haut .flamme"))) err("accueil : flamme de série absente");
+  if(!/fait par Adam/.test(await pg.textContent(".accueil .signature"))) err("accueil : signature absente");
+  await attendre(500); await capture(pg, `next-1-accueil-${app}`);
+  /* clic → onde + son + transition vers Modules */
+  await pg.click(".accueil .titre-bic2");
+  await pg.waitForFunction(() => location.hash === "#modules" && !document.getElementById("hub").hidden, null, {timeout:5000});
+  await attendre(1300);
+  if(await pg.$(".accueil")) err("transition : l'accueil n'est pas parti");
+
+  /* ----- Modules : frise, cartes à habillage propre, Archives en ligne ----- */
+  const nbPoints = await pg.$$eval(".frise .point:not(.auj)", x => x.length);
+  if(nbPoints !== 4) err(`frise : ${nbPoints} évals au lieu de 4`);
+  if(!(await pg.$(".frise .vacances")) && app === "ordi") err("frise : vacances absentes");
+  const grandes = await pg.$$eval(".tuiles:not(.petites) .carte-module", x => x.map(c => c.dataset.m));
+  const petites = await pg.$$eval(".tuiles.petites .carte-module", x => x.map(c => c.dataset.m));
+  if(grandes.join() !== "electronique,maths-analyse") err(`« Éval bientôt » : ${grandes}`);
+  if(petites.join() !== "php") err(`« Autres modules » : ${petites}`);
+  const arch = await pg.$$eval(".archives a", x => x.map(a => a.textContent));
+  if(!arch.includes("Programmation C") || !arch.includes("Développement durable") || arch.includes("PHP")) err(`Archives : ${arch}`);
+  const chiffres = await pg.$$eval(".carte-module .st", x => x.map(e => e.textContent));
+  if(!/Elo/.test(chiffres[0] || "")) err(`carte Électronique sans Elo (${chiffres[0]})`);
+  if(!(await pg.$(".statut .elo"))) err("barre : Elo global absent");
+  if(!(await pg.$(".statut .serie .flamme"))) err("barre : série absente");
+  await capture(pg, `next-2-modules-${app}`);
+  await pg.click('.frise .point[data-cible="maths-analyse"] > i');
+  await pg.waitForSelector('.carte-module.vise[data-m="maths-analyse"]', {timeout:3000}).catch(() => err("frise : le clic ne vise pas la carte"));
+  await pg.click('.carte-module[data-m="php"]'); await pg.waitForSelector(".attente h1");
+  if((await pg.textContent(".attente h1")).trim() !== "PHP") err("page d'attente PHP");
+  if(!(await pg.$(".attente .statut, body .statut"))) err("page d'attente sans barre de statut");
+  await capture(pg, `next-3-attente-${app}`);
+
+  /* ----- Classement : rang + Elo, podium 3D, course, courbe, menu des modules, bascule XP ----- */
+  await pg.goto(URL0 + "next/index.html?mock=adam#classement"); await hubPret(pg);
+  await pg.waitForSelector(".podium .marche", {timeout:8000});
+  const nl = await pg.$$eval(".course li", x => x.length);
+  if(nl < 5) err(`course : ${nl} joueurs classés`);
+  if(!(await pg.$(".course li.moi"))) err("course : ta ligne manque");
+  if(!(await pg.$(".moi-rang .rang"))) err("rang + Elo absents");
+  if(!(await pg.$(".courbe-elo polyline"))) err("courbe d'Elo global absente");
+  if(!(await pg.$(".joueurs .joueur"))) err("joueurs à droite absents");
+  await attendre(900); await capture(pg, `next-4-classement-${app}`);
+  await pg.click("[data-dd]"); await pg.click('[data-modc="electronique"]');
+  if(!/Électronique/.test(await pg.textContent("[data-dd]"))) err("menu déroulant des modules");
+  if(await pg.$(".courbe-elo")) err("courbe affichée hors Elo global");
+  await pg.click('[data-mode="xp"]'); await pg.waitForSelector("[data-per]");
+  await pg.click('[data-per="tout"]');
+  if(!(await pg.$(".course li"))) err("classement XP vide");
+  await attendre(600); await capture(pg, `next-5-classement-xp-${app}`);
+
+  /* ----- Réglages : « Cacher l'Elo » masque partout sauf au classement ----- */
+  await pg.click(".statut .moi"); await pg.waitForSelector(".reglages [data-cache]");
+  await pg.click(".reglages [data-cache]");
+  if(await pg.$(".statut .elo")) err("Cacher l'Elo : Elo encore dans la barre");
+  await capture(pg, `next-6-reglages-${app}`);
+  await pg.goto(URL0 + "next/index.html?mock=adam#modules"); await hubPret(pg); await pg.waitForSelector(".carte-module");
+  if(/Elo/.test(await pg.textContent('.carte-module[data-m="electronique"] .st'))) err("Cacher l'Elo : Elo encore sur la carte");
+  await pg.goto(URL0 + "next/index.html?mock=adam#classement"); await hubPret(pg); await pg.waitForSelector(".podium .marche", {timeout:8000});
+  if(!(await pg.$(".note-cache"))) err("Cacher l'Elo : note du classement absente");
+  if(!(await pg.$(".moi-rang .rang"))) err("Cacher l'Elo : Elo plus visible au classement");
+
+  /* ----- moteur v2 : règles fixes, puis rejeu d'un vrai journal (sans réécriture de modules.json) ----- */
   if(app === "ordi"){
     for(const m of await pg.evaluate(testMoteurV2)) erreurs.push(`[${app}] next moteur : ${m}`);
-    await pg.evaluate(async () => {
+    const p2 = await page(app);
+    await p2.goto(URL0 + "next/index.html?mock=adam&reset"); await hubPret(p2);
+    await p2.evaluate(async () => {
       const {db} = await window.NEXT.pret, t = Date.now() - 864e5;
       await db.doc("data/users/adam/j_test_x1").set({appareil:"x1", v:1, ev:[
         {i:"a1", t, q:"dd-1-qcm-01", ok:1}, {i:"a2", t:t+1, q:"e4-001", ok:1}, {i:"a3", t:t+2, q:"inconnu", ok:1},
         {i:"a4", t:t+3, q:"elec-4-thevenin-norton-ctl-3", ok:1}]});
     });
-    await pg.goto(URL0 + "next/index.html?mock=adam"); await pg.waitForSelector('#next-moteur[data-pret="1"]');
-    const txt = await pg.textContent("#next-moteur");
-    try{
-      const r = JSON.parse(txt), mo = r.modules || {};
-      if(r.evenements !== 4) erreurs.push(`[${app}] next moteur : ${r.evenements} événements lus au lieu de 4`);
-      if(!mo["dev-durable"] || mo["dev-durable"].xp !== 5) erreurs.push(`[${app}] next moteur : XP DD ${JSON.stringify(mo["dev-durable"])} au lieu de 5`);
-      if(!mo.electronique || mo.electronique.xp !== 7 || mo.electronique.elo !== null) erreurs.push(`[${app}] next moteur : électronique ${JSON.stringify(mo.electronique)} au lieu de 7 XP sans Elo`);
-    }catch(e){ erreurs.push(`[${app}] next moteur : sortie illisible (${txt.slice(0, 80)})`); }
-    await capture(pg, `next-moteur-${app}`);
+    await p2.goto(URL0 + "next/index.html?mock=adam#modules"); await hubPret(p2);
+    const r = await p2.evaluate(() => window.NEXT_HUB.etat()), mo = r.modules || {};
+    if(r.evenements !== 4) err(`moteur : ${r.evenements} événements lus au lieu de 4`);
+    if(!mo["dev-durable"] || mo["dev-durable"].xp !== 5) err(`moteur : XP DD ${JSON.stringify(mo["dev-durable"])} au lieu de 5`);
+    if(!mo.electronique || mo.electronique.xp !== 7 || mo.electronique.elo !== null) err(`moteur : électronique ${JSON.stringify(mo.electronique)} au lieu de 7 XP sans Elo`);
+    if(await p2.$(".statut .elo")) err("Elo global affiché alors qu'aucun module n'est placé");
+    await p2.context().close();
+    /* moins de mouvement : pas de sillage WebGL, passage direct au hub */
+    const ctx = await browser.newContext(Object.assign({reducedMotion:"reduce"}, ECRANS.ordi)); await ctx.addInitScript(MOCK);
+    await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+    const p3 = await ctx.newPage(); p3.on("pageerror", e => err("mouvement réduit : " + e.message));
+    await p3.goto(URL0 + "next/index.html?mock=adam&reset"); await hubPret(p3); await p3.waitForSelector(".accueil .titre-bic2"); await attendre(300);
+    if(await p3.$(".accueil canvas.liq")) err("mouvement réduit : sillage liquide monté");
+    await p3.click(".accueil .titre-bic2"); await p3.waitForFunction(() => location.hash === "#modules", null, {timeout:2000});
+    if(await p3.$(".accueil")) err("mouvement réduit : voile de transition");
+    await ctx.close();
   }
-  /* un membre qui n'est pas admin est renvoyé vers l'ancien site */
+  /* un membre qui n'est pas admin est renvoyé vers l'ancien site (hub et page de module) */
   await pg.goto(URL0 + "next/index.html?mock=mia");
   await pg.waitForURL(u => !/\/next\//.test(u.pathname), {timeout:8000});
-  if(!/\/index\.html$/.test(new URL(pg.url()).pathname)) erreurs.push(`[${app}] next : membre non admin pas renvoyé vers l'ancien site (${pg.url()})`);
+  if(!/\/index\.html$/.test(new URL(pg.url()).pathname)) err(`membre non admin pas renvoyé vers l'ancien site (${pg.url()})`);
+  await pg.goto(URL0 + "next/modules/php/index.html?mock=mia");
+  await pg.waitForURL(u => !/\/next\//.test(u.pathname), {timeout:8000});
+  if(new URL(pg.url()).pathname !== "/index.html") err(`page de module : non admin mal renvoyé (${pg.url()})`);
   return pg;
 };
 

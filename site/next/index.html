@@ -4,36 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>BIC2.exe v2</title>
+<title>BIC2</title>
 <link rel="stylesheet" href="theme.css">
-<style>
-  html:not(.next-ok) #next{visibility:hidden}
-  #next{max-width:720px;margin:3rem auto;padding:0 1rem}
-</style>
+<style>html:not(.next-ok) body{visibility:hidden}</style>
 </head>
 <body>
-<main id="next">
-  <h1>BIC2.exe v2</h1>
-  <p id="next-etat">En construction (visible par l'admin seulement).</p>
-  <h2>Moteur v2 (rejeu de ton journal)</h2>
-  <pre id="next-moteur">Calcul…</pre>
-</main>
+<div id="hub" hidden></div>
 <script src="../firebase-config.js"></script>
 <script src="../firebase-adapter.js"></script>
 <script src="porte.js"></script>
 <script src="moteur.js"></script>
-<script>
-window.NEXT.pret.then(async ({db, user}) => {
-  document.getElementById("next-etat").dataset.pret = "1";
-  /* aperçu brut du moteur v2 (la D.A. et le hub viennent aux sous-tâches 4-5) ; rien n'est publié */
-  const out = document.getElementById("next-moteur"), M = window.NEXT_MOTEUR;
-  try{
-    const [cat, evs] = await Promise.all([M.chargerCatalogue(), M.lireJournal(db, await user.id())]);
-    const r = M.rejouer(evs, cat);
-    out.textContent = JSON.stringify({evenements: evs.length, modules: r.modules, global: r.global, enCours: r.enCours}, null, 1);
-  }catch(e){ out.textContent = "Erreur : " + e.message; console.error(e); }
-  out.dataset.pret = "1";
-});
-</script>
+<script src="accueil.js"></script>
+<script src="hub.js"></script>
 </body>
 </html>

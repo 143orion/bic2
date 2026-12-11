@@ -13,7 +13,7 @@
 (() => {
 "use strict";
 if(window.moteur) console.error("next/ : xp.js ne doit pas être chargé avant la bascule (il publie le classement)");
-const ANCIEN = "../index.html";
+const ANCIEN = ((document.body && document.body.dataset.base) || "") + "../index.html";   // pages de module : data-base="../../"
 const pret = (async () => {
   const user = await window.claude.use("user");
   if(!(await user.isOwner())){ location.replace(ANCIEN); return new Promise(() => {}); }

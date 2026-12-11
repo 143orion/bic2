@@ -27,7 +27,10 @@ const R = {
   classeMaxParEleve: 5,               // un élève ne pèse pas plus de 5 parties sur une brique
   classePrudence: 30,                 // correction appliquée à N / (N + 30)
   classeMaxEcart: 300,                // ±300 autour de la cote de départ
-  xp: {etape: 10, qcm: 5, mini: 2}, reussiteExo: .75
+  xp: {etape: 10, qcm: 5, mini: 2}, reussiteExo: .75,
+  serie: {exos: 1, questions: 5},     // jour actif : au moins 1 exo terminé OU 5 questions (QCM, situations) ;
+                                      // samedi, dimanche, vacances neutres ; un jour de semaine sans activité remet à 0
+  variationJours: 7                   // variation de l'Elo global affichée dans la barre de statut
 };
 
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -254,6 +257,35 @@ function partsDepuis(courbe, depuis){
   return s;
 }
 
+/* série (flamme) : jours actifs consécutifs ; week-ends et vacances [{debut, fin}] neutres ;
+   aujourd'hui compte s'il est actif, sans casser la série s'il ne l'est pas encore */
+function serie(evenements, cat, ctx = {}){
+  const maintenant = ctx.maintenant || Date.now(), vac = ctx.vacances || [];
+  const {liste} = parties(nettoyer(evenements, cat, maintenant), cat, maintenant);
+  const n = {};
+  for(const p of liste){
+    const j = jourDe(p.t), c = n[j] || (n[j] = {exos: 0, questions: 0});
+    if(cat.items[p.q].forme === "exo") c.exos++; else c.questions++;
+  }
+  const actif = j => !!n[j] && (n[j].exos >= R.serie.exos || n[j].questions >= R.serie.questions);
+  const neutre = j => { const w = new Date(j + "T12:00:00").getDay(); return w === 0 || w === 6 || vac.some(v => v && j >= v.debut && j <= v.fin); };
+  const avant = j => { const d = new Date(j + "T12:00:00"); d.setDate(d.getDate() - 1); return ymd(d); };
+  const premier = Object.keys(n).sort()[0];
+  let s = 0, j = jourDe(maintenant);
+  if(actif(j)) s++;
+  for(j = avant(j); premier && j >= premier; j = avant(j)){
+    if(actif(j)) s++;
+    else if(!neutre(j)) break;
+  }
+  return {jours: s, aujourdhui: actif(jourDe(maintenant))};
+}
+
+/* variation de l'Elo global sur les N derniers jours (aujourd'hui compris), placements exclus */
+function variation(courbe, jours = R.variationJours, maintenant = Date.now()){
+  const d = new Date(jourDe(maintenant) + "T12:00:00"); d.setDate(d.getDate() - (jours - 1));
+  return Object.values(partsDepuis(courbe, ymd(d))).reduce((a, x) => a + x, 0);
+}
+
 /* ---------- chargement des banques (navigateur) ---------- */
 async function chargerCatalogue(base = "banques/", baseV1 = "../banques/"){
   const lire = u => fetch(u, {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
@@ -276,6 +308,6 @@ async function lireJournal(db, uid){
   return evs;
 }
 
-const API = {REGLES: R, jourDe, attendu, construireCatalogue, cotesBriques, rejouer, partsDepuis, chargerCatalogue, lireJournal};
+const API = {REGLES: R, jourDe, attendu, construireCatalogue, cotesBriques, rejouer, partsDepuis, serie, variation, chargerCatalogue, lireJournal};
 (typeof window !== "undefined" ? window : globalThis).NEXT_MOTEUR = API;
 })();
