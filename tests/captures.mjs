@@ -558,6 +558,10 @@ function testMoteurV2(){
   ok(R1(Array.from({length:5}, (_, k) => exo("x"+k, k, 1))).modules.a.elo.cote === 1400, "placement parfait plafonné à brique + 400");
   /* K = 32 pendant 10 exos, puis 20 ; QCM poids 0,3 ; plancher 600 */
   r = R1([...place, exo("x5", 5, 1)]); ok(r.modules.a.elo.cote === 1016, `K 32 : ${r.modules.a.elo.cote} au lieu de 1016`);
+  /* item jugé faux (signalement accepté) : ses réponses d'avant la correction ne touchent pas l'Elo ; XP gardée */
+  const fausse = [...place, exo("x5", 5, 0)], sansC = R1(fausse).modules.a;
+  M.corrections(cat, {items:{x5:T + 6*h}}); const avecC = R1(fausse).modules.a, apres = R1([...fausse, exo("x5", 7, 0)]).modules.a; M.corrections(cat, {});
+  ok(sansC.elo.cote < 1000 && avecC.elo.cote === 1000 && avecC.xp === sansC.xp && apres.elo.cote < 1000, `item faux : Elo ${sansC.elo.cote} → ${avecC.elo.cote} (après correction ${apres.elo.cote})`);
   let evs = [...place]; for(let k = 5; k < 15; k++) evs.push(exo("x"+k, k, .5));
   r = R1([...evs, exo("x15", 15, 1)]); ok(r.modules.a.elo.cote === 1010, `K 20 : ${r.modules.a.elo.cote} au lieu de 1010`);
   r = R1([...place, {i:"q", t:T+9*h, q:"qa", ok:1}]); ok(pres(r.modules.a.elo.cote, 1000 + 32*.3*.5), `QCM poids 0,3 : ${r.modules.a.elo.cote}`);
@@ -614,6 +618,118 @@ async function seedHub(pg){
     await db.doc("data/users/adam/j_test_hub").set({appareil:"hub", v:1, ev});
   }, {dates:{v0:jourIso(12), v1:jourIso(20), e3:jourIso(3), e6:jourIso(6), e10:jourIso(10), e25:jourIso(25)}});
 }
+/* panneau admin v2 (claude/REFONTE.md, sous-tâche 7) : #admin du hub, sur le simulateur.
+   Onglets Classe (demandes, joueurs), Calendrier, Modules (masquer), Annonces (fil + bulle), Signalements ;
+   aucune écriture du résumé de classement ni de la fiche joueur d'Adam ; règles : refus pour un non-admin. */
+async function testAdmin(pg, app, err){
+  await pg.goto(URL0 + "next/index.html?mock=adam#modules"); await hubPret(pg);
+  await pg.evaluate(async () => {
+    const {db} = await window.NEXT.pret;
+    await db.doc("config/annonce").set({texte:"Annonce de l'ancien site", image:"", active:true, maj:Date.now() - 864e5});
+    await db.doc("signalements/lucas").set({items:[{q:"e4-001", m:"complement-electronique", message:"La réponse attendue est fausse", envoye:Date.now() - 3600e3, enonce:"Calcule R_th.", rep:[{k:1, donnee:"5 kΩ", ok:false}]},
+      {q:"e4-002", m:"complement-electronique", message:"Coquille", envoye:Date.now() - 1800e3}]});
+    localStorage.removeItem("bic2.next.annonceLue");
+  });
+  const avant = await pg.evaluate(() => JSON.stringify([window.__mock.base()["classement/adam"] || null, window.__mock.base()["joueurs/adam"]]));
+  /* bulle d'annonces : clignote à l'arrivée sur Modules (annonce non lue), fil au clic, lue ensuite */
+  await pg.reload(); await hubPret(pg);
+  if(!(await pg.$(".statut .bulle.non-lue"))) err("annonces : pas de point « non lue » sur la bulle");
+  if(!(await pg.$(".statut .bulle.clignote"))) err("annonces : la bulle ne clignote pas à l'arrivée sur Modules");
+  await pg.click(".statut .bulle"); await pg.waitForSelector(".fil-annonces .annonce");
+  if(!/ancien site/.test(await pg.textContent(".fil-annonces"))) err("annonces : l'annonce v1 n'est pas dans le fil");
+  await attendre(300); await capture(pg, `next-15-annonces-${app}`);
+  await pg.keyboard.press("Escape");
+  if(await pg.$(".fil-annonces")) err("annonces : Échap ne ferme pas le fil");
+  if(await pg.$(".statut .bulle.non-lue")) err("annonces : encore « non lue » après lecture");
+
+  /* entrée du panneau : lien Admin de la barre (ordi) ou Réglages (téléphone) */
+  if(app === "ordi") await pg.click('.statut nav a[href$="#admin"]');
+  else { await pg.click(".statut .moi"); await pg.click(".reglages .reg-admin"); }
+  await pg.waitForFunction(() => window.NEXT_ADMIN && window.NEXT_ADMIN.etat().charge, null, {timeout:10000});
+  await pg.waitForFunction(() => window.NEXT_ADMIN.etat().demandes === 2, null, {timeout:5000}).catch(() => err("Classe : demandes en attente non lues"));
+  const ong = await pg.$$eval(".adm-onglets [role=tab]", x => x.map(b => b.textContent.replace(/\d+$/, "")));
+  if(ong.join() !== "Classe,Calendrier,Modules,Annonces,Signalements") err(`onglets : ${ong}`);
+  if(await pg.$('.adm-onglets [data-onglet="reglages"], .adm-onglets [data-onglet="saisons"]')) err("onglets retirés encore présents");
+  if(!(await pg.$('.adm-ancien a[href$="../admin.html"]'))) err("lien vers l'ancien panneau absent");
+  const nbJ = await pg.$$eval("[data-joueur]", x => x.length);
+  if(nbJ < 6) err(`Classe : ${nbJ} joueurs listés`);
+  if(await pg.$('[data-retirer="adam"]')) err("Classe : « Retirer l'accès » proposé sur ton propre compte");
+  await capture(pg, `next-16-admin-classe-${app}`);
+  /* valider une demande (Omar) ; refuser (Léa) : double clic de confirmation */
+  await pg.click('[data-valider="omar"]');
+  await pg.waitForFunction(() => window.__mock.base()["membres/omar"], null, {timeout:5000}).catch(() => err("Valider : membres/omar non créé"));
+  await pg.click('[data-refuser="lea"]');
+  if(await pg.evaluate(() => window.__mock.base()["demandes/lea"].statut) !== "attente") err("Refuser : le 1er clic a suffi (pas de confirmation)");
+  await pg.click('[data-refuser="lea"]');
+  await pg.waitForFunction(() => window.__mock.base()["demandes/lea"].statut === "refusee", null, {timeout:5000}).catch(() => err("Refuser : demande non refusée"));
+  /* promo d'un joueur */
+  await pg.selectOption('[data-promo="mia"]', "BIC3");
+  await pg.waitForFunction(() => window.__mock.base()["identites/mia"].promo === "BIC3", null, {timeout:5000}).catch(() => err("promo non enregistrée"));
+
+  /* Calendrier : remarque traitée, éval ajoutée (module v1), vacances par le calendrier */
+  await pg.click('[data-onglet="calendrier"]'); await pg.waitForSelector(".adm-jours .j");
+  await pg.click('[data-rem-ok="lucas"]');
+  await pg.waitForFunction(() => !(window.__mock.base()["remarques_cal/lucas"].items || []).length, null, {timeout:5000}).catch(() => err("remarque non traitée"));
+  const j1 = await pg.$$eval(".adm-mois:not(.second) .j", x => x[x.length - 3].dataset.jour);
+  await pg.click(`.adm-mois:not(.second) [data-jour="${j1}"]`);
+  await pg.selectOption("[data-module]", "maths-logique"); await pg.fill("[data-nom-eval]", "Contrôle logique");
+  await pg.waitForSelector("[data-chapitres] input[type=checkbox]", {timeout:5000}).catch(() => err("chapitres du module non listés"));
+  await capture(pg, `next-17-admin-calendrier-${app}`);
+  await pg.click('[data-form="eval"] [type=submit]');
+  await pg.waitForFunction(j => (window.__mock.base()["calendrier/principal"].evals || []).some(e => e.date === j && e.module === "maths-logique" && e.nom === "Contrôle logique"), j1, {timeout:5000}).catch(() => err("éval non enregistrée"));
+  await pg.click('[data-calmode="vac"]');
+  const jours = await pg.$$eval(".adm-mois:not(.second) .j", x => x.slice(-6).map(b => b.dataset.jour));
+  await pg.click(`[data-jour="${jours[0]}"]`); await pg.click(`[data-jour="${jours[3]}"]`);
+  await pg.fill("[data-nom-vac]", "Vacances test"); await pg.click('[data-form="vac"] [type=submit]');
+  await pg.waitForFunction(([a, b]) => (window.__mock.base()["calendrier/principal"].vacances || []).some(v => v.debut === a && v.fin === b), [jours[0], jours[3]], {timeout:5000}).catch(() => err("vacances non enregistrées"));
+
+  /* Modules : état en lecture seule, masquer PHP → disparaît pour la classe, reste visible (étiqueté) pour toi */
+  await pg.click('[data-onglet="modules"]'); await pg.waitForSelector('[data-mod="electronique"]');
+  if(!/relu · Elo depuis/.test(await pg.textContent('[data-mod="electronique"]'))) err("Modules : état « relu » d'Électronique absent");
+  if(!/pas encore relu/.test(await pg.textContent('[data-mod="php"]'))) err("Modules : état « pas encore relu » de PHP absent");
+  await pg.click('[data-masque="php"]');
+  await pg.waitForFunction(() => ((window.__mock.base()["config/next"] || {}).masques || []).includes("php"), null, {timeout:5000}).catch(() => err("masquer : config/next non écrit"));
+  await capture(pg, `next-18-admin-modules-${app}`);
+
+  /* Annonces : publier → fil + champs v1 (popup) */
+  await pg.click('[data-onglet="annonces"]'); await pg.waitForSelector("[data-texte]");
+  await pg.fill("[data-texte]", "Partiels : le hub v2 arrive bientôt");
+  await pg.click('[data-form="annonce"] [type=submit]');
+  await pg.waitForFunction(() => { const a = window.__mock.base()["config/annonce"]; return a.fil && a.fil.length === 2 && a.texte === "Partiels : le hub v2 arrive bientôt" && a.active; }, null, {timeout:5000}).catch(() => err("annonce non publiée dans le fil"));
+  if(!(await pg.$(".statut .bulle.non-lue"))) err("annonces : la nouvelle annonce n'est pas marquée non lue");
+
+  /* Signalements : envoyer à Claude (copie), accepter (item faux), rejeter (sans raison) */
+  await pg.click('[data-onglet="signalements"]'); await pg.waitForSelector(".adm-signal");
+  await pg.evaluate(() => { window.__copie = ""; navigator.clipboard.writeText = async t => { window.__copie = t; }; });
+  await pg.click('.adm-signal [data-claude][data-q="e4-001"]');
+  if(!/e4-001[\s\S]*site\/next\/banques/.test(await pg.evaluate(() => window.__copie))) err("Envoyer à Claude : rapport incomplet");
+  await capture(pg, `next-19-admin-signalements-${app}`);
+  await pg.click('[data-accepter][data-q="e4-001"]'); await pg.click('[data-accepter][data-q="e4-001"]');
+  await pg.waitForFunction(() => { const b = window.__mock.base(); return (b["config/corrections"] || {}).items && b["config/corrections"].items["e4-001"] && b["decisions/lucas"].signalements["e4-001"].statut === "faux"; }, null, {timeout:5000}).catch(() => err("Accepter : correction non enregistrée"));
+  await pg.click('[data-rejeter][data-q="e4-002"]'); await pg.click('[data-rejeter][data-q="e4-002"]');
+  await pg.waitForFunction(() => { const b = window.__mock.base(); return b["decisions/lucas"].signalements["e4-002"] && b["decisions/lucas"].signalements["e4-002"].statut === "rejete" && !(b["signalements/lucas"].items || []).length; }, null, {timeout:5000}).catch(() => err("Rejeter : décision non enregistrée"));
+
+  /* PHP masqué : l'admin le voit étiqueté ; la classe (hub sans droits admin) ne le verrait pas */
+  await pg.goto(URL0 + "next/index.html?mock=adam#modules"); await hubPret(pg);
+  if(!(await pg.$('.carte-module.masque[data-m="php"] .etiquette-masque'))) err("module masqué : pas d'étiquette pour l'admin");
+  const ap = await pg.evaluate(() => JSON.stringify([window.__mock.base()["classement/adam"] || null, window.__mock.base()["joueurs/adam"]]));
+  if(ap !== avant) err("le panneau a écrit le résumé de classement ou la fiche joueur d'Adam");
+  if(await pg.evaluate(() => !!window.moteur)) err("xp.js chargé par le panneau");
+}
+/* règles : un membre non admin ne lit ni n'écrit rien de ce que touche le panneau */
+async function testAdminRefuse(pg, err){
+  await pg.goto(URL0 + "index.html?mock=mia"); await pg.waitForFunction(() => window.claude, null, {timeout:8000});
+  const r = await pg.evaluate(async () => {
+    const db = await window.claude.use("db"), refus = p => p.then(() => "ok", e => e.code || "refus");
+    return {next: await refus(db.doc("config/next").set({masques:[]})), sig: await refus(db.collection("signalements").get()),
+      dem: await refus(db.collection("demandes").get()), corr: await refus(db.doc("config/corrections").set({items:{}})),
+      cal: await refus(db.doc("calendrier/principal").set({evals:[], vacances:[]})), ann: await refus(db.doc("config/annonce").set({texte:"x"}))};
+  });
+  for(const [k, v] of Object.entries(r)) if(v === "ok") err(`non-admin : écriture / lecture « ${k} » acceptée`);
+  await pg.goto(URL0 + "next/index.html?mock=mia#admin");
+  await pg.waitForURL(u => !/\/next\//.test(u.pathname), {timeout:8000}).catch(() => err("non-admin : #admin pas renvoyé hors de la v2"));
+}
+
 /* pièces partagées v2 (claude/REFONTE.md, sous-tâche 6) : lecteur sur le simulateur
    (réponse juste, partielle, erreur typique, indice, passage abandonné, écriture du journal),
    Pas à pas, carte des notions, recherche, zone Contrôles (cachée si vide, DST), champs rep, texte riche */
@@ -826,6 +942,21 @@ SCENARIOS.next = async app => {
   }
   /* ----- pièces partagées (sous-tâche 6) : page de démo admin, Électronique ch. 4 + couche de démo en mémoire ----- */
   await testPieces(pg, app, err);
+  /* ----- panneau admin (sous-tâche 7) ----- */
+  await testAdmin(pg, app, err);
+  if(app === "ordi"){
+    const ctx = await browser.newContext(Object.assign({reducedMotion:"reduce"}, ECRANS.ordi)); await ctx.addInitScript(MOCK);
+    await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.abort());
+    const p4 = await ctx.newPage(); p4.on("pageerror", e => err("mouvement réduit (admin) : " + e.message));
+    await p4.goto(URL0 + "next/index.html?mock=adam#modules"); await hubPret(p4);
+    await p4.evaluate(async () => { const {db} = await window.NEXT.pret; await db.doc("config/annonce").set({texte:"x", active:true, maj:Date.now()}); localStorage.removeItem("bic2.next.annonceLue"); });
+    await p4.reload(); await hubPret(p4);
+    if(await p4.$(".statut .bulle.clignote")) err("mouvement réduit : la bulle clignote");
+    if(!(await p4.$(".statut .bulle.non-lue"))) err("mouvement réduit : point « non lue » absent");
+    await p4.goto(URL0 + "next/index.html?mock=adam#admin"); await p4.waitForSelector(".adm-onglets");
+    if(await p4.$eval(".adm-vue", v => getComputedStyle(v).animationName !== "none")) err("mouvement réduit : panneau animé");
+    await ctx.close();
+  }
 
   /* un membre qui n'est pas admin est renvoyé vers l'ancien site (hub et page de module) */
   await pg.goto(URL0 + "next/index.html?mock=mia");
@@ -834,6 +965,7 @@ SCENARIOS.next = async app => {
   await pg.goto(URL0 + "next/modules/php/index.html?mock=mia");
   await pg.waitForURL(u => !/\/next\//.test(u.pathname), {timeout:8000});
   if(new URL(pg.url()).pathname !== "/index.html") err(`page de module : non admin mal renvoyé (${pg.url()})`);
+  await testAdminRefuse(pg, err);
   return pg;
 };
 

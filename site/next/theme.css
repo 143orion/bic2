@@ -303,6 +303,31 @@ pre code{background:none;padding:0;font-size:inherit}
   .reg-ligne{padding:var(--e-4)}
 }
 
+/* ---------- annonces : bulle de la barre de statut + fil (13 déc.) ---------- */
+.statut .annonces{position:relative;display:flex}
+.statut .bulle{position:relative;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--texte-2);cursor:pointer;transition:color var(--t-court),background var(--t-court)}
+.statut .bulle:hover,.statut .bulle[aria-expanded="true"]{color:var(--texte);background:var(--voile)}
+.statut .bulle .ico{width:19px;height:19px}
+.statut .bulle.non-lue::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--iri);background-size:300% 100%;animation:iri 9s linear infinite;box-shadow:0 0 0 2px var(--fond)}
+.statut .bulle.clignote{animation:clignote .6s ease-in-out 2}            /* seul rouge du site : annonce non lue */
+@keyframes clignote{0%,100%{color:var(--texte-2);background:none}45%{color:#ff3b4e;background:rgba(255,59,78,.16)}}
+.fil-annonces{position:absolute;right:-8px;top:calc(100% + 10px);width:360px;max-height:min(70vh,560px);overflow:auto;background:var(--surface-2);border-radius:14px;padding:var(--e-4);box-shadow:0 16px 40px rgba(0,0,0,.5),0 0 0 1px var(--ligne);animation:entre .2s var(--ease);z-index:30}
+.fil-annonces h4{margin:0 0 var(--e-2);font:italic 400 var(--t-section)/1.1 var(--police-serif)}
+.fil-annonces .annonce{padding:var(--e-3) 0;border-top:1px solid var(--ligne)}
+.fil-annonces .annonce p{margin:4px 0 0;white-space:pre-wrap;font-size:var(--t-s)}
+.fil-annonces .annonce img{display:block;max-width:100%;margin-top:var(--e-2);border-radius:var(--r)}
+/* module masqué pour la classe (vu par l'admin seulement) */
+.carte-module .etiquette-masque{position:absolute;right:10px;bottom:10px;z-index:3;padding:2px 8px;border-radius:var(--r-pilule);background:rgba(5,5,6,.8);color:var(--texte-2);font:500 var(--t-xs) var(--police);box-shadow:0 0 0 1px var(--ligne-2)}
+.carte-module.masque{opacity:.6}
+.archives a.masque{opacity:.5;text-decoration-style:dashed}
+.reg-admin{color:var(--texte);text-decoration:none;justify-content:space-between}
+@media (max-width:600px){
+  .statut{gap:var(--e-2)}.statut .bulle{width:32px;height:32px}
+  /* la barre floutée sert de repère aux éléments « fixed » : le fil descend sous la barre, sur toute la largeur */
+  .statut .annonces{position:static}
+  .fil-annonces{left:8px;right:8px;top:calc(100% + 6px);width:auto;max-height:70vh}
+}
+
 /* ---------- moins de mouvement : tout est coupé ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}

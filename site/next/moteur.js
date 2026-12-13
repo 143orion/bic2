@@ -9,6 +9,8 @@
      `elo: "AAAA-MM-JJ"` dans banques/modules.json = jour d'activation ; seules
      les réponses de ce jour et après comptent (jamais les résultats d'avant la
      relecture). `elo: false` : hors Elo. DD : XP seulement.
+   - Item jugé faux (signalement accepté, config/corrections) : ses réponses d'avant
+     la correction sont ignorées par l'Elo (comptées en XP et réussites) → corrections().
    Navigateur : window.NEXT_MOTEUR · Node (tests) : globalThis.NEXT_MOTEUR
    ===================================================================== */
 (() => {
@@ -42,7 +44,7 @@ const borne = (x, a, b) => Math.max(a, Math.min(b, x));
 /* modulesJson = banques/modules.json ; chapitres = {module: [chapitre v2…]} ;
    dd = [chapitres v1 de dev-durable] (lus tels quels, hors Elo) */
 function construireCatalogue(modulesJson, chapitres, dd){
-  const cat = {items:{}, minis:{}, briques:{}, modules:{}};
+  const cat = {items:{}, minis:{}, briques:{}, modules:{}, corrections:{}};
   for(const [m, def] of Object.entries(modulesJson || {})){
     cat.modules[m] = {elo: typeof def.elo === "string" && /^\d{4}-\d{2}-\d{2}$/.test(def.elo) ? def.elo : null};
     const niveaux = {};
@@ -195,6 +197,8 @@ function rejouer(evenements, cat, ctx = {}){
     /* Elo et publication : seulement depuis le jour d'activation du module (relu) */
     const depuis = cat.modules[it.module] && cat.modules[it.module].elo;
     if(!depuis || jourDe(p.t) < depuis) continue;
+    /* item jugé faux (signalement accepté) : ses réponses d'avant la correction ne touchent pas l'Elo */
+    if(cat.corrections && cat.corrections[p.q] && p.t < cat.corrections[p.q]) continue;
     if(exo && it.brique && cat.briques[it.brique]){
       const b = briques[it.brique] || (briques[it.brique] = [0, 0]); b[0]++; b[1] += p.res;
     }
@@ -308,6 +312,14 @@ async function lireJournal(db, uid){
   return evs;
 }
 
-const API = {REGLES: R, jourDe, attendu, construireCatalogue, cotesBriques, rejouer, partsDepuis, serie, variation, chargerCatalogue, lireJournal};
+/* items jugés faux (config/corrections.items = {id: date de correction, ms}) → cat.corrections */
+function corrections(cat, doc){
+  cat.corrections = {};
+  const it = doc && doc.items;
+  if(it && typeof it === "object") for(const [q, t] of Object.entries(it)) if(isFinite(+t) && +t > 0) cat.corrections[q] = +t;
+  return cat;
+}
+
+const API = {REGLES: R, corrections, jourDe, attendu, construireCatalogue, cotesBriques, rejouer, partsDepuis, serie, variation, chargerCatalogue, lireJournal};
 (typeof window !== "undefined" ? window : globalThis).NEXT_MOTEUR = API;
 })();

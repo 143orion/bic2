@@ -1,13 +1,17 @@
 /* =====================================================================
    BIC2.exe v2 — next/hub.js : le hub v2 (claude/REFONTE.md, sous-tâche 5)
-   - Accueil (sans barre de statut) · #modules · #classement · #reglages
-   - Barre de statut commune (logo, Modules, Classement, Admin, Elo global + variation
-     sur 7 j, série, avatar → Réglages, synchro) ; téléphone : onglets en bas.
+   - Accueil (sans barre de statut) · #modules · #classement · #reglages · #admin (admin seul,
+     panneau dans admin.js + admin.css, chargés à la demande : sous-tâche 7)
+   - Barre de statut commune (logo, Modules, Classement, Admin pour l'admin, Elo global + variation
+     sur 7 j, série, bulle d'annonces, synchro, avatar → Réglages) ; téléphone : onglets en bas.
    - Page d'attente d'un module (body[data-page="attente"]) : barre + « en cours de réécriture ».
    Avant la bascule : AUCUNE écriture (ni classement, ni fiche joueur).
-   Lectures : banques, journal, calendrier/principal, joueurs/<moi> à l'ouverture ;
+   Lectures : banques, journal, calendrier/principal, joueurs/<moi>, config/annonce (fil),
+   config/next (modules masqués), config/corrections (items faux) à l'ouverture ;
    au Classement seulement : joueurs/ + classement/ (ouverture si > 2 min, puis toutes
-   les 5 min tant qu'il est affiché) et config/actuelle (une fois, début de saison et plafond).
+   les 5 min tant qu'il est affiché). Classement XP : somme des jours publiés (plus de
+   plafond ni de saisons, 13 déc.).
+   Module masqué (config/next.masques) : absent du hub pour la classe ; l'admin le voit, étiqueté.
    « Cacher l'Elo » : sur l'appareil (localStorage) jusqu'à la bascule, puis dans le compte.
    Habillage des cartes : site/next/modules/<id>/carte.js (window.BIC2_CARTES[id]).
    ===================================================================== */
@@ -30,7 +34,8 @@ const I = {
   nuage: '<svg class="ico" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 9a4.5 4.5 0 0 1 .5 9z"/><path d="M9.5 13.5l2 2 3.5-4"/></svg>',
   horsLigne: '<svg class="ico" viewBox="0 0 24 24"><path d="M7 18a4 4 0 0 1-.5-8A5.5 5.5 0 0 1 17 9a4.5 4.5 0 0 1 .5 9z"/><path d="M4 4l16 16"/></svg>',
   fleche: '<svg class="ico" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
-  retour: '<svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>'
+  retour: '<svg class="ico" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
+  bulle: '<svg class="ico" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>'
 };
 const flamme = '<span class="flamme" aria-hidden="true"><i></i><i></i><i></i></span>';
 
@@ -48,7 +53,8 @@ const S = {
   mode: "elo", modC: "global", periode: "semaine", dd: false, entree: false
 };
 const D = {cat: null, mj: {}, liste: [], evs: [], res: null, serie: {jours: 0}, cal: {evals: [], vacances: []}, moi: {}, uid: "", email: "",
-  cfg: null, cfgLu: false, joueurs: {}, cl: {}, luA: 0, lecture: null, pret: false, erreur: null};
+  admin: false, annonce: {}, masques: [], corr: {}, fil: false, clignote: false,
+  joueurs: {}, cl: {}, luA: 0, lecture: null, pret: false, erreur: null};
 
 /* ---------- chargement des cartes de module (habillage propre à chaque module) ---------- */
 function chargerScript(src){ return new Promise(ok => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = ok; document.head.appendChild(s); }); }
@@ -68,20 +74,28 @@ const nomV2 = id => (carte(id) && carte(id).nom) || NOMS[id] || id;
 /* modules v1 → module v2 (fusions) */
 function versV2(v1){ for(const [id, def] of Object.entries(D.mj)) if((def.sources || []).includes(v1)) return id; return null; }
 const nomV1 = v1 => { const m = D.liste.find(x => x && x.id === v1); return m ? m.nom : v1; };
+const masque = id => D.masques.includes(id);
+const visible = id => D.admin || !masque(id);              // l'admin voit tout (étiqueté « masqué »)
 const lienV1 = v1 => { const m = D.liste.find(x => x && x.id === v1); return B + "../" + (m && m.page ? m.page : "module.html#" + v1); };
 
 /* ---------- données de l'élève ---------- */
 async function charger(){
   const {db, user} = await window.NEXT.pret;
   D.db = db; D.uid = await user.id(); D.email = user.email ? user.email() : "";
+  D.admin = !!(await user.isOwner().catch(() => false));
   const lire = u => fetch(u, {cache: "no-cache"}).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [cat, evs, cal, moi, mj, liste] = await Promise.all([
+  const doc = c => db.doc(c).get().then(s => s.exists ? s.data() : {}).catch(() => ({}));
+  const [cat, evs, cal, moi, mj, liste, annonce, nx, corr] = await Promise.all([
     M.chargerCatalogue(B + "banques/", B + "../banques/"),
     M.lireJournal(db, D.uid).catch(() => []),
     db.doc("calendrier/principal").get().then(s => s.exists ? s.data() : {}).catch(() => ({})),
     db.doc("joueurs/" + D.uid).get().then(s => s.exists ? s.data() : {}).catch(() => ({})),
-    lire(B + "banques/modules.json"), lire(B + "../modules/liste.json")
+    lire(B + "banques/modules.json"), lire(B + "../modules/liste.json"),
+    doc("config/annonce"), doc("config/next"), doc("config/corrections")
   ]);
+  D.annonce = annonce || {}; D.corr = corr || {};
+  D.masques = Array.isArray(nx && nx.masques) ? nx.masques.filter(x => typeof x === "string") : [];
+  M.corrections(cat, D.corr);
   D.cat = cat; D.evs = evs; D.mj = mj || {}; D.liste = liste || []; D.moi = moi || {};
   D.cal = {evals: Array.isArray(cal.evals) ? cal.evals : [], vacances: Array.isArray(cal.vacances) ? cal.vacances : []};
   D.res = M.rejouer(evs, cat);
@@ -104,7 +118,8 @@ function chiffre(id){
 function evalsAVenir(){
   const a = aujCal();
   return D.cal.evals.filter(e => e && typeof e.date === "string" && e.date >= a)
-    .map(e => ({...e, v2: versV2(e.module), n: ecart(a, e.date)})).sort((x, y) => x.date < y.date ? -1 : 1);
+    .map(e => ({...e, v2: D.mj[e.module] ? e.module : versV2(e.module), n: ecart(a, e.date)}))
+    .filter(e => visible(e.v2 || e.module)).sort((x, y) => x.date < y.date ? -1 : 1);
 }
 
 /* ---------- barre de statut (commune) ---------- */
@@ -115,13 +130,38 @@ function statut(on){
   const ps = D.moi.pseudo || "toi", ini = esc(ps.trim().charAt(0).toUpperCase() || "?");
   const sync = navigator.onLine === false ? `<span class="synchro hors" title="Hors ligne">${I.horsLigne}</span>` : `<span class="synchro" title="Synchronisé">${I.nuage}</span>`;
   return `<header class="statut"><a class="logo" href="${B}index.html#">BIC2<span>.exe</span></a>
-    <nav aria-label="Sections"><a href="${B}index.html#modules" ${on === "modules" ? 'aria-current="page"' : ""}>Modules</a><a href="${B}index.html#classement" ${on === "classement" ? 'aria-current="page"' : ""}>Classement</a><a href="${B}../admin.html">Admin</a></nav>
+    <nav aria-label="Sections"><a href="${B}index.html#modules" ${on === "modules" ? 'aria-current="page"' : ""}>Modules</a><a href="${B}index.html#classement" ${on === "classement" ? 'aria-current="page"' : ""}>Classement</a>${D.admin ? `<a href="${B}index.html#admin" ${on === "admin" ? 'aria-current="page"' : ""}>Admin</a>` : ""}</nav>
     <span class="espace"></span>${eloH}
     ${D.serie.jours ? `<span class="serie" title="Série : jours actifs d'affilée">${flamme}<span class="num">${D.serie.jours}</span></span>` : ""}
-    ${sync}<a class="moi" href="${B}index.html#reglages" ${on === "reglages" ? 'aria-current="page"' : ""} title="Réglages"><span class="avatar">${ini}</span><span class="pseudo-moi">${esc(ps)}</span></a></header>`;
+    ${bulle()}${sync}<a class="moi" href="${B}index.html#reglages" ${on === "reglages" ? 'aria-current="page"' : ""} title="Réglages"><span class="avatar">${ini}</span><span class="pseudo-moi">${esc(ps)}</span></a></header>`;
 }
 const onglets = on => `<nav class="onglets-bas" aria-label="Sections"><a href="${B}index.html#modules" ${on === "modules" ? 'aria-current="page"' : ""}>${I.grille}Modules</a><a href="${B}index.html#classement" ${on === "classement" ? 'aria-current="page"' : ""}>${I.coupe}Classement</a></nav>`;
 const n = (h, k) => h.replace(/^<(\w+)/, `<$1 style="--n:${k}"`);  // cascade d'entrée
+
+/* ---------- annonces : bulle de la barre + fil (config/annonce.fil, sinon l'annonce v1 seule) ---------- */
+function filAnnonces(){
+  const a = D.annonce || {};
+  if(Array.isArray(a.fil)) return a.fil.filter(x => x && typeof x.texte === "string" && isFinite(+x.t));
+  return a.active && (a.texte || a.image) ? [{t: +a.maj || 0, texte: String(a.texte || ""), image: a.image || ""}] : [];
+}
+const derniereAnnonce = () => filAnnonces().reduce((m, x) => Math.max(m, +x.t), 0);
+const nonLue = () => derniereAnnonce() > (+LS.get("bic2.next.annonceLue") || 0);
+const quandAnnonce = t => { const d = new Date(t); return `${d.getDate()} ${MOIS[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? " " + d.getFullYear() : ""}`; };
+function bulle(){
+  const nl = nonLue();
+  return `<span class="annonces"><button type="button" class="bulle ${nl ? "non-lue" : ""} ${D.clignote ? "clignote" : ""}" data-fil aria-expanded="${D.fil}" aria-label="Annonces${nl ? " (nouvelle)" : ""}" title="Annonces">${I.bulle}</button>${D.fil ? panneauFil() : ""}</span>`;
+}
+function panneauFil(){
+  const fil = filAnnonces().sort((a, b) => b.t - a.t);
+  const corps = fil.length ? fil.map(x => `<article class="annonce"><time class="petit">${quandAnnonce(x.t)}</time>${x.texte ? `<p>${esc(x.texte)}</p>` : ""}${x.image ? `<img src="${esc(x.image)}" alt="">` : x.sansImage ? `<p class="petit">(image retirée)</p>` : ""}</article>`).join("")
+    : `<p class="petit">Aucune annonce pour l'instant.</p>`;
+  return `<div class="fil-annonces" role="dialog" aria-label="Annonces"><h4>Annonces</h4>${corps}</div>`;
+}
+function ouvrirFil(o){
+  D.fil = o; D.clignote = false;
+  if(o){ const d = derniereAnnonce(); if(d) LS.set("bic2.next.annonceLue", String(d)); }
+  const z = document.querySelector(".statut .annonces"); if(z) z.outerHTML = bulle();
+}
 
 /* ---------- accueil ---------- */
 function accueil(){
@@ -155,41 +195,34 @@ function frise(evs){
 function tuile(id, taille, jn){
   const c = carte(id); if(!c) return "";
   const d = {taille, chiffre: chiffre(id)};
-  return `<a class="carte-module contour-irise carte-${esc(id)} ${taille === "petite" ? "petite" : ""}" href="${B}modules/${esc(id)}/" data-m="${esc(id)}" aria-label="${esc(c.nom)}">${jn != null ? `<span class="jn" style="background:${c.couleur};color:${c.surCouleur}">J-${jn}</span>` : ""}${c.html(d)}</a>`;
+  return `<a class="carte-module contour-irise carte-${esc(id)} ${taille === "petite" ? "petite" : ""} ${masque(id) ? "masque" : ""}" href="${B}modules/${esc(id)}/" data-m="${esc(id)}" aria-label="${esc(c.nom)}">${jn != null ? `<span class="jn" style="background:${c.couleur};color:${c.surCouleur}">J-${jn}</span>` : ""}${masque(id) ? `<span class="etiquette-masque">masqué</span>` : ""}${c.html(d)}</a>`;
 }
 function pageModules(){
-  const evs = evalsAVenir(), cartes = Object.keys(D.mj).filter(id => D.mj[id].carte && carte(id));
+  const evs = evalsAVenir(), cartes = Object.keys(D.mj).filter(id => D.mj[id].carte && carte(id) && visible(id));
   const proche = {}; for(const e of evs) if(e.v2 && proche[e.v2] == null) proche[e.v2] = e.n;
   const bientot = cartes.filter(id => proche[id] != null && proche[id] <= 14).sort((x, y) => proche[x] - proche[y]);
   const autres = cartes.filter(id => !bientot.includes(id));
-  const avecCarte = new Set(cartes.flatMap(id => D.mj[id].sources || []));
-  const arch = D.liste.filter(m => m && m.id && !avecCarte.has(m.id));
+  const avecCarte = new Set(Object.keys(D.mj).filter(id => D.mj[id].carte && carte(id)).flatMap(id => D.mj[id].sources || []));   // masqués compris
+  const arch = D.liste.filter(m => m && m.id && !avecCarte.has(m.id) && visible(m.id));
   const blocs = [];
   if(evs.length) blocs.push(`<h2 class="titre-section">Évals à venir</h2>`, frise(evs));
   if(bientot.length) blocs.push(`<h2 class="titre-section">Éval bientôt</h2>`, `<div class="tuiles">${bientot.map(id => tuile(id, "grande", proche[id])).join("")}</div>`);
   if(autres.length) blocs.push(`<h2 class="titre-section">${bientot.length ? "Autres modules" : "Modules"}</h2>`, `<div class="tuiles petites">${autres.map(id => tuile(id, "petite", proche[id])).join("")}</div>`);
-  if(arch.length) blocs.push(`<div class="archives"><span>Archives</span>${arch.map(m => `<a href="${esc(lienV1(m.id))}">${esc(m.nom)}</a>`).join("")}</div>`);
+  if(arch.length) blocs.push(`<div class="archives"><span>Archives</span>${arch.map(m => `<a href="${esc(lienV1(m.id))}" ${masque(m.id) ? 'class="masque" title="Masqué pour la classe"' : ""}>${esc(m.nom)}</a>`).join("")}</div>`);
   return blocs.map(n).join("");
 }
 
 /* ---------- Classement ---------- */
-const DEF_CL = {classementEffortMax: 600, classementTaux1: 235, classementTaux2: 118, classementTaux3: 59, classementDebut: "2026-10-31", plafondSeuil1: 240, plafondSeuil2: 360, progressionMax: 1.5};
-/* XP vérifiée depuis le résumé publié (même plafond anti-triche que le site v1, valeurs actuelles de config) */
+/* XP publiée : somme des jours du résumé (plus de plafond anti-triche ni de saisons, décision du 13 déc.) */
 function xpVerifiee(doc, periode){
-  const cfg = D.cfg || {}, v = Object.assign({}, DEF_CL, cfg.valeurs), auj = M.jourDe(Date.now());
-  const regs = Object.values(cfg.modules || {}).filter(r => r && typeof r === "object" && r.progMax != null && r.progMax !== "");
-  const borneP = x => Math.min(3, Math.max(1, +x || 1));
-  const fp = regs.length ? Math.max(...regs.map(r => borneP(r.progMax))) : borneP(v.progressionMax);
+  const auj = M.jourDe(Date.now());
   const w = (new Date(auj + "T12:00:00").getDay() + 6) % 7, l = new Date(auj + "T12:00:00"); l.setDate(l.getDate() - w);
-  const depuis = periode === "semaine" ? ymd(l) : periode === "saison" ? v.classementDebut : null;
+  const depuis = periode === "semaine" ? ymd(l) : null;
   let total = 0;
   for(const [j, x] of Object.entries((doc && typeof doc.jours === "object" && doc.jours) || {})){
     if(!/^\d{4}-\d\d-\d\d$/.test(j) || j > auj || !x || typeof x !== "object") continue;
     if(depuis && j < depuis) continue;
-    const eff = Math.min(Math.max(0, +x.eff || 0), v.classementEffortMax), xp = Math.max(0, +x.xp || 0), s1 = v.plafondSeuil1, s2 = v.plafondSeuil2;
-    const max = fp*(v.classementTaux1*Math.min(eff, s1) + v.classementTaux2*Math.max(0, Math.min(eff, s2) - s1) + v.classementTaux3*Math.max(0, eff - s2));
-    if(xp > max + 1) continue;                                   // impossible pour l'effort : compte 0, sans prévenir
-    total += xp;
+    total += Math.max(0, +x.xp || 0);
   }
   return Math.round(total);
 }
@@ -210,11 +243,9 @@ async function lireClassement(force){
   D.lecture = (async () => {
     try{
       const col = c => D.db.collection(c), une = q => q.lireUneFois ? q.lireUneFois() : q.get();
-      const [js, cs, cfg] = await Promise.all([une(col("joueurs")), une(col("classement")),
-        D.cfgLu ? Promise.resolve(null) : D.db.doc("config/actuelle").get().then(s => s.exists ? s.data() : {}).catch(() => ({}))]);
+      const [js, cs] = await Promise.all([une(col("joueurs")), une(col("classement"))]);
       D.joueurs = {}; for(const d of js.docs) D.joueurs[d.id] = d.data() || {};
       D.cl = {}; for(const d of cs.docs) D.cl[d.id] = d.data() || {};
-      if(cfg){ D.cfg = cfg; D.cfgLu = true; }
       D.luA = Date.now();
     }catch(e){ console.warn("classement", e); }
     D.lecture = null;
@@ -251,10 +282,9 @@ function detailCourbe(i){
 }
 function pageClassement(){
   const {avec, sans} = lignes(), xp = S.mode === "xp", u = xp ? " XP" : "";
-  const modsElo = Object.keys(D.mj);
+  const modsElo = Object.keys(D.mj).filter(visible);
   const dd = `<div class="deroulant"><button type="button" data-dd aria-haspopup="listbox" aria-expanded="${S.dd}">${esc(S.modC === "global" ? "Elo global" : nomV2(S.modC))}${I.fleche}</button>${S.dd ? `<div role="listbox" aria-label="Classement Elo"><button role="option" data-modc="global" aria-selected="${S.modC === "global"}">Elo global</button><span class="sep petit">Par module</span>${modsElo.map(id => { const ok = D.cat.modules[id] && D.cat.modules[id].elo; return `<button role="option" data-modc="${esc(id)}" aria-selected="${S.modC === id}" ${ok ? "" : 'aria-disabled="true" title="Pas encore relu : hors Elo"'}>${esc(nomV2(id))}</button>`; }).join("")}</div>` : ""}</div>`;
-  const saison = (D.cfg && typeof D.cfg.saisonNom === "string" && D.cfg.saisonNom.trim().slice(0, 30)) || "Saison";
-  const ctr = `<div class="ctrl-cl"><div class="segments" role="group" aria-label="Classer par"><button type="button" data-mode="elo" aria-pressed="${!xp}">Elo</button><button type="button" data-mode="xp" aria-pressed="${xp}">XP</button></div>${xp ? `<div class="segments" role="group" aria-label="Période">${[["semaine", "Semaine"], ["saison", saison], ["tout", "Tout"]].map(([k, t]) => `<button type="button" data-per="${k}" aria-pressed="${S.periode === k}">${esc(t)}</button>`).join("")}</div>` : dd}</div>`;
+  const ctr = `<div class="ctrl-cl"><div class="segments" role="group" aria-label="Classer par"><button type="button" data-mode="elo" aria-pressed="${!xp}">Elo</button><button type="button" data-mode="xp" aria-pressed="${xp}">XP</button></div>${xp ? `<div class="segments" role="group" aria-label="Période">${[["semaine", "Semaine"], ["tout", "Tout"]].map(([k, t]) => `<button type="button" data-per="${k}" aria-pressed="${S.periode === k}">${esc(t)}</button>`).join("")}</div>` : dd}</div>`;
   const moi = avec.find(r => r.me), devant = moi && avec[moi.k - 2];
   const moiR = moi ? `<div class="moi-rang"><b class="rang">${moi.k}<sup>${moi.k === 1 ? "er" : "e"}</sup></b><span class="num">${moi.sc}${u || " Elo"}</span><span class="petit">${devant ? `· ${devant.sc - moi.sc}${u || " Elo"} derrière ${esc(devant.p)}` : "· en tête"}</span></div>`
     : `<p class="petit moi-rang-vide">${xp ? "Pas encore d'XP publiée." : "Pas encore d'Elo : il arrive après 5 exos d'un module relu."}</p>`;
@@ -290,6 +320,7 @@ function pageReglages(){
   return [`<h1 class="titre-page">Réglages</h1>`,
     `<section class="reglages"><div class="reg-ligne"><span class="avatar">${esc(ps.charAt(0).toUpperCase() || "?")}</span><span><b>${esc(ps || "—")}</b><small>${esc(D.email)}</small></span></div>
      <button type="button" class="reg-ligne reg-bouton" data-cache aria-pressed="${S.cacheElo}"><span>Cacher l'Elo<small>Masqué partout à l'affichage ; il reste calculé et visible au classement.</small></span><span class="interrupteur ${S.cacheElo ? "on" : ""}" aria-hidden="true"></span></button>
+     ${D.admin ? `<a class="reg-ligne reg-bouton reg-admin" href="${B}index.html#admin"><span>Panneau admin<small>Classe, calendrier, modules, annonces, signalements.</small></span>${I.retour.replace('class="ico"', 'class="ico" style="transform:scaleX(-1)"')}</a>` : ""}
      <div class="reg-ligne"><button type="button" class="btn btn-contour" data-deconnexion>Se déconnecter</button></div></section>`].map(n).join("");
 }
 
@@ -306,12 +337,14 @@ function rendre(){
   const hub = document.getElementById("hub");
   if(!D.pret){ return; }
   if(PAGE === "attente"){
+    if(!visible(MODULE)){ location.replace(B + "index.html#modules"); return; }
     hub.innerHTML = statut("") + `<main class="page attente">${pageAttente()}</main>` + onglets("");
     hub.hidden = false; return;
   }
   const r = route();
   const acc = document.querySelector(".accueil:not(.voile)");
-  if(!["modules", "classement", "reglages"].includes(r)){
+  if(r === "admin" && !D.admin){ location.replace(B + "index.html#modules"); return; }   // les règles Firestore refusent de toute façon
+  if(!["modules", "classement", "reglages", "admin"].includes(r)){
     hub.hidden = true; hub.innerHTML = "";
     if(!acc){ document.body.insertAdjacentHTML("afterbegin", accueil()); window.NEXT_ACCUEIL.monter(document.querySelector(".accueil:not(.voile)"), {base: B, versHub}); }
     document.title = "BIC2";
@@ -322,13 +355,44 @@ function rendre(){
   else clearInterval(tClasse);
   peindre();
 }
+let routePeinte = "";
 function peindre(){
   const hub = document.getElementById("hub"), r = route();
+  if(r === "modules" && routePeinte !== "modules" && nonLue() && !calme.matches && !D.fil) D.clignote = true;   // annonce non lue : la bulle clignote 2 fois
+  routePeinte = r;
+  if(r === "admin"){
+    const main = hub.querySelector("main.page-admin");
+    if(main && window.NEXT_ADMIN){ hub.querySelector(".statut").outerHTML = statut(r); return; }   // le panneau garde son état
+    hub.innerHTML = statut(r) + `<main class="page page-admin"><p class="petit">Chargement du panneau…</p></main>` + onglets(r);
+    hub.hidden = false; document.title = "Admin · BIC2";
+    monterAdmin(hub.querySelector("main.page-admin"));
+    return;
+  }
   const corps = r === "classement" ? pageClassement() : r === "reglages" ? pageReglages() : pageModules();
   hub.innerHTML = statut(r) + `<main class="page page-${r}">${corps}</main>` + onglets(r);
   hub.hidden = false;
   hub.classList.toggle("entree", S.entree);
   document.title = {modules: "Modules · BIC2", classement: "Classement · BIC2", reglages: "Réglages · BIC2"}[r];
+  if(D.clignote) setTimeout(() => { D.clignote = false; const b = document.querySelector(".statut .bulle"); if(b) b.classList.remove("clignote"); }, 1400);
+}
+
+/* ---------- panneau admin (admin.js + admin.css, chargés à la première visite de #admin) ---------- */
+let adminCharge = null;
+async function monterAdmin(main){
+  adminCharge = adminCharge || Promise.all([chargerScript(`${B}admin.js${V}`), new Promise(ok => {
+    const l = document.createElement("link"); l.rel = "stylesheet"; l.href = `${B}admin.css${V}`; l.onload = l.onerror = ok; document.head.appendChild(l); })]);
+  await adminCharge;
+  if(!window.NEXT_ADMIN){ main.innerHTML = `<p class="petit">Le panneau n'a pas pu se charger.</p>`; return; }
+  window.NEXT_ADMIN.monter(main, {db: D.db, uid: D.uid, B, mj: D.mj, liste: D.liste, cat: D.cat, cal: D.cal, annonce: D.annonce, masques: D.masques,
+    corrections: D.corr, nomV2, carte, esc, calme,
+    /* le panneau a écrit : le hub suit sans relire la base */
+    maj(x){
+      if(x.cal) D.cal = x.cal;
+      if(x.annonce) D.annonce = x.annonce;
+      if(x.masques) D.masques = x.masques;
+      if(x.corrections){ D.corr = x.corrections; M.corrections(D.cat, D.corr); D.res = M.rejouer(D.evs, D.cat); }
+      const st = document.querySelector("#hub .statut"); if(st) st.outerHTML = statut(route());
+    }});
 }
 function versHub(){
   if(!S.vu){ S.vu = true; LS.set("bic2.next.vu", "1"); }
@@ -340,6 +404,8 @@ function versHub(){
 /* ---------- interactions ---------- */
 document.addEventListener("click", e => {
   const t = e.target;
+  if(t.closest("[data-fil]")){ ouvrirFil(!D.fil); return; }
+  if(D.fil && !t.closest(".fil-annonces")) ouvrirFil(false);
   if(t.closest("[data-cache]")){ S.cacheElo = !S.cacheElo; LS.set("bic2.next.cacheElo", S.cacheElo ? "1" : "0"); peindre(); return; }
   if(t.closest("[data-deconnexion]")){ window.BIC2 && window.BIC2.deconnexion && window.BIC2.deconnexion(); return; }
   if(t.closest("[data-dd]")){ S.dd = !S.dd; peindre(); return; }
@@ -360,6 +426,7 @@ document.addEventListener("keydown", e => {
   const p = e.target.closest && e.target.closest(".frise .point[tabindex]");
   if(p && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); p.click(); }
   if(e.key === "Escape" && S.dd){ S.dd = false; peindre(); }
+  if(e.key === "Escape" && D.fil) ouvrirFil(false);
 });
 document.addEventListener("pointermove", e => {
   const f = e.target.closest && e.target.closest("[data-courbe]"); if(!f) return;
@@ -379,5 +446,8 @@ const pret = charger().then(() => { rendre(); document.documentElement.dataset.h
 
 /* état lisible par les tests (rien de secret : ce que l'écran montre déjà) */
 window.NEXT_HUB = {pret, etat: () => ({route: route(), cacheElo: S.cacheElo, serie: D.serie, global: D.res && {elo: D.res.global.elo, points: D.res.global.courbe.length},
-  modules: D.res && D.res.modules, evenements: D.evs.length, cartes: Object.keys(window.BIC2_CARTES || {}), lu: D.luA})};
+  modules: D.res && D.res.modules, evenements: D.evs.length, cartes: Object.keys(window.BIC2_CARTES || {}), lu: D.luA,
+  admin: D.admin, masques: D.masques.slice(), annonces: filAnnonces().length, nonLue: nonLue()}),
+  /* pour les pages de module à venir (recherche « Aussi dans ») : modules masqués pour ce compte */
+  masques: () => D.admin ? [] : D.masques.slice()};
 })();
