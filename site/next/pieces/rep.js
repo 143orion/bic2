@@ -98,7 +98,7 @@ T.choix = {
       if(multi) b.setAttribute("aria-checked", b.getAttribute("aria-checked") !== "true");
       else { btns.forEach(x => x.setAttribute("aria-checked", x === b)); if(o.surValider && !multi) o.surValider(); } };
     el.addEventListener("click", e => { const b = e.target.closest(".choix"); if(b) basculer(b); });
-    o._touche = e => { const k = +e.key - 1; if(k >= 0 && k < btns.length){ e.preventDefault(); basculer(btns[k]); return true; } };
+    o._touche = e => { const k = (e.chiffre || +e.key) - 1; if(k >= 0 && k < btns.length){ e.preventDefault(); basculer(btns[k]); return true; } };
     return {lire: () => btns.filter(b => b.getAttribute("aria-checked") === "true").map(b => o._opts[+b.dataset.k].t), vide: v => !v.length,
       focus: () => { if(!petitEcran() && btns[0]) btns[0].focus(); }};
   },

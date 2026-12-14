@@ -394,7 +394,10 @@ function monter(el, o){
   });
   el.addEventListener("keydown", e => {
     if(e.key === "Escape"){ for(const s of [".lx-choix", ".lx-panneau"]){ const p = el.querySelector(s); if(p && !p.hidden){ p.hidden = true; e.stopPropagation(); return; } } }
-    if(!/^[1-9]$/.test(e.key) || /INPUT|TEXTAREA/.test(e.target.tagName) || !S.courant) return;
+    /* chiffre lu par la position de la touche (AZERTY : 1 = « & » sans Maj) ou le pavé numérique */
+    const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code || "") || /^([1-9])$/.exec(e.key);
+    if(!m || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName) || !S.courant) return;
+    e.chiffre = +m[1];
     const x = Object.values(S.courant.champs).find(c => !c.bloc.dataset.clos && c.ch.type === "choix" && c.bloc.isConnected);
     if(x) x.ch.touche(e);
   });
