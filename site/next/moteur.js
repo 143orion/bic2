@@ -24,6 +24,8 @@ const R = {
   poidsPartie: {exo: 1, question: .3, situation: .3},
   departEleve: 1000, plancher: 600,
   departNiveau: {1: 850, 2: 1000, 3: 1150},
+  decalageNiveau: 150,                // adversaire d'un item = cote de sa brique + 150 × (niveau − niveau moyen de la brique)
+                                      // (brique mixte de niveau moyen 2 : −150 Facile · 0 · +150 Difficile ; 14 déc.)
   placement: 5,                       // exos de placement par module
   kPlacementSuite: 32, kStable: 20, nKSuite: 10,
   classeMaxParEleve: 5,               // un élève ne pèse pas plus de 5 parties sur une brique
@@ -39,6 +41,8 @@ const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-$
 const jourDe = t => ymd(new Date(t - R.heureJour*36e5));
 const attendu = (eleve, brique) => 1 / (1 + Math.pow(10, (brique - eleve) / 400));
 const borne = (x, a, b) => Math.max(a, Math.min(b, x));
+/* décalage de l'adversaire selon le niveau de l'item, centré sur le niveau moyen de sa brique (pas de double compte) */
+const adversaire = (it, bq) => [1, 2, 3].includes(it.niveau) && bq && bq.niveauMoyen ? Math.round(R.decalageNiveau * (it.niveau - bq.niveauMoyen)) : 0;
 
 /* ---------- catalogue : ce que le moteur croit des banques ---------- */
 /* modulesJson = banques/modules.json ; chapitres = {module: [chapitre v2…]} ;
@@ -63,6 +67,7 @@ function construireCatalogue(modulesJson, chapitres, dd){
     for(const [b, ns] of Object.entries(niveaux)) if(cat.briques[b]){
       const moy = ns.reduce((a, x) => a + x, 0) / ns.length;
       cat.briques[b].depart = Math.round(R.departNiveau[1] + (moy - 1) * (R.departNiveau[2] - R.departNiveau[1]));
+      cat.briques[b].niveauMoyen = moy;
     }
   }
   /* développement durable (banque v1, non migrée) : QCM et « Coche les vérités » seulement ;
@@ -204,7 +209,8 @@ function rejouer(evenements, cat, ctx = {}){
     }
     const E = m.elo; if(!E || !it.brique) continue;
     const w = R.poidsPartie[it.forme] || R.poidsPartie.exo;
-    const cb = cotes[it.brique] != null ? cotes[it.brique] : R.departEleve;
+    const bq = cat.briques[it.brique];
+    const cb = (cotes[it.brique] != null ? cotes[it.brique] : R.departEleve) + adversaire(it, bq);
     if(E.cote == null){
       E.placementPts.push({res: p.res, b: cb, w});
       if(exo) E.placement++;
@@ -304,9 +310,11 @@ async function chargerCatalogue(base = "banques/", baseV1 = "../banques/"){
   return construireCatalogue(modulesJson, chapitres, dd.filter(Boolean));
 }
 
-/* événements du journal privé du joueur (data/users/<uid>/j_*) */
+/* événements du journal privé du joueur (data/users/<uid>/j_*) ; lecture économe (lireUneFois) :
+   relue dans les 30 min, Firestore ne facture que les documents modifiés (correction A, 14 déc.) */
 async function lireJournal(db, uid){
-  const snap = await db.collection("data/users/" + uid).get();
+  const col = db.collection("data/users/" + uid);
+  const snap = await (col.lireUneFois ? col.lireUneFois() : col.get());
   const evs = [];
   for(const d of snap.docs) if(/^j_/.test(d.id)) evs.push(...(((d.data() || {}).ev) || []));
   return evs;
@@ -320,6 +328,6 @@ function corrections(cat, doc){
   return cat;
 }
 
-const API = {REGLES: R, corrections, jourDe, attendu, construireCatalogue, cotesBriques, rejouer, partsDepuis, serie, variation, chargerCatalogue, lireJournal};
+const API = {REGLES: R, corrections, jourDe, attendu, adversaire, construireCatalogue, cotesBriques, rejouer, partsDepuis, serie, variation, chargerCatalogue, lireJournal};
 (typeof window !== "undefined" ? window : globalThis).NEXT_MOTEUR = API;
 })();

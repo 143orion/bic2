@@ -18,7 +18,8 @@ const index = lire(path.join(V2, "modules.json"));
 const snap = lire(path.join(V2, "migration.json"));
 const mods = {};
 
-for (const [mod, { sources, chapitres, elo }] of Object.entries(index)) {
+for (const [mod, { sources, chapitres, elo, chronoQcm }] of Object.entries(index)) {
+  if (chronoQcm !== undefined && !(Number.isInteger(chronoQcm) && chronoQcm > 0)) err(mod, "chronoQcm : entier positif (secondes par question) attendu");
   if (elo !== undefined && elo !== false && !(typeof elo === "string" && /^\d{4}-\d{2}-\d{2}$/.test(elo))) err(mod, "elo : false ou date d'activation \"AAAA-MM-JJ\" attendue");
   const M = mods[mod] = { chaps: [], notions: new Set(), ordres: new Set(), briques: new Set(), items: new Map(), qs: new Set(), controles: [] };
   for (const id of chapitres) {
@@ -84,6 +85,20 @@ function renvois(o, mod, ou) {
   else if (o && typeof o === "object") for (const v of Object.values(o)) renvois(v, mod, ou);
 }
 const repOk = (r, ou) => { if (!r || !TYPES_REP.includes(r.type)) err(ou, `type de réponse inconnu « ${r && r.type} »`); };
+/* php au format du prof (FORMAT-V2 § 5) : chaque test donne toutes les vars ; étape « depuis: final » valide */
+const phpOk = (r, it, ou) => {
+  if (!r || r.type !== "php") return;
+  if (r.depuis !== undefined) {
+    const f = it.final && it.final.rep;
+    if (r.depuis !== "final" || !f || f.type !== "php") err(ou, "depuis : \"final\" seulement si l'item a un final php");
+    else for (const i of [].concat(r.tests || [])) if (!Number.isInteger(i) || !(f.tests || [])[i]) err(ou, `depuis final : test ${i} introuvable`);
+    return;
+  }
+  if (r.vars !== undefined) {
+    if (!Array.isArray(r.vars) || !r.vars.length) err(ou, "vars : liste de noms attendue");
+    else (r.tests || []).forEach((t, k) => { if (!t.v || r.vars.some(n => !(n in t.v))) err(ou, `test ${k} : v doit donner ${r.vars.join(", ")}`); });
+  }
+};
 
 for (const [mod, M] of Object.entries(mods)) {
   const notion = (id, ou) => { if (!M.notions.has(id)) err(ou, `notion ${id} introuvable`); };
@@ -103,9 +118,9 @@ for (const [mod, M] of Object.entries(mods)) {
       if (![1, 2, 3].includes(it.niveau)) err(ou, "niveau absent ou hors 1-3");
       if (!["question", "situation", "exo"].includes(it.forme)) err(ou, `forme « ${it.forme} » inconnue`);
       if (!it.retire && !(it.etapes || []).length) err(ou, "aucune étape");
-      if (it.final) repOk(it.final.rep, `${ou} final`);
+      if (it.final) { repOk(it.final.rep, `${ou} final`); phpOk(it.final.rep, it, `${ou} final`); }
       (it.etapes || []).forEach((e, j) => {
-        repOk(e.rep, `${ou} étape ${j}`);
+        repOk(e.rep, `${ou} étape ${j}`); phpOk(e.rep, it, `${ou} étape ${j}`);
         if (e.poids !== undefined && ![1, 2, 3].includes(e.poids)) err(`${ou} étape ${j}`, "poids hors 1-3 (Elo)");
         if (e.erreurs !== undefined) {
           if (!Array.isArray(e.erreurs)) err(`${ou} étape ${j}`, "erreurs : liste attendue");

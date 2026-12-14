@@ -285,5 +285,12 @@ async function creer(el, rep, o = {}){
   return ch;
 }
 
-P.rep = {types: T, creer, charger, nombre, fraction, R, champTexte, attrsSaisie, petitEcran, melanger};
+/* étape testable d'un exo de code (FORMAT-V2 § 5) : { type, depuis: "final", tests: [index] }
+   = sous-ensemble des tests du final, mêmes vars et options */
+function resoudre(rep, item){
+  if(!rep || rep.depuis !== "final" || !item || !item.final || !item.final.rep) return rep;
+  const f = item.final.rep, idx = [].concat(rep.tests || []);
+  return Object.assign({}, f, {tests: idx.length ? idx.map(i => (f.tests || [])[i]).filter(Boolean) : f.tests}, rep.exemple ? {exemple: rep.exemple} : {});
+}
+P.rep = {types: T, creer, resoudre, charger, nombre, fraction, R, champTexte, attrsSaisie, petitEcran, melanger};
 })();

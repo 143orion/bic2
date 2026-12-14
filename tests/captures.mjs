@@ -587,6 +587,16 @@ function testMoteurV2(){
   ok(cb["a-b"] === 1040 && cb["b-b"] === 1150, `classe : ${JSON.stringify(cb)}`);
   cb = M.cotesBriques(cat, Array.from({length:200}, () => ({briques:{"a-b":[5, 1]}})));
   ok(cb["a-b"] === 700, `garde-fou ±300 : ${cb["a-b"]}`);
+  /* adversaire décalé selon le niveau, centré sur le niveau moyen de la brique (14 déc.) :
+     brique mixte (niveau moyen 2) → −150 Facile · 0 · +150 Difficile ; brique de niveau unique → 0 */
+  const catN = M.construireCatalogue({d:{chapitres:["d-ch"], elo:"2026-12-01"}},
+    {d:[ch("d", "d-b", 2, [...Array.from({length:5}, (_, k) => ["f"+k, "exo", et(1), {niveau:1}]), ...Array.from({length:5}, (_, k) => ["h"+k, "exo", et(1), {niveau:3}])])]}, []);
+  const bq = catN.briques["d-b"];
+  ok(bq.depart === 1000 && M.adversaire({niveau:1}, bq) === -150 && M.adversaire({niveau:3}, bq) === 150 && M.adversaire({niveau:2}, bq) === 0, `décalage : ${JSON.stringify(bq)}`);
+  ok(M.adversaire({niveau:3}, cat.briques["b-b"]) === 0, "brique de niveau unique : pas de décalage");
+  const RN = evs => M.rejouer(evs, catN, {maintenant:now});
+  const cf = RN(Array.from({length:5}, (_, k) => exo("f"+k, k, .5))).modules.d.elo.cote, chd = RN(Array.from({length:5}, (_, k) => exo("h"+k, k, .5))).modules.d.elo.cote;
+  ok(cf === 850 && chd === 1150, `placement contre Facile / Difficile : ${cf} / ${chd} au lieu de 850 / 1150`);
   return ko;
 }
 
@@ -824,6 +834,22 @@ async function testPieces(pg, app, err){
     for(const x of ["scanf", "%d", "printf"]){ await (await fr.$(`.frag[data-f="${x}"]`)).click(); }
     await (await fr.$("[data-v]")).click(); await attendre(300);
     if(!/0\.667/.test(await (await fr.$(".demo-res")).textContent())) err("champs : crédit partiel des fragments");
+    /* php au format du prof (14 déc.) : variables d'entrée injectées sur la ligne de <?php, sortie brute, test caché, étape « depuis: final » */
+    for(const m of await pg.evaluate(async () => {
+      const P = window.BIC2_PIECES, ko = []; await P.rep.charger("php"); const C = P.rep.code;
+      if(C.declarations({size: 4, character: "a", x: 1.5, ok: true, t: [1, 2], s: "l'a\\"}) !== "$size = 4; $character = 'a'; $x = 1.5; $ok = true; $t = [1, 2]; $s = 'l\\'a\\\\';") ko.push("déclarations : " + C.declarations({s: "l'a\\"}));
+      if(C.injecter("<?php\necho 1;", "$a = 1;") !== "<?php $a = 1;\necho 1;") ko.push("injection hors de la ligne de <?php");
+      if(!C.memeSortieBrute("ab  \n  c\n\n", "ab\n  c") || C.memeSortieBrute(" c", "c")) ko.push("sortie brute : espaces de début / fin");
+      const rep = {type: "php", vars: ["size", "character"], tests: [{v: {size: 3, character: "x"}, sortie: "xxx"}, {v: {size: -1, character: "x"}, sortie: "ERROR"}, {v: {size: 1, character: "*"}, sortie: "*", cache: true}]};
+      if(!/<table class="code-es">/.test(C.tableauES(rep)) || /\*/.test(C.tableauES(rep).replace(/<p class="petit">[\s\S]*$/, ""))) ko.push("tableau Entrées / Sorties (test caché visible ?)");
+      const et = P.rep.resoudre({type: "php", depuis: "final", tests: [1]}, {final: {rep}});
+      if(et.tests.length !== 1 || et.tests[0].sortie !== "ERROR" || et.vars[0] !== "size") ko.push("étape depuis: final");
+      const bon = "<?php\nif ($size < 0) { echo \"ERROR\"; } else { echo str_repeat($character, $size); }";
+      const r1 = await P.rep.types.php.verifier(rep, bon), r2 = await P.rep.types.php.verifier(rep, "<?php\necho str_repeat($character, max($size, 0));");
+      if(r1.score !== 1) ko.push(`exécution : bon programme à ${r1.score} (${r1.msg})`);
+      if(Math.abs(r2.score - 2 / 3) > .01) ko.push(`exécution : crédit partiel ${r2.score} au lieu de 2/3 (${r2.msg})`);
+      return ko;
+    })) err("champs php (vars) : " + m);
     await capture(pg, `next-13-champs-${app}`);
     await pg.click("[data-onglet=texte]"); await pg.waitForSelector(".notion");
     if(!(await pg.$(".encadre.retenir")) || !(await pg.$(".encadre.bloque")) || !(await pg.$(".bloc-code .c-mot")) || !(await pg.$(".katex"))) err("texte riche : encadrés, code coloré ou KaTeX absents");

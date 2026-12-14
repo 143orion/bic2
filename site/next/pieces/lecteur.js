@@ -197,7 +197,7 @@ function monter(el, o){
   async function champ(bloc, d, opts){
     const C = S.courant;
     const zone = bloc.querySelector(".lx-champ");
-    const ch = await P.rep.creer(zone, d.rep, {question: d.q, depart: d.depart, corrige: d.corrige, ctx: {module: o.module, chapitre: items[C.id]._ch, nomModule}, surValider: () => valider(bloc)});
+    const ch = await P.rep.creer(zone, P.rep.resoudre(d.rep, items[C.id]), {question: d.q, depart: d.depart, corrige: d.corrige, ctx: {module: o.module, chapitre: items[C.id]._ch, nomModule}, surValider: () => valider(bloc)});
     if(!ch.remplaceQuestion && d.q){ const q = bloc.querySelector(".lx-question"); q.innerHTML = md(d.q, ctxTexte); maths(q); }
     C.champs[bloc.dataset.k] = {ch, d, opts, bloc, essais: 0};
   }

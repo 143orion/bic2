@@ -5,6 +5,9 @@
    - PHP : vendor/php/php-worker.js (PHP 8.5 WebAssembly, source tools/php-worker/).
    Options inchangées : tests, exemple, nombres, tol, exige, interdit (+ source pour PHP).
    Crédit partiel : part des tests passés (un programme qui ne compile pas vaut 0).
+   PHP au format des exos du prof (14 déc., FORMAT-V2 § 5) : `vars` + tests `{v, sortie, cache?}` :
+   les entrées sont posées en tête du programme (même ligne que <?php), la sortie est comparée
+   en texte brut ; tableau Entrées / Sorties construit à partir des tests visibles.
    Messages d'erreur en français repris du lecteur v1.
    ===================================================================== */
 (() => {
@@ -77,6 +80,35 @@ function messagePHP(err, ligne){
   return l1.replace(/ in \/app\/index\.php(:\d+)?/, "").replace(/ on line \d+/, "") + ou;
 }
 
+/* ---------- variables d'entrée (php, `vars`) ---------- */
+function valeurPHP(x){
+  if(x === null || x === undefined) return "null";
+  if(typeof x === "boolean") return x ? "true" : "false";
+  if(typeof x === "number") return Number.isInteger(x) ? String(x) : String(x).includes("e") ? x.toExponential() : String(x);
+  if(Array.isArray(x)) return "[" + x.map(valeurPHP).join(", ") + "]";
+  if(typeof x === "object") return "[" + Object.entries(x).map(([k, y]) => `${valeurPHP(isFinite(k) && k !== "" ? +k : k)} => ${valeurPHP(y)}`).join(", ") + "]";
+  return "'" + String(x).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'";
+}
+const declarations = v => Object.entries(v || {}).map(([k, x]) => `$${k} = ${valeurPHP(x)};`).join(" ");
+/* entrées posées juste après <?php, sur la même ligne : les numéros de ligne des erreurs restent justes */
+function injecter(code, decl){
+  code = String(code == null ? "" : code);
+  if(!decl) return code;
+  return /^\s*<\?php/.test(code) ? code.replace(/<\?php/, "<?php " + decl) : "<?php " + decl + " ?>" + code;
+}
+/* « size = 4 » (une ligne par entrée, valeur écrite en PHP) → déclarations */
+const declarationsTexte = t => String(t || "").split("\n").map(l => l.trim().replace(/;$/, "")).filter(l => /^\$?\w+\s*=/.test(l)).map(l => (l[0] === "$" ? l : "$" + l) + ";").join(" ");
+const texteEntrees = v => Object.entries(v || {}).map(([k, x]) => `${k} = ${valeurPHP(x)}`).join("\n");
+function tableauES(rep){
+  const vis = (rep.tests || []).filter(t => t.v && !t.cache);
+  if(!vis.length) return "";
+  return `<table class="code-es"><thead><tr><th>Entrées</th><th>Sortie</th></tr></thead><tbody>${vis.map(t =>
+    `<tr><td>${Object.entries(t.v).map(([k, x]) => `<code class="code-var">${esc(k)}</code> = ${esc(valeurPHP(x))}`).join("<br>")}</td><td><pre class="code-sortie-att">${esc(t.sortie)}</pre></td></tr>`).join("")}</tbody></table>`
+    + ((rep.tests || []).some(t => t.cache) ? `<p class="petit">Un test de plus, caché, vérifie un autre cas.</p>` : "");
+}
+/* sortie brute : espaces de fin de ligne et lignes vides finales ignorés, espaces de début comptés */
+const memeSortieBrute = (a, b) => { const f = s => String(s == null ? "" : s).replace(/\r/g, "").split("\n").map(l => l.replace(/[ \t]+$/, "")).join("\n").replace(/\n+$/, ""); return f(a) === f(b); };
+
 /* ---------- comparaisons ---------- */
 const nombresDe = s => (String(s == null ? "" : s).match(/[-+]?\d+(?:[.,]\d+)?/g) || []).map(x => +x.replace(",", "."));
 function memeSortie(a, b, v){
@@ -128,10 +160,14 @@ async function verifierPHP(v, rep){
   if(!tests.length) return R(0, "", {auto: true});
   let passes = 0, premier = null;
   for(let k = 0; k < tests.length; k++){
-    const t = tests[k], lire = Object.keys(t.fichiersApres || {}), nomT = `Test ${k + 1} / ${tests.length}${t.nom ? " (" + t.nom + ")" : ""}`;
-    const r = await executerPHP({code: rep, get: t.get, post: t.post, fichiers: t.fichiers, lire});
-    if(!r.ok || r.err){ if(!premier) premier = {msg: `${nomT} : ${messagePHP(r.err, r.ligne)}`, sortie: `<div class="c-sortie">${vuePHP(r.out, r.ok ? "Ton programme affiche" : "Affiché avant l'erreur")}</div>`}; continue; }
-    if(t.sortie != null && !memeSortiePHP(r.out, t.sortie, v)){ if(!premier) premier = {msg: `${nomT} : la page affichée ne correspond pas.`, sortie: `<div class="c-sortie">${vuePHP(r.out)}${bloc("Attendu (texte de la page)", v.source ? t.sortie : textePage(t.sortie))}</div>`}; continue; }
+    const t = tests[k], lire = Object.keys(t.fichiersApres || {}), brut = !!v.vars;
+    const nomT = t.cache ? `Test caché` : `Test ${k + 1} / ${tests.length}${t.nom ? " (" + t.nom + ")" : ""}`;
+    const r = await executerPHP({code: injecter(rep, declarations(t.v)), get: t.get, post: t.post, fichiers: t.fichiers, lire});
+    const entrees = t.v && !t.cache ? bloc("Entrées", texteEntrees(t.v)) : "";
+    const vue = titre => brut ? bloc(titre, r.out) : vuePHP(r.out, titre);
+    if(!r.ok || r.err){ if(!premier) premier = {msg: `${nomT} : ${messagePHP(r.err, r.ligne)}`, sortie: t.cache ? "" : `<div class="c-sortie">${entrees}${vue(r.ok ? "Ton programme affiche" : "Affiché avant l'erreur")}</div>`}; continue; }
+    if(brut && t.sortie != null && !memeSortieBrute(r.out, t.sortie)){ if(!premier) premier = {msg: `${nomT} : la sortie ne correspond pas${t.cache ? " (cas que les exemples ne montrent pas : relis l'énoncé)" : ""}.`, sortie: t.cache ? "" : `<div class="c-sortie">${entrees}${vue("Ton programme affiche")}${bloc("Attendu", t.sortie)}</div>`}; continue; }
+    if(!brut && t.sortie != null && !memeSortiePHP(r.out, t.sortie, v)){ if(!premier) premier = {msg: `${nomT} : la page affichée ne correspond pas.`, sortie: `<div class="c-sortie">${vuePHP(r.out)}${bloc("Attendu (texte de la page)", v.source ? t.sortie : textePage(t.sortie))}</div>`}; continue; }
     const fauxF = lire.find(nom => !memeFichier(r.fichiers && r.fichiers[nom], t.fichiersApres[nom]));
     if(fauxF){ if(!premier) premier = {msg: `${nomT} : le fichier ${fauxF} n'a pas le contenu attendu.`, sortie: `<div class="c-sortie">${bloc("Contenu attendu", t.fichiersApres[fauxF])}</div>`}; continue; }
     passes++;
@@ -151,6 +187,10 @@ function type(lang){
       const t0 = (rep.tests || [])[0] || {};
       const donnees = php ? (() => {
         const tous = rep.tests || [], aG = tous.some(t => t.get), aP = tous.some(t => t.post);
+        if(rep.vars){
+          const t1 = tous.find(t => t.v && !t.cache) || tous[0] || {}, val = texteEntrees(t1.v);
+          return (o.sansTableau ? "" : tableauES(rep)) + `<label class="php-d"><span class="aide">Entrées pour « Exécuter » (une par ligne, valeur écrite en PHP)</span><textarea class="php-vars" rows="${Math.min(Math.max(val.split("\n").length, 1), 6)}" ${attrsSaisie}>${esc(val)}</textarea></label>`;
+        }
         const f = Object.assign({}, ...tous.map(t => Object.fromEntries(Object.keys(t.fichiers || {}).map(k => [k, ""]))), t0.fichiers || {});
         const z = (cls, lab, val, attrs) => `<label class="php-d"><span class="aide">${lab}</span><textarea class="${cls}" rows="${Math.min(Math.max(String(val).split("\n").length, 1), 6)}" ${attrsSaisie}${attrs || ""}>${esc(val)}</textarea></label>`;
         const h = (aG ? z("php-get", "$_GET (une ligne clé=valeur)", qsTexte(t0.get)) : "") + (aP ? z("php-post", "$_POST (une ligne clé=valeur)", qsTexte(t0.post)) : "")
@@ -186,8 +226,10 @@ function type(lang){
           zone.innerHTML = `<p class="petit">${EP.pret() ? "exécution…" : "chargement de PHP (≈ 8 Mo, une seule fois), puis exécution…"}</p>`;
           const g = el.querySelector(".php-get"), p = el.querySelector(".php-post"), fichiers = {};
           el.querySelectorAll(".php-fichier").forEach(t => fichiers[t.dataset.nom] = t.value);
-          const r = await executerPHP({code: z.value, get: g ? texteQs(g.value) : {}, post: p ? texteQs(p.value) : {}, fichiers, lire: Object.keys(fichiers)});
-          zone.innerHTML = (r.ok && !r.err ? "" : `<p class="retour faux">${esc(messagePHP(r.err, r.ligne))}</p>`) + `<div class="c-sortie">${vuePHP(r.out, r.ok ? "Ton programme affiche" : "Affiché avant l'erreur")}</div>`;
+          const vz = el.querySelector(".php-vars");
+          const r = await executerPHP({code: injecter(z.value, vz ? declarationsTexte(vz.value) : ""), get: g ? texteQs(g.value) : {}, post: p ? texteQs(p.value) : {}, fichiers, lire: Object.keys(fichiers)});
+          const titre = r.ok ? "Ton programme affiche" : "Affiché avant l'erreur";
+          zone.innerHTML = (r.ok && !r.err ? "" : `<p class="retour faux">${esc(messagePHP(r.err, r.ligne))}</p>`) + `<div class="c-sortie">${rep.vars ? bloc(titre, r.out) : vuePHP(r.out, titre)}</div>`;
           return;
         }
         zone.innerHTML = `<p class="petit">exécution…</p>`;
@@ -202,5 +244,5 @@ function type(lang){
 }
 P.rep.types.c = type("c");
 P.rep.types.php = type("php");
-P.rep.code = {executerC, executerPHP, messageC, messagePHP, memeSortie};
+P.rep.code = {executerC, executerPHP, messageC, messagePHP, memeSortie, memeSortieBrute, valeurPHP, declarations, declarationsTexte, injecter, tableauES};
 })();
