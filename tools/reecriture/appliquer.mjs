@@ -83,6 +83,8 @@ for(const [chap, s] of Object.entries(spec.chapitres)){
   if(s.brique) for(const it of c.items) if(!it.retire) it.brique = s.brique;
   for(const [id, p] of Object.entries(s.items || {})){
     const it = parId.get(id); if(!it) throw new Error(`item ${id} introuvable dans ${chap}`);
+    /* un item complet (avec id) remplace l'ancien ; sinon fusion superficielle (null = supprimer le champ) */
+    if(p.id) { for(const k of Object.keys(it)) delete it[k]; if(p.brique === undefined && s.brique) it.brique = s.brique; }
     for(const [k, v] of Object.entries(p)) if(v === null) delete it[k]; else it[k] = JSON.parse(JSON.stringify(v));
     await calculer(it);
   }

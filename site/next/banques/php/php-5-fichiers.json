@@ -869,68 +869,67 @@
    ]
   },
   {
+   "brique": "php-b-bases",
    "id": "php5-101",
    "notion": "5.2",
-   "brique": "php-b-bases",
    "niveau": 1,
    "origine": "td",
-   "titre": "Afficher mes films",
    "forme": "exo",
+   "titre": "Afficher mes films",
    "enonce": "Le but : lire un fichier ligne par ligne.\n\nSoit une entrée `fileName`, le nom d'un fichier texte qui contient un film par ligne. Afficher chaque film sur sa ligne (sans ligne vide entre deux films).\n\nSi le fichier n'existe pas, afficher `ERROR`. S'il est vide, afficher `EMPTY`.",
    "duree": 6,
-   "variantes": {
-    "liste": [
-     {
-      "LISTE": "Inception, Avatar, Alien, Titanic",
-      "FICHIER": "Inception\nAvatar\nAlien\nTitanic\n",
-      "PAGE": "Inception\nAvatar\nAlien\nTitanic",
-      "S2_0": "Inception<br />Avatar<br />Alien<br />Titanic<br />",
-      "S2_1": "Alien<br />Up<br />",
-      "A0": "Up\nCoco"
-     },
-     {
-      "LISTE": "Avatar, Up, Titanic, Heat, Alien",
-      "FICHIER": "Avatar\nUp\nTitanic\nHeat\nAlien\n",
-      "PAGE": "Avatar\nUp\nTitanic\nHeat\nAlien",
-      "S2_0": "Avatar<br />Up<br />Titanic<br />Heat<br />Alien<br />",
-      "S2_1": "Alien<br />Up<br />",
-      "A0": "Up\nCoco"
-     },
-     {
-      "LISTE": "Dune, Coco, Amelie",
-      "FICHIER": "Dune\nCoco\nAmelie\n",
-      "PAGE": "Dune\nCoco\nAmelie",
-      "S2_0": "Dune<br />Coco<br />Amelie<br />",
-      "S2_1": "Alien<br />Up<br />",
-      "A0": "Up\nCoco"
-     },
-     {
-      "LISTE": "Coco, Heat, Dune, Amelie",
-      "FICHIER": "Coco\nHeat\nDune\nAmelie\n",
-      "PAGE": "Coco\nHeat\nDune\nAmelie",
-      "S2_0": "Coco<br />Heat<br />Dune<br />Amelie<br />",
-      "S2_1": "Alien<br />Up<br />",
-      "A0": "Up\nCoco"
-     },
-     {
-      "LISTE": "Dune, Coco, Matrix, Heat",
-      "FICHIER": "Dune\nCoco\nMatrix\nHeat\n",
-      "PAGE": "Dune\nCoco\nMatrix\nHeat",
-      "S2_0": "Dune<br />Coco<br />Matrix<br />Heat<br />",
-      "S2_1": "Alien<br />Up<br />",
-      "A0": "Up\nCoco"
-     },
-     {
-      "LISTE": "Inception, Avatar, Matrix, Up, Amelie",
-      "FICHIER": "Inception\nAvatar\nMatrix\nUp\nAmelie\n",
-      "PAGE": "Inception\nAvatar\nMatrix\nUp\nAmelie",
-      "S2_0": "Inception<br />Avatar<br />Matrix<br />Up<br />Amelie<br />",
-      "S2_1": "Alien<br />Up<br />",
-      "A0": "Up\nCoco"
-     }
-    ]
-   },
+   "source": "Slides, exercice « films » (slide 34)",
    "guidage": "1. le cas `ERROR` avec `file_exists` ; 2. ouvrir en `r` et lire avec la boucle `fgets` ; 3. compter les lignes pour savoir si le fichier était vide.",
+   "raisonnement": "On commence par le cas limite : si `file_exists` est faux, on affiche `ERROR` et on ne touche pas au fichier. Sinon on l'ouvre en lecture et on lit ligne par ligne avec `fgets` jusqu'à `false` ; `trim` retire le `\\n` de la ligne, qu'on remplace par le nôtre. Un compteur dit à la fin si on a lu au moins une ligne : sinon, `EMPTY`.",
+   "final": {
+    "question": "Écris le programme complet.",
+    "rep": {
+     "type": "php",
+     "vars": [
+      "fileName"
+     ],
+     "tests": [
+      {
+       "v": {
+        "fileName": "films.txt"
+       },
+       "sortie": "Alien\nAmelie\nInception",
+       "fichiers": {
+        "films.txt": "Alien\nAmelie\nInception\n"
+       }
+      },
+      {
+       "v": {
+        "fileName": "vide.txt"
+       },
+       "sortie": "EMPTY",
+       "fichiers": {
+        "vide.txt": ""
+       },
+       "nom": "fichier vide"
+      },
+      {
+       "v": {
+        "fileName": "absent.txt"
+       },
+       "sortie": "ERROR",
+       "nom": "fichier absent"
+      },
+      {
+       "v": {
+        "fileName": "films.txt"
+       },
+       "sortie": "Up\nCoco",
+       "fichiers": {
+        "films.txt": "Up\nCoco"
+       },
+       "cache": true
+      }
+     ],
+     "exemple": "<?php\nif (!file_exists($fileName)) {\n    echo \"ERROR\";\n} else {\n    $f = fopen($fileName, \"r\");\n    $nb = 0;\n    while (($ligne = fgets($f)) !== false) {\n        echo trim($ligne) . \"\\n\";\n        $nb++;\n    }\n    fclose($f);\n    if ($nb == 0) {\n        echo \"EMPTY\";\n    }\n}",
+     "depart": "<?php\n// fileName est déjà défini\n\n"
+    }
+   },
    "etapes": [
     {
      "plan": "Lire et afficher",
@@ -994,128 +993,84 @@
      ],
      "corrige": "`file_exists($fileName)` faux → `ERROR`, et tout le reste va dans le `else`."
     }
-   ],
+   ]
+  },
+  {
+   "brique": "php-b-bases",
+   "id": "php5-102",
+   "notion": "5.3",
+   "niveau": 2,
+   "origine": "td",
+   "forme": "exo",
+   "titre": "Ajouter un film",
+   "enonce": "Le but : ajouter une ligne à la fin d'un fichier **sans supprimer les précédentes**.\n\nSoit deux entrées `fileName` (un fichier, un film par ligne) et `film`. Ajouter `film` à la fin du fichier (suivi d'un retour à la ligne), puis afficher tout le contenu du fichier, un film par ligne.\n\nSi `film` est vide, ne rien ajouter et afficher `ERROR`.",
+   "duree": 7,
    "source": "Slides, exercice « films » (slide 34)",
-   "raisonnement": "On commence par le cas limite : si `file_exists` est faux, on affiche `ERROR` et on ne touche pas au fichier. Sinon on l'ouvre en lecture et on lit ligne par ligne avec `fgets` jusqu'à `false` ; `trim` retire le `\\n` de la ligne, qu'on remplace par le nôtre. Un compteur dit à la fin si on a lu au moins une ligne : sinon, `EMPTY`.",
+   "guidage": "Deux ouvertures successives : d'abord en `a` pour écrire à la fin, puis en `r` pour relire tout le fichier.",
+   "raisonnement": "Le mode `a` ouvre le fichier en écriture **à la fin**, sans l'effacer (et le crée s'il n'existe pas) : on y écrit `$film . \"\\n\"`. On le ferme, puis on le rouvre en lecture pour l'afficher avec la boucle `fgets`. Le cas `film` vide se traite avant tout, pour ne rien écrire.",
    "final": {
     "question": "Écris le programme complet.",
     "rep": {
      "type": "php",
      "vars": [
-      "fileName"
+      "fileName",
+      "film"
      ],
      "tests": [
       {
        "v": {
-        "fileName": "films.txt"
+        "fileName": "films.txt",
+        "film": "Dune"
        },
-       "sortie": "Alien\nAmelie\nInception",
+       "sortie": "Alien\nAmelie\nInception\nDune",
        "fichiers": {
         "films.txt": "Alien\nAmelie\nInception\n"
+       },
+       "fichiersApres": {
+        "films.txt": "Alien\nAmelie\nInception\nDune\n"
        }
       },
       {
        "v": {
-        "fileName": "vide.txt"
-       },
-       "sortie": "EMPTY",
-       "fichiers": {
-        "vide.txt": ""
-       },
-       "nom": "fichier vide"
-      },
-      {
-       "v": {
-        "fileName": "absent.txt"
+        "fileName": "films.txt",
+        "film": ""
        },
        "sortie": "ERROR",
-       "nom": "fichier absent"
+       "fichiers": {
+        "films.txt": "Alien\nAmelie\nInception\n"
+       },
+       "fichiersApres": {
+        "films.txt": "Alien\nAmelie\nInception\n"
+       },
+       "nom": "film vide"
       },
       {
        "v": {
-        "fileName": "films.txt"
+        "fileName": "nouveau.txt",
+        "film": "Up"
        },
-       "sortie": "[[A0]]",
+       "sortie": "Up",
+       "fichiersApres": {
+        "nouveau.txt": "Up\n"
+       },
+       "nom": "fichier pas encore créé"
+      },
+      {
+       "v": {
+        "fileName": "films.txt",
+        "film": "Coco"
+       },
+       "sortie": "Heat\nCoco",
        "fichiers": {
-        "films.txt": "Up\nCoco"
+        "films.txt": "Heat\n"
        },
        "cache": true
       }
      ],
-     "exemple": "<?php\nif (!file_exists($fileName)) {\n    echo \"ERROR\";\n} else {\n    $f = fopen($fileName, \"r\");\n    $nb = 0;\n    while (($ligne = fgets($f)) !== false) {\n        echo trim($ligne) . \"\\n\";\n        $nb++;\n    }\n    fclose($f);\n    if ($nb == 0) {\n        echo \"EMPTY\";\n    }\n}",
-     "depart": "<?php\n// fileName est déjà défini\n\n"
+     "exemple": "<?php\nif ($film == \"\") {\n    echo \"ERROR\";\n} else {\n    $f = fopen($fileName, \"a\");\n    fwrite($f, $film . \"\\n\");\n    fclose($f);\n    $f = fopen($fileName, \"r\");\n    while (($ligne = fgets($f)) !== false) {\n        echo trim($ligne) . \"\\n\";\n    }\n    fclose($f);\n}",
+     "depart": "<?php\n// fileName et film sont déjà définis\n\n"
     }
-   }
-  },
-  {
-   "id": "php5-102",
-   "notion": "5.3",
-   "brique": "php-b-bases",
-   "niveau": 2,
-   "origine": "td",
-   "titre": "Ajouter un film",
-   "forme": "exo",
-   "enonce": "Le but : ajouter une ligne à la fin d'un fichier **sans supprimer les précédentes**.\n\nSoit deux entrées `fileName` (un fichier, un film par ligne) et `film`. Ajouter `film` à la fin du fichier (suivi d'un retour à la ligne), puis afficher tout le contenu du fichier, un film par ligne.\n\nSi `film` est vide, ne rien ajouter et afficher `ERROR`.",
-   "duree": 7,
-   "variantes": {
-    "liste": [
-     {
-      "NEW": "Titanic",
-      "FICHIER": "Matrix\nInception\nHeat\n",
-      "S2_0": "Ajouté : Titanic",
-      "F2_0_filmstxt": "Matrix\nInception\nHeat\nTitanic\n",
-      "S2_1": "Ajouté : Matrix",
-      "F2_1_filmstxt": "Alien\nMatrix\n",
-      "A0": "Heat\nCoco"
-     },
-     {
-      "NEW": "Coco",
-      "FICHIER": "Matrix\nAvatar\nUp\n",
-      "S2_0": "Ajouté : Coco",
-      "F2_0_filmstxt": "Matrix\nAvatar\nUp\nCoco\n",
-      "S2_1": "Ajouté : Matrix",
-      "F2_1_filmstxt": "Alien\nMatrix\n",
-      "A0": "Heat\nCoco"
-     },
-     {
-      "NEW": "Matrix",
-      "FICHIER": "Heat\nAlien\nDune\n",
-      "S2_0": "Ajouté : Matrix",
-      "F2_0_filmstxt": "Heat\nAlien\nDune\nMatrix\n",
-      "S2_1": "Ajouté : Matrix",
-      "F2_1_filmstxt": "Alien\nMatrix\n",
-      "A0": "Heat\nCoco"
-     },
-     {
-      "NEW": "Coco",
-      "FICHIER": "Up\nAvatar\nAlien\n",
-      "S2_0": "Ajouté : Coco",
-      "F2_0_filmstxt": "Up\nAvatar\nAlien\nCoco\n",
-      "S2_1": "Ajouté : Matrix",
-      "F2_1_filmstxt": "Alien\nMatrix\n",
-      "A0": "Heat\nCoco"
-     },
-     {
-      "NEW": "Titanic",
-      "FICHIER": "Alien\nHeat\nUp\n",
-      "S2_0": "Ajouté : Titanic",
-      "F2_0_filmstxt": "Alien\nHeat\nUp\nTitanic\n",
-      "S2_1": "Ajouté : Matrix",
-      "F2_1_filmstxt": "Alien\nMatrix\n",
-      "A0": "Heat\nCoco"
-     },
-     {
-      "NEW": "Dune",
-      "FICHIER": "Alien\nInception\nHeat\n",
-      "S2_0": "Ajouté : Dune",
-      "F2_0_filmstxt": "Alien\nInception\nHeat\nDune\n",
-      "S2_1": "Ajouté : Matrix",
-      "F2_1_filmstxt": "Alien\nMatrix\n",
-      "A0": "Heat\nCoco"
-     }
-    ]
    },
-   "guidage": "Deux ouvertures successives : d'abord en `a` pour écrire à la fin, puis en `r` pour relire tout le fichier.",
    "etapes": [
     {
      "plan": "Le bon mode",
@@ -1178,148 +1133,86 @@
      ],
      "corrige": "Le test `$film == \"\"` passe **avant** l'ouverture : rien n'est écrit."
     }
-   ],
-   "source": "Slides, exercice « films » (slide 34)",
-   "raisonnement": "Le mode `a` ouvre le fichier en écriture **à la fin**, sans l'effacer (et le crée s'il n'existe pas) : on y écrit `$film . \"\\n\"`. On le ferme, puis on le rouvre en lecture pour l'afficher avec la boucle `fgets`. Le cas `film` vide se traite avant tout, pour ne rien écrire.",
+   ]
+  },
+  {
+   "brique": "php-b-bases",
+   "id": "php5-103",
+   "notion": "5.4",
+   "niveau": 2,
+   "origine": "td",
+   "forme": "exo",
+   "titre": "Rechercher une identité",
+   "enonce": "Le but : chercher dans un fichier.\n\nSoit deux entrées `fileName` (un fichier d'identités, une par ligne au format `nom;prénom;date`) et `search` (un nom, un prénom ou une date). Afficher chaque ligne qui **contient** `search`, en remplaçant les `;` par des espaces, puis une dernière ligne `N résultat(s)`.\n\nS'il n'y a aucun résultat, afficher seulement `NONE`. Si le fichier n'existe pas, afficher `ERROR`.",
+   "duree": 8,
+   "source": "Slides, exercice « identités » (slide 34)",
+   "guidage": "La boucle de lecture, un `if (str_contains(…))` dedans, un compteur, puis le bilan après la boucle.",
+   "raisonnement": "On lit chaque ligne ; `str_contains` dit si elle contient le texte cherché (n'importe où : chercher `Lea` trouve aussi `Leane`). Pour chaque ligne trouvée, on l'affiche sans `\\n` et avec des espaces à la place des `;`, et on compte. Après la boucle, le compteur décide : `NONE` s'il vaut 0, sinon la ligne de bilan.",
    "final": {
     "question": "Écris le programme complet.",
     "rep": {
      "type": "php",
      "vars": [
       "fileName",
-      "film"
+      "search"
      ],
      "tests": [
       {
        "v": {
-        "fileName": "films.txt",
-        "film": "Dune"
+        "fileName": "identites.txt",
+        "search": "Durand"
        },
-       "sortie": "Alien\nAmelie\nInception\nDune",
+       "sortie": "Durand Lea 02/11/2005\n1 résultat(s)",
        "fichiers": {
-        "films.txt": "Alien\nAmelie\nInception\n"
-       },
-       "fichiersApres": {
-        "films.txt": "Alien\nAmelie\nInception\nDune\n"
+        "identites.txt": "Martin;Adam;14/03/2006\nDurand;Lea;02/11/2005\nRoy;Leane;30/01/2006\n"
        }
       },
       {
        "v": {
-        "fileName": "films.txt",
-        "film": ""
+        "fileName": "identites.txt",
+        "search": "Lea"
+       },
+       "sortie": "Durand Lea 02/11/2005\nRoy Leane 30/01/2006\n2 résultat(s)",
+       "fichiers": {
+        "identites.txt": "Martin;Adam;14/03/2006\nDurand;Lea;02/11/2005\nRoy;Leane;30/01/2006\n"
+       },
+       "nom": "recherche partielle"
+      },
+      {
+       "v": {
+        "fileName": "identites.txt",
+        "search": "Zorro"
+       },
+       "sortie": "NONE",
+       "fichiers": {
+        "identites.txt": "Martin;Adam;14/03/2006\nDurand;Lea;02/11/2005\nRoy;Leane;30/01/2006\n"
+       },
+       "nom": "aucun résultat"
+      },
+      {
+       "v": {
+        "fileName": "absent.txt",
+        "search": "Adam"
        },
        "sortie": "ERROR",
-       "fichiers": {
-        "films.txt": "Alien\nAmelie\nInception\n"
-       },
-       "fichiersApres": {
-        "films.txt": "Alien\nAmelie\nInception\n"
-       },
-       "nom": "film vide"
+       "nom": "fichier absent"
       },
       {
        "v": {
-        "fileName": "nouveau.txt",
-        "film": "Up"
+        "fileName": "identites.txt",
+        "search": "2006"
        },
-       "sortie": "Up",
-       "fichiersApres": {
-        "nouveau.txt": "Up\n"
-       },
-       "nom": "fichier pas encore créé"
-      },
-      {
-       "v": {
-        "fileName": "films.txt",
-        "film": "Coco"
-       },
-       "sortie": "[[A0]]",
+       "sortie": "Martin Adam 14/03/2006\nRoy Leane 30/01/2006\n2 résultat(s)",
        "fichiers": {
-        "films.txt": "Heat\n"
+        "identites.txt": "Martin;Adam;14/03/2006\nDurand;Lea;02/11/2005\nRoy;Leane;30/01/2006\n"
        },
        "cache": true
       }
      ],
-     "exemple": "<?php\nif ($film == \"\") {\n    echo \"ERROR\";\n} else {\n    $f = fopen($fileName, \"a\");\n    fwrite($f, $film . \"\\n\");\n    fclose($f);\n    $f = fopen($fileName, \"r\");\n    while (($ligne = fgets($f)) !== false) {\n        echo trim($ligne) . \"\\n\";\n    }\n    fclose($f);\n}",
-     "depart": "<?php\n// fileName et film sont déjà définis\n\n"
+     "exemple": "<?php\nif (!file_exists($fileName)) {\n    echo \"ERROR\";\n} else {\n    $n = 0;\n    $f = fopen($fileName, \"r\");\n    while (($ligne = fgets($f)) !== false) {\n        if (str_contains($ligne, $search)) {\n            echo str_replace(\";\", \" \", trim($ligne)) . \"\\n\";\n            $n++;\n        }\n    }\n    fclose($f);\n    if ($n == 0) {\n        echo \"NONE\";\n    } else {\n        echo \"$n résultat(s)\";\n    }\n}",
+     "depart": "<?php\n// fileName et search sont déjà définis\n\n"
     }
-   }
-  },
-  {
-   "id": "php5-103",
-   "notion": "5.4",
-   "brique": "php-b-bases",
-   "niveau": 2,
-   "origine": "td",
-   "titre": "Rechercher une identité",
-   "forme": "exo",
-   "enonce": "Le but : chercher dans un fichier.\n\nSoit deux entrées `fileName` (un fichier d'identités, une par ligne au format `nom;prénom;date`) et `search` (un nom, un prénom ou une date). Afficher chaque ligne qui **contient** `search`, en remplaçant les `;` par des espaces, puis une dernière ligne `N résultat(s)`.\n\nS'il n'y a aucun résultat, afficher seulement `NONE`. Si le fichier n'existe pas, afficher `ERROR`.",
-   "duree": 8,
-   "variantes": {
-    "liste": [
-     {
-      "Q": "Ines",
-      "ID": "Petit;Hugo;2006-07-21\nMartin;Jade;2004-01-30\nMartin;Adam;2006-03-14\nSimon;Ines;2006-05-09\nDurand;Lea;2005-11-02\n",
-      "NR": "1",
-      "PAGE": "Simon;Ines;2006-05-09\n1 résultat(s)",
-      "S2_0": "Simon;Ines;2006-05-09<br />1 résultat(s)",
-      "S2_1": "0 résultat(s)",
-      "S2_2": "Petit;Hugo;2006-07-21<br />Martin;Adam;2006-03-14<br />Simon;Ines;2006-05-09<br />3 résultat(s)",
-      "A0": "Martin Adam 14/03/2006\nRoy Leane 30/01/2006\n2 résultat(s)"
-     },
-     {
-      "Q": "Hugo",
-      "ID": "Moreau;Lea;2005-02-17\nMartin;Jade;2004-01-30\nPetit;Hugo;2006-07-21\nDurand;Lea;2005-11-02\nSimon;Ines;2006-05-09\n",
-      "NR": "1",
-      "PAGE": "Petit;Hugo;2006-07-21\n1 résultat(s)",
-      "S2_0": "Petit;Hugo;2006-07-21<br />1 résultat(s)",
-      "S2_1": "0 résultat(s)",
-      "S2_2": "Petit;Hugo;2006-07-21<br />Simon;Ines;2006-05-09<br />2 résultat(s)",
-      "A0": "Martin Adam 14/03/2006\nRoy Leane 30/01/2006\n2 résultat(s)"
-     },
-     {
-      "Q": "Ines",
-      "ID": "Durand;Lea;2005-11-02\nMoreau;Lea;2005-02-17\nSimon;Ines;2006-05-09\nMartin;Jade;2004-01-30\nMartin;Adam;2006-03-14\n",
-      "NR": "1",
-      "PAGE": "Simon;Ines;2006-05-09\n1 résultat(s)",
-      "S2_0": "Simon;Ines;2006-05-09<br />1 résultat(s)",
-      "S2_1": "0 résultat(s)",
-      "S2_2": "Simon;Ines;2006-05-09<br />Martin;Adam;2006-03-14<br />2 résultat(s)",
-      "A0": "Martin Adam 14/03/2006\nRoy Leane 30/01/2006\n2 résultat(s)"
-     },
-     {
-      "Q": "2005",
-      "ID": "Petit;Hugo;2006-07-21\nDurand;Lea;2005-11-02\nMoreau;Lea;2005-02-17\nMartin;Jade;2004-01-30\nMartin;Adam;2006-03-14\n",
-      "NR": "2",
-      "PAGE": "Durand;Lea;2005-11-02\nMoreau;Lea;2005-02-17\n2 résultat(s)",
-      "S2_0": "Durand;Lea;2005-11-02<br />Moreau;Lea;2005-02-17<br />2 résultat(s)",
-      "S2_1": "0 résultat(s)",
-      "S2_2": "Petit;Hugo;2006-07-21<br />Martin;Adam;2006-03-14<br />2 résultat(s)",
-      "A0": "Martin Adam 14/03/2006\nRoy Leane 30/01/2006\n2 résultat(s)"
-     },
-     {
-      "Q": "Martin",
-      "ID": "Martin;Jade;2004-01-30\nPetit;Hugo;2006-07-21\nMartin;Adam;2006-03-14\nDurand;Lea;2005-11-02\nSimon;Ines;2006-05-09\n",
-      "NR": "2",
-      "PAGE": "Martin;Jade;2004-01-30\nMartin;Adam;2006-03-14\n2 résultat(s)",
-      "S2_0": "Martin;Jade;2004-01-30<br />Martin;Adam;2006-03-14<br />2 résultat(s)",
-      "S2_1": "0 résultat(s)",
-      "S2_2": "Petit;Hugo;2006-07-21<br />Martin;Adam;2006-03-14<br />Simon;Ines;2006-05-09<br />3 résultat(s)",
-      "A0": "Martin Adam 14/03/2006\nRoy Leane 30/01/2006\n2 résultat(s)"
-     },
-     {
-      "Q": "2005",
-      "ID": "Simon;Ines;2006-05-09\nMartin;Jade;2004-01-30\nMartin;Adam;2006-03-14\nDurand;Lea;2005-11-02\nMoreau;Lea;2005-02-17\n",
-      "NR": "2",
-      "PAGE": "Durand;Lea;2005-11-02\nMoreau;Lea;2005-02-17\n2 résultat(s)",
-      "S2_0": "Durand;Lea;2005-11-02<br />Moreau;Lea;2005-02-17<br />2 résultat(s)",
-      "S2_1": "0 résultat(s)",
-      "S2_2": "Simon;Ines;2006-05-09<br />Martin;Adam;2006-03-14<br />2 résultat(s)",
-      "A0": "Martin Adam 14/03/2006\nRoy Leane 30/01/2006\n2 résultat(s)"
-     }
-    ]
    },
-   "guidage": "La boucle de lecture, un `if (str_contains(…))` dedans, un compteur, puis le bilan après la boucle.",
    "etapes": [
     {
      "plan": "Trouver les lignes",
@@ -1381,74 +1274,7 @@
      ],
      "corrige": "`if (!file_exists($fileName)) { echo \"ERROR\"; } else { … }`"
     }
-   ],
-   "source": "Slides, exercice « identités » (slide 34)",
-   "raisonnement": "On lit chaque ligne ; `str_contains` dit si elle contient le texte cherché (n'importe où : chercher `Lea` trouve aussi `Leane`). Pour chaque ligne trouvée, on l'affiche sans `\\n` et avec des espaces à la place des `;`, et on compte. Après la boucle, le compteur décide : `NONE` s'il vaut 0, sinon la ligne de bilan.",
-   "final": {
-    "question": "Écris le programme complet.",
-    "rep": {
-     "type": "php",
-     "vars": [
-      "fileName",
-      "search"
-     ],
-     "tests": [
-      {
-       "v": {
-        "fileName": "identites.txt",
-        "search": "Durand"
-       },
-       "sortie": "Durand Lea 02/11/2005\n1 résultat(s)",
-       "fichiers": {
-        "identites.txt": "Martin;Adam;14/03/2006\nDurand;Lea;02/11/2005\nRoy;Leane;30/01/2006\n"
-       }
-      },
-      {
-       "v": {
-        "fileName": "identites.txt",
-        "search": "Lea"
-       },
-       "sortie": "Durand Lea 02/11/2005\nRoy Leane 30/01/2006\n2 résultat(s)",
-       "fichiers": {
-        "identites.txt": "Martin;Adam;14/03/2006\nDurand;Lea;02/11/2005\nRoy;Leane;30/01/2006\n"
-       },
-       "nom": "recherche partielle"
-      },
-      {
-       "v": {
-        "fileName": "identites.txt",
-        "search": "Zorro"
-       },
-       "sortie": "NONE",
-       "fichiers": {
-        "identites.txt": "Martin;Adam;14/03/2006\nDurand;Lea;02/11/2005\nRoy;Leane;30/01/2006\n"
-       },
-       "nom": "aucun résultat"
-      },
-      {
-       "v": {
-        "fileName": "absent.txt",
-        "search": "Adam"
-       },
-       "sortie": "ERROR",
-       "nom": "fichier absent"
-      },
-      {
-       "v": {
-        "fileName": "identites.txt",
-        "search": "2006"
-       },
-       "sortie": "[[A0]]",
-       "fichiers": {
-        "identites.txt": "Martin;Adam;14/03/2006\nDurand;Lea;02/11/2005\nRoy;Leane;30/01/2006\n"
-       },
-       "cache": true
-      }
-     ],
-     "exemple": "<?php\nif (!file_exists($fileName)) {\n    echo \"ERROR\";\n} else {\n    $n = 0;\n    $f = fopen($fileName, \"r\");\n    while (($ligne = fgets($f)) !== false) {\n        if (str_contains($ligne, $search)) {\n            echo str_replace(\";\", \" \", trim($ligne)) . \"\\n\";\n            $n++;\n        }\n    }\n    fclose($f);\n    if ($n == 0) {\n        echo \"NONE\";\n    } else {\n        echo \"$n résultat(s)\";\n    }\n}",
-     "depart": "<?php\n// fileName et search sont déjà définis\n\n"
-    }
-   }
+   ]
   },
   {
    "id": "php5-q-01",
