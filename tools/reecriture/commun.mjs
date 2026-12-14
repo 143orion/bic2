@@ -34,6 +34,8 @@ export const declarations = v => Object.entries(v || {}).map(([k, x]) => `$${k} 
 export function injecter(code, decl){
   code = String(code == null ? "" : code);
   if(!decl) return code;
+  const st = code.match(/^\s*<\?php\s*declare\s*\(\s*strict_types\s*=\s*1\s*\)\s*;/);   /* declare reste la 1re instruction */
+  if(st) return st[0] + " " + decl + code.slice(st[0].length);
   return /^\s*<\?php/.test(code) ? code.replace(/<\?php/, "<?php " + decl) : "<?php " + decl + " ?>" + code;
 }
 export const memeSortieBrute = (a, b) => { const f = s => String(s == null ? "" : s).replace(/\r/g, "").split("\n").map(l => l.replace(/[ \t]+$/, "")).join("\n").replace(/\n+$/, ""); return f(a) === f(b); };

@@ -839,6 +839,7 @@ async function testPieces(pg, app, err){
       const P = window.BIC2_PIECES, ko = []; await P.rep.charger("php"); const C = P.rep.code;
       if(C.declarations({size: 4, character: "a", x: 1.5, ok: true, t: [1, 2], s: "l'a\\"}) !== "$size = 4; $character = 'a'; $x = 1.5; $ok = true; $t = [1, 2]; $s = 'l\\'a\\\\';") ko.push("déclarations : " + C.declarations({s: "l'a\\"}));
       if(C.injecter("<?php\necho 1;", "$a = 1;") !== "<?php $a = 1;\necho 1;") ko.push("injection hors de la ligne de <?php");
+      if(C.injecter("<?php\ndeclare(strict_types=1);\necho 1;", "$a = 1;") !== "<?php\ndeclare(strict_types=1); $a = 1;\necho 1;") ko.push("injection avant declare(strict_types)");
       if(!C.memeSortieBrute("ab  \n  c\n\n", "ab\n  c") || C.memeSortieBrute(" c", "c")) ko.push("sortie brute : espaces de début / fin");
       const rep = {type: "php", vars: ["size", "character"], tests: [{v: {size: 3, character: "x"}, sortie: "xxx"}, {v: {size: -1, character: "x"}, sortie: "ERROR"}, {v: {size: 1, character: "*"}, sortie: "*", cache: true}]};
       if(!/<table class="code-es">/.test(C.tableauES(rep)) || /\*/.test(C.tableauES(rep).replace(/<p class="petit">[\s\S]*$/, ""))) ko.push("tableau Entrées / Sorties (test caché visible ?)");

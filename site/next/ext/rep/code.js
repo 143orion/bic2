@@ -94,6 +94,8 @@ const declarations = v => Object.entries(v || {}).map(([k, x]) => `$${k} = ${val
 function injecter(code, decl){
   code = String(code == null ? "" : code);
   if(!decl) return code;
+  const st = code.match(/^\s*<\?php\s*declare\s*\(\s*strict_types\s*=\s*1\s*\)\s*;/);   /* declare reste la 1re instruction */
+  if(st) return st[0] + " " + decl + code.slice(st[0].length);
   return /^\s*<\?php/.test(code) ? code.replace(/<\?php/, "<?php " + decl) : "<?php " + decl + " ?>" + code;
 }
 /* « size = 4 » (une ligne par entrée, valeur écrite en PHP) → déclarations */
