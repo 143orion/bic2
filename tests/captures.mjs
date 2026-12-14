@@ -696,7 +696,8 @@ async function testAdmin(pg, app, err){
   /* Modules : état en lecture seule, masquer PHP → disparaît pour la classe, reste visible (étiqueté) pour toi */
   await pg.click('[data-onglet="modules"]'); await pg.waitForSelector('[data-mod="electronique"]');
   if(!/relu · Elo depuis/.test(await pg.textContent('[data-mod="electronique"]'))) err("Modules : état « relu » d'Électronique absent");
-  if(!/pas encore relu/.test(await pg.textContent('[data-mod="php"]'))) err("Modules : état « pas encore relu » de PHP absent");
+  if(!/relu · Elo depuis/.test(await pg.textContent('[data-mod="php"]'))) err("Modules : état « relu » de PHP absent");
+  if(!/pas encore relu/.test(await pg.textContent('[data-mod="maths-analyse"]'))) err("Modules : état « pas encore relu » d'Analyse absent");
   await pg.click('[data-masque="php"]');
   await pg.waitForFunction(() => ((window.__mock.base()["config/next"] || {}).masques || []).includes("php"), null, {timeout:5000}).catch(() => err("masquer : config/next non écrit"));
   await capture(pg, `next-18-admin-modules-${app}`);
@@ -744,6 +745,42 @@ async function testAdminRefuse(pg, err){
    (réponse juste, partielle, erreur typique, indice, passage abandonné, écriture du journal),
    Pas à pas, carte des notions, recherche, zone Contrôles (cachée si vide, DST), champs rep, texte riche */
 const demoPrete = pg => pg.waitForFunction(() => document.documentElement.dataset.demo === "pret", null, {timeout:15000});
+/* module PHP v2 (data-page="module") : sommaire, lecture, QCM chronométré, exo de code (vrai PHP), journal de session */
+async function testModulePHP(pg, app, err){
+  await pg.waitForFunction(() => document.documentElement.dataset.php === "pret", null, {timeout:20000}).catch(() => err("module PHP : pas chargé"));
+  if(!(await pg.$("body .statut"))) err("module PHP : barre de statut absente");
+  const e0 = await pg.evaluate(() => window.NEXT_PHP.etat());
+  if(e0.notions < 60 || e0.qcm < 300 || e0.exos < 60) err(`module PHP : banque incomplète ${JSON.stringify(e0)}`);
+  if((await pg.$$(".som .notions button")).length !== e0.notions) err("sommaire : notions manquantes");
+  await capture(pg, `next-3-php-sommaire-${app}`);
+  if(app !== "ordi") return;
+  await pg.hover('.notions [data-n="4.6"]'); await pg.waitForSelector("#schema .noeud.centre", {timeout:3000}).catch(() => err("sommaire : schéma absent au survol"));
+  await pg.evaluate(() => window.NEXT_PHP.aller("lire", {ch: 9}));
+  if((await pg.$$(".papier section")).length !== 7) err("lecture : ch. 9 incomplet");
+  await capture(pg, `next-3-php-lecture-${app}`);
+  await pg.evaluate(() => window.NEXT_PHP.lancerQcm({chaps: [4], n: 2}));
+  await pg.waitForSelector(".qcm .carte", {timeout:3000});
+  if(await pg.$(".choix button")) await pg.click('.choix button[data-k="0"]');
+  else { const i = await pg.$("#champ input, #champ textarea"); if(i) await i.fill("x"); await pg.click("#valider-champ"); }
+  await pg.waitForSelector(".multi-x, .verdict, #suivante", {timeout:4000}).catch(() => err("QCM : pas de correction après la réponse"));
+  if(await pg.$("#valider-multi")) await pg.click("#valider-multi");
+  await pg.waitForSelector("#suivante", {timeout:4000});
+  await capture(pg, `next-3-php-qcm-${app}`);
+  if((await pg.evaluate(() => window.NEXT_PHP.etat().session)) < 1) err("QCM : rien dans le journal de session");
+  await pg.evaluate(() => window.NEXT_PHP.lancerExos(["php4-109"]));
+  await pg.waitForSelector("#code", {timeout:3000});
+  await pg.fill("#code", "<?php\nfor ($i = 0; $i < $size; $i++) {\n    echo $character;\n}\n");
+  await pg.click("#valider");
+  await pg.waitForSelector("#resultats .bravo", {timeout:90000}).catch(() => err("exo PHP : la bonne solution ne passe pas les tests"));
+  await pg.waitForSelector("#bilanExo .bilan-exo", {timeout:3000}).catch(() => err("exo PHP : pas de bilan"));
+  const ev = await pg.evaluate(() => window.NEXT_PHP.etat());
+  if(!ev.exo || !ev.exo.finalFait || ev.session < 2) err(`exo PHP : réponse finale non notée ${JSON.stringify(ev)}`);
+  await pg.click("#bloque"); await pg.waitForSelector(".plan li", {timeout:2000}).catch(() => err("exo PHP : guidage absent"));
+  await capture(pg, `next-3-php-exo-${app}`);
+  await pg.evaluate(() => window.NEXT_PHP.lancerExos(["php9-103"]));
+  await pg.waitForSelector("#lecteurZone .lx", {timeout:5000}).catch(() => err("exo sans code : lecteur partagé absent"));
+}
+
 async function testPieces(pg, app, err){
   const CH = ["i", "t", "q", "ok", "s", "e", "h", "r", "mo"];
   await pg.goto(URL0 + "next/demo/index.html?mock=adam&reset#lecteur"); await demoPrete(pg);
@@ -901,10 +938,8 @@ SCENARIOS.next = async app => {
   await capture(pg, `next-2-modules-${app}`);
   await pg.click('.frise .point[data-cible="maths-analyse"] > i');
   await pg.waitForSelector('.carte-module.vise[data-m="maths-analyse"]', {timeout:3000}).catch(() => err("frise : le clic ne vise pas la carte"));
-  await pg.click('.carte-module[data-m="php"]'); await pg.waitForSelector(".attente h1");
-  if((await pg.textContent(".attente h1")).trim() !== "PHP") err("page d'attente PHP");
-  if(!(await pg.$(".attente .statut, body .statut"))) err("page d'attente sans barre de statut");
-  await capture(pg, `next-3-attente-${app}`);
+  await pg.click('.carte-module[data-m="php"]');
+  await testModulePHP(pg, app, err);
 
   /* ----- Classement : rang + Elo, podium 3D, course, courbe, menu des modules, bascule XP ----- */
   await pg.goto(URL0 + "next/index.html?mock=adam#classement"); await hubPret(pg);

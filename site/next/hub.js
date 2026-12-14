@@ -5,6 +5,8 @@
    - Barre de statut commune (logo, Modules, Classement, Admin pour l'admin, Elo global + variation
      sur 7 j, série, bulle d'annonces, synchro, avatar → Réglages) ; téléphone : onglets en bas.
    - Page d'attente d'un module (body[data-page="attente"]) : barre + « en cours de réécriture ».
+   - Page d'un module relu (body[data-page="module"]) : la barre seule ; le module monte son interface
+     dans son propre conteneur et lit le contexte par window.NEXT_HUB.ctx() (après NEXT_HUB.pret).
    Avant la bascule : AUCUNE écriture (ni classement, ni fiche joueur).
    Lectures : banques, journal, calendrier/principal, joueurs/<moi>, config/annonce (fil),
    config/next (modules masqués), config/corrections (items faux) à l'ouverture ;
@@ -18,7 +20,7 @@
 (() => {
 "use strict";
 const B = document.body.dataset.base || "";                 // "" dans next/, "../../" dans un module
-const PAGE = document.body.dataset.page || "hub";           // hub | attente
+const PAGE = document.body.dataset.page || "hub";           // hub | attente | module
 const MODULE = document.body.dataset.module || "";
 const V = (() => { try{ return new URL(document.currentScript.src).search; }catch(_){ return ""; } })();
 const M = window.NEXT_MOTEUR;
@@ -336,6 +338,11 @@ let tClasse = 0;
 function rendre(){
   const hub = document.getElementById("hub");
   if(!D.pret){ return; }
+  if(PAGE === "module"){
+    if(!visible(MODULE)){ location.replace(B + "index.html#modules"); return; }
+    hub.innerHTML = statut("") + onglets("");
+    hub.hidden = false; return;
+  }
   if(PAGE === "attente"){
     if(!visible(MODULE)){ location.replace(B + "index.html#modules"); return; }
     hub.innerHTML = statut("") + `<main class="page attente">${pageAttente()}</main>` + onglets("");
@@ -449,5 +456,9 @@ window.NEXT_HUB = {pret, etat: () => ({route: route(), cacheElo: S.cacheElo, ser
   modules: D.res && D.res.modules, evenements: D.evs.length, cartes: Object.keys(window.BIC2_CARTES || {}), lu: D.luA,
   admin: D.admin, masques: D.masques.slice(), annonces: filAnnonces().length, nonLue: nonLue()}),
   /* pour les pages de module à venir (recherche « Aussi dans ») : modules masqués pour ce compte */
-  masques: () => D.admin ? [] : D.masques.slice()};
+  masques: () => D.admin ? [] : D.masques.slice(),
+  /* page d'un module (data-page="module") : contexte déjà chargé par le hub (aucune lecture de plus) */
+  ctx: () => ({db: D.db, uid: D.uid, cat: D.cat, evs: D.evs, mj: D.mj, cacheElo: S.cacheElo, admin: D.admin, corrections: D.corr}),
+  /* le module a ajouté des réponses (session du journal) : Elo de la barre recalculé, sans relire la base */
+  rafraichir(session){ if(!D.pret) return; D.res = M.rejouer(D.evs.concat(session || []), D.cat); const st = document.querySelector("#hub .statut"); if(st) st.outerHTML = statut(route() || ""); }};
 })();
