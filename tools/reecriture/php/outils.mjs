@@ -22,8 +22,8 @@ export const EXO = o => {
   if(o.source) it.source = o.source;
   if(o.guidage) it.guidage = o.guidage;
   if(o.raisonnement) it.raisonnement = o.raisonnement;
-  it.final = {question: "Écris le programme complet.", rep: Object.assign({type: "php"}, o.vars ? {vars: o.vars} : {},
-    {tests: o.tests, exemple: o.exemple.replace(/^\n/, "")}, o.depart != null ? {depart: o.depart} : {},
+  if(o.exemple != null) it.final = {question: "Écris le programme complet.", rep: Object.assign({type: "php"}, o.vars ? {vars: o.vars} : {},
+    {tests: o.tests, exemple: String(o.exemple).replace(/^\n/, "")}, o.depart != null ? {depart: o.depart} : {},
     o.exige ? {exige: o.exige} : {}, o.interdit ? {interdit: o.interdit} : {}, o.get ? {} : {})};
   it.etapes = o.etapes.map(e => {
     const x = {plan: e.plan};
