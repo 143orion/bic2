@@ -24,6 +24,7 @@ const ico = {
   chrono: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
   code: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>',
   de: '<svg class="de" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="16" cy="16" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="16" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="16" r="1.4" fill="currentColor"/></svg>',
+  pas: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M3 8h18M8 21h8"/></svg>',
   play: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>',
   ok: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8fc79a" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>',
   ko: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e8897a" stroke-width="3"><path d="M6 6l12 12M18 6 6 18"/></svg>',
@@ -48,7 +49,7 @@ async function charger(){
   D.chapitres = (await Promise.all(def.chapitres.map(c => lireJSON(`${B}banques/${MOD}/${c}.json`)))).filter(Boolean).sort((a, b) => a.ordre - b.ordre);
   for(const c of D.chapitres){
     D.chap.push({o: c.ordre, t: c.titre, id: c.id, n: c.notions.map(n => ({id: n.id, t: n.titre, pre: n.pre || []}))});
-    for(const n of c.notions) notions[n.id] = {id: n.id, t: n.titre, pre: n.pre || [], ch: c.ordre, corps: n.corps, bloques: n.bloques, sert: n.sert, pasapas: n.pasapas || [], cartes: n.cartes || []};
+    for(const n of c.notions) notions[n.id] = {id: n.id, t: n.titre, pre: n.pre || [], ch: c.ordre, corps: n.corps, bloques: n.bloques, sert: n.sert, pasapas: n.pasapas || [], cartes: n.cartes || [], brut: n};
     for(const it of c.items){
       if(it.retire) continue;
       D.items[it.id] = Object.assign({_o: c.ordre}, it);
@@ -183,7 +184,7 @@ function brancherSommaire(o){
         <div class="col d"><h3>Prépare</h3>${prepV.length ? prepV.map(noeud).join("") + (prep.length > MAX ? `<p class="rien">et ${prep.length - MAX} autre${prep.length - MAX > 1 ? "s" : ""}</p>` : "") : '<p class="rien">Rien d\'autre dans le module.</p>'}</div>
         <svg aria-hidden="true"></svg>
       </div>
-      <div class="bas"><button class="btn creme" data-lire="${n.id}">${ico.lire}Lire la notion</button><button class="btn prim" data-exercer="${n.id}">${ico.code}S'exercer</button></div></div>`;
+      <div class="bas"><button class="btn creme" data-lire="${n.id}">${ico.lire}Lire la notion</button>${n.pasapas.length ? `<button class="btn sombre" data-pap="${n.id}">${ico.pas}Pas à pas</button>` : ""}<button class="btn prim" data-exercer="${n.id}">${ico.code}S'exercer</button></div></div>`;
     marquer(sel.n);
     requestAnimationFrame(traits);
   };
@@ -212,6 +213,7 @@ function brancherSommaire(o){
   det.addEventListener("click", e => {
     const g = e.target.closest("[data-go]"); if(g){ fige = {n: g.dataset.go}; montrer(fige); const b = $(`.notions [data-n="${CSS.escape(g.dataset.go)}"]`); b && b.scrollIntoView({block: "nearest", behavior: calme ? "auto" : "smooth"}); return; }
     const l = e.target.closest("[data-lire]"); if(l){ ouvrirNotion(l.dataset.lire); return; }
+    const pp = e.target.closest("[data-pap]"); if(pp){ pasAPas(pp.dataset.pap); return; }
     const x = e.target.closest("[data-exercer]"); if(x){ const n = notions[x.dataset.exercer]; etat.ent.chaps = new Set([n.ch]); etat.ent.notion = n.id; aller("entrainement"); return; }
     const xc = e.target.closest("[data-exercer-ch]"); if(xc){ etat.ent.chaps = new Set([+xc.dataset.exercerCh]); etat.ent.notion = null; aller("entrainement"); }
   });
@@ -219,6 +221,35 @@ function brancherSommaire(o){
   montrer(fige);
   if(fige && fige.n){ const b = $(`.notions [data-n="${CSS.escape(fige.n)}"]`); b && b.scrollIntoView({block: "center"}); }
   nettoyer = () => { ro.disconnect(); $("#main").classList.remove("plein"); };
+}
+
+/* ---------- Pas à pas : fenêtre à part (comme follow_along.exe de l'ancien site), pièce partagée followAlong ---------- */
+function pasAPas(id){
+  const n = notions[id]; if(!n || !n.pasapas.length || !P.followAlong) return;
+  const dlg = document.createElement("dialog");
+  dlg.className = "pap-fen" + (calme ? "" : " anim");
+  dlg.setAttribute("aria-label", "Pas à pas · " + n.id + " " + n.t);
+  dlg.innerHTML = `<div class="pap-barre"><span class="pap-fic">pas_a_pas.php</span><span class="pap-nom"><b>${esc(n.id)}</b> ${esc(n.t)}</span><span class="pap-compte" aria-live="polite"></span><button class="pap-x" aria-label="Fermer">×</button></div>
+    <div class="pap-corps"></div>`;
+  $("#php").appendChild(dlg);
+  const corps = $(".pap-corps", dlg), compte = $(".pap-compte", dlg);
+  const majCompte = () => { const pts = $$(".pap-points i", corps), k = pts.findIndex(i => i.classList.contains("on")); compte.textContent = pts.length ? `écran ${k + 1} sur ${pts.length}` : ""; };
+  new MutationObserver(majCompte).observe(corps, {childList: true});
+  const fermer = () => { dlg.close(); };
+  dlg.addEventListener("close", () => { document.removeEventListener("keydown", fleches); dlg.remove(); });
+  $(".pap-x", dlg).onclick = fermer;
+  dlg.addEventListener("click", e => { if(e.target === dlg) fermer(); });
+  const fleches = e => {
+    if(!dlg.open || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const b = e.key === "ArrowRight" ? $("[data-pap=suiv]", corps) : e.key === "ArrowLeft" ? $("[data-pap=prec]", corps) : null;
+    if(b && !b.disabled){ e.preventDefault(); b.click(); }
+  };
+  document.addEventListener("keydown", fleches);
+  P.followAlong.monter(corps, {notion: n.brut, module: MOD, nomModule: "PHP",
+    journal: {ajouter: ev => noter(ev)},
+    surFin: () => { fermer(); toast(`Pas à pas ${n.id} terminé.`); }});
+  dlg.showModal();
+  majCompte();
 }
 
 /* ---------- Lecture d'un chapitre ---------- */
@@ -236,13 +267,14 @@ function vueLire(o){
         ${n.sert ? `<p class="sert">${inline(n.sert)}</p>` : ""}
         ${md(n.corps)}
         ${n.bloques ? `<details><summary>Si tu bloques</summary>${md(n.bloques.rappel || "")}${md(n.bloques.autre || "")}</details>` : ""}
-        ${n.pasapas.length ? `<details class="pas-a-pas"><summary>Pas à pas (${n.pasapas.length} écrans)</summary>${n.pasapas.map(e => `<div class="ecran"><b>${inline(e.titre || "")}</b>${md(e.texte || "")}${e.q ? `<div>${md(e.q.question || "")}<details><summary>Voir la réponse</summary>${md(e.q.corrige || reponseTexte(e.q.rep))}</details></div>` : ""}</div>`).join("")}</details>` : ""}
+        ${n.pasapas.length ? `<button class="pap-lancer" data-pap="${n.id}"><span class="pap-ico">${ico.pas}</span><span><b>Pas à pas · ${n.pasapas.length} écrans</b><small>La notion expliquée écran par écran${n.pasapas.some(e => e.q) ? ", avec des mini-exercices" : ""}</small></span><span class="pap-go" aria-hidden="true">→</span></button>` : ""}
         <div class="suite">S'entraîner sur ${n.id} : <button data-qcm="${n.id}">QCM chronométré</button><button data-exo="${n.id}">exos</button></div>
       </section>`; }).join("")}</article>
   </div>`;
 }
 function brancherLire(o){
   $$("[data-aller]").forEach(b => b.onclick = () => { const s = $("#n-" + b.dataset.aller.replace(".", "-")); s && s.scrollIntoView({behavior: calme ? "auto" : "smooth"}); });
+  $$(".papier [data-pap]").forEach(b => b.onclick = () => pasAPas(b.dataset.pap));
   $$("[data-qcm]").forEach(b => b.onclick = () => lancerQcm({notion: b.dataset.qcm, chaps: [notions[b.dataset.qcm].ch], n: 6}));
   $$("[data-exo]").forEach(b => b.onclick = () => { const id = b.dataset.exo, ch = notions[id].ch;
     let ids = D.exos.filter(x => notionsItem(D.items[x]).has(id)); if(!ids.length) ids = D.exos.filter(x => D.items[x]._o === ch);

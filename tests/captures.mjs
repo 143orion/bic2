@@ -758,6 +758,13 @@ async function testModulePHP(pg, app, err){
   await pg.evaluate(() => window.NEXT_PHP.aller("lire", {ch: 9}));
   if((await pg.$$(".papier section")).length !== 7) err("lecture : ch. 9 incomplet");
   await capture(pg, `next-3-php-lecture-${app}`);
+  await pg.click(".papier [data-pap]");
+  await pg.waitForSelector("dialog.pap-fen[open] .pap-titre", {timeout:3000}).catch(() => err("pas à pas : fenêtre absente"));
+  if(await pg.$("dialog.pap-fen [data-pap=suiv]")){ await pg.keyboard.press("ArrowRight"); await pg.waitForTimeout(400); }
+  if(!/écran 2 sur/.test(await pg.textContent(".pap-compte"))) err("pas à pas : la flèche droite ne passe pas à l'écran 2");
+  await capture(pg, `next-3-php-pasapas-${app}`);
+  await pg.keyboard.press("Escape");
+  if(await pg.$("dialog.pap-fen")) err("pas à pas : Échap ne ferme pas la fenêtre");
   await pg.evaluate(() => window.NEXT_PHP.lancerQcm({chaps: [4], n: 2}));
   await pg.waitForSelector(".qcm .carte", {timeout:3000});
   if(await pg.$(".choix button")) await pg.click('.choix button[data-k="0"]');
