@@ -240,7 +240,9 @@ function pasAPas(id){
   $(".pap-x", dlg).onclick = fermer;
   dlg.addEventListener("click", e => { if(e.target === dlg) fermer(); });
   const fleches = e => {
-    if(!dlg.open || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if(!dlg.open) return;
+    if(e.key === "Escape"){ e.preventDefault(); fermer(); return; }   // sans attendre l'événement « cancel » du navigateur
+    if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
     const b = e.key === "ArrowRight" ? $("[data-pap=suiv]", corps) : e.key === "ArrowLeft" ? $("[data-pap=prec]", corps) : null;
     if(b && !b.disabled){ e.preventDefault(); b.click(); }
   };
